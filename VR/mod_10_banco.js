@@ -2,7 +2,7 @@
    salamagia — mod_10_banco.js
    Banco de dados próprio do jogo (IndexedDB "salamagia"), senha e a "tomada" onde o mod_03_agente.js se encaixa.
    - Tudo é cifrado com a senha do jogo (PBKDF2 600 mil + AES-256-GCM), no mesmo formato do núcleo do Caixa.
-   - O mod_03_agente.js entra SEM modificação: ele espera algumas funções globais do sistema, e elas estão aqui.
+   - O mod_03_agente.js espera algumas funções globais, e elas estão aqui.
    - Nada é lido nem gravado nos bancos do Caixa ou da Escola, que ficam no mesmo endereço (ver BLOCO 1).
    Carregar ANTES do mod_03_agente.js. Avisos: evento "erp:liberado" (entrou), "erp:bloqueado" (saiu),
    "jogo:conexoes" (as conexões de IA mudaram). Uso nos outros módulos: JM.banco.
@@ -19,15 +19,8 @@
     const trocar = (proto, f) => { const orig = proto[f]; proto[f] = function (n, ...r) { return orig.call(this, nome(n), ...r); }; };
     ["open", "deleteDatabase"].forEach(f => trocar(IDBFactory.prototype, f));
     ["getItem", "setItem", "removeItem"].forEach(f => trocar(Storage.prototype, f));
-    /* O chat do mod_03 se apresenta à IA como assistente do Caixa. Aqui, na saída, essa frase vira a personagem
-       da professora (JM.aula.persona), com a situação da partida de xadrez. O resto do pedido segue igual. */
-    const FRASE = "Você é o assistente de IA do aristidesbp_caixa.", ir = window.fetch.bind(window);
-    window.fetch = (url, o) => {
-        if (o && typeof o.body === "string" && o.body.includes(FRASE) && window.JM && JM.aula) o = Object.assign({}, o, { body: o.body.replace(FRASE, () => JSON.stringify(JM.aula.persona()).slice(1, -1)) });
-        return ir(url, o);
-    };
-    /* Uma vez só: no jogo a professora já começa lendo as respostas e sem os dados de loja (dá para mudar na Config). */
-    try { if (!localStorage.getItem("salamagia_opts_chat")) { const k = "erp_abp_ia_opts_v1"; localStorage.setItem(k, JSON.stringify(Object.assign(JSON.parse(localStorage.getItem(k) || "{}"), { vozAuto: true, sistema: false }))); localStorage.setItem("salamagia_opts_chat", "1"); } } catch (e) { }
+    /* Uma vez só: no jogo a professora já começa lendo as respostas (dá para mudar na Config). */
+    try { if (!localStorage.getItem("salamagia_opts_chat")) { const k = "erp_abp_ia_opts_v1"; localStorage.setItem(k, JSON.stringify(Object.assign(JSON.parse(localStorage.getItem(k) || "{}"), { vozAuto: true }))); localStorage.setItem("salamagia_opts_chat", "1"); } } catch (e) { }
 })();
 
 /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
@@ -38,17 +31,14 @@ const NOME_DB = "salamagia", NOME_STORE = "JogoStore", ITER = 200000, ITER_NOVO 
 const enc = new TextEncoder();
 const SESSAO = { chave: null, dek: null, apagado: false };
 const DEV_ID = "sala" + Math.random().toString(36).slice(2, 6);
-const CONFIG_PADRAO = { nomeLoja: "Sala de Magia", agenda: "", agendaAntec: "24", agendaDias: "14", sbUrl: "", sbAnon: "" };
+const CONFIG_PADRAO = { sbUrl: "", sbAnon: "" };
 let db = null, abaAtual = "professora";
-let catalogoAtual = { produtos: [], clientes: [], config: Object.assign({}, CONFIG_PADRAO) };   /* o jogo não tem loja: só a configuração é usada */
-const fin = { vendas: [], pedidos: [] };
+let catalogoAtual = { config: Object.assign({}, CONFIG_PADRAO) };
 
 const gid = i => document.getElementById(i);
 const b64 = b => btoa(String.fromCharCode.apply(null, new Uint8Array(b)));
 const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
 const temCripto = () => !!(window.crypto && crypto.subtle);
-const moeda = v => "R$ " + Number(v || 0).toFixed(2).replace(".", ",");
-const estoqueDe = () => 0, vendaValida = () => true;
 function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function chavePublicaSegura(k) {
     if (!k) return true; if (/^sb_secret_/i.test(k)) return false;
@@ -146,7 +136,7 @@ window.BackupLocal = {
     }
     async function liberar(dek, chave) {
         SESSAO.dek = dek; SESSAO.chave = chave;
-        const r = await regLer(1); catalogoAtual = { produtos: [], clientes: [], config: Object.assign({}, CONFIG_PADRAO, r && r.config) };
+        const r = await regLer(1); catalogoAtual = { config: Object.assign({}, CONFIG_PADRAO, r && r.config) };
         try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); } catch (e) { }
         document.dispatchEvent(new CustomEvent("erp:liberado"));
     }
@@ -172,7 +162,7 @@ window.BackupLocal = {
         },
         sair() {
             document.dispatchEvent(new CustomEvent("erp:bloqueando")); SESSAO.dek = SESSAO.chave = null;
-            catalogoAtual = { produtos: [], clientes: [], config: Object.assign({}, CONFIG_PADRAO) };
+            catalogoAtual = { config: Object.assign({}, CONFIG_PADRAO) };
             document.querySelectorAll('[id^="chat-flut"]').forEach(e => e.remove());
             if (typeof window.agenteAoBloquear === "function") window.agenteAoBloquear();
             document.dispatchEvent(new CustomEvent("erp:bloqueado"));

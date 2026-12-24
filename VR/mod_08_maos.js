@@ -4,6 +4,8 @@
    COM AS MÃOS: feche a mão e toque o polegar na lateral do indicador → aparece a mira no chão.
      Outro toque = ir até lá. Deslizar o polegar: esquerda/direita = girar 45°; frente/trás = passo de 0,5 m.
      Abrir a mão ou girar o punho = cancelar.
+   MENU (mão esquerda): palma virada para o rosto e pinça de polegar com indicador = abre ou esconde a telinha,
+     o mesmo gesto do menu dos aplicativos do Quest.
    ATALHO DO MICROFONE (mão esquerda): encostar o polegar na ponta do dedo médio, com os outros dedos abertos, liga o
      microfone para falar com a professora; encostar de novo = terminei de falar.
    COM OS CONTROLES: alavanca esquerda = andar; direita para os lados = girar; para a frente = mirar e
@@ -113,7 +115,7 @@
     /* BLOCO 4: MICROGESTOS (polegar sobre a lateral do indicador) */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* Ajuste fino aqui, em metros e segundos (mesmos valores do Arsenal): */
-    const G = { toca: .0035, solta: .0095, desliza: .012, toque: .009, tempo: .45, punho: 1.3, abre: 1.55, rolar: PI / 4, mic: .006, micSolta: .02, micTempo: .15 };
+    const G = { toca: .0035, solta: .0095, desliza: .012, toque: .009, tempo: .45, punho: 1.3, abre: 1.55, rolar: PI / 4, mic: .006, micSolta: .02, micTempo: .15, menu: .006, menuSolta: .025, menuTempo: .1 };
     const DEDOS = ["index-finger", "middle-finger", "ring-finger", "pinky-finger"];
     /* polegar encostado no dedo médio (mão esquerda), com indicador, anelar e mínimo fora da pinça: liga ou desliga o microfone */
     function atalhoMic(h, t, m, cv, dt) {
@@ -123,6 +125,13 @@
         if (!livre || h.pin < .03 || cv[0] < 1.4 || cv[2] < 1.4 || cv[3] < 1.3) { h.mic = 0; return; }
         h.mic = (h.mic || 0) + dt; if (h.mic >= G.micTempo) { h.mic = -1; JM.aula.atalho(); }
     }
+    /* palma esquerda para o rosto + pinça com o indicador (os outros dedos abertos): abre ou esconde a telinha */
+    function atalhoMenu(h, t, I, w, A, K, cv, dt, cab) {
+        const palma = norm(cross(norm(sub(A.p, w.p)), norm(sub(A.p, K.p)))), aberta = cv[1] > 1.35 && cv[2] > 1.35 && cv[3] > 1.25, d = h.pin - t.r - I.r;
+        const vira = dot(palma, norm(sub(cab.p, A.p))); h.palma = aberta && vira > (h.palma ? .45 : .6) && !h.leva && !h.peca && !h.arr;   /* com a palma virada, a pinça não clica na telinha nem pega peça */
+        if (d > G.menuSolta) h.menu = 0; else if (h.palma && d < G.menu && h.menu >= 0) { h.menu = (h.menu || 0) + dt; if (h.menu >= G.menuTempo) { h.menu = -1; som(480, .07); JM.tela.alternar(); } } else if (h.menu > 0) h.menu = 0; else if (!h.palma && d < G.menu) h.menu = -1;   /* pinça que começou fora do gesto não conta */
+        if (h.palma && d < .06) JM.extras.push([mPt, trs(mul(add(t.p, I.p), .5), qFromTo([0, 0, 1], norm(sub(cab.p, t.p))), [1.3, 1.3, 1.3]), h.menu < 0 ? 2.5 : .6]);
+    }
     function gestos(fr, s, h, dt, cab, W, WQ) {
         const J = n => { const j = s.hand.get(n), p = j && fr.getJointPose(j, ref); return p && { p: W(p.transform.position), q: WQ(p.transform.orientation), r: p.radius || .008 }; };
         const w = J("wrist"), t = J("thumb-tip"), A = J("index-finger-phalanx-proximal"), B = J("index-finger-phalanx-intermediate"), C = J("index-finger-phalanx-distal"), I = J("index-finger-tip"), K = J("pinky-finger-phalanx-proximal");
@@ -131,6 +140,7 @@
         h.dedo = I.p; h.pol = t.p; h.ponta = cv[0] > 1.55;   /* ponta do indicador e se ele está esticado (para tocar na telinha) */
         const lim = h.fech ? G.abre : G.punho, fechou = cv[1] < lim && cv[2] < lim && cv[3] < lim && cv[0] < 1.75; h.pin = len(sub(t.p, I.p));
         if (s.handedness === "left") {
+            if (!h.loc) atalhoMenu(h, t, I, w, A, K, cv, dt, cab); else h.palma = false;
             atalhoMic(h, t, J("middle-finger-tip"), cv, dt);
             if (JM.ia.gravando) { const e = 1.2 + 1.3 * JM.aula.volume; JM.extras.push([mMic, trs(add(I.p, [0, .075, 0]), Q0, [e, e, e])]); }
         }
@@ -217,7 +227,7 @@
             const g = s.gripSpace && fr.getPose(s.gripSpace, ref), r = s.targetRaySpace && fr.getPose(s.targetRaySpace, ref);
             if (r) { h.rp = W(r.transform.position); h.rd = qRot(WQ(r.transform.orientation), [0, 0, -1]); }
             if (s.hand && fr.getJointPose) { gestos(fr, s, h, dt, cab, W, WQ); desenharMao(fr, s, h, W); apontar(h); continue; }
-            h.fech = 0; h.loc = false; h.dedo = null;   /* trocou a mão pelo controle: esquece os gestos */
+            h.fech = 0; h.loc = h.palma = false; h.dedo = null;   /* trocou a mão pelo controle: esquece os gestos */
             const T0 = (g || r) && (g || r).transform; if (T0) { h.p = W(T0.position); h.q = WQ(T0.orientation); JM.extras.push([mHand, trs(h.p, h.q)]); }
             controle(s, h, dt, cab); if (!h.tp) apontar(h);
         }
@@ -231,7 +241,7 @@
         iniciar(s, r) {
             ses = s; ref = r; zerar();
             /* pinça (mãos) ou gatilho (controles) = arrastar a telinha pela alça, pegar uma peça de xadrez ou apertar na telinha; segurar e arrastar = mover a peça ou rolar */
-            s.addEventListener("selectstart", e => { const h = maos.get(e.inputSource); if (!h || h.loc || h.tp || h.fech > 0 && h.pin > .03) return; if (JM.painelVR && JM.painelVR.agarrar(h)) return; if (JM.xadrez && JM.xadrez.pegar(h)) return; if (JM.painelVR) JM.painelVR.apertar(h); });
+            s.addEventListener("selectstart", e => { const h = maos.get(e.inputSource); if (!h || h.loc || h.tp || h.palma || h.fech > 0 && h.pin > .03) return; if (JM.painelVR && JM.painelVR.agarrar(h)) return; if (JM.xadrez && JM.xadrez.pegar(h)) return; if (JM.painelVR) JM.painelVR.apertar(h); });
             for (const ev of ["select", "selectend"]) s.addEventListener(ev, e => { const h = maos.get(e.inputSource); if (!h) return; if (h.peca) JM.xadrez.soltar(h); else if (JM.painelVR) JM.painelVR.soltar(h); });
         },
         fim() { ses = ref = null; zerar(); },

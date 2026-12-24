@@ -59,7 +59,7 @@
     /* tipo: nada = confirmar (true/false); "texto" = escrever (texto/null); "lista" = escolher um dos itens (índice/null) */
     let fecharModal = null;
     function perguntar(o) {
-        if (fecharModal) fecharModal(null); fecharTeclado();
+        if (fecharModal) fecharModal(null); fecharTeclado(); if (JM.emVR && ehMini()) alternar();   /* a pergunta precisa aparecer */
         return new Promise(ok => {
             const cx = gid("tela-modal"), cp = gid("modal-campo"), li = gid("modal-lista"); gid("modal-texto").textContent = o.texto; cp.hidden = o.tipo !== "texto"; cp.value = o.valor || ""; li.hidden = o.tipo !== "lista"; li.textContent = "";
             gid("modal-ok").hidden = o.tipo === "lista"; gid("modal-ok").textContent = o.ok || "OK";
@@ -219,7 +219,7 @@
     JM.painelVR = {
         /* chamado pelo mod_08 a cada quadro, para cada mão; devolve o comprimento do raio, se estiver apontando */
         apontar(h) {
-            h.painel = h.alca = null; if (levando && levando.h === h) { h.alca = true; return levando.mao ? null : arrastar(); }
+            h.painel = h.alca = null; if (sumida() || h.palma && !h.arr && !h.leva) { h.arm = false; h.ponto = null; return null; } if (levando && levando.h === h) { h.alca = true; return levando.mao ? null : arrastar(); }
             if (!item || !anc || h.fech > 0 && !h.arr && !(h.pin < .03)) { h.arm = false; h.ponto = null; return null; }
             if (!h.arr && !h.toque && !h.peca) { const a = naAlca(h); if (a) { h.alca = a; h.ponto = null; h.arm = false; return a.t || null; } }
             if (h.dedo && h.ponta || h.toque) {
@@ -282,6 +282,10 @@
         guardado = [dot(v, ladoDe(c.fh)), v[1], dot(v, c.fh)]; try { localStorage.setItem(CHAVE, JSON.stringify(guardado)); } catch (e) { }
     }
     const esquecer = () => { if (levando) levando.h.leva = false; levando = meu = anc = null; };
+    /* com as mãos, a telinha escondida some de vez: quem abre é o gesto do menu (mod_08). Com os controles fica o botão "Abrir telinha". */
+    let comMaos = false; const sumida = () => comMaos && ehMini();
+    /* gesto do menu: abre na frente do jogador (no lugar que ele escolheu) ou esconde */
+    function alternar() { if (!JM.emVR) return; const abrir = ehMini(); if (abrir) esquecer(); esconder(!abrir); mudou(); }
     function lugarPadrao() { esquecer(); guardado = null; try { localStorage.removeItem(CHAVE); } catch (e) { } }
     /* enquanto não foi movida: acompanha a cabeça */
     function seguir(dt, c) {
@@ -294,7 +298,8 @@
     function flutuar(dt) {
         if (!item) return; const v = !!(JM.emVR && JM.cabeca);
         if (!!JM.emVR !== estava) { estava = !!JM.emVR; tela.classList.toggle("emvr", estava); if (!estava) { fecharTeclado(); esquecer(); } mudou(); }
-        const m = ehMini(); item.oculto = moldura.oculto = !v || m; alca.oculto = !v; mini.oculto = !v || !m; if (!v) return;
+        if (v && JM.maos) for (const h of JM.maos.values()) if (h.lado === "left") comMaos = !!h.dedo;
+        const m = ehMini(); item.oculto = moldura.oculto = !v || m; alca.oculto = !v || sumida(); mini.oculto = !v || !m || comMaos; if (!v) return;
         const c = JM.cabeca, maos = JM.maos ? [...JM.maos.values()] : []; let k = 1 - Math.exp(-dt * 12);
         if (levando && !maos.includes(levando.h)) largar();   /* a mão sumiu da vista: a telinha fica onde está */
         if (levando) { arrastar(); k = 1 - Math.exp(-dt * 28); }
@@ -314,7 +319,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 7: LIGAÇÃO COM A PÁGINA                   */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    JM.tela = { aba, mostrar, esconder, perguntar, mudou, get atual() { return atual; }, /* para os testes */ get canvas() { return cnv; }, get lugar() { return { pos, q, W, H, PW, PH, alcaY: alcaY(), movida: !!guardado }; } };
+    JM.tela = { aba, mostrar, esconder, alternar, perguntar, mudou, get atual() { return atual; }, /* para os testes */ get canvas() { return cnv; }, get lugar() { return { pos, q, W, H, PW, PH, alcaY: alcaY(), movida: !!guardado }; } };
     JM.registrar("tela", 55, async function () {
         cnv = document.createElement("canvas"); limpo = document.createElement("canvas"); cnv.width = limpo.width = PW * ESC; cnv.height = limpo.height = PH * ESC; tex = JM.canvasTex(cnv);
         moldura = JM.adicionar(JM.mesh(b => { b.mat(0x4a2c18, .6, 0, T.madeira); const e = .014; b.box(0, H / 2 + e / 2, -.004, W + e * 2, e, .02, .004).box(0, -H / 2 - e / 2, -.004, W + e * 2, e, .02, .004); for (const s of [-1, 1]) b.box(s * (W / 2 + e / 2), 0, -.004, e, H, .02, .004); b.box(0, 0, -.01, W, H, .008, .002); }), null, { nome: "telinha", oculto: true });

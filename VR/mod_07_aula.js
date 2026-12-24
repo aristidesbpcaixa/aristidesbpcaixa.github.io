@@ -52,24 +52,25 @@
         try { JM.quadro.mostrar(titulo, escrita, { ritmo: 26 }); const voz = await JM.ia.preparar(falada || escrita); if (id !== vez) return; modo("falar"); await voz.tocar(); if (id === vez) modo("parada"); }
         catch (e) { console.warn(e); if (id === vez) modo("parada"); } finally { comentando = false; }
     }
-    /* quem é a professora para a IA (o mod_10 põe isto no lugar da apresentação do chat) */
+    /* quem é a professora para a IA (usado pelo iaMontarSystemPrompt do mod_03). Não descreva aqui o quadro nem a voz: a IA passa a comentar isso na resposta. */
     const persona = () => "Você é a Professora Flora, que ensina Arte e Botânica Mágica numa sala de aula gótica, dentro de um jogo de realidade virtual. É calorosa, curiosa e bem-humorada. Trata programação como feitiçaria: código é feitiço, variável é frasco, função é encantamento. " +
-        "Sua resposta aparece no chat, é lida em voz alta e escrita no quadro-negro: em conversa comum seja breve; quando o aluno pedir explicação, história, código ou texto longo, responda completo. " +
+        "Fale em português do Brasil, direto com o aluno. Em conversa comum seja breve; quando o aluno pedir explicação, história, código ou texto longo, responda completo. " +
         "Seja correta: em perguntas reais dê o fato verdadeiro e diga quando algo é só fantasia. Se não souber, diga que não sabe. Nunca ensine a preparar ou ingerir nada perigoso; o aluno pode ser criança. " +
         "Na sala há quadro-negro, frascos de poção, estante, ervas penduradas, baú, lustre de velas e uma mesa de xadrez no centro." + (JM.xadrez ? JM.xadrez.contexto() : "");
     /* ---- o que está acontecendo no chat do mod_03 ---- */
     const enviando = () => { const b = gid("ia-chat-enviar"); return !!b && b.classList.contains("parando"); }, chatOcupado = () => enviando() || lendo;
     const ultima = q => { const l = document.querySelectorAll("#ia-chat-mensagens " + q); return l.length ? l[l.length - 1].textContent.trim() : ""; };
-    const titulo = () => { const t = ultima(".iac-user").replace(/\s+/g, " "); return t ? (t.length > 70 ? t.slice(0, 68) + "…" : t) : "Professora Flora"; };
+    const titulo = () => { const l = document.querySelectorAll("#ia-chat-mensagens .iac-user-wrap"), e = l.length && l[l.length - 1].querySelector(".iac-user"), t = e ? e.textContent.trim().replace(/\s+/g, " ") : ""; return t ? (t.length > 70 ? t.slice(0, 68) + "…" : t) : "Professora Flora"; };
     let lendo = false, calar = null, fimLeitura = 0, eraEnvio = false, trecho = 0;
     /* cada trecho que o chat manda para a voz do aparelho: ela mexe a boca e escreve o trecho no quadro */
     function lerTrecho(u) {
         clearTimeout(fimLeitura); if (calar) calar(); if (!lendo) { vez++; JM.ia.parar(); if (ocupada) ocupada = false; }
-        lendo = true; const id = vez, meu = ++trecho; calar = JM.ia.mexerBoca(); modo("quadro"); botoes();
-        JM.quadro.mostrar(titulo(), u.text, { ritmo: clamp(16 * (u.rate || 1), 12, 40) }).then(() => { if (lendo && id === vez) modo("falar"); });
+        lendo = true; const id = vez, meu = ++trecho; calar = null; botoes();
+        /* só mexe a boca e escreve quando o som começa (a voz natural demora um pouco) */
+        u.addEventListener("start", () => { if (meu !== trecho || id !== vez) return; calar = JM.ia.mexerBoca(); modo("quadro"); JM.quadro.mostrar(titulo(), u.text, { ritmo: clamp(16 * (u.rate || 1), 12, 40) }).then(() => { if (lendo && id === vez) modo("falar"); }); });
         /* o chat já começa o trecho seguinte antes deste aviso chegar: só vale o do trecho atual. O tempo é uma segurança. */
         const fim = () => { if (meu !== trecho) return; clearTimeout(lim); if (calar) calar(); calar = null; clearTimeout(fimLeitura); fimLeitura = setTimeout(() => { lendo = false; if (id === vez) { JM.quadro.parar(); modo("parada"); } botoes(); }, 500); };
-        const lim = setTimeout(fim, 12000 + u.text.length * 180 / (u.rate || 1)); u.addEventListener("end", fim); u.addEventListener("error", fim);
+        const lim = setTimeout(fim, 45000 + u.text.length * 180 / (u.rate || 1)); u.addEventListener("end", fim); u.addEventListener("error", fim);
     }
     if (window.SpeechSynthesis) { const falarNat = SpeechSynthesis.prototype.speak; SpeechSynthesis.prototype.speak = function (u) { if (!u.daSala) try { lerTrecho(u); } catch (e) { console.warn(e); } return falarNat.call(this, u); }; }
     /* começou ou terminou um envio */

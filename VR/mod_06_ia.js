@@ -113,11 +113,11 @@
     async function preparar(texto) {
         const est = Math.max(2, texto.length / 14.5), S = window.speechSynthesis;
         return { segundos: est, tocar: () => new Promise(ok => {
-            let acabou = false, comecou = false; const quieta = mexerBoca(), fim = () => { if (acabou) return; acabou = true; clearTimeout(lim); quieta(); fala = null; ok(); };
-            /* sem aviso de início ou de fim (aparelho sem voz), ela só mexe a boca pelo tempo da frase */
-            let lim = setTimeout(() => { if (!comecou) return fim(); lim = setTimeout(fim, 20000); }, est * 1000);
+            let acabou = false, comecou = false; let quieta = () => { }; const fim = () => { if (acabou) return; acabou = true; clearTimeout(lim); quieta(); fala = null; ok(); };
+            /* a boca começa junto com o som; os tempos são só uma segurança, se faltar o aviso de início ou de fim */
+            let lim = setTimeout(fim, S ? 45000 : est * 1000); if (!S) quieta = mexerBoca();
             fala = { parar() { try { if (S) S.cancel(); } catch (e) { } fim(); } };
-            if (S) { const u = new SpeechSynthesisUtterance(texto); u.daSala = true; u.lang = "pt-BR"; u.onstart = () => { comecou = true; }; u.onend = fim; u.onerror = e => { if (/cancel|interrupt/.test(e.error)) fim(); }; fala.u = u; try { S.cancel(); S.speak(u); } catch (e) { } }
+            if (S) { const u = new SpeechSynthesisUtterance(texto); u.daSala = true; u.lang = "pt-BR"; u.onstart = () => { if (acabou || comecou) return; comecou = true; quieta = mexerBoca(); clearTimeout(lim); lim = setTimeout(fim, est * 1000 + 20000); }; u.onend = fim; u.onerror = e => { if (comecou || /cancel|interrupt/.test(e.error)) return fim(); comecou = true; quieta = mexerBoca(); clearTimeout(lim); lim = setTimeout(fim, est * 1000); }; fala.u = u; try { S.cancel(); S.speak(u); } catch (e) { } }
         }) };
     }
 
