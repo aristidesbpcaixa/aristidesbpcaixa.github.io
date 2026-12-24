@@ -278,14 +278,22 @@
         const v = sub(p, c), l = len(v) || 1; p = add(c, mul(v, clamp(l, .3, 2) / l)); p[1] = clamp(p[1], .3, 2.6); alvoP = p; alvoQ = virada(p, c); return t;
     }
     function largar() {
-        const c = JM.cabeca, v = sub(alvoP, c.p); levando.h.leva = false; levando = null; meu = { p: paraRig(alvoP), q: qMul(qInv(giroRig()), alvoQ) };
+        levando.h.leva = false; levando = null; fixar(alvoP, alvoQ);
+    }
+    /* deixa a telinha parada neste lugar e lembra dele para a próxima entrada no VR */
+    function fixar(p, g) {
+        const c = JM.cabeca, v = sub(p, c.p); meu = { p: paraRig(p), q: qMul(qInv(giroRig()), g) };
         guardado = [dot(v, ladoDe(c.fh)), v[1], dot(v, c.fh)]; try { localStorage.setItem(CHAVE, JSON.stringify(guardado)); } catch (e) { }
     }
     const esquecer = () => { if (levando) levando.h.leva = false; levando = meu = anc = null; };
     /* com as mãos, a telinha escondida some de vez: quem abre é o gesto do menu (mod_08). Com os controles fica o botão "Abrir telinha". */
     let comMaos = false; const sumida = () => comMaos && ehMini();
-    /* gesto do menu: abre na frente do jogador (no lugar que ele escolheu) ou esconde */
-    function alternar() { if (!JM.emVR) return; const abrir = ehMini(); if (abrir) esquecer(); esconder(!abrir); mudou(); }
+    /* gesto do menu: abre logo acima da mão (m = ponto da pinça), virada para o rosto, ou esconde. Sem a mão, abre no último lugar. */
+    function alternar(m) { if (!JM.emVR) return; const abrir = ehMini(); if (abrir) { esquecer(); if (m) naMao(m); } esconder(!abrir); mudou(); }
+    function naMao(m) {
+        const c = JM.cabeca, v = [m[0] - c.p[0], 0, m[2] - c.p[2]], l = len(v), f = l > .05 ? mul(v, 1 / l) : c.fh, longe = clamp(l + .05, .48, .7);   /* um pouco atrás da mão, para a mão não ficar tapada */
+        const p = [c.p[0] + f[0] * longe, clamp(m[1] + H / 2 + .13, .5, c.p[1] - .05), c.p[2] + f[2] * longe]; fixar(p, virada(p, c.p));
+    }
     function lugarPadrao() { esquecer(); guardado = null; try { localStorage.removeItem(CHAVE); } catch (e) { } }
     /* enquanto não foi movida: acompanha a cabeça */
     function seguir(dt, c) {

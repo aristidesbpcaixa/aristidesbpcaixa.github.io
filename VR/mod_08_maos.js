@@ -129,7 +129,7 @@
     function atalhoMenu(h, t, I, w, A, K, cv, dt, cab) {
         const palma = norm(cross(norm(sub(A.p, w.p)), norm(sub(A.p, K.p)))), aberta = cv[1] > 1.35 && cv[2] > 1.35 && cv[3] > 1.25, d = h.pin - t.r - I.r;
         const vira = dot(palma, norm(sub(cab.p, A.p))); h.palma = aberta && vira > (h.palma ? .45 : .6) && !h.leva && !h.peca && !h.arr;   /* com a palma virada, a pinça não clica na telinha nem pega peça */
-        if (d > G.menuSolta) h.menu = 0; else if (h.palma && d < G.menu && h.menu >= 0) { h.menu = (h.menu || 0) + dt; if (h.menu >= G.menuTempo) { h.menu = -1; som(480, .07); JM.tela.alternar(); } } else if (h.menu > 0) h.menu = 0; else if (!h.palma && d < G.menu) h.menu = -1;   /* pinça que começou fora do gesto não conta */
+        if (d > G.menuSolta) h.menu = 0; else if (h.palma && d < G.menu && h.menu >= 0) { h.menu = (h.menu || 0) + dt; if (h.menu >= G.menuTempo) { h.menu = -1; som(480, .07); JM.tela.alternar(mul(add(t.p, I.p), .5)); } } else if (h.menu > 0) h.menu = 0; else if (!h.palma && d < G.menu) h.menu = -1;   /* pinça que começou fora do gesto não conta */
         if (h.palma && d < .06) JM.extras.push([mPt, trs(mul(add(t.p, I.p), .5), qFromTo([0, 0, 1], norm(sub(cab.p, t.p))), [1.3, 1.3, 1.3]), h.menu < 0 ? 2.5 : .6]);
     }
     function gestos(fr, s, h, dt, cab, W, WQ) {
