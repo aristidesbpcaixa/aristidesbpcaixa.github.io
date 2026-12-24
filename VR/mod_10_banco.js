@@ -19,6 +19,15 @@
     const trocar = (proto, f) => { const orig = proto[f]; proto[f] = function (n, ...r) { return orig.call(this, nome(n), ...r); }; };
     ["open", "deleteDatabase"].forEach(f => trocar(IDBFactory.prototype, f));
     ["getItem", "setItem", "removeItem"].forEach(f => trocar(Storage.prototype, f));
+    /* O chat do mod_03 se apresenta à IA como assistente do Caixa. Aqui, na saída, essa frase vira a personagem
+       da professora (JM.aula.persona), com a situação da partida de xadrez. O resto do pedido segue igual. */
+    const FRASE = "Você é o assistente de IA do aristidesbp_caixa.", ir = window.fetch.bind(window);
+    window.fetch = (url, o) => {
+        if (o && typeof o.body === "string" && o.body.includes(FRASE) && window.JM && JM.aula) o = Object.assign({}, o, { body: o.body.replace(FRASE, () => JSON.stringify(JM.aula.persona()).slice(1, -1)) });
+        return ir(url, o);
+    };
+    /* Uma vez só: no jogo a professora já começa lendo as respostas e sem os dados de loja (dá para mudar na Config). */
+    try { if (!localStorage.getItem("salamagia_opts_chat")) { const k = "erp_abp_ia_opts_v1"; localStorage.setItem(k, JSON.stringify(Object.assign(JSON.parse(localStorage.getItem(k) || "{}"), { vozAuto: true, sistema: false }))); localStorage.setItem("salamagia_opts_chat", "1"); } } catch (e) { }
 })();
 
 /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
@@ -59,7 +68,8 @@ function mostrarAlerta(msg, tipo) {
     el.textContent = msg; el.className = tipo === "erro" ? "erro" : ""; el.hidden = false;
     clearTimeout(mostrarAlerta.t); mostrarAlerta.t = setTimeout(() => { el.hidden = true; }, 6000);
 }
-function mostrarAba(nome) { abaAtual = nome; if (window.JM && JM.tela) JM.tela.aba(nome === "agente" ? "config" : nome); }
+/* "agente" = Config ou Fontes: o mod_03 pede esta aba quando a tela dele ainda não foi desenhada */
+function mostrarAba(nome) { if (window.JM && JM.tela) JM.tela.mostrar(nome); }
 
 /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
 /* BLOCO 3: BANCO CIFRADO                          */

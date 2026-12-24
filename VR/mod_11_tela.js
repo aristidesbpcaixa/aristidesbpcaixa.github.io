@@ -1,32 +1,39 @@
 /* =====================================================================
    salamagia — mod_11_tela.js
-   A telinha flutuante: login, aba Professora e aba Configuração (a tela do mod_03_agente.js, sem modificar nada dele).
+   A telinha flutuante, com a mesma navegação do index do Caixa: barra embaixo (Config, Chat, Fontes e o menu ☰).
+   Config, Chat e Fontes são as telas do mod_03_agente.js, sem modificar nada dele: é ele mesmo que põe os três botões
+   na barra. No menu ☰ ficam as telas do jogo (aula e xadrez), bloquear e esconder.
    - Fora do VR ela é uma janela comum da página (#tela, no HTML do jogo).
    - No VR a página não aparece. Então este módulo DESENHA a mesma janela num quadro flutuante, a cada mudança, e
      devolve para ela os toques: indicador na tela, ou apontar e fazer a pinça / apertar o gatilho.
      Segurar e arrastar = rolar. Campo de texto = abre o teclado. Lista, confirmação e link = janela própria.
-   Uso: JM.tela.aba("professora" | "xadrez" | "config")   JM.tela.perguntar({texto, tipo, valor, itens}) -> Promise
+   Uso: JM.tela.aba("chat" | "config" | "fontes" | "aula" | "xadrez")   JM.tela.perguntar({texto, tipo, valor, itens}) -> Promise
    ===================================================================== */
 (function () {
     "use strict";
     if (!window.JM || !JM.gl) return;
     const { M, T } = JM, { min, max, abs, add, sub, mul, dot, len, norm, clamp, qAxis, qMul, qInv, qRot, qLerp, trs, Y, X, Q0 } = M;
-    const gid = i => document.getElementById(i), tela = gid("tela"), CLICAVEL = "button,a[href],input,select,textarea,label,summary";
+    const gid = i => document.getElementById(i), tela = gid("tela"), CLICAVEL = "button,a[href],input,select,textarea,label,summary,audio,[data-clique]";
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 1: LOGIN E ABAS                          */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     let novo = false, atual = "login", configPronta = false;
+    const PAGINAS = ["login", "aula", "xadrez", "config"], doAgente = n => n === "config" || n === "fontes";
+    /* deixa visível só a página pedida (Config e Fontes moram na mesma, a do mod_03) */
+    function pagina(n) { atual = n; const p = doAgente(n) ? "config" : n; for (const k of PAGINAS) gid("tela-" + k).hidden = k !== p; }
+    function menu(abrir) { gid("tela-menu").hidden = gid("tela-menu-fundo").hidden = !abrir; }
     function aba(nome) {
-        if (!JM.banco.aberto) nome = "login"; else if (nome !== "config" && nome !== "xadrez") nome = "professora";
-        atual = nome; fecharTeclado();
-        gid("tela-login").hidden = nome !== "login"; gid("tela-prof").hidden = nome !== "professora"; gid("tela-xadrez").hidden = nome !== "xadrez"; gid("tela-config").hidden = nome !== "config";
-        for (const b of tela.querySelectorAll("[data-aba]")) { b.classList.toggle("on", b.dataset.aba === nome); b.hidden = nome === "login"; }
-        gid("tela-sair").hidden = nome === "login";
-        if (nome === "config" && !configPronta) {
-            configPronta = true; const m = window.ERP_MODULOS && ERP_MODULOS.agente; gid("palco").textContent = "Abrindo a configuração…";
-            Promise.resolve().then(() => { if (!m) throw new Error("O arquivo mod_03_agente.js não foi carregado."); return m.desenhar(gid("palco")); }).catch(e => { configPronta = false; console.error(e); gid("palco").textContent = "⚠️ " + e.message; });
-        }
+        if (!JM.banco.aberto) nome = "login"; else if (!["chat", "config", "fontes", "aula", "xadrez"].includes(nome)) nome = "chat";
+        fecharTeclado(); menu(false); gid("tela-barra").hidden = nome === "login"; for (const b of gid("tela-menu").querySelectorAll("[data-aba]")) b.classList.toggle("ativo", b.dataset.aba === nome);
+        abaAtual = doAgente(nome) ? "agente" : nome; const ir = window.agenteIr;
+        if ((nome === "chat" || doAgente(nome)) && typeof ir !== "function") { pagina("config"); gid("palco").textContent = "⚠️ O arquivo mod_03_agente.js não foi carregado."; return; }
+        if (nome !== atual) gid("tela-config").scrollTop = 0; pagina(nome); if (nome === "chat" || doAgente(nome)) ir(nome); else if (typeof window.agenteAoTrocarAba === "function") window.agenteAoTrocarAba();
+    }
+    /* o mod_03 chama mostrarAba("agente") quando a tela dele ainda não foi desenhada */
+    function mostrar(nome) {
+        if (nome !== "agente") return aba(nome); abaAtual = "agente"; if (!doAgente(atual)) pagina("config"); if (configPronta) return; configPronta = true;
+        const p = gid("palco"); p.textContent = "Abrindo…"; Promise.resolve().then(() => ERP_MODULOS.agente.desenhar(p)).catch(e => { configPronta = false; console.error(e); p.textContent = "⚠️ " + e.message; });
     }
     function modoLogin(n) {
         novo = n; gid("login-t").textContent = n ? "Crie a senha do jogo" : "Entrar na sala";
@@ -37,7 +44,7 @@
         e.preventDefault(); const s = gid("senha").value, erro = gid("login-erro"), b = gid("login-ok"); if (b.disabled) return;
         if (novo && s !== gid("senha2").value) { erro.textContent = "As senhas não conferem."; return; }
         b.disabled = true; erro.textContent = "Abrindo…";
-        try { await (novo ? JM.banco.criar(s) : JM.banco.entrar(s)); modoLogin(false); aba("professora"); } catch (x) { erro.textContent = x.message || "Não deu certo."; }
+        try { await (novo ? JM.banco.criar(s) : JM.banco.entrar(s)); modoLogin(false); const hub = await regLer(11); aba(hub && hub.conexoes && hub.conexoes.length ? "chat" : "config"); } catch (x) { erro.textContent = x.message || "Não deu certo."; }
         b.disabled = false;
     }
     async function esqueci() {
@@ -85,7 +92,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 3: TECLADO DO VR                         */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    let campo = null, folha = 0, maiusc = false;
+    let campo = null, folha = 0, maiusc = false, deixaFoco = false;
     const FOLHAS = [["1234567890", "qwertyuiop", "asdfghjklç", "zxcvbnm,.?-_"], ["1234567890", "@#$%&*()-_", "+=/\\|<>[]{", "}:;!\"'~^`."], ["áàâãéêíóô", "õúüñºª°§€£", "“”‘’«»…–—•", "¿¡×÷±²³¹½¼"]];
     const digitavel = el => el && (el.tagName === "TEXTAREA" || el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|file|range|color|hidden)$/.test(el.type)) && !el.disabled;
     function montarTeclado() {
@@ -93,13 +100,13 @@
         const linha = l => { const d = document.createElement("div"); for (const [id, t, c] of l) { const b = document.createElement("button"); b.type = "button"; b.dataset.tecla = id; b.textContent = t; if (c) b.className = c; d.appendChild(b); } cx.appendChild(d); };
         FOLHAS[folha].forEach((r, i) => linha([...r].map(k => { k = maiusc ? k.toUpperCase() : k; return ["=" + k, k]; }).concat(i === 3 ? [["apaga", "⌫", "g"]] : [])));
         const sis = JM.sessao && JM.sessao.isSystemKeyboardSupported;
-        linha([["maiusc", maiusc ? "abc" : "ABC", "g"], ["folha", ["@#1", "áéí", "abc"][folha], "g"], ["= ", "espaço", "e"], ["colar", "Colar", "g"]].concat(sis ? [["sistema", "Teclado Quest", "g"]] : [], [["limpar", "Limpar", "g"], ["pronto", campo && campo.form ? "Enviar" : "Pronto", "g ok"]]));
+        linha([["maiusc", maiusc ? "abc" : "ABC", "g"], ["folha", ["@#1", "áéí", "abc"][folha], "g"], ["= ", "espaço", "e"], ["colar", "Colar", "g"]].concat(sis ? [["sistema", "Teclado Quest", "g"]] : [], campo && campo.tagName === "TEXTAREA" ? [["linha", "↵", "g"]] : [], [["limpar", "Limpar", "g"], ["pronto", campo && (campo.form || campo.id === "ia-chat-input") ? "Enviar" : "Pronto", "g ok"]]));
     }
     function abrirTeclado(el) {
         if (el.readOnly) return; if (campo) campo.classList.remove("digitando"); campo = el; folha = 0; maiusc = false;
-        el.classList.add("digitando"); montarTeclado(); gid("tela-teclado").hidden = false; el.scrollIntoView({ block: "center" });
+        el.classList.add("digitando"); montarTeclado(); gid("tela-teclado").hidden = false; tela.classList.add("teclando"); el.scrollIntoView({ block: "center" });
     }
-    function fecharTeclado() { if (!campo) return; const c = campo; campo = null; c.classList.remove("digitando"); c.dispatchEvent(new Event("change", { bubbles: true })); if (document.activeElement === c) c.blur(); gid("tela-teclado").hidden = true; }
+    function fecharTeclado() { if (!campo) return; const c = campo; campo = null; c.classList.remove("digitando"); c.dispatchEvent(new Event("change", { bubbles: true })); if (document.activeElement === c) c.blur(); gid("tela-teclado").hidden = true; tela.classList.remove("teclando"); }
     function escrever(v) { const m = campo.maxLength; campo.value = m > 0 ? v.slice(0, m) : v; campo.dispatchEvent(new Event("input", { bubbles: true })); mudou(); }
     async function tecla(id) {
         const c = campo; if (!c) return;
@@ -108,16 +115,17 @@
         else if (id === "limpar") escrever("");
         else if (id === "maiusc") { maiusc = !maiusc; montarTeclado(); }
         else if (id === "folha") { folha = (folha + 1) % 3; montarTeclado(); }
-        else if (id === "sistema") c.focus();
+        else if (id === "sistema") { deixaFoco = true; c.focus(); deixaFoco = false; }
         else if (id === "colar") { try { const t = await navigator.clipboard.readText(); if (campo === c) escrever(c.value + (c.tagName === "TEXTAREA" ? t : t.trim())); } catch (e) { mostrarAlerta("O navegador não deixou colar dentro do VR. Saia do VR e cole o texto na telinha da página.", "erro"); } }
-        else if (id === "pronto") { const f = c.form; fecharTeclado(); if (f) f.requestSubmit(); else if (c.id === "modal-campo") gid("modal-ok").click(); }
+        else if (id === "pronto") { const f = c.form; fecharTeclado(); if (f) f.requestSubmit(); else if (c.id === "modal-campo") gid("modal-ok").click(); else if (c.id === "ia-chat-input" && c.value.trim()) gid("ia-chat-enviar").click(); }
+        else if (id === "linha") escrever(c.value + "\n");
     }
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 4: DESENHO DA JANELA NO QUADRO DO VR      */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* Percorre os elementos visíveis de #tela e pinta fundo, borda, texto e campos nas mesmas posições. */
-    const PW = 620, PH = 520, ESC = 2, W = .58, H = W * PH / PW;
+    const PW = 620, PH = 660, ESC = 2, W = .58, H = W * PH / PW;
     let cnv = null, limpo = null, cx = null, tex = null, alvos = [], ox = 0, oy = 0, refaz = true, repinta = true, espera = 0;
     const mudou = () => { refaz = true; };
     const vazia = c => c === "transparent" || /, 0\)$/.test(c) && c.startsWith("rgba"), px = v => parseFloat(v) || 0;
@@ -139,6 +147,7 @@
     }
     function campoEm(el, cs, x, y, w, h) {
         if (el.type === "checkbox" || el.type === "radio") { cx.fillStyle = el.checked ? "#1d4ed8" : "#fff"; cx.strokeStyle = el.checked ? "#1d4ed8" : "#6b7280"; cx.lineWidth = 1.5; cx.beginPath(); cx.roundRect(x, y, w, h, el.type === "radio" ? w / 2 : 3); cx.fill(); cx.stroke(); if (el.checked) { cx.strokeStyle = "#fff"; cx.lineWidth = 2.2; cx.beginPath(); cx.moveTo(x + w * .22, y + h * .52); cx.lineTo(x + w * .42, y + h * .72); cx.lineTo(x + w * .78, y + h * .28); cx.stroke(); } return; }
+        if (el.type === "range") { const k = (el.value - el.min) / (el.max - el.min || 1), m = y + h / 2; cx.fillStyle = "#c7d2fe"; cx.beginPath(); cx.roundRect(x + 8, m - 3, w - 16, 6, 3); cx.fill(); cx.fillStyle = "#4338ca"; cx.beginPath(); cx.roundRect(x + 8, m - 3, (w - 16) * k, 6, 3); cx.fill(); cx.beginPath(); cx.arc(x + 8 + (w - 16) * k, m, 9, 0, 7); cx.fill(); return; }
         const lista = el.tagName === "SELECT", dig = el === campo, val = lista ? (el.selectedOptions[0] ? el.selectedOptions[0].textContent : "") : el.type === "password" ? "•".repeat(el.value.length) : el.value, dica = !val && !dig && el.placeholder;
         const pl = max(6, px(cs.paddingLeft)), larg = w - pl * 2 - (lista ? 18 : 0); cx.save(); cx.beginPath(); cx.rect(x + 2, y + 2, w - 4, h - 4); cx.clip();
         cx.font = fonte(cs); cx.textBaseline = "middle"; cx.textAlign = "left"; cx.fillStyle = cs.color; if (dica) cx.globalAlpha *= .65; const t = dica || val, lh = px(cs.lineHeight) || px(cs.fontSize) * 1.35;
@@ -154,6 +163,8 @@
         const op = +cs.opacity; if (op < 1) { cx.save(); cx.globalAlpha *= op; }
         if (w && h) { if (cs.display !== "inline" || !vazia(cs.backgroundColor)) caixa(cs, x, y, w, h); if (el !== tela) { const c = corte(clip, [x, y, x + w, y + h]); if (c[2] > c[0] && c[3] > c[1]) alvos.push([el, c]); } }
         if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) campoEm(el, cs, x, y, w, h);
+        else if (el.tagName === "IMG") { if (el.complete && el.naturalWidth && /^(data|blob):/.test(el.src)) cx.drawImage(el, x, y, w, h); }
+        else if (el.tagName === "AUDIO") { cx.fillStyle = "#e0e7ff"; cx.beginPath(); cx.roundRect(x, y, w, h, 10); cx.fill(); cx.fillStyle = "#1e1b4b"; cx.font = "700 15px sans-serif"; cx.textAlign = "left"; cx.textBaseline = "middle"; cx.fillText(el.paused ? "▶ Ouvir áudio" : "⏸ Pausar áudio", x + 12, y + h / 2 + 1); }
         else {
             const corta = cs.overflowY !== "visible" || cs.overflowX !== "visible"; let c = clip; if (corta) { c = corte(clip, [x, y, x + w, y + h]); cx.save(); cx.beginPath(); cx.rect(c[0], c[1], max(0, c[2] - c[0]), max(0, c[3] - c[1])); cx.clip(); }
             if (cs.display === "list-item" && cs.listStyleType !== "none" && el.tagName === "LI") { cx.font = fonte(cs); cx.fillStyle = cs.color; cx.textAlign = "right"; cx.textBaseline = "top"; cx.fillText(cs.listStyleType === "decimal" ? [...el.parentNode.children].indexOf(el) + 1 + "." : "•", x - 6, y + 2); }
@@ -186,10 +197,12 @@
     function em(x, y) { for (let i = alvos.length - 1; i >= 0; i--) { const c = alvos[i][1]; if (x >= c[0] && x <= c[2] && y >= c[1] && y <= c[3]) return alvos[i][0]; } return null; }
     const botao = el => { const b = el && el.closest(CLICAVEL + ",[data-rk-alt]"); return b && tela.contains(b) && !b.disabled ? b : null; };
     function clique() { const a = JM.ia.som(); if (!a) return; const t = a.currentTime, o = a.createOscillator(), g = a.createGain(); o.frequency.value = 620; g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.0001, t + .07); o.connect(g).connect(a.destination); o.start(t); o.stop(t + .08); }
-    function acionar(el) {
+    function acionar(el, x) {
         const b = botao(el); if (!b) return; clique(); mudou();
         if (b.dataset.tecla) return tecla(b.dataset.tecla);
         if (digitavel(b)) return abrirTeclado(b);
+        if (b.type === "range") { const a = alvos.find(v => v[0] === b); if (!a || x === undefined) return; const k = clamp((x - a[1][0] - 8) / (a[1][2] - a[1][0] - 16), 0, 1); b.value = Math.round(+b.min + k * (b.max - b.min)); b.dispatchEvent(new Event("input", { bubbles: true })); b.dispatchEvent(new Event("change", { bubbles: true })); return; }
+        if (b.tagName === "AUDIO") { if (b.paused) b.play().catch(() => { }); else b.pause(); b.onplay = b.onpause = b.onended = mudou; return; }
         const link = b.closest("a[href]"); if (link) { if (/^https?:/.test(link.href) && !link.getAttribute("href").startsWith("#")) abrirLink(link.href); return; }
         if (b.tagName === "SELECT") { const ops = [...b.options]; perguntar({ texto: b.title || "Escolha uma opção", tipo: "lista", itens: ops.map(o => o.textContent), valor: b.selectedIndex }).then(i => { if (i === null || i === b.selectedIndex) return; b.selectedIndex = i; b.dispatchEvent(new Event("input", { bubbles: true })); b.dispatchEvent(new Event("change", { bubbles: true })); mudou(); }); return; }
         if (campo && !gid("tela-teclado").contains(b)) fecharTeclado();
@@ -197,7 +210,7 @@
     }
     function rolar(el, dy) { for (let e = el; e && e !== tela.parentNode; e = e.parentElement) if (rolavel(e)) { e.scrollTop += dy; mudou(); return; } }
     function apertarEm(h) { const p = h.ponto; if (!p) return; const el = em(...p), b = botao(el); if (b && b.dataset.tecla) return acionar(b); h.arr = { el, y: p[1], x: p[0], y0: p[1], andou: false }; apertado = b; repinta = true; }
-    function soltar(h) { const a = h.arr; if (!a) return; h.arr = null; apertado = null; repinta = true; if (!a.andou) acionar(a.el); }
+    function soltar(h) { const a = h.arr; if (!a) return; h.arr = null; apertado = null; repinta = true; if (!a.andou) acionar(a.el, a.x); }
     function mirar(h, p) {
         h.ponto = p; const a = h.arr;
         if (a) { if (!a.andou && abs(p[1] - a.y0) > 16) a.andou = true; if (a.andou) { rolar(a.el, a.y - p[1]); } a.y = p[1]; h.painel = null; return; }
@@ -243,7 +256,7 @@
         }
         const k = 1 - Math.exp(-dt * 12); pos = pos.map((x, i) => x + (alvoP[i] - x) * k); q = qLerp(q, alvoQ, k); item.M = mini.M = moldura.M = trs(pos, q);
         const s = []; if (JM.maos) for (const h of JM.maos.values()) if (h.painel) s.push(h.painel); if (s.length !== sobre.length || s.some((e, i) => e !== sobre[i])) { sobre = s; repinta = true; }
-        const st = gid("tela-config").scrollTop; if (st !== rolou) { rolou = st; mudou(); }   /* no VR a página não avisa quando rola */
+        const st = gid("tela-config").scrollTop + (gid("ia-chat-mensagens") ? gid("ia-chat-mensagens").scrollTop : 0) * 1e4; if (st !== rolou) { rolou = st; mudou(); }   /* no VR a página não avisa quando rola */
         espera -= dt; if (refaz && espera <= 0) { refaz = false; espera = .07; repinta = true; desenhar(); }
         if (repinta) { repinta = false; compor(); }
     }
@@ -251,7 +264,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 7: LIGAÇÃO COM A PÁGINA                   */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    JM.tela = { aba, esconder, perguntar, mudou, get atual() { return atual; }, /* para os testes */ get canvas() { return cnv; }, get lugar() { return { pos, q, W, H, PW, PH }; } };
+    JM.tela = { aba, mostrar, esconder, perguntar, mudou, get atual() { return atual; }, /* para os testes */ get canvas() { return cnv; }, get lugar() { return { pos, q, W, H, PW, PH }; } };
     JM.registrar("tela", 55, async function () {
         cnv = document.createElement("canvas"); limpo = document.createElement("canvas"); cnv.width = limpo.width = PW * ESC; cnv.height = limpo.height = PH * ESC; tex = JM.canvasTex(cnv);
         moldura = JM.adicionar(JM.mesh(b => { b.mat(0x4a2c18, .6, 0, T.madeira); const e = .014; b.box(0, H / 2 + e / 2, -.004, W + e * 2, e, .02, .004).box(0, -H / 2 - e / 2, -.004, W + e * 2, e, .02, .004); for (const s of [-1, 1]) b.box(s * (W / 2 + e / 2), 0, -.004, e, H, .02, .004); b.box(0, 0, -.01, W, H, .008, .002); }), null, { nome: "telinha", oculto: true });
@@ -261,16 +274,19 @@
         /* qualquer mudança na janela pede um desenho novo */
         /* rolagem animada não anda no VR (a página fica parada): lá ela é imediata */
         const rolarAte = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = function (o) { return rolarAte.call(this, JM.emVR && o && o.behavior ? Object.assign({}, o, { behavior: "auto" }) : o); };
-        new MutationObserver(mudou).observe(tela, { subtree: true, childList: true, attributes: true, characterData: true }); for (const e of ["input", "change", "scroll", "toggle"]) tela.addEventListener(e, mudou, true);
-        /* janelas que o mod_03_agente abre por cima da página entram na telinha */
-        new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) if (n.nodeName === "DIV" && n.style.position === "fixed" && n.id !== "chat-flut-painel") tela.appendChild(n); }).observe(document.body, { childList: true });
+        new MutationObserver(() => { mudou(); JM.aula.olharChat(); }).observe(tela, { subtree: true, childList: true, attributes: true, characterData: true }); for (const e of ["input", "change", "scroll", "toggle"]) tela.addEventListener(e, mudou, true);
+        /* o chat e as janelas que o mod_03_agente abre por cima da página entram na telinha */
+        new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) if (n.id === "chat-flut-painel") { gid("tela-corpo").appendChild(n); const l = gid("ia-chat-mensagens"); l.scrollTop = l.scrollHeight; } else if (n.nodeName === "DIV" && n.style.position === "fixed") tela.appendChild(n); }).observe(document.body, { childList: true });
         tela.addEventListener("click", e => {
-            const b = e.target.closest("[data-aba],[data-rolar]"); if (!b) return;
-            if (b.dataset.aba) aba(b.dataset.aba); else { const cxs = [gid("modal-lista"), gid("tela-login"), gid("tela-prof"), gid("tela-xadrez"), gid("tela-config")].filter(x => x.offsetParent && rolavel(x)); if (cxs[0]) cxs[0].scrollTop += b.dataset.rolar * 260; }
+            const b = e.target.closest("[data-barra],[data-aba],[data-rolar],[data-clique]"); if (!b) return;
+            if (b.dataset.barra) aba(b.dataset.barra); else if (b.dataset.aba) aba(b.dataset.aba); else if (b.dataset.clique === "alternarMenu") menu(gid("tela-menu").hidden);
+            else if (b.dataset.rolar) { const cxs = ["modal-lista", "tela-menu", "ia-chat-mensagens", "tela-login", "tela-aula", "tela-xadrez", "tela-config"].map(gid).filter(x => x && x.offsetParent && rolavel(x)); if (cxs[0]) { cxs[0].scrollTop += b.dataset.rolar * 260; mudou(); } }
         });
-        /* o botão "Abrir Chat" da Configuração leva para a conversa com a professora */
-        tela.addEventListener("click", e => { if (e.target.closest("#btn-ia-abrir-chat")) { e.stopPropagation(); aba("professora"); } }, true);
-        gid("tela-esconder").onclick = () => esconder(true); gid("tela-abrir").onclick = gid("mini-abrir").onclick = () => esconder(false);
+        /* no VR: escolher arquivo ou câmera não abre, e pôr o cursor num campo chamaria o teclado do Quest por cima do nosso */
+        tela.addEventListener("click", e => { if (JM.emVR && e.target.type === "file") { e.preventDefault(); mostrarAlerta("Para anexar foto ou arquivo, saia do VR. O anexo fica no chat quando você voltar.", "erro"); } }, true);
+        const focar = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function (o) { if (JM.emVR && !deixaFoco && tela.contains(this)) return; return focar.call(this, o); };
+        gid("menu-falar").onclick = () => { aba("aula"); JM.aula.falar(); };
+        gid("tela-esconder").onclick = () => { menu(false); esconder(true); }; gid("tela-abrir").onclick = gid("mini-abrir").onclick = () => esconder(false);
         gid("tela-sair").onclick = () => { JM.aula.parar(); JM.banco.sair(); gid("palco").textContent = ""; configPronta = false; modoLogin(false); aba("login"); };
         gid("f-login").onsubmit = enviarLogin; gid("login-esq").onclick = () => esqueci().catch(e => { gid("login-erro").textContent = e.message; });
         gid("login-ok").disabled = true; aba("login");

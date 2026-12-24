@@ -29,7 +29,7 @@ button.pr{background:var(--ouro);color:#1a1206}
 button.pr:disabled{background:#26232b;color:#8d8794}
 [hidden]{display:none!important}
 </style>
-<link rel="stylesheet" href="tela.css?v=2412261029">
+<link rel="stylesheet" href="tela.css?v=2412261146">
 </head>
 <body>
 <canvas id="c" aria-label="Sala de aula gótica em 3D"></canvas>
@@ -42,22 +42,9 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 </div>
 
 <!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
-<!-- TELINHA FLUTUANTE (mod_11_tela.js): login, Professora e Configuração -->
+<!-- TELINHA FLUTUANTE (mod_11_tela.js): login, barra e menu iguais aos do Caixa -->
 <!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
 <section id="tela" aria-label="Telinha da sala">
-  <div id="tela-cab">
-    <div class="abas">
-      <button type="button" data-aba="professora" hidden>Professora</button>
-      <button type="button" data-aba="xadrez" hidden>Xadrez</button>
-      <button type="button" data-aba="config" hidden>Configuração</button>
-    </div>
-    <div class="dir">
-      <button type="button" class="so-vr" data-rolar="-1" aria-label="Rolar para cima">▲</button>
-      <button type="button" class="so-vr" data-rolar="1" aria-label="Rolar para baixo">▼</button>
-      <button id="tela-sair" type="button" hidden>Sair</button>
-      <button id="tela-esconder" type="button">Esconder</button>
-    </div>
-  </div>
   <div id="tela-corpo">
     <div id="tela-login" class="tela-pag">
       <form id="f-login">
@@ -70,7 +57,7 @@ button.pr:disabled{background:#26232b;color:#8d8794}
         <button id="login-esq" type="button" class="link" hidden>Esqueci a senha</button>
       </form>
     </div>
-    <div id="tela-prof" class="tela-pag" hidden>
+    <div id="tela-aula" class="tela-pag" hidden>
       <p id="prof-estado" role="status"></p>
       <div id="nivel" aria-hidden="true"><i></i></div>
       <div class="grade">
@@ -79,7 +66,7 @@ button.pr:disabled{background:#26232b;color:#8d8794}
         <button id="parar" type="button">Parar</button>
         <button id="limpar" type="button">Apagar quadro</button>
       </div>
-      <form id="f-perg"><input id="perg" class="campo" maxlength="600" autocomplete="off" placeholder="Pergunte à professora" aria-label="Pergunta para a professora"><button class="ok">Perguntar</button></form>
+      <p class="rot">Perguntas para começar</p>
       <div id="sugestoes" class="sug"></div>
     </div>
     <div id="tela-xadrez" class="tela-pag" hidden>
@@ -97,6 +84,25 @@ button.pr:disabled{background:#26232b;color:#8d8794}
     <div id="tela-config" class="tela-pag" hidden><div id="palco"></div></div>
   </div>
   <div id="tela-alerta" role="status" hidden></div>
+  <!-- Barra inferior: o mod_03_agente.js põe aqui os botões Config, Chat e Fontes, antes do botão ☰ -->
+  <header id="tela-barra" hidden>
+    <button type="button" class="so-vr rola" data-rolar="-1" aria-label="Rolar para cima">▲</button>
+    <button type="button" class="so-vr rola" data-rolar="1" aria-label="Rolar para baixo">▼</button>
+    <button type="button" data-clique="alternarMenu" aria-label="Menu">☰</button>
+  </header>
+  <div id="tela-menu-fundo" data-clique="alternarMenu" hidden></div>
+  <aside id="tela-menu" hidden>
+    <button id="tela-sair" type="button" class="cinza">🔒 Bloquear agora</button>
+    <button id="tela-esconder" type="button" class="cinza">🙈 Esconder telinha</button>
+    <p>SALA DE MAGIA</p>
+    <button id="menu-falar" type="button">🎤 Falar com a professora</button>
+    <button type="button" data-aba="aula">🎓 Aula com a professora</button>
+    <button type="button" data-aba="xadrez">♟️ Xadrez</button>
+    <p>AGENTE DE IA</p>
+    <button type="button" data-aba="chat">💬 Chat</button>
+    <button type="button" data-aba="config">⚙️ Config</button>
+    <button type="button" data-aba="fontes">📚 Fontes</button>
+  </aside>
   <div id="tela-teclado" hidden></div>
   <div id="tela-modal" hidden><div>
     <p id="modal-texto"></p>
@@ -112,16 +118,16 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 <!-- MÓDULOS (cada um é independente; o último inicia tudo) -->
 <!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
 <script src="mod_01_nucleo.js?v=2312262241"></script>
-<script src="mod_10_banco.js?v=2412260056"></script>
+<script src="mod_10_banco.js?v=2412261146"></script>
 <script src="mod_03_agente.js?v=2412260056"></script>
 <script src="mod_02_sala.js?v=2412260056"></script>
 <script src="mod_03_cena.js?v=2412261029"></script>
 <script src="mod_04_professora.js?v=2412261029"></script>
 <script src="mod_05_quadro.js?v=2412260000"></script>
-<script src="mod_06_ia.js?v=2412261029"></script>
-<script src="mod_07_aula.js?v=2412261029"></script>
+<script src="mod_06_ia.js?v=2412261146"></script>
+<script src="mod_07_aula.js?v=2412261146"></script>
 <script src="mod_08_maos.js?v=2412261029"></script>
-<script src="mod_11_tela.js?v=2412261029"></script>
+<script src="mod_11_tela.js?v=2412261146"></script>
 <script src="mod_12_xadrez_regras.js?v=2412261029"></script>
 <script src="mod_13_xadrez_mesa.js?v=2412261029"></script>
 <script src="mod_09_inicio.js?v=2312262241"></script>
