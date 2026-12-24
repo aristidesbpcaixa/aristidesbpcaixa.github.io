@@ -127,7 +127,7 @@
         if (!h.tq) h.dir = h.dir ? norm(mix3(h.dir, alvo, 1 - Math.exp(-dt * 12))) : alvo;
         const rol = Math.asin(clamp(qRot(w.q, X)[1], -1, 1));
         if (h.loc && (h.aberta > .3 || abs(rol - h.rol0) > G.rolar)) { h.loc = false; h.tq = null; som(200, .04); }
-        let ev = null; const pode = fechou && h.fech > .18 && !h.peca;   /* segurando uma peça de xadrez não é gesto de andar */
+        let ev = null; const pode = fechou && h.fech > .18 && !h.peca && !h.leva;   /* segurando uma peça de xadrez ou a telinha não é gesto de andar */
         const rel = sub(t.p, B.p), x = dot(rel, u), y = dot(rel, f);
         if (!pode) h.tq = null;
         else if (h.tq) {
@@ -186,8 +186,8 @@
     }
     /* raio até a telinha (mod_11) ou o xadrez (mod_13); só aparece quando está apontando para um deles */
     function apontar(h) {
-        if (!JM.painelVR || h.loc || !h.rp) { h.painel = null; return; }
-        const L = JM.painelVR.apontar(h) || JM.xadrez && JM.xadrez.apontar(h);
+        if (!JM.painelVR || h.loc || !h.rp) { h.painel = h.alca = null; return; }
+        const L = JM.painelVR.apontar(h) || !h.alca && JM.xadrez && JM.xadrez.apontar(h);
         if (L) JM.extras.push([mRay, trs(h.rp, qFromTo([0, 0, -1], h.rd), [1, 1, L])]);
     }
     function ler(fr, dt, cab) {
@@ -214,8 +214,8 @@
         audio,
         iniciar(s, r) {
             ses = s; ref = r; zerar();
-            /* pinça (mãos) ou gatilho (controles) = pegar uma peça de xadrez ou apertar na telinha; segurar e arrastar = mover a peça ou rolar */
-            s.addEventListener("selectstart", e => { const h = maos.get(e.inputSource); if (!h || h.loc || h.tp || h.fech > 0 && h.pin > .03) return; if (JM.xadrez && JM.xadrez.pegar(h)) return; if (JM.painelVR) JM.painelVR.apertar(h); });
+            /* pinça (mãos) ou gatilho (controles) = arrastar a telinha pela alça, pegar uma peça de xadrez ou apertar na telinha; segurar e arrastar = mover a peça ou rolar */
+            s.addEventListener("selectstart", e => { const h = maos.get(e.inputSource); if (!h || h.loc || h.tp || h.fech > 0 && h.pin > .03) return; if (JM.painelVR && JM.painelVR.agarrar(h)) return; if (JM.xadrez && JM.xadrez.pegar(h)) return; if (JM.painelVR) JM.painelVR.apertar(h); });
             for (const ev of ["select", "selectend"]) s.addEventListener(ev, e => { const h = maos.get(e.inputSource); if (!h) return; if (h.peca) JM.xadrez.soltar(h); else if (JM.painelVR) JM.painelVR.soltar(h); });
         },
         fim() { ses = ref = null; zerar(); },

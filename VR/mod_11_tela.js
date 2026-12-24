@@ -6,7 +6,7 @@
    - Fora do VR ela é uma janela comum da página (#tela, no HTML do jogo).
    - No VR a página não aparece. Então este módulo DESENHA a mesma janela num quadro flutuante, a cada mudança, e
      devolve para ela os toques: indicador na tela, ou apontar e fazer a pinça / apertar o gatilho.
-     Segurar e arrastar = rolar. Campo de texto = abre o teclado. Lista, confirmação e link = janela própria.
+     Segurar e arrastar = rolar. Pegar a alça dourada (embaixo) ou a moldura e arrastar = mover a telinha. Campo de texto = abre o teclado. Lista, confirmação e link = janela própria.
    Uso: JM.tela.aba("chat" | "config" | "fontes" | "aula" | "xadrez")   JM.tela.perguntar({texto, tipo, valor, itens}) -> Promise
    ===================================================================== */
 (function () {
@@ -192,7 +192,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 5: TOQUES DO VR (apontar, apertar, arrastar) */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    let sobre = [], apertado = null, pos = [0, -9, 0], q = Q0, alvoP = null, alvoQ = Q0, anc = null, costas = 0, item = null, mini = null, moldura = null, estava = false, rolou = 0;
+    let sobre = [], apertado = null, pos = [0, -9, 0], q = Q0, alvoP = null, alvoQ = Q0, anc = null, costas = 0, alca = null, item = null, mini = null, moldura = null, estava = false, rolou = 0;
     const local = p => qRot(qInv(q), sub(p, pos)), ehMini = () => tela.classList.contains("mini"), paraPx = (x, y) => [(x / W + .5) * PW, (.5 - y / H) * PH];
     function em(x, y) { for (let i = alvos.length - 1; i >= 0; i--) { const c = alvos[i][1]; if (x >= c[0] && x <= c[2] && y >= c[1] && y <= c[3]) return alvos[i][0]; } return null; }
     const botao = el => { const b = el && el.closest(CLICAVEL + ",[data-rk-alt]"); return b && tela.contains(b) && !b.disabled ? b : null; };
@@ -219,7 +219,9 @@
     JM.painelVR = {
         /* chamado pelo mod_08 a cada quadro, para cada mão; devolve o comprimento do raio, se estiver apontando */
         apontar(h) {
-            h.painel = null; if (!item || !anc || h.fech > 0 && !h.arr && !(h.pin < .03)) { h.arm = false; h.ponto = null; return null; }
+            h.painel = h.alca = null; if (levando && levando.h === h) { h.alca = true; return levando.mao ? null : arrastar(); }
+            if (!item || !anc || h.fech > 0 && !h.arr && !(h.pin < .03)) { h.arm = false; h.ponto = null; return null; }
+            if (!h.arr && !h.toque && !h.peca) { const a = naAlca(h); if (a) { h.alca = a; h.ponto = null; h.arm = false; return a.t || null; } }
             if (h.dedo && h.ponta || h.toque) {
                 const l = local(h.dedo || [0, -9, 0]);
                 if (abs(l[0]) < W / 2 + .02 && abs(l[1]) < H / 2 + .02 && abs(l[2]) < .1) {
@@ -234,9 +236,14 @@
             if (t > 2.5 || !h.arr && (abs(x) > W / 2 || abs(y) > H / 2)) { h.ponto = null; return null; }
             mirar(h, paraPx(x, y)); if (ehMini() && !h.painel && !h.arr) { h.ponto = null; return null; } return t;
         },
+        /* começou a pinça ou o gatilho em cima da alça ou da moldura: leva a telinha */
+        agarrar(h) {
+            if (h.leva) return true; const a = h.alca; if (!a) return false; clique(); if (levando) levando.h.leva = false; h.leva = true;
+            levando = a.mao ? { h, mao: true, d: sub(pos, a.mao) } : { h, t0: a.t, r0: max(.12, len(sub(h.rp, JM.cabeca.p))), d: sub(pos, add(h.rp, mul(h.rd, a.t))) }; return true;
+        },
         /* pinça ou gatilho: apertou / soltou */
         apertar(h) { if (h.ponto && !h.pertoP) apertarEm(h); },
-        soltar(h) { if (!h.toque) soltar(h); }
+        soltar(h) { if (levando && levando.h === h) return largar(); if (!h.toque) soltar(h); }
     };
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
@@ -245,17 +252,60 @@
     /* Fica à direita e um pouco abaixo dos olhos (a professora está à esquerda) e acompanha o jogador. */
     const LUGAR = { giro: -.62, longe: .62, baixo: -.2 }, NA_MESA = -1.2;   /* à mesa de xadrez ela vai mais para o lado, para não tapar o tabuleiro */
     let giroT = LUGAR.giro;
-    function flutuar(dt) {
-        if (!item) return; const v = !!(JM.emVR && JM.cabeca);
-        if (!!JM.emVR !== estava) { estava = !!JM.emVR; tela.classList.toggle("emvr", estava); if (!estava) { fecharTeclado(); anc = null; } mudou(); }
-        const m = ehMini(); item.oculto = moldura.oculto = !v || m; mini.oculto = !v || !m; if (!v) return;
-        const c = JM.cabeca, para = norm([pos[0] - c.p[0], 0, pos[2] - c.p[2]]); costas = dot(para, c.fh) < -.2 ? costas + dt : 0;
+    /* ---- mover a telinha, como as janelas do Quest ----
+       Depois de movida ela não segue mais a cabeça: fica onde foi deixada e só acompanha o teleporte e o giro.
+       meu = lugar em relação ao chão do jogador (JM.rig). guardado = [direita, altura, frente] a partir da cabeça, para a próxima entrada no VR. */
+    const CHAVE = "salamagia_telinha", ALCA = [.12, .042];   /* meia largura da alça e distância dela até a borda */
+    let levando = null, meu = null, guardado = null;
+    try { const g = JSON.parse(localStorage.getItem(CHAVE)); if (Array.isArray(g) && g.length === 3 && g.every(Number.isFinite)) guardado = g; } catch (e) { }
+    const giroRig = () => qAxis(Y, JM.rig.yaw), paraRig = p => qRot(qInv(giroRig()), sub(p, JM.rig.p)), doRig = p => add(JM.rig.p, qRot(giroRig(), p)), ladoDe = f => [-f[2], 0, f[0]];
+    const alcaY = () => (ehMini() ? (.5 - 506 / PH) * H : -H / 2 - .014) - ALCA[1];   /* 506 = base do botão "Abrir telinha" (tela.css) */
+    const virada = (p, c) => { const n = norm(sub(c, p)); return qMul(qAxis(Y, Math.atan2(n[0], n[2])), qAxis(X, -Math.asin(clamp(n[1], -1, 1)))); };
+    const dedos = h => h.dedo && h.pol ? mul(add(h.dedo, h.pol), .5) : h.dedo ? null : h.p;
+    /* o ponto (no plano da telinha) está na alça ou na moldura? f = folga */
+    const pega = (x, y, f) => abs(x) < ALCA[0] + f && abs(y - alcaY()) < .02 + f || !ehMini() && abs(x) < W / 2 + .03 + f && abs(y) < H / 2 + .03 + f && (abs(x) > W / 2 + .004 || abs(y) > H / 2 + .004);
+    /* { mao: ponto } = os dedos estão nela, quase fechando a pinça; { t } = o raio aponta para ela */
+    function naAlca(h) {
+        const m = dedos(h); if (m && (!h.dedo || h.pin < .04)) { const l = local(m); if (abs(l[2]) < .06 && pega(l[0], l[1], .015)) return { mao: m }; }
+        if (h.dedo && h.ponta) { const l = local(h.dedo); if (abs(l[0]) < W / 2 + .02 && abs(l[1]) < H / 2 + .02 && abs(l[2]) < .1) return null; }   /* o dedo vai tocar na tela */
+        const o = local(h.rp), d = qRot(qInv(q), h.rd); if (d[2] > -.05 || o[2] < 0) return null; const t = -o[2] / d[2]; return t < 2.5 && pega(o[0] + d[0] * t, o[1] + d[1] * t, .008) ? { t } : null;
+    }
+    /* leva a telinha com a mão; devolve o comprimento do raio. Esticar ou recolher o braço afasta ou aproxima. */
+    function arrastar() {
+        const { h, mao, d, t0, r0 } = levando, c = JM.cabeca.p; let t = null, p;
+        if (mao) { const m = dedos(h); if (!m) return null; p = add(m, d); }
+        else { const k = clamp(len(sub(h.rp, c)) / r0, .4, 2.2); t = clamp(t0 * k * k, .15, 2.4); p = add(add(h.rp, mul(h.rd, t)), d); }
+        const v = sub(p, c), l = len(v) || 1; p = add(c, mul(v, clamp(l, .3, 2) / l)); p[1] = clamp(p[1], .3, 2.6); alvoP = p; alvoQ = virada(p, c); return t;
+    }
+    function largar() {
+        const c = JM.cabeca, v = sub(alvoP, c.p); levando.h.leva = false; levando = null; meu = { p: paraRig(alvoP), q: qMul(qInv(giroRig()), alvoQ) };
+        guardado = [dot(v, ladoDe(c.fh)), v[1], dot(v, c.fh)]; try { localStorage.setItem(CHAVE, JSON.stringify(guardado)); } catch (e) { }
+    }
+    const esquecer = () => { if (levando) levando.h.leva = false; levando = meu = anc = null; };
+    function lugarPadrao() { esquecer(); guardado = null; try { localStorage.removeItem(CHAVE); } catch (e) { } }
+    /* enquanto não foi movida: acompanha a cabeça */
+    function seguir(dt, c) {
+        const para = norm([pos[0] - c.p[0], 0, pos[2] - c.p[2]]); costas = dot(para, c.fh) < -.2 ? costas + dt : 0;
         const gq = JM.xadrez && JM.xadrez.alunoNaMesa ? NA_MESA : LUGAR.giro; if (gq !== giroT) { giroT = gq; if (anc) anc.p = [0, -9, 0]; }
         if (!anc || len(sub(c.p, anc.p)) > .5 || abs(JM.rig.yaw - anc.yaw) > .01 || costas > 1.2) {
             const primeira = !anc; anc = { p: c.p, yaw: JM.rig.yaw }; costas = 0; alvoP = add(c.p, add(mul(qRot(qAxis(Y, giroT), c.fh), LUGAR.longe), [0, LUGAR.baixo, 0])); const n = norm(sub(c.p, alvoP)); alvoQ = qMul(qAxis(Y, Math.atan2(n[0], n[2])), qAxis(X, -Math.asin(clamp(n[1], -1, 1)))); if (primeira) { pos = alvoP; q = alvoQ; }
         }
-        const k = 1 - Math.exp(-dt * 12); pos = pos.map((x, i) => x + (alvoP[i] - x) * k); q = qLerp(q, alvoQ, k); item.M = mini.M = moldura.M = trs(pos, q);
-        const s = []; if (JM.maos) for (const h of JM.maos.values()) if (h.painel) s.push(h.painel); if (s.length !== sobre.length || s.some((e, i) => e !== sobre[i])) { sobre = s; repinta = true; }
+    }
+    function flutuar(dt) {
+        if (!item) return; const v = !!(JM.emVR && JM.cabeca);
+        if (!!JM.emVR !== estava) { estava = !!JM.emVR; tela.classList.toggle("emvr", estava); if (!estava) { fecharTeclado(); esquecer(); } mudou(); }
+        const m = ehMini(); item.oculto = moldura.oculto = !v || m; alca.oculto = !v; mini.oculto = !v || !m; if (!v) return;
+        const c = JM.cabeca, maos = JM.maos ? [...JM.maos.values()] : []; let k = 1 - Math.exp(-dt * 12);
+        if (levando && !maos.includes(levando.h)) largar();   /* a mão sumiu da vista: a telinha fica onde está */
+        if (levando) { arrastar(); k = 1 - Math.exp(-dt * 28); }
+        else if (guardado) {
+            if (!meu) { const p = add(c.p, add(add(mul(ladoDe(c.fh), guardado[0]), [0, guardado[1], 0]), mul(c.fh, guardado[2]))); meu = { p: paraRig(p), q: qMul(qInv(giroRig()), virada(p, c.p)) }; }
+            alvoP = doRig(meu.p); alvoQ = qMul(giroRig(), meu.q); if (!anc || anc.yaw !== JM.rig.yaw || len(sub(anc.p, JM.rig.p)) > 1e-5) k = 1;   /* andou, girou ou teleportou: vai junto na hora */
+            anc = { p: JM.rig.p.slice(), yaw: JM.rig.yaw };
+        } else seguir(dt, c);
+        pos = pos.map((x, i) => x + (alvoP[i] - x) * k); q = qLerp(q, alvoQ, k); item.M = mini.M = moldura.M = trs(pos, q);
+        alca.M = trs(add(pos, qRot(q, [0, alcaY(), 0])), q); alca.hi = levando ? 1.2 : maos.some(h => h.alca) ? .6 : 0;
+        const s = []; for (const h of maos) if (h.painel) s.push(h.painel); if (s.length !== sobre.length || s.some((e, i) => e !== sobre[i])) { sobre = s; repinta = true; }
         const st = gid("tela-config").scrollTop + (gid("ia-chat-mensagens") ? gid("ia-chat-mensagens").scrollTop : 0) * 1e4; if (st !== rolou) { rolou = st; mudou(); }   /* no VR a página não avisa quando rola */
         espera -= dt; if (refaz && espera <= 0) { refaz = false; espera = .07; repinta = true; desenhar(); }
         if (repinta) { repinta = false; compor(); }
@@ -264,12 +314,14 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 7: LIGAÇÃO COM A PÁGINA                   */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    JM.tela = { aba, mostrar, esconder, perguntar, mudou, get atual() { return atual; }, /* para os testes */ get canvas() { return cnv; }, get lugar() { return { pos, q, W, H, PW, PH }; } };
+    JM.tela = { aba, mostrar, esconder, perguntar, mudou, get atual() { return atual; }, /* para os testes */ get canvas() { return cnv; }, get lugar() { return { pos, q, W, H, PW, PH, alcaY: alcaY(), movida: !!guardado }; } };
     JM.registrar("tela", 55, async function () {
         cnv = document.createElement("canvas"); limpo = document.createElement("canvas"); cnv.width = limpo.width = PW * ESC; cnv.height = limpo.height = PH * ESC; tex = JM.canvasTex(cnv);
         moldura = JM.adicionar(JM.mesh(b => { b.mat(0x4a2c18, .6, 0, T.madeira); const e = .014; b.box(0, H / 2 + e / 2, -.004, W + e * 2, e, .02, .004).box(0, -H / 2 - e / 2, -.004, W + e * 2, e, .02, .004); for (const s of [-1, 1]) b.box(s * (W / 2 + e / 2), 0, -.004, e, H, .02, .004); b.box(0, 0, -.01, W, H, .008, .002); }), null, { nome: "telinha", oculto: true });
         const folhaDe = (u0, v0, u1, v1) => { const xx = u => (u - .5) * W, yy = v => (.5 - v) * H; return JM.adicionar(JM.mesh(b => { b.mat(0xffffff, 1, 0, T.quadro); b.poly([[xx(u0), yy(v1), 0], [xx(u1), yy(v1), 0], [xx(u1), yy(v0), 0], [xx(u0), yy(v0), 0]], M.Z, [[u0, v1], [u1, v1], [u1, v0], [u0, v0]]); }), null, { nome: "telinha", oculto: true, tex, brilho: 1.1 }); };
         item = folhaDe(0, 0, 1, 1); mini = folhaDe(180 / PW, 430 / PH, 440 / PW, 506 / PH);   /* escondida: só o botão (mesmos números do tela.css) */
+        alca = JM.adicionar(JM.mesh(b => { b.mat(0xf5c518, .5, 0, 0, .35).cyl([-ALCA[0], 0, 0], [ALCA[0], 0, 0], .0075, .0075, 14); for (const l of [-1, 1]) b.ball([l * ALCA[0], 0, 0], .0075, 10); }), null, { nome: "telinha", oculto: true });
+        gid("tela-lugar").onclick = () => { menu(false); lugarPadrao(); };
         JM.ganchos.push(flutuar);
         /* qualquer mudança na janela pede um desenho novo */
         /* rolagem animada não anda no VR (a página fica parada): lá ela é imediata */
