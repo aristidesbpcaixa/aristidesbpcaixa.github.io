@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!-- salamagia — PÁGINA DO JOGO (casca que chama os módulos) -->
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' blob: data:; connect-src 'self' https://*.supabase.co https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://api.x.ai https://api.groq.com https://openrouter.ai https://api.cerebras.ai https://api.sambanova.ai https://api.mistral.ai https://api.deepseek.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<!-- Política de segurança (CSP): só scripts deste endereço; a IA só fala com os provedores listados -->
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b0a0f">
+<title>Sala de Arte e Botânica Mágica</title>
+<style>
+:root{color-scheme:dark;--ink:#efe6d2;--ouro:#c9a24a;--vinho:#4a0e1f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0a0f;color:var(--ink);font:16px/1.5 Georgia,"Times New Roman",serif}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
+#ui{position:fixed;left:0;right:0;bottom:0;padding:72px 20px 22px;background:linear-gradient(transparent,#08070bcc 45%,#08070bf2);pointer-events:none;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;justify-content:space-between}
+#ui>*{pointer-events:auto}
+h1{margin:0;font:400 clamp(26px,5vw,44px)/1.05 Georgia,serif;letter-spacing:.02em;color:var(--ouro)}
+p{margin:6px 0 0;max-width:60ch}
+.b{display:flex;gap:10px;flex-wrap:wrap}
+button{font:600 17px/1 Georgia,serif;min-height:52px;padding:0 24px;border:1px solid var(--ouro);border-radius:4px;background:var(--vinho);color:var(--ink);cursor:pointer}
+button:disabled{background:#26232b;border-color:#4a4550;color:#8d8794;cursor:default}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button.pr{background:var(--ouro);color:#1a1206}
+button.pr:disabled{background:#26232b;color:#8d8794}
+[hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="tela.css?v=2412260056">
+</head>
+<body>
+<canvas id="c" aria-label="Sala de aula gótica em 3D"></canvas>
+<div id="ui">
+  <div>
+    <h1>Sala de Arte e Botânica Mágica</h1>
+    <p id="msg">Acendendo as velas…</p>
+  </div>
+  <button id="vr" type="button" class="pr" disabled>Entrar em VR</button>
+</div>
+
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!-- TELINHA FLUTUANTE (mod_11_tela.js): login, Professora e Configuração -->
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<section id="tela" aria-label="Telinha da sala">
+  <div id="tela-cab">
+    <div class="abas">
+      <button type="button" data-aba="professora" hidden>Professora</button>
+      <button type="button" data-aba="config" hidden>Configuração</button>
+    </div>
+    <div class="dir">
+      <button type="button" class="so-vr" data-rolar="-1" aria-label="Rolar para cima">▲</button>
+      <button type="button" class="so-vr" data-rolar="1" aria-label="Rolar para baixo">▼</button>
+      <button id="tela-sair" type="button" hidden>Sair</button>
+      <button id="tela-esconder" type="button">Esconder</button>
+    </div>
+  </div>
+  <div id="tela-corpo">
+    <div id="tela-login" class="tela-pag">
+      <form id="f-login">
+        <h2 id="login-t">Entrar na sala</h2>
+        <p id="login-info"></p>
+        <input id="senha" class="campo" type="password" autocomplete="current-password" placeholder="Senha" aria-label="Senha">
+        <input id="senha2" class="campo" type="password" autocomplete="new-password" placeholder="Repita a senha" aria-label="Repita a senha" hidden>
+        <p id="login-erro" role="status"></p>
+        <button id="login-ok" class="ok">Entrar</button>
+        <button id="login-esq" type="button" class="link" hidden>Esqueci a senha</button>
+      </form>
+    </div>
+    <div id="tela-prof" class="tela-pag" hidden>
+      <p id="prof-estado" role="status"></p>
+      <div id="nivel" aria-hidden="true"><i></i></div>
+      <div class="grade">
+        <button id="falar" type="button" class="ok">Falar</button>
+        <button id="aula" type="button">Primeira aula</button>
+        <button id="parar" type="button">Parar</button>
+        <button id="limpar" type="button">Apagar quadro</button>
+      </div>
+      <form id="f-perg"><input id="perg" class="campo" maxlength="600" autocomplete="off" placeholder="Pergunte à professora" aria-label="Pergunta para a professora"><button class="ok">Perguntar</button></form>
+      <div id="sugestoes" class="sug"></div>
+    </div>
+    <div id="tela-config" class="tela-pag" hidden><div id="palco"></div></div>
+  </div>
+  <div id="tela-alerta" role="status" hidden></div>
+  <div id="tela-teclado" hidden></div>
+  <div id="tela-modal" hidden><div>
+    <p id="modal-texto"></p>
+    <input id="modal-campo" class="campo" autocomplete="off" aria-label="Resposta">
+    <div id="modal-lista"></div>
+    <div class="bt"><button type="button" class="so-vr" data-rolar="-1" aria-label="Rolar para cima">▲</button><button type="button" class="so-vr" data-rolar="1" aria-label="Rolar para baixo">▼</button><button id="modal-nao" type="button">Cancelar</button><button id="modal-ok" type="button" class="ok">OK</button></div>
+  </div></div>
+  <button id="mini-abrir" type="button">Abrir telinha</button>
+</section>
+<button id="tela-abrir" type="button" hidden>Abrir telinha</button>
+
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!-- MÓDULOS (cada um é independente; o último inicia tudo) -->
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<script src="mod_01_nucleo.js?v=2312262241"></script>
+<script src="mod_10_banco.js?v=2412260056"></script>
+<script src="mod_03_agente.js?v=2412260056"></script>
+<script src="mod_02_sala.js?v=2412260056"></script>
+<script src="mod_03_cena.js?v=2412260056"></script>
+<script src="mod_04_professora.js?v=2412260000"></script>
+<script src="mod_05_quadro.js?v=2412260000"></script>
+<script src="mod_06_ia.js?v=2412260056"></script>
+<script src="mod_07_aula.js?v=2412260056"></script>
+<script src="mod_08_maos.js?v=2412260056"></script>
+<script src="mod_11_tela.js?v=2412260056"></script>
+<script src="mod_09_inicio.js?v=2312262241"></script>
+</body>
+</html>

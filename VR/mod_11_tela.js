@@ -1,0 +1,278 @@
+/* =====================================================================
+   salamagia — mod_11_tela.js
+   A telinha flutuante: login, aba Professora e aba Configuração (a tela do mod_03_agente.js, sem modificar nada dele).
+   - Fora do VR ela é uma janela comum da página (#tela, no HTML do jogo).
+   - No VR a página não aparece. Então este módulo DESENHA a mesma janela num quadro flutuante, a cada mudança, e
+     devolve para ela os toques: indicador na tela, ou apontar e fazer a pinça / apertar o gatilho.
+     Segurar e arrastar = rolar. Campo de texto = abre o teclado. Lista, confirmação e link = janela própria.
+   Uso: JM.tela.aba("professora" | "config")   JM.tela.perguntar({texto, tipo, valor, itens}) -> Promise
+   ===================================================================== */
+(function () {
+    "use strict";
+    if (!window.JM || !JM.gl) return;
+    const { M, T } = JM, { min, max, abs, add, sub, mul, dot, len, norm, clamp, qAxis, qMul, qInv, qRot, qLerp, trs, Y, X, Q0 } = M;
+    const gid = i => document.getElementById(i), tela = gid("tela"), CLICAVEL = "button,a[href],input,select,textarea,label,summary";
+
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 1: LOGIN E ABAS                          */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    let novo = false, atual = "login", configPronta = false;
+    function aba(nome) {
+        if (!JM.banco.aberto) nome = "login"; else if (nome !== "config") nome = "professora";
+        atual = nome; fecharTeclado();
+        gid("tela-login").hidden = nome !== "login"; gid("tela-prof").hidden = nome !== "professora"; gid("tela-config").hidden = nome !== "config";
+        for (const b of tela.querySelectorAll("[data-aba]")) { b.classList.toggle("on", b.dataset.aba === nome); b.hidden = nome === "login"; }
+        gid("tela-sair").hidden = nome === "login";
+        if (nome === "config" && !configPronta) {
+            configPronta = true; const m = window.ERP_MODULOS && ERP_MODULOS.agente; gid("palco").textContent = "Abrindo a configuração…";
+            Promise.resolve().then(() => { if (!m) throw new Error("O arquivo mod_03_agente.js não foi carregado."); return m.desenhar(gid("palco")); }).catch(e => { configPronta = false; console.error(e); gid("palco").textContent = "⚠️ " + e.message; });
+        }
+    }
+    function modoLogin(n) {
+        novo = n; gid("login-t").textContent = n ? "Crie a senha do jogo" : "Entrar na sala";
+        gid("login-info").textContent = n ? "Primeiro acesso. A senha protege as suas conexões de IA neste aparelho (mínimo de 8 caracteres). Não há como recuperá-la." : "Digite a senha do jogo.";
+        gid("senha2").hidden = !n; gid("senha").value = gid("senha2").value = ""; gid("senha").autocomplete = n ? "new-password" : "current-password"; gid("login-ok").textContent = n ? "Criar senha e entrar" : "Entrar"; gid("login-esq").hidden = n; gid("login-erro").textContent = "";
+    }
+    async function enviarLogin(e) {
+        e.preventDefault(); const s = gid("senha").value, erro = gid("login-erro"), b = gid("login-ok"); if (b.disabled) return;
+        if (novo && s !== gid("senha2").value) { erro.textContent = "As senhas não conferem."; return; }
+        b.disabled = true; erro.textContent = "Abrindo…";
+        try { await (novo ? JM.banco.criar(s) : JM.banco.entrar(s)); modoLogin(false); aba("professora"); } catch (x) { erro.textContent = x.message || "Não deu certo."; }
+        b.disabled = false;
+    }
+    async function esqueci() {
+        if (!await perguntar({ texto: "Sem a senha, a única saída é apagar os dados do jogo neste aparelho (conexões de IA e configuração) e começar de novo.\nO Caixa e a Escola não são afetados.\n\nApagar agora?", ok: "Apagar tudo" })) return;
+        await JM.banco.apagarTudo(); modoLogin(true);
+    }
+    const esconder = v => { fecharTeclado(); tela.classList.toggle("mini", v); gid("tela-abrir").hidden = !v; };
+
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 2: JANELA DE PERGUNTA, CONFIRMAÇÃO E LINK */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* tipo: nada = confirmar (true/false); "texto" = escrever (texto/null); "lista" = escolher um dos itens (índice/null) */
+    let fecharModal = null;
+    function perguntar(o) {
+        if (fecharModal) fecharModal(null); fecharTeclado();
+        return new Promise(ok => {
+            const cx = gid("tela-modal"), cp = gid("modal-campo"), li = gid("modal-lista"); gid("modal-texto").textContent = o.texto; cp.hidden = o.tipo !== "texto"; cp.value = o.valor || ""; li.hidden = o.tipo !== "lista"; li.textContent = "";
+            gid("modal-ok").hidden = o.tipo === "lista"; gid("modal-ok").textContent = o.ok || "OK";
+            (o.itens || []).forEach((t, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; if (i === o.valor) b.className = "on"; b.onclick = () => fecharModal(i); li.appendChild(b); });
+            fecharModal = v => { fecharModal = null; cx.hidden = true; fecharTeclado(); ok(v); };
+            gid("modal-ok").onclick = () => fecharModal(o.tipo === "texto" ? cp.value : true); gid("modal-nao").onclick = () => fecharModal(o.tipo ? null : false);
+            cx.hidden = false; const on = li.querySelector(".on"); if (on) on.scrollIntoView({ block: "center" });
+            if (o.tipo === "texto") { if (JM.emVR) abrirTeclado(cp); else cp.focus(); }
+        });
+    }
+    /* No VR o navegador não mostra confirm() e prompt(). O primeiro toque responde "não" e abre a nossa janela;
+       se a pessoa confirmar, o mesmo botão é tocado de novo, já com a resposta. */
+    let ultimo = null, resposta = null, natConfirm = window.confirm.bind(window), natPrompt = window.prompt.bind(window), natAlert = window.alert.bind(window);
+    function noVR(o, vazio) {
+        if (resposta) { const r = resposta.v; resposta = null; return r; }
+        const el = ultimo;
+        perguntar(o).then(v => { if (v === null || v === false || !el || !el.isConnected) return; const r = resposta = { v }; el.click(); setTimeout(() => { if (resposta === r) resposta = null; }, 2000); });
+        return vazio;
+    }
+    window.confirm = t => JM.emVR ? noVR({ texto: String(t) }, false) : natConfirm(t);
+    window.prompt = (t, v) => JM.emVR ? noVR({ texto: String(t), tipo: "texto", valor: v }, null) : natPrompt(t, v);
+    window.alert = t => JM.emVR ? mostrarAlerta(String(t), "erro") : natAlert(t);
+    async function abrirLink(url) {
+        if (!await perguntar({ texto: "Este endereço abre fora do VR:\n" + url + "\n\nSair do VR e abrir?", ok: "Sair e abrir" })) return;
+        const w = window.open(url, "_blank"); if (w) w.opener = null; if (JM.emVR) gid("vr").click();
+        /* se o navegador não deixar abrir sozinho, o link fica esperando na telinha */
+        mostrarAlerta(""); const a = document.createElement("a"), al = gid("tela-alerta"); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Abrir " + url; al.appendChild(a); clearTimeout(mostrarAlerta.t); mostrarAlerta.t = setTimeout(() => { al.hidden = true; }, 60000);
+    }
+
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 3: TECLADO DO VR                         */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    let campo = null, folha = 0, maiusc = false;
+    const FOLHAS = [["1234567890", "qwertyuiop", "asdfghjklç", "zxcvbnm,.?-_"], ["1234567890", "@#$%&*()-_", "+=/\\|<>[]{", "}:;!\"'~^`."], ["áàâãéêíóô", "õúüñºª°§€£", "“”‘’«»…–—•", "¿¡×÷±²³¹½¼"]];
+    const digitavel = el => el && (el.tagName === "TEXTAREA" || el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|file|range|color|hidden)$/.test(el.type)) && !el.disabled;
+    function montarTeclado() {
+        const cx = gid("tela-teclado"); cx.textContent = "";
+        const linha = l => { const d = document.createElement("div"); for (const [id, t, c] of l) { const b = document.createElement("button"); b.type = "button"; b.dataset.tecla = id; b.textContent = t; if (c) b.className = c; d.appendChild(b); } cx.appendChild(d); };
+        FOLHAS[folha].forEach((r, i) => linha([...r].map(k => { k = maiusc ? k.toUpperCase() : k; return ["=" + k, k]; }).concat(i === 3 ? [["apaga", "⌫", "g"]] : [])));
+        const sis = JM.sessao && JM.sessao.isSystemKeyboardSupported;
+        linha([["maiusc", maiusc ? "abc" : "ABC", "g"], ["folha", ["@#1", "áéí", "abc"][folha], "g"], ["= ", "espaço", "e"], ["colar", "Colar", "g"]].concat(sis ? [["sistema", "Teclado Quest", "g"]] : [], [["limpar", "Limpar", "g"], ["pronto", campo && campo.form ? "Enviar" : "Pronto", "g ok"]]));
+    }
+    function abrirTeclado(el) {
+        if (el.readOnly) return; if (campo) campo.classList.remove("digitando"); campo = el; folha = 0; maiusc = false;
+        el.classList.add("digitando"); montarTeclado(); gid("tela-teclado").hidden = false; el.scrollIntoView({ block: "center" });
+    }
+    function fecharTeclado() { if (!campo) return; const c = campo; campo = null; c.classList.remove("digitando"); c.dispatchEvent(new Event("change", { bubbles: true })); if (document.activeElement === c) c.blur(); gid("tela-teclado").hidden = true; }
+    function escrever(v) { const m = campo.maxLength; campo.value = m > 0 ? v.slice(0, m) : v; campo.dispatchEvent(new Event("input", { bubbles: true })); mudou(); }
+    async function tecla(id) {
+        const c = campo; if (!c) return;
+        if (id[0] === "=") escrever(c.value + id.slice(1));
+        else if (id === "apaga") escrever([...c.value].slice(0, -1).join(""));
+        else if (id === "limpar") escrever("");
+        else if (id === "maiusc") { maiusc = !maiusc; montarTeclado(); }
+        else if (id === "folha") { folha = (folha + 1) % 3; montarTeclado(); }
+        else if (id === "sistema") c.focus();
+        else if (id === "colar") { try { const t = await navigator.clipboard.readText(); if (campo === c) escrever(c.value + (c.tagName === "TEXTAREA" ? t : t.trim())); } catch (e) { mostrarAlerta("O navegador não deixou colar dentro do VR. Saia do VR e cole o texto na telinha da página.", "erro"); } }
+        else if (id === "pronto") { const f = c.form; fecharTeclado(); if (f) f.requestSubmit(); else if (c.id === "modal-campo") gid("modal-ok").click(); }
+    }
+
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 4: DESENHO DA JANELA NO QUADRO DO VR      */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* Percorre os elementos visíveis de #tela e pinta fundo, borda, texto e campos nas mesmas posições. */
+    const PW = 620, PH = 520, ESC = 2, W = .58, H = W * PH / PW;
+    let cnv = null, limpo = null, cx = null, tex = null, alvos = [], ox = 0, oy = 0, refaz = true, repinta = true, espera = 0;
+    const mudou = () => { refaz = true; };
+    const vazia = c => c === "transparent" || /, 0\)$/.test(c) && c.startsWith("rgba"), px = v => parseFloat(v) || 0;
+    const corte = (a, b) => [max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])];
+    const fonte = cs => cs.fontStyle + " " + cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+    function caixa(cs, x, y, w, h) {
+        const r = min(px(cs.borderTopLeftRadius), w / 2, h / 2), b = ["Top", "Right", "Bottom", "Left"].map(l => cs["border" + l + "Style"] === "none" ? 0 : px(cs["border" + l + "Width"]));
+        if (!vazia(cs.backgroundColor)) { cx.fillStyle = cs.backgroundColor; cx.beginPath(); cx.roundRect(x, y, w, h, r); cx.fill(); }
+        if (b.every(v => v && v === b[0])) { cx.strokeStyle = cs.borderTopColor; cx.lineWidth = b[0]; cx.setLineDash(cs.borderTopStyle === "dashed" ? [5, 4] : []); cx.beginPath(); cx.roundRect(x + b[0] / 2, y + b[0] / 2, w - b[0], h - b[0], max(0, r - b[0] / 2)); cx.stroke(); cx.setLineDash([]); }
+        else { if (b[0]) { cx.fillStyle = cs.borderTopColor; cx.fillRect(x, y, w, b[0]); } if (b[1]) { cx.fillStyle = cs.borderRightColor; cx.fillRect(x + w - b[1], y, b[1], h); } if (b[2]) { cx.fillStyle = cs.borderBottomColor; cx.fillRect(x, y + h - b[2], w, b[2]); } if (b[3]) { cx.fillStyle = cs.borderLeftColor; cx.fillRect(x, y, b[3], h); } }
+        if (cs.outlineStyle === "solid" && px(cs.outlineWidth)) { const o = px(cs.outlineWidth); cx.strokeStyle = cs.outlineColor; cx.lineWidth = o; cx.beginPath(); cx.roundRect(x - o / 2, y - o / 2, w + o, h + o, r); cx.stroke(); }
+    }
+    const faixaTxt = document.createRange();
+    function textoEm(no, cs, clip) {
+        const s = no.data; if (!/\S/.test(s)) return; faixaTxt.selectNodeContents(no); const g = faixaTxt.getBoundingClientRect(); if (!g.width || g.bottom - oy < clip[1] || g.top - oy > clip[3]) return;
+        cx.font = fonte(cs); cx.fillStyle = cs.color; cx.textBaseline = "middle"; cx.textAlign = "left"; const sub1 = cs.textDecorationLine.includes("underline"), cx1 = cs.textTransform === "uppercase";
+        const pinta = (a, b) => { faixaTxt.setStart(no, a); faixaTxt.setEnd(no, b); const rs = faixaTxt.getClientRects(); if (!rs.length) return; if (rs.length > 1 && b - a > 1) { const l = [...s.slice(a, b)]; let i = a; for (const c of l) { pinta(i, i += c.length); } return; } const r = rs[0], y = r.top - oy; if (y > clip[3] || y + r.height < clip[1]) return; const t = s.slice(a, b); cx.fillText(cx1 ? t.toUpperCase() : t, r.left - ox, y + r.height / 2 + 1); if (sub1) cx.fillRect(r.left - ox, y + r.height * .86, r.width, 1); };
+        for (const m of s.matchAll(/\S+/g)) pinta(m.index, m.index + m[0].length);
+    }
+    function campoEm(el, cs, x, y, w, h) {
+        if (el.type === "checkbox" || el.type === "radio") { cx.fillStyle = el.checked ? "#1d4ed8" : "#fff"; cx.strokeStyle = el.checked ? "#1d4ed8" : "#6b7280"; cx.lineWidth = 1.5; cx.beginPath(); cx.roundRect(x, y, w, h, el.type === "radio" ? w / 2 : 3); cx.fill(); cx.stroke(); if (el.checked) { cx.strokeStyle = "#fff"; cx.lineWidth = 2.2; cx.beginPath(); cx.moveTo(x + w * .22, y + h * .52); cx.lineTo(x + w * .42, y + h * .72); cx.lineTo(x + w * .78, y + h * .28); cx.stroke(); } return; }
+        const lista = el.tagName === "SELECT", dig = el === campo, val = lista ? (el.selectedOptions[0] ? el.selectedOptions[0].textContent : "") : el.type === "password" ? "•".repeat(el.value.length) : el.value, dica = !val && !dig && el.placeholder;
+        const pl = max(6, px(cs.paddingLeft)), larg = w - pl * 2 - (lista ? 18 : 0); cx.save(); cx.beginPath(); cx.rect(x + 2, y + 2, w - 4, h - 4); cx.clip();
+        cx.font = fonte(cs); cx.textBaseline = "middle"; cx.textAlign = "left"; cx.fillStyle = cs.color; if (dica) cx.globalAlpha *= .65; const t = dica || val, lh = px(cs.lineHeight) || px(cs.fontSize) * 1.35;
+        if (el.tagName === "TEXTAREA") {
+            const ls = []; for (const p of t.slice(-4000).split("\n")) { let l = ""; for (const c of p) { if (cx.measureText(l + c).width > larg) { const k = l.lastIndexOf(" "); if (k > 0) { ls.push(l.slice(0, k)); l = l.slice(k + 1) + c; } else { ls.push(l); l = c; } } else l += c; } ls.push(l); }
+            const cabe = max(1, Math.floor((h - 10) / lh)), v = dig ? ls.slice(-cabe) : ls.slice(0, cabe); v.forEach((l, i) => cx.fillText(l, x + pl, y + 5 + lh * (i + .5))); if (dig) cx.fillRect(x + pl + 1 + cx.measureText(v[v.length - 1] || "").width, y + 7 + lh * (v.length - 1), 2, lh - 4);
+        } else { const tw = cx.measureText(t).width, x0 = x + pl - (dig ? max(0, tw + 4 - larg) : 0); cx.fillText(t, x0, y + h / 2 + 1); if (dig) cx.fillRect(x0 + tw + 1, y + h / 2 - lh * .4, 2, lh * .8); }
+        cx.restore(); if (lista) { cx.fillStyle = cs.color; cx.beginPath(); cx.moveTo(x + w - 18, y + h / 2 - 3); cx.lineTo(x + w - 8, y + h / 2 - 3); cx.lineTo(x + w - 13, y + h / 2 + 4); cx.fill(); }
+    }
+    function pintar(el, clip) {
+        const cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0") return;
+        const r = el.getBoundingClientRect(), x = r.left - ox, y = r.top - oy, w = r.width, h = r.height; if (h && w && (y > clip[3] || y + h < clip[1])) return;
+        const op = +cs.opacity; if (op < 1) { cx.save(); cx.globalAlpha *= op; }
+        if (w && h) { if (cs.display !== "inline" || !vazia(cs.backgroundColor)) caixa(cs, x, y, w, h); if (el !== tela) { const c = corte(clip, [x, y, x + w, y + h]); if (c[2] > c[0] && c[3] > c[1]) alvos.push([el, c]); } }
+        if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) campoEm(el, cs, x, y, w, h);
+        else {
+            const corta = cs.overflowY !== "visible" || cs.overflowX !== "visible"; let c = clip; if (corta) { c = corte(clip, [x, y, x + w, y + h]); cx.save(); cx.beginPath(); cx.rect(c[0], c[1], max(0, c[2] - c[0]), max(0, c[3] - c[1])); cx.clip(); }
+            if (cs.display === "list-item" && cs.listStyleType !== "none" && el.tagName === "LI") { cx.font = fonte(cs); cx.fillStyle = cs.color; cx.textAlign = "right"; cx.textBaseline = "top"; cx.fillText(cs.listStyleType === "decimal" ? [...el.parentNode.children].indexOf(el) + 1 + "." : "•", x - 6, y + 2); }
+            const soltos = [];
+            for (const f of el.childNodes) {
+                if (f.nodeType === 3) textoEm(f, cs, c);
+                else if (f.nodeType === 1 && !/^(OPTION|SCRIPT|STYLE|IFRAME)$/.test(f.tagName)) { if (el.tagName === "DETAILS" && !el.open && f.tagName !== "SUMMARY") continue; const p = getComputedStyle(f).position; if (p === "absolute" || p === "fixed") soltos.push(f); else pintar(f, c); }
+            }
+            soltos.sort((a, b) => (+getComputedStyle(a).zIndex || 0) - (+getComputedStyle(b).zIndex || 0)).forEach(f => pintar(f, c));
+            if (corta) { cx.restore(); if (rolavel(el)) { const k = h / el.scrollHeight; cx.fillStyle = "rgba(201,162,74,.85)"; cx.beginPath(); cx.roundRect(x + w - 8, y + el.scrollTop * k, 6, max(24, h * k), 3); cx.fill(); } }
+        }
+        if (op < 1) cx.restore();
+    }
+    const rolavel = el => el.scrollHeight > el.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(el).overflowY);
+    function desenhar() {
+        const o = tela.getBoundingClientRect(); ox = o.left; oy = o.top; alvos = []; cx = limpo.getContext("2d"); cx.setTransform(ESC, 0, 0, ESC, 0, 0); cx.globalAlpha = 1; cx.fillStyle = "#14251f"; cx.fillRect(0, 0, PW, PH); pintar(tela, [0, 0, PW, PH]);
+    }
+    /* cópia limpa + contorno no botão apontado */
+    function compor() {
+        const g = cnv.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(limpo, 0, 0); g.setTransform(ESC, 0, 0, ESC, 0, 0);
+        for (const el of sobre) { const a = alvos.find(v => v[0] === el); if (!a) continue; const c = a[1]; g.lineWidth = 3.5; g.strokeStyle = el === apertado ? "#fff" : "#f5b52a"; g.beginPath(); g.roundRect(c[0] + 1, c[1] + 1, c[2] - c[0] - 2, c[3] - c[1] - 2, 7); g.stroke(); }
+        tex.atualizar();
+    }
+
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 5: TOQUES DO VR (apontar, apertar, arrastar) */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    let sobre = [], apertado = null, pos = [0, -9, 0], q = Q0, alvoP = null, alvoQ = Q0, anc = null, costas = 0, item = null, mini = null, moldura = null, estava = false, rolou = 0;
+    const local = p => qRot(qInv(q), sub(p, pos)), ehMini = () => tela.classList.contains("mini"), paraPx = (x, y) => [(x / W + .5) * PW, (.5 - y / H) * PH];
+    function em(x, y) { for (let i = alvos.length - 1; i >= 0; i--) { const c = alvos[i][1]; if (x >= c[0] && x <= c[2] && y >= c[1] && y <= c[3]) return alvos[i][0]; } return null; }
+    const botao = el => { const b = el && el.closest(CLICAVEL + ",[data-rk-alt]"); return b && tela.contains(b) && !b.disabled ? b : null; };
+    function clique() { const a = JM.ia.som(); if (!a) return; const t = a.currentTime, o = a.createOscillator(), g = a.createGain(); o.frequency.value = 620; g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.0001, t + .07); o.connect(g).connect(a.destination); o.start(t); o.stop(t + .08); }
+    function acionar(el) {
+        const b = botao(el); if (!b) return; clique(); mudou();
+        if (b.dataset.tecla) return tecla(b.dataset.tecla);
+        if (digitavel(b)) return abrirTeclado(b);
+        const link = b.closest("a[href]"); if (link) { if (/^https?:/.test(link.href) && !link.getAttribute("href").startsWith("#")) abrirLink(link.href); return; }
+        if (b.tagName === "SELECT") { const ops = [...b.options]; perguntar({ texto: b.title || "Escolha uma opção", tipo: "lista", itens: ops.map(o => o.textContent), valor: b.selectedIndex }).then(i => { if (i === null || i === b.selectedIndex) return; b.selectedIndex = i; b.dispatchEvent(new Event("input", { bubbles: true })); b.dispatchEvent(new Event("change", { bubbles: true })); mudou(); }); return; }
+        if (campo && !gid("tela-teclado").contains(b)) fecharTeclado();
+        if (!b.closest("#tela-modal")) ultimo = b; b.click();
+    }
+    function rolar(el, dy) { for (let e = el; e && e !== tela.parentNode; e = e.parentElement) if (rolavel(e)) { e.scrollTop += dy; mudou(); return; } }
+    function apertarEm(h) { const p = h.ponto; if (!p) return; const el = em(...p), b = botao(el); if (b && b.dataset.tecla) return acionar(b); h.arr = { el, y: p[1], x: p[0], y0: p[1], andou: false }; apertado = b; repinta = true; }
+    function soltar(h) { const a = h.arr; if (!a) return; h.arr = null; apertado = null; repinta = true; if (!a.andou) acionar(a.el); }
+    function mirar(h, p) {
+        h.ponto = p; const a = h.arr;
+        if (a) { if (!a.andou && abs(p[1] - a.y0) > 16) a.andou = true; if (a.andou) { rolar(a.el, a.y - p[1]); } a.y = p[1]; h.painel = null; return; }
+        h.painel = botao(em(...p));
+    }
+    JM.painelVR = {
+        /* chamado pelo mod_08 a cada quadro, para cada mão; devolve o comprimento do raio, se estiver apontando */
+        apontar(h) {
+            h.painel = null; if (!item || !anc || h.fech > 0 && !h.arr && !(h.pin < .03)) { h.arm = false; h.ponto = null; return null; }
+            if (h.dedo && h.ponta || h.toque) {
+                const l = local(h.dedo || [0, -9, 0]);
+                if (abs(l[0]) < W / 2 + .02 && abs(l[1]) < H / 2 + .02 && abs(l[2]) < .1) {
+                    h.pertoP = true; mirar(h, paraPx(l[0], l[1]));
+                    if (h.toque) { if (l[2] > .014) { h.toque = false; soltar(h); } } else if (l[2] > .02) h.arm = true; else if (h.arm && l[2] < .006) { h.arm = false; apertarEm(h); h.toque = !!h.arr; }
+                    return null;
+                }
+                if (h.toque) { h.toque = false; h.arr = null; apertado = null; repinta = true; }
+            }
+            h.arm = false; h.pertoP = false;
+            const o = local(h.rp), d = qRot(qInv(q), h.rd); if (d[2] > -.05 || o[2] < 0) { h.ponto = null; return null; } const t = -o[2] / d[2], x = o[0] + d[0] * t, y = o[1] + d[1] * t;
+            if (t > 2.5 || !h.arr && (abs(x) > W / 2 || abs(y) > H / 2)) { h.ponto = null; return null; }
+            mirar(h, paraPx(x, y)); if (ehMini() && !h.painel && !h.arr) { h.ponto = null; return null; } return t;
+        },
+        /* pinça ou gatilho: apertou / soltou */
+        apertar(h) { if (h.ponto && !h.pertoP) apertarEm(h); },
+        soltar(h) { if (!h.toque) soltar(h); }
+    };
+
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 6: LUGAR DO QUADRO FLUTUANTE NA SALA      */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* Fica à direita e um pouco abaixo dos olhos (a professora está à esquerda) e acompanha o jogador. */
+    const LUGAR = { giro: -.62, longe: .62, baixo: -.2 };
+    function flutuar(dt) {
+        if (!item) return; const v = !!(JM.emVR && JM.cabeca);
+        if (!!JM.emVR !== estava) { estava = !!JM.emVR; tela.classList.toggle("emvr", estava); if (!estava) { fecharTeclado(); anc = null; } mudou(); }
+        const m = ehMini(); item.oculto = moldura.oculto = !v || m; mini.oculto = !v || !m; if (!v) return;
+        const c = JM.cabeca, para = norm([pos[0] - c.p[0], 0, pos[2] - c.p[2]]); costas = dot(para, c.fh) < -.2 ? costas + dt : 0;
+        if (!anc || len(sub(c.p, anc.p)) > .5 || abs(JM.rig.yaw - anc.yaw) > .01 || costas > 1.2) {
+            const primeira = !anc; anc = { p: c.p, yaw: JM.rig.yaw }; costas = 0; alvoP = add(c.p, add(mul(qRot(qAxis(Y, LUGAR.giro), c.fh), LUGAR.longe), [0, LUGAR.baixo, 0])); const n = norm(sub(c.p, alvoP)); alvoQ = qMul(qAxis(Y, Math.atan2(n[0], n[2])), qAxis(X, -Math.asin(clamp(n[1], -1, 1)))); if (primeira) { pos = alvoP; q = alvoQ; }
+        }
+        const k = 1 - Math.exp(-dt * 12); pos = pos.map((x, i) => x + (alvoP[i] - x) * k); q = qLerp(q, alvoQ, k); item.M = mini.M = moldura.M = trs(pos, q);
+        const s = []; if (JM.maos) for (const h of JM.maos.values()) if (h.painel) s.push(h.painel); if (s.length !== sobre.length || s.some((e, i) => e !== sobre[i])) { sobre = s; repinta = true; }
+        const st = gid("tela-config").scrollTop; if (st !== rolou) { rolou = st; mudou(); }   /* no VR a página não avisa quando rola */
+        espera -= dt; if (refaz && espera <= 0) { refaz = false; espera = .07; repinta = true; desenhar(); }
+        if (repinta) { repinta = false; compor(); }
+    }
+
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 7: LIGAÇÃO COM A PÁGINA                   */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    JM.tela = { aba, perguntar, mudou, get atual() { return atual; }, /* para os testes */ get canvas() { return cnv; }, get lugar() { return { pos, q, W, H, PW, PH }; } };
+    JM.registrar("tela", 55, async function () {
+        cnv = document.createElement("canvas"); limpo = document.createElement("canvas"); cnv.width = limpo.width = PW * ESC; cnv.height = limpo.height = PH * ESC; tex = JM.canvasTex(cnv);
+        moldura = JM.adicionar(JM.mesh(b => { b.mat(0x4a2c18, .6, 0, T.madeira); const e = .014; b.box(0, H / 2 + e / 2, -.004, W + e * 2, e, .02, .004).box(0, -H / 2 - e / 2, -.004, W + e * 2, e, .02, .004); for (const s of [-1, 1]) b.box(s * (W / 2 + e / 2), 0, -.004, e, H, .02, .004); b.box(0, 0, -.01, W, H, .008, .002); }), null, { nome: "telinha", oculto: true });
+        const folhaDe = (u0, v0, u1, v1) => { const xx = u => (u - .5) * W, yy = v => (.5 - v) * H; return JM.adicionar(JM.mesh(b => { b.mat(0xffffff, 1, 0, T.quadro); b.poly([[xx(u0), yy(v1), 0], [xx(u1), yy(v1), 0], [xx(u1), yy(v0), 0], [xx(u0), yy(v0), 0]], M.Z, [[u0, v1], [u1, v1], [u1, v0], [u0, v0]]); }), null, { nome: "telinha", oculto: true, tex, brilho: 1.1 }); };
+        item = folhaDe(0, 0, 1, 1); mini = folhaDe(180 / PW, 430 / PH, 440 / PW, 506 / PH);   /* escondida: só o botão (mesmos números do tela.css) */
+        JM.ganchos.push(flutuar);
+        /* qualquer mudança na janela pede um desenho novo */
+        /* rolagem animada não anda no VR (a página fica parada): lá ela é imediata */
+        const rolarAte = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = function (o) { return rolarAte.call(this, JM.emVR && o && o.behavior ? Object.assign({}, o, { behavior: "auto" }) : o); };
+        new MutationObserver(mudou).observe(tela, { subtree: true, childList: true, attributes: true, characterData: true }); for (const e of ["input", "change", "scroll", "toggle"]) tela.addEventListener(e, mudou, true);
+        /* janelas que o mod_03_agente abre por cima da página entram na telinha */
+        new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) if (n.nodeName === "DIV" && n.style.position === "fixed" && n.id !== "chat-flut-painel") tela.appendChild(n); }).observe(document.body, { childList: true });
+        tela.addEventListener("click", e => {
+            const b = e.target.closest("[data-aba],[data-rolar]"); if (!b) return;
+            if (b.dataset.aba) aba(b.dataset.aba); else { const cxs = [gid("modal-lista"), gid("tela-login"), gid("tela-prof"), gid("tela-config")].filter(x => x.offsetParent && rolavel(x)); if (cxs[0]) cxs[0].scrollTop += b.dataset.rolar * 260; }
+        });
+        /* o botão "Abrir Chat" da Configuração leva para a conversa com a professora */
+        tela.addEventListener("click", e => { if (e.target.closest("#btn-ia-abrir-chat")) { e.stopPropagation(); aba("professora"); } }, true);
+        gid("tela-esconder").onclick = () => esconder(true); gid("tela-abrir").onclick = gid("mini-abrir").onclick = () => esconder(false);
+        gid("tela-sair").onclick = () => { JM.aula.parar(); JM.banco.sair(); gid("palco").textContent = ""; configPronta = false; modoLogin(false); aba("login"); };
+        gid("f-login").onsubmit = enviarLogin; gid("login-esq").onclick = () => esqueci().catch(e => { gid("login-erro").textContent = e.message; });
+        gid("login-ok").disabled = true; aba("login");
+        try { if (!temCripto()) throw new Error("O jogo precisa ser aberto por um endereço https."); await JM.banco.abrir(); modoLogin(await JM.banco.novo()); gid("login-ok").disabled = false; }
+        catch (e) { gid("login-t").textContent = "Não foi possível abrir"; gid("login-erro").textContent = e.message; }
+    });
+})();

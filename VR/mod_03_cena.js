@@ -160,7 +160,7 @@ void main(){
     cv.addEventListener("pointerdown", e => { dn = { x: e.clientX, y: e.clientY, m: 0 }; try { cv.setPointerCapture(e.pointerId); } catch (x) { } });
     cv.addEventListener("pointermove", e => { if (dn) { const dx = e.clientX - dn.x, dy = e.clientY - dn.y; dn.m += abs(dx) + abs(dy); dn.x = e.clientX; dn.y = e.clientY; cam.yaw += dx * .004; cam.pit = clamp(cam.pit + dy * .004, -1.2, 1.1); } });
     cv.addEventListener("pointerup", () => { dn = null; });
-    addEventListener("keydown", e => { tec[e.code] = 1; }); addEventListener("keyup", e => { tec[e.code] = 0; }); addEventListener("blur", () => { for (const k in tec) tec[k] = 0; });
+    addEventListener("keydown", e => { if (!e.target.closest || !e.target.closest("#tela")) tec[e.code] = 1; }); addEventListener("keyup", e => { tec[e.code] = 0; }); addEventListener("blur", () => { for (const k in tec) tec[k] = 0; });
     function telaQuadro(dt, t) {
         const f = qRot(qAxis(M.Y, cam.yaw), [0, 0, -1]), r = [-f[2], 0, f[0]], a = (tec.KeyW || tec.ArrowUp ? 1 : 0) - (tec.KeyS || tec.ArrowDown ? 1 : 0), b = (tec.KeyD || tec.ArrowRight ? 1 : 0) - (tec.KeyA || tec.ArrowLeft ? 1 : 0);
         if (a || b) { const d = mul(norm(add(mul(f, a), mul(r, b))), dt * 1.9); cam.p[0] = clamp(cam.p[0] + d[0], ...LIM.x); cam.p[2] = clamp(cam.p[2] + d[2], ...LIM.z); }
@@ -180,16 +180,16 @@ void main(){
     async function entrarVR() {
         if (JM.loco) JM.loco.audio();
         try {
-            const s = await navigator.xr.requestSession("immersive-vr", { requiredFeatures: ["local-floor"], optionalFeatures: ["hand-tracking", "bounded-floor"] }); ses = s;
+            const s = await navigator.xr.requestSession("immersive-vr", { requiredFeatures: ["local-floor"], optionalFeatures: ["hand-tracking", "bounded-floor"] }); ses = JM.sessao = s;
             try { await gl.makeXRCompatible(); } catch (e) { }
             const ly = new XRWebGLLayer(s, gl, { antialias: true, framebufferScaleFactor: 1.0 }); try { ly.fixedFoveation = .5; } catch (e) { }
             await s.updateRenderState({ baseLayer: ly, depthNear: .03, depthFar: 30 }); ref = await s.requestReferenceSpace("local-floor");
             rig.p = [cam.p[0], 0, cam.p[2]]; rig.yaw = cam.yaw; ant = 0; JM.emVR = true;
             if (JM.loco) JM.loco.iniciar(s, ref);
             const bt = document.getElementById("vr"); if (bt) bt.textContent = "Sair do VR";
-            s.addEventListener("end", () => { ses = null; JM.emVR = false; if (JM.loco) JM.loco.fim(); if (bt) bt.textContent = "Entrar em VR"; ant = 0; requestAnimationFrame(tela); });
+            s.addEventListener("end", () => { ses = JM.sessao = null; JM.emVR = false; if (JM.loco) JM.loco.fim(); if (bt) bt.textContent = "Entrar em VR"; ant = 0; requestAnimationFrame(tela); });
             s.requestAnimationFrame(quadroVR);
-        } catch (e) { ses = null; JM.erro("O VR não abriu (" + (e.name || "erro") + "). Abra este arquivo por um endereço https, direto no navegador do Quest."); requestAnimationFrame(tela); }
+        } catch (e) { ses = JM.sessao = null; JM.erro("O VR não abriu (" + (e.name || "erro") + "). Abra este arquivo por um endereço https, direto no navegador do Quest."); requestAnimationFrame(tela); }
     }
     function quadroVR(t, fr) {
         if (!ses) return; ses.requestAnimationFrame(quadroVR);

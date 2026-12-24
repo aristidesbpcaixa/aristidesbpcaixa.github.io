@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Teste isolado</title>
+</head>
+<body>
+<!-- Usada pelo mod_03 para testar código escrito pela IA. Só funciona dentro de um iframe com sandbox (origem "null"): sem acesso ao banco, às chaves ou à rede. -->
+<script>
+if (self.origin === "null" && parent !== self) {
+    addEventListener("message", function rodar(ev) {
+        if (ev.source !== parent || !ev.data || !Array.isArray(ev.data.scripts)) return;
+        removeEventListener("message", rodar);
+        ev.data.scripts.forEach(function (txt) {
+            var s = document.createElement("script");
+            s.textContent = String(txt);
+            document.body.appendChild(s);
+        });
+    });
+}
+</script>
+</body>
+</html>

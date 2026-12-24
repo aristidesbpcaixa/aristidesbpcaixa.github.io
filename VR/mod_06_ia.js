@@ -1,11 +1,10 @@
 /* =====================================================================
    salamagia — mod_06_ia.js
    Inteligência da professora: conexão, pergunta (texto ou voz) e fala.
-   Conversa com os mesmos provedores e do mesmo jeito que o mod_03_agente.js do Caixa, sem copiar o módulo Pro:
-     A) "Usar as conexões do Caixa": lê (só lê) as conexões cadastradas no Caixa deste aparelho, abertas com a senha do Caixa.
-     B) "Conectar com uma chave": provedor + chave digitados aqui.
+   Usa as conexões cadastradas na aba Configuração (mod_03_agente.js), lidas do banco do próprio jogo (mod_10_banco.js).
+   A ordem é: a conexão ativa, o melhor modelo do ranking e as demais. Pausadas ficam de fora. A opção
+   "Troca automática de modelo" da Configuração decide se as outras são tentadas quando uma falha.
    SEGURANÇA: este repositório é público. NUNCA escreva uma chave neste arquivo.
-     As chaves ficam na memória. No modo B, só se o aluno marcar "lembrar", a chave é guardada cifrada neste aparelho.
    ===================================================================== */
 (function () {
     "use strict";
@@ -15,7 +14,7 @@
     /* BLOCO 1: PROVEDORES E PERSONALIDADE             */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     const PROV = {
-        gemini: ["Google Gemini (texto, ouvir e falar)", "gemini-flash-latest", "https://generativelanguage.googleapis.com/v1beta/models"],
+        gemini: ["Google Gemini", "gemini-flash-latest", "https://generativelanguage.googleapis.com/v1beta/models"],
         openai: ["OpenAI", "gpt-5.4-mini", "https://api.openai.com/v1/chat/completions"],
         claude: ["Claude", "claude-sonnet-5-6", "https://api.anthropic.com/v1/messages"],
         groq: ["Groq", "llama-3.3-70b-versatile", "https://api.groq.com/openai/v1/chat/completions"],
@@ -28,62 +27,39 @@
         "É calorosa, curiosa e bem-humorada. Trata programação como feitiçaria: código é feitiço, variável é frasco, função é encantamento. " +
         "Responda SEMPRE em português do Brasil, em texto corrido, sem markdown, sem listas, sem emojis, com no máximo 420 caracteres, porque a resposta é escrita no quadro-negro e falada em voz alta. " +
         "Seja correta: em perguntas reais (arte, plantas, ciência, programação) dê o fato verdadeiro e diga quando algo é só fantasia. Se não souber, diga que não sabe. " +
-        "Nunca ensine a preparar ou ingerir nada perigoso; o aluno pode ser criança. Na sala há quadro-negro, cavalete de pintura, frascos de poção, estante, ervas penduradas, baú e lustre de velas.";
+        "Nunca ensine a preparar ou ingerir nada perigoso; o aluno pode ser criança. Na sala há quadro-negro, frascos de poção, estante, ervas penduradas, baú e lustre de velas.";
     let conexoes = [], hist = [], ctrl = null, vozModelo = "";
     const categoria = id => /veo|sora|video|kling|runway|lyria|music|suno|imagen|dall-?e|gpt-image|-image|flux|sdxl|tts|speech|whisper|transcribe|audio|embed|rerank|guard|moderation/i.test(String(id || "")) ? "outro" : "texto";
     const b64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); };
     const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* BLOCO 2: CONEXÕES DO CAIXA (somente leitura)    */
+    /* BLOCO 2: CONEXÕES (as da aba Configuração)      */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* Abre um banco SÓ se ele já existir: criar um "erp_abp" vazio aqui estragaria o Caixa. */
-    const abrirExistente = nome => new Promise(ok => {
-        let rq; try { rq = indexedDB.open(nome); } catch (e) { return ok(null); }
-        rq.onupgradeneeded = e => { e.target.transaction.abort(); };
-        rq.onsuccess = () => ok(rq.result); rq.onerror = e => { e.preventDefault(); ok(null); };
-    });
-    const LK = "erp_abp_lockfalhas";   /* mesmo contador de senhas erradas do Caixa */
-    const lkLer = () => { try { const o = JSON.parse(localStorage.getItem(LK) || "null"); if (o && isFinite(o.n) && isFinite(o.ate)) return o; } catch (e) { } return { n: 0, ate: 0 }; };
-    async function doCaixa(senha) {
-        const lk = lkLer(), resta = Math.min(30000, lk.ate - Date.now()); if (resta > 0) throw new Error("Aguarde " + Math.ceil(resta / 1000) + " s para tentar de novo.");
-        const db = await abrirExistente("erp_abp"); if (!db) throw new Error("O Caixa ainda não foi usado neste navegador. Use a opção da chave.");
+    async function carregar() {
+        if (!SESSAO.dek) { conexoes = []; hist = []; vozModelo = ""; return; }
+        const hub = (await regLer(11)) || {}, agora = Date.now(), melhor = typeof window.agenteMelhorModelo === "function" ? window.agenteMelhorModelo("geral") : null;
+        const peso = c => (c.id === hub.ativaId ? 4 : 0) + (melhor && melhor.nota !== null && c.id === melhor.id ? 2 : 0) + (c.bloqueadoAte > agora ? 0 : 1);
+        conexoes = (hub.conexoes || []).filter(c => c && c.modelo && !c.pausada && (c.tipo || categoria(c.modelo)) === "texto").sort((a, b) => peso(b) - peso(a)); vozModelo = ""; semVozAte = 0;
+    }
+    const trocaSozinha = () => { try { return JSON.parse(localStorage.getItem("erp_abp_ia_opts_v1") || "{}").autoTroca !== false; } catch (e) { return true; } };
+
+    /* A versão anterior do jogo guardava uma chave à parte ("lembrar neste aparelho"): passa para a Configuração uma vez só. */
+    async function trazerChaveAntiga() {
+        if (indexedDB.databases && !(await indexedDB.databases()).some(d => d.name === "salamagia_cofre")) return;
+        const d = await new Promise(ok => { const rq = indexedDB.open("salamagia_cofre"); rq.onupgradeneeded = e => e.target.transaction.abort(); rq.onsuccess = () => ok(rq.result); rq.onerror = e => { e.preventDefault(); ok(null); }; }); if (!d) return;
         try {
-            if (!db.objectStoreNames.contains("CatalogoStore")) throw new Error("O Caixa ainda não foi usado neste navegador. Use a opção da chave.");
-            const ler = id => new Promise((ok, no) => { const r = db.transaction(["CatalogoStore"], "readonly").objectStore("CatalogoStore").get(id); r.onsuccess = () => ok(r.result || null); r.onerror = () => no(new Error("Não consegui ler o banco do Caixa.")); });
-            const s = await ler(4), h = await ler(11), enc = new TextEncoder(), S = s && s.dados; if (!S || !S.wrap) throw new Error("Entre uma vez no Caixa neste navegador e tente de novo.");
-            const km = await crypto.subtle.importKey("raw", enc.encode(senha), "PBKDF2", false, ["deriveBits"]);
-            const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: unb64(S.salt), iterations: S.it || 200000, hash: "SHA-256" }, km, 512));
-            if (b64(bits.slice(0, 32)) !== S.v) { const n = lk.n + 1; try { localStorage.setItem(LK, JSON.stringify({ n, ate: Date.now() + Math.min(30000, 1000 * Math.pow(2, n - 1)) })); } catch (e) { } throw new Error("Senha do Caixa incorreta."); }
-            try { localStorage.removeItem(LK); } catch (e) { }
-            if (!h || !h.cif) throw new Error("Não há conexões de IA cadastradas no Caixa.");
-            const kek = await crypto.subtle.importKey("raw", bits.slice(32), "AES-GCM", false, ["decrypt"]);
-            const dek = await crypto.subtle.importKey("raw", await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(S.wrap.iv), additionalData: enc.encode("dek") }, kek, unb64(S.wrap.ct)), "AES-GCM", false, ["decrypt"]);
-            const hub = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: h.iv, additionalData: enc.encode("cat:11") }, dek, h.ct))) || {};
-            const l = (hub.conexoes || []).filter(c => c && c.modelo && (c.tipo || categoria(c.modelo)) === "texto" && !c.pausada).map(c => ({ id: c.id, nome: c.nome || c.provedor, provedor: c.provedor, modelo: c.modelo, url: c.url, apiKey: c.apiKey || "" }));
-            if (!l.length) throw new Error("Não há conexões de texto ativas no Caixa.");
-            l.sort((a, b) => (b.id === hub.ativaId) - (a.id === hub.ativaId)); conexoes = l; hist = []; vozModelo = ""; return l.length;
-        } finally { db.close(); }
+            const r = await new Promise((ok, no) => { const q = d.transaction("c", "readonly").objectStore("c").get("ia"); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+            if (r) {
+                const o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: r.iv }, r.k, r.ct))), P = PROV[o.provedor], hub = (await regLer(11)) || { ativaId: "", conexoes: [] };
+                if (P && !hub.conexoes.some(c => c.apiKey === o.apiKey)) { const id = "conn_" + Date.now(); hub.conexoes.push({ id, nome: P[0], provedor: o.provedor, modelo: o.modelo || P[1], tipo: "texto", url: P[2], apiKey: o.apiKey }); hub.ativaId = hub.ativaId || id; await regGravar(11, hub); }
+            }
+        } finally { d.close(); }
+        indexedDB.deleteDatabase("salamagia_cofre");
     }
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* BLOCO 3: CONEXÃO POR CHAVE ("lembrar" cifrado)  */
-    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    const cofre = (modo, fn) => new Promise((ok, no) => {
-        const rq = indexedDB.open("salamagia_cofre", 1); rq.onupgradeneeded = () => rq.result.createObjectStore("c"); rq.onerror = () => no(rq.error);
-        rq.onsuccess = () => { const db = rq.result, tx = db.transaction("c", modo), r = fn(tx.objectStore("c")); tx.oncomplete = () => { db.close(); ok(r && r.result); }; tx.onerror = () => { db.close(); no(tx.error); }; };
-    });
-    const usar = o => { const P = PROV[o.provedor]; if (!P) throw new Error("Provedor desconhecido."); conexoes = [{ id: "sala", nome: P[0], provedor: o.provedor, modelo: o.modelo || P[1], url: P[2], apiKey: o.apiKey }]; hist = []; vozModelo = ""; };
-    async function porChave(provedor, apiKey, modelo, lembrar) {
-        const o = { provedor, apiKey: apiKey.trim(), modelo: (modelo || "").trim() }; if (!o.apiKey) throw new Error("Cole a chave da IA."); usar(o);
-        if (lembrar) { const k = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]), iv = crypto.getRandomValues(new Uint8Array(12)), ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, new TextEncoder().encode(JSON.stringify(o))); await cofre("readwrite", s => s.put({ k, iv, ct }, "ia")); }
-        else await esquecer(true);
-    }
-    async function esquecer(soCofre) { try { await cofre("readwrite", s => s.delete("ia")); } catch (e) { } if (!soCofre) { conexoes = []; hist = []; } }
-    async function lembrada() { try { const r = await cofre("readonly", s => s.get("ia")); if (!r) return false; usar(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: r.iv }, r.k, r.ct)))); return true; } catch (e) { return false; } }
-
-    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* BLOCO 4: CHAMADA AOS PROVEDORES                */
+    /* BLOCO 3: CHAMADA AOS PROVEDORES                */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     async function pedir(url, init, ms) {
         const c = new AbortController(), pai = ctrl; let tarde = false; const t = setTimeout(() => { tarde = true; c.abort(); }, ms || 45000), ab = () => c.abort();
@@ -109,10 +85,10 @@
         return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "";
     }
     const limpar = t => String(t || "").replace(/```[\s\S]*?```/g, m => m.replace(/```\w*/g, "")).replace(/^\s*[#>\-*]+\s+/gm, "").replace(/[*_`#]/g, "").replace(/\p{Extended_Pictographic}/gu, "").replace(/[ \t]+/g, " ").trim().slice(0, 1200);
-    /* tenta a conexão escolhida e, se falhar, as próximas (troca automática, como no Caixa) */
+    /* tenta a conexão escolhida e, se falhar, as próximas (se a troca automática estiver ligada na Configuração) */
     async function tentar(lista, fn) {
         let err = null;
-        for (const c of lista.slice(0, 6)) { try { const r = await fn(c); if (r) { conexoes = [c].concat(conexoes.filter(x => x !== c)); return r; } err = new Error("A IA respondeu vazio."); } catch (e) { if (ctrl && ctrl.signal.aborted) throw Object.assign(new Error("cancelado"), { cancelado: true }); err = e; } }
+        for (const c of lista.slice(0, trocaSozinha() ? 6 : 1)) { try { const r = await fn(c); if (r) { conexoes = [c].concat(conexoes.filter(x => x !== c)); return r; } err = new Error("A IA respondeu vazio."); } catch (e) { if (ctrl && ctrl.signal.aborted) throw Object.assign(new Error("cancelado"), { cancelado: true }); err = e; } }
         throw err || new Error("Nenhuma conexão disponível.");
     }
     function guardar(p, r) { hist.push({ role: "user", content: p }, { role: "assistant", content: r }); hist = hist.slice(-12); }
@@ -133,7 +109,7 @@
     }
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* BLOCO 5: OUVIR (microfone, para sozinho no silêncio) */
+    /* BLOCO 4: OUVIR (microfone, para sozinho no silêncio) */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     let ac = null, rec = null;
     const som = () => { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = ac || new A(); if (ac.state === "suspended") ac.resume().catch(() => { }); return ac; };
@@ -164,7 +140,7 @@
     }
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* BLOCO 6: FALAR (Gemini, voz do aparelho ou só a boca) */
+    /* BLOCO 5: FALAR (Gemini, voz do aparelho ou só a boca) */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     let fala = null, semVozAte = 0;
     const boca = v => { if (JM.prof) JM.prof.boca = v; };
@@ -193,10 +169,10 @@
     }
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* BLOCO 7: API PARA OS OUTROS MÓDULOS             */
+    /* BLOCO 6: API PARA OS OUTROS MÓDULOS             */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     JM.ia = {
-        PROV, doCaixa, porChave, esquecer, lembrada, perguntar, perguntarVoz, ouvir, preparar, micLiberado, liberarMic, som,
+        carregar, trazerChaveAntiga, esquecerConversa() { hist = []; }, perguntar, perguntarVoz, ouvir, preparar, micLiberado, liberarMic, som,
         get pronta() { return conexoes.length > 0; }, get nome() { return conexoes.length ? conexoes[0].nome + " (" + conexoes[0].modelo + ")" : ""; },
         get gravando() { return !!rec; }, terminarFala() { if (rec) rec.fim(true); },
         comecar() { ctrl = new AbortController(); },   /* chame antes de cada conversa: parar() cancela tudo que vier depois */

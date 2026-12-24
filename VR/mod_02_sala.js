@@ -2,7 +2,7 @@
    salamagia — mod_02_sala.js
    Sala de Arte e Botânica Mágica (castelo, gótica e fechada): abóbada de pedra, costelas,
    pilastras, janelas arqueadas SEMPRE com cortinas de veludo fechadas, quadro-negro, chão todo
-   plano, porta, lustre de velas, bancadas de poções, estantes, ervas e plantas, cavalete.
+   plano, porta, lustre de velas, bancadas de poções, estantes, ervas e plantas.
    Mapa (7,5 m x 10 m): quadro e professora ao norte (z = -5), jogador ao sul (z = +4).
    Usa só window.JM (mod_01). Para acrescentar objetos: JM.salaExtras.push(function(b){...}).
    ===================================================================== */
@@ -176,30 +176,9 @@
     }
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* BLOCO 6: CAVALETE INCLINADO E CANDELABRO DE CHÃO */
+    /* BLOCO 6: CANDELABRO DE CHÃO (ilumina a professora) */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* O cavalete é montado "em pé" e deitado para trás em INCL: assim as duas pernas da frente e o pau de trás
-       ficam sempre ATRÁS da folha. x,z = meio dos pés da frente; giro = para onde a folha olha. */
-    const INCL = .24;
-    const CAV = JM.CAVALETE = { x: 1.15, z: 2.35, giro: -.22, incl: INCL, y: 1.24, w: .58, h: .76 };
-    CAV.q = qMul(qAxis(Y, CAV.giro), qAxis(X, -INCL));                          /* rotação da folha */
-    CAV.centro = add([CAV.x, 0, CAV.z], M.qRot(CAV.q, [0, CAV.y, .0565]));      /* centro da folha, no mundo */
-    function estacao(b) {
-        b.at([CAV.x, 0, CAV.z], CAV.q, b => {
-            b.mat(0x6a4426, .6, 0, T.madeira);
-            for (const s of [-1, 1]) b.cyl([s * .37, .02, 0], [s * .07, 1.86, 0], .02, .02, 10);
-            b.box(0, .55, 0, .56, .045, .025, .006); b.box(0, 1.84, 0, .24, .07, .05, .01);           /* travessa e topo */
-            b.box(0, CAV.y, .036, CAV.w + .1, CAV.h + .1, .03, .008);                                      /* prancheta */
-            b.box(0, CAV.y - CAV.h / 2 - .075, .075, .78, .035, .13, .008); b.box(0, CAV.y - CAV.h / 2 - .05, .138, .78, .03, .012, .004);   /* apoio */
-            b.box(0, CAV.y + CAV.h / 2 + .07, .045, .12, .05, .06, .008);                                  /* prendedor */
-            b.mat(0xd8cba6, .9, 0, T.papel);
-            const w = CAV.w / 2, h = CAV.h / 2, z = .0565; b.poly([[-w, CAV.y - h, z], [w, CAV.y - h, z], [w, CAV.y + h, z], [-w, CAV.y + h, z]], Z);
-            b.mat(0xe8e4d4, .9); b.cyl([-.14, CAV.y - h - .048, .1], [-.05, CAV.y - h - .048, .1], .01, .01, 8);
-        });
-        /* pau de trás: sai do topo e abre para o fundo */
-        const topo = add([CAV.x, 0, CAV.z], M.qRot(CAV.q, [0, 1.82, -.03])), pe = add([CAV.x, .02, CAV.z], M.qRot(qAxis(Y, CAV.giro), [0, 0, -1.02]));
-        b.mat(0x6a4426, .6, 0, T.madeira); b.cyl(pe, topo, .02, .02, 10);
-        /* candelabro de chão: ilumina a professora */
+    function candelabro(b) {
         const { x, z } = JM.CANDELABRO;
         b.mat(0x2d2e30, .5, .8, T.ferro);
         b.lathe([x, 0, z], Y, [[0, .17], [.03, .16], [.06, .05], [.12, .022], [.8, .018], [.84, .035], [.88, .018], [1.5, .018]], 16);
@@ -220,7 +199,7 @@
             lustre(b);
             arandela(b, -2.45, 2.45, -D, 0); arandela(b, 2.4, 2.45, -D, 0); arandela(b, -(W - .43), 2.3, 0, PI / 2); arandela(b, W - .43, 2.3, 0, -PI / 2); arandela(b, W - .33, 2.3, 4.2, -PI / 2);
             bancada(b, -3.3, -3.4, 1.7, 0); bancada(b, -3.3, 0, 1.7, 2);
-            estante(b); ervasEPlantas(b); estacao(b);
+            estante(b); ervasEPlantas(b); candelabro(b);
             for (const f of JM.salaExtras) f(b);
         });
         JM.adicionar(estatica, null, { nome: "sala" });

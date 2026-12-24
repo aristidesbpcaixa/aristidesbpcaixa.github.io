@@ -20,7 +20,6 @@
     const AREA = { x: [-2.6, 2.6], z: [-4.3, 4.35] };
     /* móveis no meio da sala, já com folga para o corpo: [x mín, z mín, x máx, z máx] */
     JM.obstaculos = [
-        [.55, 1.2, 1.75, 2.75],       /* cavalete */
         [-3.6, 3.7, -1.0, 4.9],       /* canteiro */
         [-3.2, -2.5, -2.25, -1.8],    /* candelabro */
         [-2.95, -4.6, -1.75, -3.35]   /* professora */
@@ -115,7 +114,7 @@
         const w = J("wrist"), t = J("thumb-tip"), A = J("index-finger-phalanx-proximal"), B = J("index-finger-phalanx-intermediate"), C = J("index-finger-phalanx-distal"), I = J("index-finger-tip"), K = J("pinky-finger-phalanx-proximal");
         if (!w || !t || !A || !B || !C || !I || !K) { h.loc = false; h.tq = null; h.fech = 0; return; }
         const cv = DEDOS.map(d => { const a = J(d + "-phalanx-proximal"), b = J(d + "-tip"); return a && b ? len(sub(b.p, w.p)) / len(sub(a.p, w.p)) : 9; });
-        h.dedo = I.p; h.ponta = cv[0] > 1.55;   /* ponta do indicador e se ele está esticado (para tocar na lousinha) */
+        h.dedo = I.p; h.ponta = cv[0] > 1.55;   /* ponta do indicador e se ele está esticado (para tocar na telinha) */
         const lim = h.fech ? G.abre : G.punho, fechou = cv[1] < lim && cv[2] < lim && cv[3] < lim && cv[0] < 1.75; h.pin = len(sub(t.p, I.p));
         h.fech = fechou ? (h.fech || 0) + dt : 0; h.aberta = fechou ? 0 : (h.aberta || 0) + dt;
         const right = s.handedness !== "left", F = norm(sub(A.p, w.p)), n = norm(sub(A.p, K.p)), La = mul(norm(cross(n, F)), right ? 1 : -1), u = norm(add(mul(norm(sub(C.p, B.p)), .6), La)), f = mul(norm(cross(u, n)), right ? 1 : -1);
@@ -183,7 +182,7 @@
             else if (hypot(x, y) < .4) h.gir = 0;
         }
     }
-    /* raio até a lousinha do mod_07 (só aparece quando está apontando para ela) */
+    /* raio até a telinha do mod_11 (só aparece quando está apontando para ela) */
     function apontar(h) {
         if (!JM.painelVR || h.loc || !h.rp) { h.painel = null; return; }
         const L = JM.painelVR.apontar(h);
@@ -213,8 +212,9 @@
         audio,
         iniciar(s, r) {
             ses = s; ref = r; zerar();
-            /* pinça (mãos) ou gatilho (controles) = apertar na lousinha */
+            /* pinça (mãos) ou gatilho (controles) = apertar na telinha; segurar e arrastar = rolar */
             s.addEventListener("selectstart", e => { const h = maos.get(e.inputSource); if (h && JM.painelVR && !h.loc && !h.tp && !(h.fech > 0 && h.pin > .03)) JM.painelVR.apertar(h); });
+            for (const ev of ["select", "selectend"]) s.addEventListener(ev, e => { const h = maos.get(e.inputSource); if (h && JM.painelVR) JM.painelVR.soltar(h); });
         },
         fim() { ses = ref = null; zerar(); },
         mover, ler, dentro

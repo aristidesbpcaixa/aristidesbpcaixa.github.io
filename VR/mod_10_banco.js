@@ -1,0 +1,178 @@
+/* =====================================================================
+   salamagia — mod_10_banco.js
+   Banco de dados próprio do jogo (IndexedDB "salamagia"), senha e a "tomada" onde o mod_03_agente.js se encaixa.
+   - Tudo é cifrado com a senha do jogo (PBKDF2 600 mil + AES-256-GCM), no mesmo formato do núcleo do Caixa.
+   - O mod_03_agente.js entra SEM modificação: ele espera algumas funções globais do sistema, e elas estão aqui.
+   - Nada é lido nem gravado nos bancos do Caixa ou da Escola, que ficam no mesmo endereço (ver BLOCO 1).
+   Carregar ANTES do mod_03_agente.js. Avisos: evento "erp:liberado" (entrou), "erp:bloqueado" (saiu),
+   "jogo:conexoes" (as conexões de IA mudaram). Uso nos outros módulos: JM.banco.
+   ===================================================================== */
+"use strict";
+
+/* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+/* BLOCO 1: SEPARAÇÃO DOS OUTROS SISTEMAS          */
+/* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+/* O mod_03_agente usa os nomes fixos "erp_abp…". Como o Caixa mora no mesmo endereço, nesta página
+   todo nome "erp_abp…" vira "salamagia…": o jogo nunca encosta nos dados do Caixa. */
+(function () {
+    const nome = n => String(n).replace(/^erp_abp/, "salamagia");
+    const trocar = (proto, f) => { const orig = proto[f]; proto[f] = function (n, ...r) { return orig.call(this, nome(n), ...r); }; };
+    ["open", "deleteDatabase"].forEach(f => trocar(IDBFactory.prototype, f));
+    ["getItem", "setItem", "removeItem"].forEach(f => trocar(Storage.prototype, f));
+})();
+
+/* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+/* BLOCO 2: FUNÇÕES GLOBAIS QUE O mod_03_agente USA */
+/* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+window.ERP_MODULOS = {};
+const NOME_DB = "salamagia", NOME_STORE = "JogoStore", ITER = 200000, ITER_NOVO = 600000;
+const enc = new TextEncoder();
+const SESSAO = { chave: null, dek: null, apagado: false };
+const DEV_ID = "sala" + Math.random().toString(36).slice(2, 6);
+const CONFIG_PADRAO = { nomeLoja: "Sala de Magia", agenda: "", agendaAntec: "24", agendaDias: "14", sbUrl: "", sbAnon: "" };
+let db = null, abaAtual = "professora";
+let catalogoAtual = { produtos: [], clientes: [], config: Object.assign({}, CONFIG_PADRAO) };   /* o jogo não tem loja: só a configuração é usada */
+const fin = { vendas: [], pedidos: [] };
+
+const gid = i => document.getElementById(i);
+const b64 = b => btoa(String.fromCharCode.apply(null, new Uint8Array(b)));
+const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+const temCripto = () => !!(window.crypto && crypto.subtle);
+const moeda = v => "R$ " + Number(v || 0).toFixed(2).replace(".", ",");
+const estoqueDe = () => 0, vendaValida = () => true;
+function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function chavePublicaSegura(k) {
+    if (!k) return true; if (/^sb_secret_/i.test(k)) return false;
+    try { const p = k.split("."); if (p.length === 3 && JSON.parse(atob(p[1].replace(/-/g, "+").replace(/_/g, "/"))).role === "service_role") return false; } catch (e) { }
+    return true;
+}
+function ehHttps(u) { if (!u) return true; try { return new URL(u).protocol === "https:"; } catch (e) { return false; } }
+/* Nome de arquivo no padrão nome_vDDMMAAHHMM.tipo */
+function carimbo() { const d = new Date(), p = n => String(n).padStart(2, "0"); return p(d.getDate()) + p(d.getMonth() + 1) + p(d.getFullYear() % 100) + p(d.getHours()) + p(d.getMinutes()); }
+function nomeVersao(base, tipo) { return base + "_v" + carimbo() + "." + tipo; }
+function baixar(nome, texto) {
+    const a = document.createElement("a"), url = URL.createObjectURL(new Blob([texto], { type: "text/plain" }));
+    a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+function mostrarAlerta(msg, tipo) {
+    const el = gid("tela-alerta"); if (!el) return;
+    el.textContent = msg; el.className = tipo === "erro" ? "erro" : ""; el.hidden = false;
+    clearTimeout(mostrarAlerta.t); mostrarAlerta.t = setTimeout(() => { el.hidden = true; }, 6000);
+}
+function mostrarAba(nome) { abaAtual = nome; if (window.JM && JM.tela) JM.tela.aba(nome === "agente" ? "config" : nome); }
+
+/* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+/* BLOCO 3: BANCO CIFRADO                          */
+/* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+/* JogoStore: 1 = configuração, 4 = senha (só o verificador e a chave embrulhada), 11 = conexões de IA. contexto: Fontes. */
+const cxAleat = n => crypto.getRandomValues(new Uint8Array(n));
+async function cxCifrar(chave, obj, aad) {
+    const iv = cxAleat(12), ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc.encode(aad) }, chave, enc.encode(JSON.stringify(obj === undefined ? null : obj)));
+    return { cif: 1, iv, ct: new Uint8Array(ct) };
+}
+async function cxDecifrar(chave, iv, ct, aad) { return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv, additionalData: enc.encode(aad) }, chave, ct))); }
+function abrirBanco() {
+    return new Promise((ok, no) => {
+        const rq = indexedDB.open(NOME_DB, 1);
+        rq.onupgradeneeded = () => { rq.result.createObjectStore(NOME_STORE, { keyPath: "id" }); rq.result.createObjectStore("contexto", { keyPath: "id", autoIncrement: true }); };
+        rq.onsuccess = () => { db = rq.result; db.onversionchange = () => { db.close(); }; ok(); };
+        rq.onerror = () => no(new Error("Não foi possível abrir o banco do jogo."));
+    });
+}
+/* faz um pedido ao banco e espera terminar de gravar */
+function pedido(loja, modo, fn) {
+    return new Promise((ok, no) => {
+        if (!db) return no(new Error("O banco do jogo não está aberto."));
+        const tx = db.transaction([loja], modo), rq = fn(tx.objectStore(loja));
+        tx.oncomplete = () => ok(rq.result); tx.onerror = tx.onabort = () => no(tx.error || new Error("Erro no banco do jogo."));
+    });
+}
+const comChave = () => { if (!SESSAO.dek) throw new Error("Entre com a sua senha primeiro."); return SESSAO.dek; };
+async function regLer(id) {
+    const r = await pedido(NOME_STORE, "readonly", s => s.get(id)); if (!r) return null;
+    return r.cif ? cxDecifrar(comChave(), r.iv, r.ct, "cat:" + id) : r.dados;
+}
+async function regGravar(id, dados) {
+    if (id === 4) return pedido(NOME_STORE, "readwrite", s => s.put({ id, dados }));
+    const c = await cxCifrar(comChave(), dados, "cat:" + id);
+    await pedido(NOME_STORE, "readwrite", s => s.put(Object.assign({ id }, c)));
+    if (id === 11) document.dispatchEvent(new CustomEvent("jogo:conexoes"));
+}
+async function lerTabela(nome) {
+    const out = [];
+    for (const r of await pedido(nome, "readonly", s => s.getAll())) {
+        try { out.push(Object.assign({}, await cxDecifrar(comChave(), r.iv, r.ct, "ctx"), { id: r.id })); } catch (e) { console.warn("Registro ilegível em " + nome + " (id " + r.id + ")"); }
+    }
+    return out;
+}
+async function ctxGravar(rec) {
+    const o = Object.assign({}, rec), id = o.id; delete o.id;
+    const reg = await cxCifrar(comChave(), o, "ctx"); if (id !== undefined && id !== null) reg.id = id;
+    return pedido("contexto", "readwrite", s => s.put(reg));
+}
+async function salvarNoIndexedDB(dados) { catalogoAtual = dados; await regGravar(1, { config: dados.config }); }
+/* Usado pelo cartão "Backup na nuvem" da Configuração. As chaves de IA não vão no backup. */
+window.BackupLocal = {
+    async montar() { return { jogo: "salamagia", versao: 1, config: catalogoAtual.config, fontes: await lerTabela("contexto") }; },
+    async mesclar(texto) {
+        const j = JSON.parse(texto); if (!j || j.jogo !== "salamagia") throw new Error("Este backup não é da Sala de Magia.");
+        const ja = new Set((await lerTabela("contexto")).map(f => f.titulo + "|" + f.conteudo)); let n = 0;
+        for (const f of j.fontes || []) if (!ja.has(f.titulo + "|" + f.conteudo)) { const o = Object.assign({}, f); delete o.id; await ctxGravar(o); n++; }
+        catalogoAtual.config = Object.assign({}, j.config || {}, Object.fromEntries(Object.entries(catalogoAtual.config).filter(([, v]) => v))); await salvarNoIndexedDB(catalogoAtual);
+        mostrarAlerta("Backup mesclado: " + n + " Fonte(s) nova(s).");
+    }
+};
+
+/* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+/* BLOCO 4: SENHA (criar, entrar, sair, apagar)    */
+/* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+(function () {
+    const LK = "salamagia_lockfalhas";   /* senhas erradas: a espera dobra a cada erro, até 30 s */
+    const lkLer = () => { try { const o = JSON.parse(localStorage.getItem(LK) || "null"); if (o && isFinite(o.n) && isFinite(o.ate)) return o; } catch (e) { } return { n: 0, ate: 0 }; };
+    async function derivar(senha, salt, it) {
+        const km = await crypto.subtle.importKey("raw", enc.encode(senha), "PBKDF2", false, ["deriveBits"]);
+        const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: it, hash: "SHA-256" }, km, 512));
+        return { v: b64(bits.slice(0, 32)), chave: await crypto.subtle.importKey("raw", bits.slice(32), "AES-GCM", false, ["encrypt", "decrypt"]) };
+    }
+    async function liberar(dek, chave) {
+        SESSAO.dek = dek; SESSAO.chave = chave;
+        const r = await regLer(1); catalogoAtual = { produtos: [], clientes: [], config: Object.assign({}, CONFIG_PADRAO, r && r.config) };
+        try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); } catch (e) { }
+        document.dispatchEvent(new CustomEvent("erp:liberado"));
+    }
+    const banco = {
+        get aberto() { return !!SESSAO.dek; },
+        abrir: abrirBanco,
+        async novo() { return !(await regLer(4)); },
+        async criar(senha) {
+            if (senha.length < 8) throw new Error("Use pelo menos 8 caracteres.");
+            if (!await banco.novo()) throw new Error("O jogo já tem uma senha. Recarregue a página.");
+            const salt = cxAleat(16), d = await derivar(senha, salt, ITER_NOVO), dek = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+            const iv = cxAleat(12), ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc.encode("dek") }, d.chave, await crypto.subtle.exportKey("raw", dek));
+            await regGravar(4, { salt: b64(salt), v: d.v, it: ITER_NOVO, wrap: { iv: b64(iv), ct: b64(ct) } });
+            await liberar(dek, d.chave);
+        },
+        async entrar(senha) {
+            const lk = lkLer(), resta = Math.min(30000, lk.ate - Date.now()); if (resta > 0) throw new Error("Aguarde " + Math.ceil(resta / 1000) + " s para tentar de novo.");
+            const S = await regLer(4), d = await derivar(senha, unb64(S.salt), S.it);
+            if (d.v !== S.v) { const n = lk.n + 1; localStorage.setItem(LK, JSON.stringify({ n, ate: Date.now() + Math.min(30000, 1000 * Math.pow(2, n - 1)) })); throw new Error("Senha incorreta."); }
+            localStorage.removeItem(LK);
+            const raw = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(S.wrap.iv), additionalData: enc.encode("dek") }, d.chave, unb64(S.wrap.ct));
+            await liberar(await crypto.subtle.importKey("raw", raw, "AES-GCM", true, ["encrypt", "decrypt"]), d.chave);
+        },
+        sair() {
+            document.dispatchEvent(new CustomEvent("erp:bloqueando")); SESSAO.dek = SESSAO.chave = null;
+            catalogoAtual = { produtos: [], clientes: [], config: Object.assign({}, CONFIG_PADRAO) };
+            document.querySelectorAll('[id^="chat-flut"]').forEach(e => e.remove());
+            if (typeof window.agenteAoBloquear === "function") window.agenteAoBloquear();
+            document.dispatchEvent(new CustomEvent("erp:bloqueado"));
+        },
+        /* esqueceu a senha: só dá para começar de novo (apaga só os bancos do jogo) */
+        async apagarTudo() {
+            SESSAO.apagado = true; SESSAO.dek = SESSAO.chave = null; if (db) db.close(); db = null; localStorage.removeItem(LK);
+            await Promise.all([NOME_DB, "salamagia_agente_chat"].map(n => new Promise(ok => { const rq = indexedDB.deleteDatabase(n), t = setTimeout(ok, 4000); rq.onsuccess = rq.onerror = () => { clearTimeout(t); ok(); }; })));
+            SESSAO.apagado = false; await abrirBanco();
+        }
+    };
+    if (window.JM) JM.banco = banco;
+})();

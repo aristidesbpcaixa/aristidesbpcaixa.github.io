@@ -6,9 +6,11 @@ Jogos WebXR para o Meta Quest 3, na pasta `VR/` do repositório `aristidesbpcaix
 - `index.html`: só os links dos jogos. O nome é fixo. Ao criar um jogo ou uma versão, atualizar os links aqui e no `index.html` da raiz do repositório.
 - `sala_de_magia_v*.html`: página da Sala de Magia; carrega os `mod_*.js`.
 - `mod_*.js`: módulos independentes da Sala de Magia. O `mod_09_inicio.js` é sempre o último a carregar.
-- `mod_04_professora.js` (personagem), `mod_05_quadro.js` (giz), `mod_06_ia.js` (conexão, ouvir e falar), `mod_07_aula.js` (conversa, primeira aula e lousinha do VR).
-- O `mod_03_agente.js` do Caixa é o módulo Pro, vendido à parte: nunca copiar para este repositório público. O `mod_06_ia.js` só lê as conexões que o usuário já tem no aparelho.
-- `mod_08_maos.js`: mãos e locomoção no VR (mesma mecânica do Arsenal). Móvel novo no meio da sala: acrescentar em `JM.obstaculos`.
+- `mod_04_professora.js` (personagem), `mod_05_quadro.js` (giz), `mod_06_ia.js` (perguntar, ouvir e falar), `mod_07_aula.js` (conversa, primeira aula e botões da aba Professora).
+- `mod_10_banco.js`: banco próprio do jogo (IndexedDB `salamagia`, cifrado com a senha do jogo) e as funções globais de que o `mod_03_agente.js` precisa. Troca todo nome `erp_abp…` por `salamagia…`, para o jogo nunca encostar nos dados do Caixa. Carregar antes do `mod_03_agente.js`.
+- `mod_03_agente.js`: o mesmo módulo do Caixa, colocado aqui pelo dono. NÃO modificar: o que faltar para ele funcionar entra no `mod_10_banco.js`. É a aba Configuração. A professora usa as conexões de IA salvas por ele (registro 11). `sandbox_ia.html` é usada pelo teste de ranking dele.
+- `mod_11_tela.js` + `tela.css`: a telinha flutuante (login, Professora, Configuração). Fora do VR é HTML comum (`#tela`); no VR o mesmo HTML é desenhado num quadro 3D e os toques voltam para ele. Tela nova: acrescentar em `#tela`, sem desenhar nada à mão.
+- `mod_08_maos.js`: mãos e locomoção no VR (mesma mecânica do Arsenal). Apertar e soltar na telinha também saem daqui. Móvel novo no meio da sala: acrescentar em `JM.obstaculos`.
 - `arsenal_v*.html`: Arsenal de ferramentas, um arquivo único por versão.
 
 ## Regras
