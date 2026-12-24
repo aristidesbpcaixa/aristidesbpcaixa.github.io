@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<!-- PEI Colaborativo · versão de demonstração · v1912261321 -->
+<html lang="pt-BR">
+
+
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!-- INÍCIO DO CABEÇALHO DA PÁGINA -->
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex,nofollow">
+<!-- Garante a exibição correta de acentos e emojis -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Ajusta o layout para telas de celular e desktop -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' blob: data:; connect-src 'self' https://*.supabase.co https://api.openai.com https://generativelanguage.googleapis.com https://api.anthropic.com https://api.x.ai https://api.groq.com https://openrouter.ai https://api.cerebras.ai https://api.sambanova.ai https://api.mistral.ai https://api.deepseek.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<!-- Política de segurança (CSP) que bloqueia scripts e objetos não autorizados -->
+<title>PEI Colaborativo</title>
+<!-- acima Define o título exibido na aba do navegador -->
+
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!-- LINK PARA APLICAÇÃO PWA -->
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<link rel="icon" href="data:,">
+
+<meta name="theme-color" content="#1e293b">
+<!-- Define a cor da barra de status no celular -->
+
+
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!-- LINK PARA STYLE CSS -->
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<style>
+/* PEI Colaborativo + Agente de IA — style.css (Zero Trust) */
+*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0}.inset-x-0{left:0;right:0}.bottom-0{bottom:0}.bottom-5{bottom:1.25rem}.left-0{left:0}.right-4{right:1rem}.top-0{top:0}.top-14{top:3.5rem}.z-30{z-index:30}.z-40{z-index:40}.z-50{z-index:50}.m-auto{margin:auto}.mx-auto{margin-left:auto;margin-right:auto}.my-2{margin-top:.5rem;margin-bottom:.5rem}.mb-1{margin-bottom:.25rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.mb-4{margin-bottom:1rem}.mb-6{margin-bottom:1.5rem}.ml-5{margin-left:1.25rem}.ml-auto{margin-left:auto}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-6{margin-top:1.5rem}.mt-8{margin-top:2rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.table{display:table}.grid{display:grid}.contents{display:contents}.hidden{display:none}.h-10{height:2.5rem}.h-12{height:3rem}.h-20{height:5rem}.h-24{height:6rem}.h-5{height:1.25rem}.h-7{height:1.75rem}.h-full{height:100%}.max-h-full{max-height:100%}.min-h-\[1\.25rem\]{min-height:1.25rem}.w-10{width:2.5rem}.w-12{width:3rem}.w-16{width:4rem}.w-20{width:5rem}.w-24{width:6rem}.w-28{width:7rem}.w-40{width:10rem}.w-48{width:12rem}.w-5{width:1.25rem}.w-7{width:1.75rem}.w-72{width:18rem}.w-full{width:100%}.min-w-0{min-width:0}.min-w-[10rem]{min-width:10rem}.min-w-[8rem]{min-width:8rem}.max-w-4xl{max-width:56rem}.max-w-5xl{max-width:64rem}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.flex-none{flex:none}.-translate-x-full{--tw-translate-x:-100%;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.list-disc{list-style-type:disc}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.place-items-center{place-items:center}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-2{gap:.5rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.divide-y>:not([hidden])~:not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px*(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px*var(--tw-divide-y-reverse))}.divide-gray-200>:not([hidden])~:not([hidden]){--tw-divide-opacity:1;border-color:rgb(229 231 235/var(--tw-divide-opacity,1))}.overflow-auto{overflow:auto}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded{border-radius:.25rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.rounded-b-xl{border-bottom-right-radius:.75rem;border-bottom-left-radius:.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-l-4{border-left-width:4px}.border-t{border-top-width:1px}.border-adminRed{--tw-border-opacity:1;border-color:rgb(234 29 44/var(--tw-border-opacity,1))}.border-amber-500{--tw-border-opacity:1;border-color:rgb(245 158 11/var(--tw-border-opacity,1))}.border-gray-600{--tw-border-opacity:1;border-color:rgb(75 85 99/var(--tw-border-opacity,1))}.border-green-400{--tw-border-opacity:1;border-color:rgb(74 222 128/var(--tw-border-opacity,1))}.border-green-600{--tw-border-opacity:1;border-color:rgb(22 163 74/var(--tw-border-opacity,1))}.border-red-400{--tw-border-opacity:1;border-color:rgb(248 113 113/var(--tw-border-opacity,1))}.bg-adminDark{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.bg-adminDark\/70{background-color:rgba(30,41,59,.7)}.bg-adminRed{--tw-bg-opacity:1;background-color:rgb(234 29 44/var(--tw-bg-opacity,1))}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11/var(--tw-bg-opacity,1))}.bg-amber-600{--tw-bg-opacity:1;background-color:rgb(217 119 6/var(--tw-bg-opacity,1))}.bg-black{--tw-bg-opacity:1;background-color:rgb(0 0 0/var(--tw-bg-opacity,1))}.bg-black\/50{background-color:rgba(0,0,0,.5)}.bg-black\/70{background-color:rgba(0,0,0,.7)}.bg-black\/90{background-color:rgba(0,0,0,.9)}.bg-blue-600{--tw-bg-opacity:1;background-color:rgb(37 99 235/var(--tw-bg-opacity,1))}.bg-blue-700{--tw-bg-opacity:1;background-color:rgb(29 78 216/var(--tw-bg-opacity,1))}.bg-gray-100{--tw-bg-opacity:1;background-color:rgb(243 244 246/var(--tw-bg-opacity,1))}.bg-gray-200{--tw-bg-opacity:1;background-color:rgb(229 231 235/var(--tw-bg-opacity,1))}.bg-gray-300{--tw-bg-opacity:1;background-color:rgb(209 213 219/var(--tw-bg-opacity,1))}.bg-gray-50{--tw-bg-opacity:1;background-color:rgb(249 250 251/var(--tw-bg-opacity,1))}.bg-green-100{--tw-bg-opacity:1;background-color:rgb(220 252 231/var(--tw-bg-opacity,1))}.bg-green-600{--tw-bg-opacity:1;background-color:rgb(22 163 74/var(--tw-bg-opacity,1))}.bg-green-700{--tw-bg-opacity:1;background-color:rgb(21 128 61/var(--tw-bg-opacity,1))}.bg-indigo-700{--tw-bg-opacity:1;background-color:rgb(67 56 202/var(--tw-bg-opacity,1))}.bg-red-100{--tw-bg-opacity:1;background-color:rgb(254 226 226/var(--tw-bg-opacity,1))}.bg-red-900{--tw-bg-opacity:1;background-color:rgb(127 29 29/var(--tw-bg-opacity,1))}.bg-slate-600{--tw-bg-opacity:1;background-color:rgb(71 85 105/var(--tw-bg-opacity,1))}.bg-slate-700{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.bg-teal-700{--tw-bg-opacity:1;background-color:rgb(15 118 110/var(--tw-bg-opacity,1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.object-cover{-o-object-fit:cover;object-fit:cover}.p-1{padding:.25rem}.p-2{padding:.5rem}.p-3{padding:.75rem}.p-4{padding:1rem}.p-6{padding:1.5rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.pb-20{padding-bottom:5rem}.pb-4{padding-bottom:1rem}.pt-12{padding-top:3rem}.pt-2{padding-top:.5rem}.pt-3{padding-top:.75rem}.pt-4{padding-top:1rem}.pt-5{padding-top:1.25rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.font-sans{font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-normal{font-weight:400}.uppercase{text-transform:uppercase}.leading-none{line-height:1}.tracking-widest{letter-spacing:.1em}.text-adminRed{--tw-text-opacity:1;color:rgb(234 29 44/var(--tw-text-opacity,1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6/var(--tw-text-opacity,1))}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9/var(--tw-text-opacity,1))}.text-blue-600{--tw-text-opacity:1;color:rgb(37 99 235/var(--tw-text-opacity,1))}.text-blue-700{--tw-text-opacity:1;color:rgb(29 78 216/var(--tw-text-opacity,1))}.text-gray-300{--tw-text-opacity:1;color:rgb(209 213 219/var(--tw-text-opacity,1))}.text-gray-400{--tw-text-opacity:1;color:rgb(156 163 175/var(--tw-text-opacity,1))}.text-gray-500{--tw-text-opacity:1;color:rgb(107 114 128/var(--tw-text-opacity,1))}.text-gray-600{--tw-text-opacity:1;color:rgb(75 85 99/var(--tw-text-opacity,1))}.text-gray-700{--tw-text-opacity:1;color:rgb(55 65 81/var(--tw-text-opacity,1))}.text-gray-800{--tw-text-opacity:1;color:rgb(31 41 55/var(--tw-text-opacity,1))}.text-green-300{--tw-text-opacity:1;color:rgb(134 239 172/var(--tw-text-opacity,1))}.text-green-700{--tw-text-opacity:1;color:rgb(21 128 61/var(--tw-text-opacity,1))}.text-red-300{--tw-text-opacity:1;color:rgb(252 165 165/var(--tw-text-opacity,1))}.text-red-600{--tw-text-opacity:1;color:rgb(220 38 38/var(--tw-text-opacity,1))}.text-red-700{--tw-text-opacity:1;color:rgb(185 28 28/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.underline{text-decoration-line:underline}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.shadow{--tw-shadow:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color),0 1px 2px -1px var(--tw-shadow-color)}.shadow,.shadow-2xl{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgba(0,0,0,.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color)}.outline-none{outline:2px solid transparent;outline-offset:2px}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.ease-in-out{transition-timing-function:cubic-bezier(.4,0,.2,1)}.file\:mr-3::file-selector-button{margin-right:.75rem}.file\:mr-4::file-selector-button{margin-right:1rem}.file\:rounded-full::file-selector-button{border-radius:9999px}.file\:border-0::file-selector-button{border-width:0}.file\:bg-red-50::file-selector-button{--tw-bg-opacity:1;background-color:rgb(254 242 242/var(--tw-bg-opacity,1))}.file\:px-4::file-selector-button{padding-left:1rem;padding-right:1rem}.file\:py-2::file-selector-button{padding-top:.5rem;padding-bottom:.5rem}.file\:text-sm::file-selector-button{font-size:.875rem;line-height:1.25rem}.file\:font-semibold::file-selector-button{font-weight:600}.file\:text-adminRed::file-selector-button{--tw-text-opacity:1;color:rgb(234 29 44/var(--tw-text-opacity,1))}.hover\:bg-gray-50:hover{--tw-bg-opacity:1;background-color:rgb(249 250 251/var(--tw-bg-opacity,1))}.hover\:bg-red-700:hover{--tw-bg-opacity:1;background-color:rgb(185 28 28/var(--tw-bg-opacity,1))}.focus\:ring-1:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.focus\:ring-adminRed:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(234 29 44/var(--tw-ring-opacity,1))}.disabled\:opacity-40:disabled{opacity:.4}.disabled\:opacity-50:disabled{opacity:.5}@media (min-width:640px){.sm\:col-span-2{grid-column:span 2/span 2}.sm\:col-span-3{grid-column:span 3/span 3}.sm\:w-64{width:16rem}.sm\:w-auto{width:auto}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* ===== Chat do Agente de IA ===== */
+#ia-sub-chat{--iac-bg:#faf9f5;--iac-ink:#1f1e1d;--iac-mute:#6b6a68;--iac-line:#e5e2d9;--iac-user:#efece3;--iac-accent:#c96442}
+#ia-sub-chat .iac-card{background:var(--iac-bg);border:1px solid var(--iac-line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;color:var(--iac-ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#ia-sub-chat .iac-card.iac-drop{outline:2px dashed var(--iac-accent);outline-offset:-6px}
+#ia-sub-chat .iac-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--iac-line);background:#fff}
+#ia-sub-chat .iac-top select{flex:1;min-width:160px;border:1px solid var(--iac-line);border-radius:10px;padding:8px 10px;font-size:13px;background:#fff;color:var(--iac-ink)}
+#ia-sub-chat .iac-btn{border:1px solid var(--iac-line);background:#fff;color:var(--iac-ink);border-radius:10px;padding:8px 11px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+#ia-sub-chat .iac-btn:hover{background:#f3f1ea}
+#ia-sub-chat .iac-status{margin:0;padding:6px 14px;font-size:12px;color:var(--iac-mute);background:#fff;border-bottom:1px solid var(--iac-line)}
+#ia-sub-chat .iac-status:empty{display:none}
+#ia-sub-chat .iac-ctx{background:#fff;border-bottom:1px solid var(--iac-line);font-size:12px;color:var(--iac-ink)}
+#ia-sub-chat .iac-ctx summary{padding:9px 14px;cursor:pointer;color:var(--iac-mute);font-weight:600}
+#ia-sub-chat .iac-ctx-body{padding:2px 14px 12px;display:flex;flex-direction:column;gap:9px}
+#ia-sub-chat .iac-ctx-body label{display:flex;align-items:center;gap:8px;cursor:pointer}
+#ia-sub-chat .iac-ctx-body input[type=checkbox]{width:16px;height:16px;flex:none}
+#ia-sub-chat .iac-ctx-body select{border:1px solid var(--iac-line);border-radius:8px;padding:4px 6px;font-size:12px;background:#fff}
+
+#ia-sub-chat .iac-msgs{position:relative;height:min(64vh,620px);min-height:320px;overflow-y:auto;padding:20px 14px;scroll-behavior:smooth}
+@supports (height:1dvh){#ia-sub-chat .iac-msgs{height:min(64dvh,620px)}}
+#ia-sub-chat .iac-col{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+
+#ia-sub-chat .iac-empty{max-width:520px;margin:0 auto;text-align:center;padding:34px 8px;color:var(--iac-mute)}
+#ia-sub-chat .iac-empty-ic{font-size:34px;color:var(--iac-accent);line-height:1}
+#ia-sub-chat .iac-empty h3{margin:10px 0 6px;font-size:22px;font-weight:600;color:var(--iac-ink)}
+#ia-sub-chat .iac-empty p{margin:0 0 14px;font-size:13.5px;line-height:1.55}
+#ia-sub-chat .iac-sug{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#ia-sub-chat .iac-sug button{border:1px solid var(--iac-line);background:#fff;color:var(--iac-ink);border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer}
+#ia-sub-chat .iac-sug button:hover{background:#f3f1ea}
+
+#ia-sub-chat .iac-user-wrap{align-self:flex-end;max-width:88%;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#ia-sub-chat .iac-user{background:var(--iac-user);border-radius:18px;padding:10px 15px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+#ia-sub-chat .iac-anexos{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+#ia-sub-chat .iac-anexos img{width:auto;height:auto;max-width:180px;max-height:140px;border-radius:12px;border:1px solid var(--iac-line)}
+#ia-sub-chat .iac-fchip{background:#fff;border:1px solid var(--iac-line);border-radius:10px;padding:6px 10px;font-size:12px}
+
+#ia-sub-chat .iac-bot{display:flex;gap:10px;align-items:flex-start}
+#ia-sub-chat .iac-av{flex:none;width:26px;height:26px;border-radius:50%;background:var(--iac-accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;margin-top:1px}
+#ia-sub-chat .iac-bot-body{min-width:0;flex:1}
+#ia-sub-chat .iac-who{font-size:11px;color:var(--iac-mute);margin-bottom:4px;font-weight:600}
+#ia-sub-chat .iac-err .iac-md{color:#b42318}
+#ia-sub-chat .iac-act{display:flex;flex-wrap:wrap;gap:2px;margin-top:6px}
+#ia-sub-chat .iac-act button{border:0;background:transparent;color:var(--iac-mute);font-size:12px;padding:5px 9px;border-radius:8px;cursor:pointer}
+#ia-sub-chat .iac-act button:hover{background:#efece3;color:var(--iac-ink)}
+#ia-sub-chat .iac-act button.on{color:var(--iac-accent);font-weight:700}
+#ia-sub-chat .iac-act button[hidden]{display:none}
+#ia-sub-chat .iac-typing{display:flex;gap:5px;padding:10px 0}
+#ia-sub-chat .iac-typing i{width:7px;height:7px;border-radius:50%;background:var(--iac-accent);opacity:.35;animation:iacpulse 1.2s infinite}
+#ia-sub-chat .iac-typing i:nth-child(2){animation-delay:.2s}
+#ia-sub-chat .iac-typing i:nth-child(3){animation-delay:.4s}
+@keyframes iacpulse{0%,80%,100%{opacity:.25;transform:scale(.85)}40%{opacity:1;transform:scale(1.1)}}
+
+#ia-sub-chat .iac-md{font-size:15px;line-height:1.7;word-break:break-word;color:var(--iac-ink)}
+#ia-sub-chat .iac-md>*:first-child{margin-top:0}
+#ia-sub-chat .iac-md>*:last-child{margin-bottom:0}
+#ia-sub-chat .iac-md p{margin:0 0 .85em}
+#ia-sub-chat .iac-md h1,#ia-sub-chat .iac-md h2,#ia-sub-chat .iac-md h3,#ia-sub-chat .iac-md h4,#ia-sub-chat .iac-md h5,#ia-sub-chat .iac-md h6{font-weight:650;line-height:1.35;margin:1.2em 0 .5em}
+#ia-sub-chat .iac-md h1{font-size:1.4em}
+#ia-sub-chat .iac-md h2{font-size:1.22em}
+#ia-sub-chat .iac-md h3{font-size:1.08em}
+#ia-sub-chat .iac-md h4,#ia-sub-chat .iac-md h5,#ia-sub-chat .iac-md h6{font-size:1em}
+#ia-sub-chat .iac-md ul{list-style:disc;padding-left:1.5em;margin:0 0 .85em}
+#ia-sub-chat .iac-md ol{list-style:decimal;padding-left:1.6em;margin:0 0 .85em}
+#ia-sub-chat .iac-md li{margin:.3em 0}
+#ia-sub-chat .iac-md li>ul,#ia-sub-chat .iac-md li>ol{margin:.3em 0 .3em}
+#ia-sub-chat .iac-md strong{font-weight:650}
+#ia-sub-chat .iac-md a{color:#b4532a;text-decoration:underline;word-break:break-all}
+#ia-sub-chat .iac-md hr{border:0;border-top:1px solid var(--iac-line);margin:1.1em 0;height:0}
+#ia-sub-chat .iac-md blockquote{margin:0 0 .85em;padding:.1em 1em;border-left:3px solid #d8d4c5;color:var(--iac-mute)}
+#ia-sub-chat .iac-md code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#ia-sub-chat .iac-md :not(pre)>code{background:#efece3;padding:.12em .4em;border-radius:6px;font-size:.88em}
+#ia-sub-chat .iac-tw{overflow-x:auto;margin:0 0 .9em;border:1px solid var(--iac-line);border-radius:10px}
+#ia-sub-chat .iac-md table{border-collapse:collapse;font-size:13.5px;width:max-content;min-width:100%}
+#ia-sub-chat .iac-md th,#ia-sub-chat .iac-md td{border:0;border-bottom:1px solid var(--iac-line);padding:7px 11px;text-align:left;vertical-align:top}
+#ia-sub-chat .iac-md th{background:#f3f1ea;font-weight:650}
+#ia-sub-chat .iac-md tr:last-child td{border-bottom:0}
+
+#ia-sub-chat .iac-svg{margin:.6em 0;background:#fff;border:1px solid var(--iac-line);border-radius:12px;padding:10px;text-align:center}
+#ia-sub-chat .iac-svg img{max-width:100%;height:auto;display:block;margin:0 auto}
+#ia-sub-chat .iac-svgdl{font-size:12px;color:var(--iac-mute);text-decoration:underline}
+#ia-sub-chat .iac-svgcod summary{cursor:pointer;font-size:12px;color:var(--iac-mute);margin:4px 0}
+#ia-sub-chat .iac-code{margin:.9em 0;border-radius:12px;overflow:hidden;background:#1f1e1d;color:#f1efe8}
+#ia-sub-chat .iac-code-h{display:flex;justify-content:space-between;align-items:center;background:#2b2a28;padding:6px 10px 6px 14px;font-size:12px;color:#b9b6ac}
+#ia-sub-chat .iac-copy{background:transparent;border:1px solid #4a4944;color:#e4e1d6;border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer}
+#ia-sub-chat .iac-copy:hover{background:#3a3935}
+#ia-sub-chat .iac-code pre{margin:0;padding:12px 14px;overflow-x:auto;font-size:13px;line-height:1.55;white-space:pre;tab-size:4}
+#ia-sub-chat .iac-code pre code{background:none;padding:0;font-size:inherit;color:inherit}
+
+#ia-sub-chat .iac-comp{padding:8px 12px 12px;background:var(--iac-bg)}
+#ia-sub-chat .iac-box{max-width:760px;margin:0 auto;background:#fff;border:1px solid var(--iac-line);border-radius:22px;padding:8px 8px 8px 10px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+#ia-sub-chat .iac-box:focus-within{border-color:#c4bfae}
+#ia-sub-chat .iac-chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 2px 8px}
+#ia-sub-chat .iac-chips[hidden]{display:none}
+#ia-sub-chat .iac-chip{position:relative;display:flex;align-items:center;gap:8px;background:#f3f1ea;border:1px solid var(--iac-line);border-radius:12px;padding:4px 28px 4px 4px;font-size:12px;max-width:230px}
+#ia-sub-chat .iac-chip img{width:42px;height:42px;object-fit:cover;border-radius:8px}
+#ia-sub-chat .iac-chip .iac-fic{width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-size:22px}
+#ia-sub-chat .iac-chip-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ia-sub-chat .iac-chip .x{position:absolute;top:3px;right:5px;border:0;background:transparent;color:var(--iac-mute);cursor:pointer;font-size:13px;line-height:1;padding:2px}
+#ia-sub-chat .iac-row{display:flex;align-items:flex-end;gap:6px}
+#ia-sub-chat .iac-row textarea{flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;font-size:15px;line-height:1.5;padding:8px 4px;max-height:160px;height:40px;font-family:inherit;color:var(--iac-ink)}
+#ia-sub-chat .iac-ic{flex:none;width:38px;height:38px;border-radius:50%;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px}
+#ia-sub-chat .iac-attach{background:transparent;color:var(--iac-mute)}
+#ia-sub-chat .iac-attach:hover{background:#efece3}
+#ia-sub-chat .iac-send{background:var(--iac-accent);color:#fff;font-weight:700;font-size:17px}
+#ia-sub-chat .iac-send:disabled{opacity:.4;cursor:not-allowed}
+#ia-sub-chat .iac-hint{max-width:760px;margin:6px auto 0;text-align:center;font-size:11px;color:var(--iac-mute)}
+
+@media (max-width:640px){
+  #ia-sub-chat .iac-msgs{padding:14px 10px}
+  #ia-sub-chat .iac-user-wrap{max-width:94%}
+  #ia-sub-chat .iac-card{border-radius:12px}
+}
+#ia-sub-chat .iac-editar{align-self:flex-end;border:0;background:transparent;color:var(--iac-mute);font-size:11px;padding:3px 6px;cursor:pointer}
+#ia-sub-chat .iac-editar:hover{color:var(--iac-ink);text-decoration:underline}
+#ia-sub-chat .iac-btns-bar{max-width:760px;margin:8px auto 0;display:flex;justify-content:center;gap:6px}
+#ia-sub-chat .iac-act-btn{border:1px solid var(--iac-line);background:#fff;color:var(--iac-ink);border-radius:10px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+#ia-sub-chat .iac-act-btn:hover:not(:disabled){background:#f3f1ea}
+#ia-sub-chat .iac-act-btn:disabled{opacity:.45;cursor:not-allowed}
+#ia-sub-chat .iac-act-btn.salvar{background:#0f6b4c;border-color:#0f6b4c;color:#fff}
+#ia-sub-chat .iac-send.parando{background:#b42318}
+#ia-sub-chat .iac-busca-bar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:#fff;border-bottom:1px solid var(--iac-line)}
+#ia-sub-chat .iac-busca-bar[hidden]{display:none}
+#ia-sub-chat .iac-busca-bar input{flex:1;min-width:0;border:1px solid var(--iac-line);border-radius:8px;padding:5px 8px;font-size:12px;background:#faf9f5;color:var(--iac-ink)}
+#ia-sub-chat .iac-busca-bar button{border:1px solid var(--iac-line);background:#fff;color:var(--iac-ink);border-radius:6px;padding:4px 7px;font-size:11px;font-weight:700;cursor:pointer}
+#ia-sub-chat .iac-busca-info{font-size:11px;color:var(--iac-mute);white-space:nowrap}
+#ia-sub-chat .iac-match{outline:1px dashed var(--iac-accent);outline-offset:3px;border-radius:12px}
+#ia-sub-chat .iac-match-atual{outline:2px solid var(--iac-accent);outline-offset:3px;border-radius:12px}
+#ia-sub-chat mark.iac-hl{background:#fde047;color:#1f1e1d;padding:0 2px;border-radius:3px}
+#ia-sub-chat mark.iac-hl.atual{background:#fb923c;color:#fff}
+
+/* ---- Chat flutuante (Zero Trust: z-index abaixo do #lock 100010) ---- */
+#chat-flut-btn{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(84px,calc(env(safe-area-inset-bottom) + 72px));width:58px;height:58px;border-radius:50%;background:#16a34a;color:#fff;border:none;font-size:26px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;z-index:99990}
+#chat-flut-btn.hidden{display:none}
+#chat-flut-painel{position:fixed;left:0;right:0;top:0;bottom:calc(3rem + env(safe-area-inset-bottom,0px));z-index:30;display:none;flex-direction:column;background:#f3f4f6}
+#chat-flut-painel.aberto{display:flex}
+#chat-flut-painel>*{width:100%;max-width:56rem;margin-left:auto;margin-right:auto}
+#chat-flut-painel #ia-sub-chat{flex:1;display:flex;min-height:0}
+#chat-flut-painel .iac-card{flex:1;min-height:0;box-shadow:none;border-radius:0;border-top:0}
+#chat-flut-painel .iac-msgs{flex:1;height:auto!important;min-height:0!important}
+#chat-flut-head{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#16a34a;color:#fff;border-radius:0;flex:none}
+#chat-flut-head .cfh-tit{flex:1;font-size:14px;font-weight:700}
+#chat-flut-head button{background:rgba(255,255,255,.2);border:none;color:#fff;border-radius:8px;padding:6px 9px;font-size:12px;cursor:pointer;font-weight:700;white-space:nowrap}
+/* ---- Botões fixos do Agente na barra inferior ---- */
+.barra-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:100%;background:transparent;border:0;color:#fff;font-size:10px;font-weight:700;line-height:1.1;opacity:.75;cursor:pointer;border-radius:8px}
+.barra-btn span{font-size:19px;line-height:1}
+.barra-btn.ativo{opacity:1;background:#16a34a}
+#chat-flut-btn{display:none!important}
+
+/* ---- Utilitários extras ---- */
+.bg-green-50{background:#f0fdf4}.border-green-300{border-color:#86efac}.text-green-800{color:#166534}.text-amber-800{color:#92400e}.bg-red-700{background:#b91c1c}.pl-5{padding-left:1.25rem}.right-0{right:0}.translate-x-full{--tw-translate-x:100%;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.ml-auto{margin-left:auto}.min-w-\[140px\]{min-width:140px}.min-w-\[160px\]{min-width:160px}.mt-0\.5{margin-top:.125rem}.h-4{height:1rem}.min-h-\[1\.25rem\]{min-height:1.25rem}
+#ia-lista-conexoes{max-height:60vh;overflow-y:auto}
+#alerta-container{z-index:100005!important}
+html,body{max-width:100%}html{overflow-x:hidden}body{overflow-x:clip}
+#ia-lista-conexoes b{word-break:break-all}
+
+/* ===== PEI Colaborativo (escopo .pei) ===== */
+.pei{--bg:#f3f5fb;--card:#fff;--tx:#0f172a;--mut:#64748b;--pri:#4f46e5;--pri2:#7c3aed;--pri-t:#fff;--soft:#eef2ff;--ok:#15803d;--warn:#b45309;--err:#dc2626;--bd:#e2e8f0;--ring:rgba(79,70,229,.25);--sh:0 1px 2px rgba(15,23,42,.05),0 6px 18px rgba(15,23,42,.05);--side:#0f172a;--navon:#4f46e5;--r:14px}
+.pei, .pei *{box-sizing:border-box}
+.pei{-webkit-text-size-adjust:100%}
+.pei{margin:0;font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx);-webkit-font-smoothing:antialiased}
+.pei a{color:var(--pri)}
+.pei code{font-size:.9em;background:var(--soft);padding:1px 6px;border-radius:6px}
+.pei .ic{width:19px;height:19px;flex:none}
+.pei .topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--bd)}
+@supports(backdrop-filter:blur(8px)){.pei .topbar{background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(10px)}}
+.pei .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--navon),var(--pri2));display:grid;place-items:center;color:#fff;font-weight:800;flex:none}
+.pei .av{width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex:none;letter-spacing:.02em}
+.pei .av.lg{width:54px;height:54px;font-size:18px}
+.pei h2{margin:4px 0 6px;font-size:24px;line-height:1.2;letter-spacing:-.02em}
+.pei h3{margin:24px 0 10px;font-size:16px;font-weight:700}
+.pei .card>h3:first-child{margin-top:0}
+.pei .ph{display:flex;gap:12px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin:2px 0 14px}
+.pei .ph p{margin:0}
+.pei .ph .acts{display:flex;gap:6px;flex-wrap:wrap}
+.pei .back{display:inline-block;margin:0 0 8px;text-decoration:none;color:var(--mut);font-weight:600;font-size:14px}
+.pei .card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:16px;margin:10px 0;box-shadow:var(--sh)}
+.pei a.item{display:block;text-decoration:none;color:inherit;transition:transform .12s,border-color .12s}
+.pei a.item:hover{border-color:var(--pri);transform:translateY(-1px)}
+.pei .li{display:flex;gap:12px;align-items:center}
+.pei .li>.grow{flex:1;min-width:0}
+.pei a.card.li{display:flex}
+.pei .tags{display:flex;flex-wrap:wrap;gap:2px;justify-content:flex-end;max-width:46%}
+@media(max-width:640px){.pei a.card.li{flex-wrap:wrap}.pei .tags{max-width:100%;justify-content:flex-start;flex-basis:100%}}
+.pei .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:10px 0}
+.pei .grid>.card{margin:0}
+.pei .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:10px 0}
+.pei .grid2>.card{margin:0}
+.pei .cols{display:grid;gap:12px;grid-template-columns:1fr;margin:12px 0}
+.pei .cols>.card{margin:0}
+@media(min-width:900px){.pei .cols{grid-template-columns:1fr 1fr}}
+.pei .stat, .pei a.stat.item{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--mut)}
+.pei .stat b{font-size:30px;line-height:1.1;letter-spacing:-.02em;color:var(--tx)}
+.pei .si{width:38px;height:38px;border-radius:11px;background:var(--soft);color:var(--pri);display:grid;place-items:center;margin-bottom:8px;font-style:normal}
+.pei .fcard b{display:block;font-size:16px;margin-bottom:2px}
+.pei .badge{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--pri);margin:2px 4px 2px 0;vertical-align:middle;line-height:1.5}
+.pei .badge.ok{background:#dcfce7;color:#166534}
+.pei .badge.warn{background:#fef3c7;color:#92400e}
+.pei .badge.err{background:#fee2e2;color:#991b1b}
+.pei .badge.mut{background:var(--bg);color:var(--mut);border:1px solid var(--bd)}
+.pei .mut{color:var(--mut);font-size:14px}
+.pei .btn, .pei button, .pei select, .pei input, .pei textarea{font:inherit}
+.pei .btn, .pei button{min-height:42px;padding:8px 16px;border-radius:10px;border:1px solid var(--pri);background:var(--pri);color:var(--pri-t);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:3px 6px 3px 0;font-weight:600;font-size:14px;transition:filter .12s}
+.pei .btn:hover, .pei button:hover{filter:brightness(1.08)}
+.pei .btn.sec, .pei button.sec{background:var(--soft);color:var(--pri);border-color:transparent}
+.pei .btn.dng, .pei button.dng{background:transparent;color:var(--err);border-color:var(--err)}
+.pei input, .pei select, .pei textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);min-height:42px;transition:border-color .12s,box-shadow .12s}
+.pei input[type=checkbox], .pei input[type=radio]{width:18px;height:18px;min-height:0;padding:0;accent-color:var(--pri);flex:none}
+.pei input:focus, .pei select:focus, .pei textarea:focus, .pei button:focus-visible, .pei a:focus-visible{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px var(--ring)}
+.pei textarea{min-height:88px;resize:vertical}
+.pei .busca{margin:6px 0 4px}
+.pei label{display:block;font-weight:600;margin:12px 0 5px;font-size:13px}
+.pei .opt{display:flex;align-items:center;gap:10px;font-weight:400;min-height:40px;font-size:14px;margin:0}
+.pei .row{display:flex;gap:10px;flex-wrap:wrap}
+.pei .row>*{flex:1 1 150px}
+.pei .inl{display:flex;gap:6px}
+.pei .inl button{margin:0;flex:none}
+.pei .warnbox{background:#fef3c7;color:#78350f;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;font-size:13px;margin:8px 0}
+.pei .err-t{color:var(--err)}
+.pei .empty{text-align:center;color:var(--mut);padding:26px 12px;border:1px dashed var(--bd);border-radius:var(--r);margin:10px 0}
+.pei table{width:100%;border-collapse:collapse;font-size:14px}
+.pei th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:700}
+.pei th, .pei td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--bd);vertical-align:top}
+.pei tr:last-child td{border-bottom:0}
+.pei .scroll{overflow-x:auto}
+.pei .bar{height:8px;background:linear-gradient(90deg,var(--pri),var(--pri2));border-radius:99px}
+.pei .tl{border-left:2px solid var(--bd);margin-left:8px;padding-left:20px}
+.pei .tl>div{position:relative;margin:0 0 16px}
+.pei .tl>div:before{content:"";position:absolute;left:-27px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--pri);box-shadow:0 0 0 3px var(--bg)}
+.pei .tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:12px;overflow-x:auto;margin:14px 0}
+.pei .tabs a{flex:1 0 auto;padding:8px 14px;border-radius:9px;text-decoration:none;color:var(--mut);font-weight:600;font-size:14px;text-align:center;white-space:nowrap}
+.pei .tabs a.on{background:var(--card);color:var(--pri);box-shadow:var(--sh)}
+.pei .chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.pei .chips a{padding:6px 12px;border-radius:99px;border:1px solid var(--bd);background:var(--card);color:var(--mut);text-decoration:none;font-size:13px;font-weight:600}
+.pei .chips a.on{background:var(--pri);color:var(--pri-t);border-color:var(--pri)}
+.pei details{margin:6px 0}
+.pei summary{cursor:pointer;min-height:32px}
+.pei details.card>summary{font-weight:600}
+.pei .brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:16px;margin:0 6px 14px;line-height:1.2}
+.pei .brand small{display:block;font-weight:500;font-size:12px;color:#94a3b8}
+.pei .lk{min-height:100vh;display:grid;place-items:center;background:var(--bg);padding:16px}
+.pei .lk .brand{color:var(--tx);margin:0 0 14px}
+.pei .lk .box{width:100%;max-width:420px;background:var(--card);border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--sh);padding:24px 20px 28px}
+.pei .lk .box h2{font-size:26px}
+.pei .lk .demo{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);color:var(--tx);border:1px solid var(--bd);margin:4px 0;padding:8px 10px;justify-content:flex-start;font-weight:500;min-height:48px}
+.pei .lk .demo:hover{border-color:var(--pri);filter:none}
+.pei .lk .demo small{display:block;color:var(--mut);font-size:12px}
+.pei .lk .gt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:700;margin:12px 2px 2px}
+.pei .matriz td.y{background:#dcfce7;color:#166534;text-align:center}
+.pei .matriz td.e{background:#e0e7ff;color:#3730a3;text-align:center}
+.pei .matriz td.n{text-align:center;color:var(--mut)}
+.pei .matriz th.me2, .pei .matriz td.me2{outline:2px solid var(--pri);outline-offset:-2px}
+.pei pre.j{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:10px;font-size:12px;overflow-x:auto;max-height:260px}
+.pei .topbar{flex-wrap:wrap}
+.pei .topbar{padding:8px 12px;gap:10px}
+.pei .tbt{font-size:16px;white-space:nowrap;max-width:42%;overflow:hidden;text-overflow:ellipsis;flex:none}
+.pei .tbtabs{flex:1 1 100%;order:6;min-width:0}
+.pei .tbtabs .tabs{margin:2px 0 0}
+.pei .sb{flex:1 1 auto;min-width:0}
+.pei .sb input{border-radius:99px;min-height:38px;background:var(--bg)}
+.pei .sres{position:absolute;left:12px;right:12px;top:100%;margin-top:4px;max-height:60vh;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh);padding:6px;z-index:35}
+.pei .sres a{display:block;padding:8px 10px;border-radius:8px;text-decoration:none;color:var(--tx)}
+.pei .sres a:hover{background:var(--soft)}
+.pei .sres small{display:block;color:var(--mut);font-size:12px}
+@media(min-width:960px){.pei .sb{flex:0 1 560px}.pei .sres{left:12px;right:auto;width:560px}}
+.pei .req{color:#dc2626;font-weight:700}
+.pei .acr{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:6px}
+.pei .acr .btn, .pei .acr button{justify-content:center;text-align:center}
+.pei .pub{max-width:640px;margin:0 auto;padding:16px 14px 40px}
+.pei .pub .pb{display:flex;align-items:center;gap:10px;font-weight:700;margin:6px 0 14px;color:var(--tx)}
+.pei .pub .pb .logo{color:#fff}
+.pei .hd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.pei .hd .grow{flex:1 1 200px;min-width:0}
+.pei .qh{display:flex;align-items:center;gap:8px}
+.pei .qh b{flex:1;white-space:nowrap}
+.pei .qh .tags{flex:none;display:flex;gap:4px;flex-wrap:nowrap}
+.pei .ib{min-height:34px;min-width:34px;padding:2px 8px}
+.pei .qb{border-left:4px solid var(--pri)}
+.pei .barw{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:3px}
+.pei .rtxt{background:var(--soft);border-radius:8px;padding:7px 10px;margin-top:6px;font-size:14px;white-space:pre-wrap}
+.pei main{max-width:none;padding:6px 0 24px}.pei .topbar{margin:0 -16px;border-radius:0}.pei .lk{min-height:auto;padding:8px 0}.pei .pub{padding-top:20px}.pei-publico #app-root{margin-top:0}
+.pei .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;margin:0 6px 14px;line-height:1.2}
+.pei .ic{width:19px;height:19px;flex:none;vertical-align:middle}
+#menu-pei .ic{width:18px;height:18px;flex:none;vertical-align:middle}
+#menu-pei .av{width:30px;height:30px;display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-weight:700;font-size:12px;flex:none}
+.pei button,.pei .btn{margin:3px 6px 3px 0}
+body:not(.pei-staff) #ia-sub-chat .iac-ctx{display:none}
+
+.pei .sb{flex:1 1 0;min-width:0}
+.pei .tbchips{flex:1 1 100%;order:7;min-width:0;margin:0 -12px;padding:0 12px}
+.pei .tbchips .chips{display:flex;flex-wrap:nowrap;gap:6px;margin:0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding:2px 0 4px}
+.pei .tbchips .chips::-webkit-scrollbar{display:none}
+.pei .tbchips .chips a{flex:0 0 auto;white-space:nowrap;scroll-snap-align:start}
+.pei .tbtabs .tabs{margin:0}
+
+#app-root:has(>#aba-atual>.pei header.topbar){margin-top:0}
+</style>
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!-- FECHAMENTO DOS METADADO/ ABERTURA DO CORPO DA PÁGINA -->
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans antialiased pb-20 pt-0" style="padding-bottom:calc(5rem + env(safe-area-inset-bottom,0px))">
+
+
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!-- TELA DE LOGIN LOCAL (INDEXEDDB)      -->
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+    <div id="lock" class="fixed inset-0 bg-adminDark text-white flex p-6 overflow-y-auto" style="display:none;z-index:100010">
+    <!-- Camada fixa em tela cheia que bloqueia o painel até o login -->
+        <div class="w-full max-w-sm m-auto py-6">
+        <!-- Centraliza o formulário de login na tela -->
+            <p class="text-xs uppercase tracking-widest text-gray-400 mb-1">PEI Colaborativo</p>
+            <!-- Exibe o rótulo do sistema acima do título -->
+            <h1 class="text-2xl font-extrabold mb-1">🔒 <span id="lock-titulo">Carregando...</span></h1>
+            <!-- Título dinâmico da tela de bloqueio (Criar senha ou Entrar) -->
+            <p id="lock-info" class="text-sm text-gray-300 mb-4"></p>
+            <!-- Texto de instrução dinâmica para o usuário -->
+            <input id="lock-senha" type="password" autocomplete="current-password" placeholder="Senha" onkeydown="if(event.key==='Enter')lockEnviar()" class="w-full rounded p-3 text-gray-800 mb-2">
+            <!-- Campo para digitar a senha principal com envio pela tecla Enter -->
+            <input id="lock-senha2" type="password" autocomplete="new-password" placeholder="Repita a senha" onkeydown="if(event.key==='Enter')lockEnviar()" class="hidden w-full rounded p-3 text-gray-800 mb-2">
+            <!-- Campo de confirmação exibido apenas no primeiro acesso -->
+            <p id="lock-erro" class="text-sm text-red-300 min-h-[1.25rem]"></p>
+            <!-- Área reservada para exibir mensagens de erro de senha -->
+            <button id="lock-ok" onclick="lockEnviar()" class="w-full bg-adminRed font-bold py-3 rounded mt-1 disabled:opacity-50">Entrar</button>
+            <!-- Botão principal para validar ou criar a senha -->
+            <button id="lock-bio" onclick="bioEntrar()" class="hidden w-full bg-slate-600 font-bold py-3 rounded mt-2">👆 Entrar com biometria</button>
+            <!-- Desbloqueio por digital/face (WebAuthn); só aparece se foi ativado -->
+            <button onclick="lockEsqueci()" class="w-full text-xs text-gray-300 underline mt-4">Esqueci a senha</button>
+            <!-- Botão de emergência para zerar o banco local se esquecer a senha -->
+        </div>
+        <!-- Fecha o container central do login -->
+    </div>
+    <!-- Fecha a camada de bloqueio -->
+
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!-- HEADER  -->
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<header class="fixed bottom-0 inset-x-0 h-12 bg-adminDark text-white flex items-center gap-3 px-3 z-40 shadow" style="height:calc(3rem + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -2px 8px rgba(0,0,0,.3)">
+<!-- Barra fixa no rodapé: atalhos do Agente de IA (Chat, Config, Fontes) e o botão do menu (à direita) -->
+<span id="nav-nome" class="hidden"></span>
+<!-- (nome da aba removido da barra; o span fica oculto só para não quebrar quem o referencia) -->
+<button id="bar-config" type="button" class="barra-btn" onclick="barraAgente('config')"><span>⚙️</span>Config</button>
+<button id="bar-chat" type="button" class="barra-btn" onclick="barraAgente('chat')"><span>💬</span>Chat</button>
+<button id="bar-fontes" type="button" class="barra-btn" onclick="barraAgente('fontes')"><span>📚</span>Fontes</button>
+<!-- Acesso rápido ao Agente de IA (mod_03), fixo em qualquer tela -->
+<button onclick="alternarMenu()" class="text-2xl leading-none px-2" aria-label="Menu" style="flex:none">☰</button>
+<!-- Botão que abre e fecha o menu lateral (direito) -->
+
+</header>
+<!-- Fecha a barra inferior -->
+
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!--  MENU LATERAL    -->
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<div id="menu-fundo" onclick="alternarMenu()" class="hidden fixed inset-0 bg-black/50" style="z-index:45"></div>
+<!-- Fundo escuro clicável para fechar o menu lateral -->
+<aside id="menu-lateral" class="fixed top-0 right-0 bottom-0 w-72 bg-adminDark text-white z-50 p-4 space-y-2 translate-x-full transition-transform overflow-y-auto">
+<!-- Gaveta lateral de navegação entre os módulos do sistema -->
+<button id="menu-bio" onclick="bioMenu()" class="w-full text-left px-3 py-3 rounded text-sm bg-slate-600">👆 Ativar biometria</button>
+<button onclick="bloquear()" class="w-full text-left px-3 py-3 rounded text-sm bg-slate-600">🔒 Bloquear agora</button>
+<!-- Botão para travar o painel imediatamente -->      
+
+        <!--################################################################-->
+        <p class="text-xs text-gray-400 uppercase pt-2">FERRAMENTAS</p>
+        <!--################################################################-->
+        <button id="tab-avisos" onclick="mostrarAba('avisos')" class="w-full text-left px-3 py-3 rounded font-bold text-sm bg-gray-300 text-gray-700">⚠️ 01- Avisos importantes</button>
+        <!-- Telas do PEI: o módulo mod_05_pei_acesso.js preenche este bloco conforme o perfil de quem entrou -->
+        <div id="menu-pei" class="space-y-2 pt-2"></div>
+    </aside>
+    <!-- Fecha o menu lateral -->
+
+    <div id="alerta-container" class="fixed top-14 inset-x-0 z-50 px-4 hidden" style="top:max(8px,env(safe-area-inset-top,0px))">
+    <!-- Container fixo no topo para exibir notificações rápidas -->
+        <div id="alerta-msg" class="px-4 py-3 rounded text-sm font-bold shadow border"></div>
+        <!-- Caixa onde o texto do alerta é inserido -->
+    </div>
+    <!-- Fecha o container de alertas -->
+
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!--  PALCO PRINCIPAL DOS MÓDULOS -->
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<main id="app-root" class="max-w-4xl mx-auto px-4 mt-6">
+</main><!-- Palco único onde cada arquivo JS de tela desenha o seu HTML -->
+
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!-- NÚCLEO ENXUTO (INDEXEDDB, LOGIN ZERO TRUST, DADOS E ROTEADOR) -->
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+    <script>
+        window.ERP_MODULOS = {};
+        const NOME_DB = "pei_app", NOME_STORE = "CatalogoStore", ITER = 200000;
+        const ITER_NOVO = 600000;
+        const enc = new TextEncoder();
+        /* SESSAO: chave = KEK da sessão (compat. com módulos); dek = chave AES-256 que cifra TODO o banco. Setter de chave: se um módulo antigo trocar a senha, o DEK é re-embrulhado. */
+        const SESSAO = {
+            _c: null, dek: null, it: ITER, pend: null,
+            get chave() { return this._c; },
+            set chave(v) { const antes = this._c; this._c = v; if (v && v !== antes && this.dek) this.pend = cxReembrulhar(v); }
+        };
+        const DEV_ID = (function () { try { let d = localStorage.getItem("pei_app_dev"); if (!d) { d = Math.random().toString(36).slice(2, 8); localStorage.setItem("pei_app_dev", d); } return d; } catch (e) { return "dev" + Math.random().toString(36).slice(2, 6); } })();
+        const IMG_VAZIA = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+        const FISCAIS = ["ncm", "cest", "cfop", "un", "orig", "csosn", "custo"];
+        const CFG_FISCAL = ["cnpj", "ie", "uf", "crt", "sobre", "email", "instagram", "horario", "sbUrl", "sbAnon"];
+        const CONFIG_PADRAO = { agenda: "Seg-Sex: 08:00-12:00, 14:00-18:00\nSáb: 08:00-12:00", agendaSlot: "60", agendaDias: "14", agendaAntec: "24", sbUrl: "", sbAnon: "", sobre: "", email: "", instagram: "", horario: "", cnpj: "", ie: "", uf: "", crt: "1", cep: "", endereco: "", pixChave: "", pixCidade: "", mpAtivo: false, mpLink: "", temaToggle: false, salt: "", nomeLoja: "Meu Estabelecimento", subtitulo: "", whatsapp: "", banner: "", logo: "", mostrarConsole: false, chatFlutuante: false, catIncluirIA: false, fotoPosicao: "esquerda" };
+
+        let db = null, lockOk = null, lockNovo = false, lockFalhas = 0, lockOcupado = false, tmrLock = null;
+        let iaAtividadeContagem = 0, iaWakeLock = null, abaAtual = "pei", _em = null;
+        let catalogoAtual = null;
+        let fin = { vendas: [], pedidos: [], turnos: [], saidas: [], movs: [] , lancamentos: []};
+
+
+        const gid = function (i) { return document.getElementById(i); };
+        const b64 = function (b) { return btoa(String.fromCharCode.apply(null, new Uint8Array(b))); };
+        const unb64 = function (t) { return Uint8Array.from(atob(t), function (c) { return c.charCodeAt(0); }); };
+        const temCripto = function () { return !!(window.crypto && crypto.subtle); };
+        const moeda = function (v) { return "R$ " + Number(v || 0).toFixed(2).replace(".", ","); };
+
+        function esc(t) {
+            return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) {
+                return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+            });
+        }
+
+        function chavePublicaSegura(k) {
+            if (!k) return true;
+            if (/^sb_secret_/i.test(k)) return false;
+            try { const p = k.split("."); if (p.length === 3 && JSON.parse(atob(p[1].replace(/-/g, "+").replace(/_/g, "/"))).role === "service_role") return false; } catch (e) {}
+            return true;
+        }
+        function ehHttps(u) { if (!u) return true; try { return new URL(u).protocol === "https:"; } catch (e) { return false; } }
+
+        function mostrarAlerta(msg, tipo) {
+            const box = gid("alerta-container"), el = gid("alerta-msg");
+            el.textContent = msg;
+            el.className = "px-4 py-3 rounded text-sm font-bold shadow border " + (tipo === "erro" ? "bg-red-100 border-red-400 text-red-700" : "bg-green-100 border-green-400 text-green-700");
+            box.classList.remove("hidden");
+            clearTimeout(mostrarAlerta._t);
+            mostrarAlerta._t = setTimeout(function () { box.classList.add("hidden"); }, 5000);
+        }
+
+        function baixar(nome, texto) {
+            const a = document.createElement("a");
+            const url = URL.createObjectURL(new Blob([texto], { type: /\.html$/i.test(nome) ? "text/html" : /\.json$/i.test(nome) ? "application/json" : "text/plain" }));
+            a.href = url; a.download = nome; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+        }
+
+        function comprimirImagem(file, maxW, maxH, qualidade) {
+            return new Promise(function (resolve, reject) {
+                const reader = new FileReader();
+                reader.onerror = function () { reject(new Error("Falha ao ler o arquivo")); };
+                reader.onload = function (e) {
+                    const img = new Image();
+                    img.onerror = function () { reject(new Error("Arquivo não é uma imagem válida")); };
+                    img.onload = function () {
+                        const escala = Math.min(1, maxW / img.width, maxH / img.height);
+                        const w = Math.max(1, Math.round(img.width * escala)), h = Math.max(1, Math.round(img.height * escala));
+                        const canvas = document.createElement("canvas");
+                        canvas.width = w; canvas.height = h;
+                        const ctx = canvas.getContext("2d"); ctx.drawImage(img, 0, 0, w, h);
+                        let saida = canvas.toDataURL("image/webp", qualidade);
+                        if (saida.indexOf("data:image/webp") !== 0) {
+                            ctx.globalCompositeOperation = "destination-over"; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
+                            saida = canvas.toDataURL("image/jpeg", qualidade);
+                        }
+                        resolve(saida);
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function normalizar(d) {
+            d = d || {};
+            const produtos = [];
+            (Array.isArray(d.produtos) ? d.produtos : []).forEach(function (p, i) {
+                if (!p) return;
+                produtos.push({
+                    id: Number(p.id) || Date.now() + i, nome: p.nome || "", preco: Number(p.preco) || 0, tamanho: p.tamanho || "",
+                    atualizadoEm: p.atualizadoEm || 0, servico: !!p.servico, duracao: Number(p.duracao) || 0, orcamento: !!p.orcamento,
+                    opcoesTxt: p.opcoesTxt || "", opcoes: Array.isArray(p.opcoes) ? p.opcoes : [], permiteObs: !!p.permiteObs,
+                    peso: Number(p.peso) || 0, compra: p.compra || "", venc: p.venc || "", controla: !!p.controla, estMin: Number(p.estMin) || 0,
+                    codigo: p.codigo || "", ncm: p.ncm || "", cest: p.cest || "", cfop: p.cfop || "", un: p.un || "", orig: p.orig || "", csosn: p.csosn || "", custo: p.custo || "",
+                    categoria: String(p.categoria || "").trim() || "Sem categoria", descricao: p.descricao || "", imagem: p.imagem || ""
+                });
+            });
+            const cfg = Object.assign({}, CONFIG_PADRAO, d.config || {});
+            if (!cfg.salt) cfg.salt = Math.random().toString(36).slice(2) + Date.now().toString(36);
+            return { versao: 8, produtos: produtos, removidos: d.removidos || {}, clientes: Array.isArray(d.clientes) ? d.clientes : [], config: cfg };
+        }
+        catalogoAtual = normalizar({});
+
+        function listarCategorias() {
+            const cats = [];
+            catalogoAtual.produtos.forEach(function (p) { if (cats.indexOf(p.categoria) === -1) cats.push(p.categoria); });
+            return cats;
+        }
+
+        /* ---- IndexedDB (pei_app: CatalogoStore + contexto) ---- */
+        function dbOuvirVersao() {
+            db.onversionchange = function () { try { db.close(); } catch (e) {} mostrarAlerta("O banco foi atualizado em outra aba. Recarregue a página.", "erro"); };
+        }
+        function inicializarDB() {
+            return new Promise(function (resolve, reject) {
+                const req = indexedDB.open(NOME_DB, 1);
+                req.onupgradeneeded = function (e) {
+                    const d = e.target.result;
+                    if (!d.objectStoreNames.contains(NOME_STORE)) d.createObjectStore(NOME_STORE, { keyPath: "id" });
+                    if (!d.objectStoreNames.contains("contexto")) d.createObjectStore("contexto", { keyPath: "id", autoIncrement: true });
+                };
+                req.onsuccess = function (e) { db = e.target.result; dbOuvirVersao(); resolve(); };
+                req.onerror = function () { reject(new Error("Não foi possível abrir o IndexedDB")); };
+            });
+        }
+        /* ---- Criptografia do banco: AES-256-GCM, DEK aleatório embrulhado pela senha (PBKDF2) e opcionalmente pela biometria ---- */
+        const cxAleat = function (n) { return crypto.getRandomValues(new Uint8Array(n)); };
+        async function cxCifrar(chave, obj, aad) {
+            const iv = cxAleat(12);
+            const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: enc.encode(aad) }, chave, enc.encode(JSON.stringify(obj === undefined ? null : obj)));
+            return { cif: 1, iv: iv, ct: new Uint8Array(ct) };
+        }
+        async function cxDecifrar(chave, iv, ct, aad) {
+            const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: iv, additionalData: enc.encode(aad) }, chave, ct);
+            return JSON.parse(new TextDecoder().decode(pt));
+        }
+        async function cxEmbrulhar(dek, kek, aad) {
+            const iv = cxAleat(12), raw = await crypto.subtle.exportKey("raw", dek);
+            const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: enc.encode(aad) }, kek, raw);
+            return { iv: b64(iv), ct: b64(ct) };
+        }
+        async function cxDesembrulhar(w, kek, aad) {
+            const raw = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(w.iv), additionalData: enc.encode(aad) }, kek, unb64(w.ct));
+            return crypto.subtle.importKey("raw", raw, "AES-GCM", true, ["encrypt", "decrypt"]);
+        }
+        function cxNovoDek() { return crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]); }
+        function cxAbrir(dek, chave, it) { SESSAO.dek = dek; SESSAO._c = chave; SESSAO.it = it || ITER; }
+        async function cxReembrulhar(kek) {
+            const reg = await regLer(4);
+            if (!reg || !SESSAO.dek) return;
+            await regGravar(4, { salt: reg.salt, v: reg.v, it: SESSAO.it, wrap: await cxEmbrulhar(SESSAO.dek, kek, "dek") });
+        }
+        function rawGet(nome, id) {
+            return new Promise(function (ok) {
+                try { const r = db.transaction([nome], "readonly").objectStore(nome).get(id); r.onsuccess = function () { ok(r.result || null); }; r.onerror = function () { ok(null); }; } catch (e) { ok(null); }
+            });
+        }
+        function rawTodos(nome) {
+            return new Promise(function (ok) {
+                try { const r = db.transaction([nome], "readonly").objectStore(nome).getAll(); r.onsuccess = function () { ok(r.result || []); }; r.onerror = function () { ok([]); }; } catch (e) { ok([]); }
+            });
+        }
+        function rawGravar(nome, reg) {
+            return new Promise(function (ok, no) {
+                const tx = db.transaction([nome], "readwrite");
+                tx.objectStore(nome).put(reg);
+                tx.oncomplete = ok; tx.onerror = function () { no(new Error("Erro ao gravar no banco")); };
+            });
+        }
+        async function regLer(id) {
+            const r = await rawGet(NOME_STORE, id);
+            if (!r) return null;
+            if (r.cif) { if (!SESSAO.dek) throw new Error("Sessão bloqueada"); return cxDecifrar(SESSAO.dek, r.iv, r.ct, "cat:" + id); }
+            return r.dados;
+        }
+        async function regGravar(id, dados) {
+            if (id === 4 || id === 5) return rawGravar(NOME_STORE, { id: id, dados: dados }); /* 4 = senha (salt/verificador/DEK embrulhado), 5 = biometria (só embrulhado) */
+            if (!SESSAO.dek) throw new Error("Sessão bloqueada");
+            const c = await cxCifrar(SESSAO.dek, dados, "cat:" + id);
+            return rawGravar(NOME_STORE, { id: id, cif: 1, iv: c.iv, ct: c.ct });
+        }
+        function regApagar(id) {
+            return new Promise(function (ok, no) {
+                const tx = db.transaction([NOME_STORE], "readwrite");
+                tx.objectStore(NOME_STORE).delete(id);
+                tx.oncomplete = ok; tx.onerror = function () { no(new Error("Erro ao apagar do banco")); };
+            });
+        }
+        async function lerTabela(nome) {
+            const linhas = await rawTodos(nome), out = [];
+            for (let i = 0; i < linhas.length; i++) {
+                const r = linhas[i];
+                if (!r || !r.cif) { out.push(r); continue; } /* legado em texto puro: passa direto (re-cifrado no próximo login) */
+                if (!SESSAO.dek) throw new Error("Sessão bloqueada");
+                try {
+                    const o = await cxDecifrar(SESSAO.dek, r.iv, r.ct, nome === "contexto" ? "ctx" : "cat:" + r.id);
+                    out.push(nome === NOME_STORE ? { id: r.id, dados: o } : Object.assign({}, o, { id: r.id }));
+                } catch (e) {
+                    if (nome === NOME_STORE) throw e;
+                    console.warn("Registro cifrado ilegível em '" + nome + "' (id " + r.id + ")");
+                }
+            }
+            return out;
+        }
+        /* Gravação cifrada na tabela 'contexto' (para os módulos). Sem id => novo registro; devolve o id. */
+        async function ctxGravar(rec) {
+            if (!SESSAO.dek) throw new Error("Sessão bloqueada");
+            const o = Object.assign({}, rec), id = o.id; delete o.id;
+            const reg = await cxCifrar(SESSAO.dek, o, "ctx");
+            if (id !== undefined && id !== null) reg.id = id;
+            return new Promise(function (ok, no) {
+                const tx = db.transaction(["contexto"], "readwrite"), rq = tx.objectStore("contexto").put(reg);
+                tx.oncomplete = function () { ok(rq.result); }; tx.onerror = function () { no(new Error("Erro ao gravar contexto")); };
+            });
+        }
+        function ctxApagar(id) {
+            return new Promise(function (ok, no) {
+                const tx = db.transaction(["contexto"], "readwrite");
+                tx.objectStore("contexto").delete(id);
+                tx.oncomplete = ok; tx.onerror = function () { no(new Error("Erro ao apagar contexto")); };
+            });
+        }
+        /* Cifra tudo que ainda está em texto puro (migração do banco antigo e registros gravados direto por módulos). */
+        async function cxMigrar(dek) {
+            const cat = await rawTodos(NOME_STORE), ctx = await rawTodos("contexto"), a = [], b = [];
+            for (let i = 0; i < cat.length; i++) {
+                const r = cat[i];
+                if (r && !r.cif && r.id !== 4 && r.id !== 5 && r.dados !== undefined) a.push(Object.assign({ id: r.id }, await cxCifrar(dek, r.dados, "cat:" + r.id)));
+            }
+            for (let i = 0; i < ctx.length; i++) {
+                const r = ctx[i];
+                if (r && !r.cif) { const o = Object.assign({}, r); delete o.id; b.push(Object.assign({ id: r.id }, await cxCifrar(dek, o, "ctx"))); }
+            }
+            if (!a.length && !b.length) return 0;
+            await new Promise(function (ok, no) {
+                const tx = db.transaction([NOME_STORE, "contexto"], "readwrite");
+                a.forEach(function (x) { tx.objectStore(NOME_STORE).put(x); });
+                b.forEach(function (x) { tx.objectStore("contexto").put(x); });
+                tx.oncomplete = ok; tx.onerror = function () { no(new Error("Falha ao cifrar o banco")); };
+            });
+            return a.length + b.length;
+        }
+        async function cxTemCifrado() { return (await rawTodos(NOME_STORE)).some(function (r) { return r && r.cif; }); }
+        /* Troca de senha segura (para o mod_02): mantém o DEK, muda só o embrulho. */
+        async function trocarSenhaSegura(atual, nova) {
+            const reg = await regLer(4);
+            if (!SESSAO.dek || !reg || (await derivar(atual, unb64(reg.salt), reg.it || ITER)).v !== reg.v) throw new Error("Senha atual incorreta.");
+            if (String(nova).length < 8) throw new Error("A nova senha precisa ter pelo menos 8 caracteres.");
+            const salt = cxAleat(16), d = await derivar(nova, salt, ITER_NOVO);
+            await regGravar(4, { salt: b64(salt), v: d.v, it: ITER_NOVO, wrap: await cxEmbrulhar(SESSAO.dek, d.chave, "dek") });
+            SESSAO._c = d.chave; SESSAO.it = ITER_NOVO;
+        }
+        function dbLimparTudo() {
+            return new Promise(function (ok, no) {
+                const nomes = Array.from(db.objectStoreNames), tx = db.transaction(nomes, "readwrite");
+                nomes.forEach(function (n) { tx.objectStore(n).clear(); });
+                tx.oncomplete = ok; tx.onerror = function () { no(new Error("Falha ao apagar o banco")); };
+            });
+        }
+        async function carregarDoIndexedDB() {
+            const dados = await regLer(1);
+            if (dados) catalogoAtual = normalizar(dados);
+            else { catalogoAtual = normalizar({}); await regGravar(1, catalogoAtual); }
+        }
+        async function salvarNoIndexedDB(dados) {
+            catalogoAtual = normalizar(dados);
+            await regGravar(1, catalogoAtual);
+        }
+        async function carregarFin() {
+            const dados = await regLer(2);
+            if (dados) fin = Object.assign({ vendas: [], pedidos: [], turnos: [], saidas: [], movs: [] }, dados);
+            _em = null;
+        }
+        async function salvarFin() {
+            _em = null;
+            await regGravar(2, fin);
+        }
+        function estoqueDe(id) { if (!_em) { _em = {}; fin.movs.forEach(function (m) { _em[m.prod] = (_em[m.prod] || 0) + m.qtd; }); } return _em[id] || 0; }
+        function movEstoque(prod, qtd, motivo) { fin.movs.push({ id: Date.now() * 1000 + Math.floor(Math.random() * 1000), dev: DEV_ID, prod: prod, qtd: qtd, motivo: motivo, data: new Date().toISOString() }); _em = null; }
+        function baixarEstoque(itens, sinal, motivo) { itens.forEach(function (i) { const p = catalogoAtual.produtos.find(function (x) { return x.id === i.id; }); if (p && p.controla) movEstoque(p.id, sinal * i.qtd, motivo); }); }
+
+        /* ---- Autenticação Zero Trust (Fail-Closed + PBKDF2 600k + DEK AES-256-GCM + Biometria + Inatividade/IA) ---- */
+        async function derivar(senha, salt, it) {
+            const km = await crypto.subtle.importKey("raw", enc.encode(senha), "PBKDF2", false, ["deriveBits"]);
+            const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: salt, iterations: it || SESSAO.it || ITER, hash: "SHA-256" }, km, 512));
+            return { v: b64(bits.slice(0, 32)), chave: await crypto.subtle.importKey("raw", bits.slice(32), "AES-GCM", false, ["encrypt", "decrypt"]) };
+        }
+        /* Contador de falhas persistido (sobrevive a recarregar a página). Cosmético: quem tem DevTools consegue limpar. */
+        const LK_CHAVE = "pei_app_lockfalhas";
+        function lkLer() { try { const o = JSON.parse(localStorage.getItem(LK_CHAVE) || "null"); if (o && isFinite(o.n) && isFinite(o.ate)) return o; } catch (e) {} return { n: 0, ate: 0 }; }
+        function lkGravar(n, ate) { try { if (n > 0) localStorage.setItem(LK_CHAVE, JSON.stringify({ n: n, ate: ate })); else localStorage.removeItem(LK_CHAVE); } catch (e) {} }
+        let tmrEspera = null;
+        function lockAplicarEspera() {
+            const o = lkLer(); lockFalhas = o.n;
+            const resta = Math.min(30000, o.ate - Date.now());
+            clearTimeout(tmrEspera);
+            if (resta > 0) {
+                lockOcupado = true; gid("lock-ok").disabled = true;
+                gid("lock-erro").textContent = "Aguarde " + Math.ceil(resta / 1000) + "s para tentar novamente.";
+                tmrEspera = setTimeout(function () { lockOcupado = false; gid("lock-ok").disabled = false; gid("lock-erro").textContent = ""; }, resta);
+            }
+        }
+        function lockModo(novo) {
+            lockNovo = novo;
+            gid("lock-titulo").textContent = novo ? "Crie sua senha" : "Entrar";
+            gid("lock-info").textContent = novo ? "Primeiro acesso: crie uma senha forte (mín. 8 caracteres). Todo o banco será cifrado com ela (AES-256). Sem a senha NÃO há recuperação." : "Digite sua senha para continuar.";
+            gid("lock-senha2").classList.toggle("hidden", !novo);
+            gid("lock-senha").value = ""; gid("lock-senha2").value = ""; gid("lock-erro").textContent = "";
+            gid("lock-senha").focus();
+            if (!novo) lockAplicarEspera();
+            bioBotoes();
+        }
+        async function autoEntrar() {
+            let seg = null; try { seg = localStorage.getItem("pei_app_auto"); } catch (e) {}
+            const reg = await regLer(4), IT = 100000;
+            if (!reg) {
+                seg = b64(cxAleat(32));
+                try { localStorage.setItem("pei_app_auto", seg); } catch (e) { return false; }
+                const salt = cxAleat(16), d = await derivar(seg, salt, IT), dek = await cxNovoDek();
+                await regGravar(4, { salt: b64(salt), v: d.v, it: IT, auto: 1, wrap: await cxEmbrulhar(dek, d.chave, "dek") });
+                cxAbrir(dek, d.chave, IT);
+            } else {
+                if (!reg.auto || !seg || !reg.wrap) return false;
+                const it = reg.it || IT, d = await derivar(seg, unb64(reg.salt), it);
+                if (d.v !== reg.v) return false;
+                cxAbrir(await cxDesembrulhar(reg.wrap, d.chave, "dek"), d.chave, it);
+            }
+            await cxMigrar(SESSAO.dek);
+            gid("lock").classList.add("hidden"); iniciarInatividade();
+            return true;
+        }
+        async function exigirLogin() {
+            if (!temCripto()) { PEI.mostrarBloqueio("cripto"); return new Promise(function () {}); }
+            try { if (await autoEntrar()) return; } catch (e) { console.error(e); }
+            PEI.mostrarBloqueio("senha"); return new Promise(function () {});
+        }
+        async function exigirLoginAntigo() {
+            if (!temCripto()) {
+                gid("lock-titulo").textContent = "Ambiente bloqueado";
+                gid("lock-info").textContent = "Por segurança (Zero Trust), o PEI Colaborativo exige HTTPS ou localhost para ativar a criptografia WebCrypto.";
+                gid("lock-senha").classList.add("hidden"); gid("lock-senha2").classList.add("hidden"); gid("lock-ok").classList.add("hidden");
+                return new Promise(function () {});
+            }
+            lockModo(!(await regLer(4)));
+            return new Promise(function (ok) { lockOk = ok; });
+        }
+        async function lockEnviar() {
+            if (lockOcupado) return;
+            const s = gid("lock-senha").value, erro = gid("lock-erro"), btn = gid("lock-ok");
+            erro.textContent = "";
+            if (lockNovo) {
+                if (s.length < 8) return void (erro.textContent = "Use pelo menos 8 caracteres.");
+                if (s !== gid("lock-senha2").value) return void (erro.textContent = "As senhas não conferem.");
+            }
+            lockOcupado = true; btn.disabled = true;
+            try {
+                if (lockNovo) {
+                    const salt = cxAleat(16), d = await derivar(s, salt, ITER_NOVO), dek = await cxNovoDek();
+                    await regGravar(4, { salt: b64(salt), v: d.v, it: ITER_NOVO, wrap: await cxEmbrulhar(dek, d.chave, "dek") });
+                    cxAbrir(dek, d.chave, ITER_NOVO);
+                } else {
+                    const reg = await regLer(4), it = reg.it || ITER, d = await derivar(s, unb64(reg.salt), it);
+                    if (d.v !== reg.v) {
+                        lockFalhas = lkLer().n + 1;
+                        lkGravar(lockFalhas, Date.now() + Math.min(30000, 1000 * Math.pow(2, lockFalhas - 1)));
+                        lockOcupado = false; btn.disabled = false;
+                        lockAplicarEspera();
+                        if (!lockOcupado) { lockOcupado = true; btn.disabled = true; setTimeout(function () { lockOcupado = false; btn.disabled = false; }, 1000); }
+                        erro.textContent = "Senha incorreta." + (erro.textContent ? " " + erro.textContent : "");
+                        return;
+                    }
+                    if (reg.wrap) {
+                        cxAbrir(await cxDesembrulhar(reg.wrap, d.chave, "dek"), d.chave, it);
+                    } else {
+                        /* Conta antiga (sem DEK): cria DEK e sobe o KDF para 600k. Nunca faz isso se já existir dado cifrado (evita perder dados). */
+                        if (await cxTemCifrado()) throw new Error("Chave de dados ausente");
+                        const salt = cxAleat(16), d2 = await derivar(s, salt, ITER_NOVO), dek = await cxNovoDek();
+                        await regGravar(4, { salt: b64(salt), v: d2.v, it: ITER_NOVO, wrap: await cxEmbrulhar(dek, d2.chave, "dek") });
+                        cxAbrir(dek, d2.chave, ITER_NOVO);
+                    }
+                    lockFalhas = 0; lkGravar(0, 0);
+                }
+                await concluirLogin();
+            } catch (e) {
+                console.error(e);
+                SESSAO._c = null; SESSAO.dek = null;
+                erro.textContent = "Erro ao validar senha."; lockOcupado = false; btn.disabled = false;
+            }
+        }
+        async function concluirLogin() {
+            await cxMigrar(SESSAO.dek);
+            gid("lock-senha").value = ""; gid("lock-senha2").value = ""; gid("lock-erro").textContent = ""; gid("lock").classList.add("hidden");
+            lockOcupado = false; gid("lock-ok").disabled = false;
+            iniciarInatividade();
+            if (lockOk) { const f = lockOk; lockOk = null; f(); return; }
+            try { await carregarDoIndexedDB(); await carregarFin(); if (window.PEI && PEI.iniciar) await PEI.iniciar(); mostrarAba(abaAtual); }
+            catch (e) { mostrarAlerta("Erro ao reabrir os dados: " + e.message, "erro"); }
+        }
+        function bloquear() {
+            fecharMenu(); if (!temCripto()) return;
+            const dek = SESSAO.dek;
+            SESSAO._c = null; SESSAO.dek = null; clearTimeout(tmrLock);
+            catalogoAtual = null; fin = { vendas: [], pedidos: [], turnos: [], saidas: [], movs: [] }; _em = null;
+            const root = gid("app-root"); if (root) root.innerHTML = "";
+            document.querySelectorAll('[id^="chat-flut"]').forEach(function (e) { e.remove(); });
+            try { if (window.PEI && PEI.aoBloquear) PEI.aoBloquear(); if (typeof window.agenteAoBloquear === "function") window.agenteAoBloquear(); document.dispatchEvent(new CustomEvent("erp:bloqueado")); } catch (e) {}
+            if (dek) cxMigrar(dek).catch(function () {});
+            regLer(4).then(function (r) {
+                if (r && r.auto) return autoEntrar().then(function (ok) {
+                    if (!ok) throw new Error("auto");
+                    return carregarDoIndexedDB().then(carregarFin).then(function () { return window.PEI && PEI.iniciar ? PEI.iniciar() : null; }).then(function () { mostrarAba("pei"); });
+                });
+                PEI.mostrarBloqueio("senha");
+            }).catch(function () { PEI.mostrarBloqueio("senha"); }); /* última varredura: cifra o que algum módulo gravou em texto puro */
+        }
+
+        /* ---- Biometria (WebAuthn + extensão PRF): a digital/face libera uma chave que abre o DEK. Nada biométrico sai do aparelho. ---- */
+        async function bioChave(prf) {
+            const km = await crypto.subtle.importKey("raw", prf, "HKDF", false, ["deriveKey"]);
+            return crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: enc.encode("pei_app_bio_v1"), info: enc.encode("dek-wrap") }, km, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+        }
+        async function bioPrf(credId, prfSalt) {
+            const a = await navigator.credentials.get({ publicKey: { challenge: cxAleat(32), allowCredentials: [{ type: "public-key", id: credId }], userVerification: "required", timeout: 60000, extensions: { prf: { eval: { first: prfSalt } } } } });
+            const r = a && a.getClientExtensionResults().prf;
+            if (!r || !r.results || !r.results.first) throw new Error("Este aparelho/navegador não suporta biometria com chave (PRF).");
+            return bioChave(r.results.first);
+        }
+        async function bioAtivar() {
+            if (!SESSAO.dek) throw new Error("Sessão bloqueada");
+            /* WebAuthn exige um NOME de domínio (localhost vale). Endereço IP (ex.: 127.0.0.1) dá "SecurityError: invalid domain". */
+            if (/^(\d{1,3}\.){3}\d{1,3}$/.test(location.hostname) || location.hostname.indexOf(":") >= 0)
+                throw new Error("A biometria não funciona com o app aberto por endereço IP (" + location.hostname + "). Abra por http://localhost" + (location.port ? ":" + location.port : "") + " (ou por um domínio https) e ative de novo.");
+            if (!(window.PublicKeyCredential && navigator.credentials && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()))
+                throw new Error("Este aparelho não tem biometria/bloqueio de tela disponível para o navegador.");
+            const prfSalt = cxAleat(32);
+            const cred = await navigator.credentials.create({ publicKey: { challenge: cxAleat(32), rp: { name: "PEI Colaborativo" }, user: { id: cxAleat(16), name: "pei_app", displayName: "PEI Colaborativo" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" }, timeout: 60000, extensions: { prf: { eval: { first: prfSalt } } } } });
+            const ext = cred.getClientExtensionResults().prf;
+            if (!ext || !ext.enabled) throw new Error("Este aparelho/navegador não suporta biometria com chave (PRF). Continue usando a senha.");
+            const credId = new Uint8Array(cred.rawId);
+            const k = ext.results && ext.results.first ? await bioChave(ext.results.first) : await bioPrf(credId, prfSalt);
+            await regGravar(5, { credId: b64(credId), prfSalt: b64(prfSalt), wrap: await cxEmbrulhar(SESSAO.dek, k, "dekbio") });
+        }
+        async function bioEntrar() {
+            if (lockOcupado) return;
+            const erro = gid("lock-erro"); erro.textContent = ""; lockOcupado = true;
+            try {
+                const r5 = await regLer(5), reg = await regLer(4);
+                if (!r5 || !reg) throw new Error("sem biometria");
+                const k = await bioPrf(unb64(r5.credId), unb64(r5.prfSalt));
+                cxAbrir(await cxDesembrulhar(r5.wrap, k, "dekbio"), k, reg.it || ITER);
+                await concluirLogin();
+            } catch (e) {
+                console.error(e); SESSAO._c = null; SESSAO.dek = null; lockOcupado = false;
+                erro.textContent = "Biometria cancelada ou indisponível. Use a senha." + ((e && e.name && e.name !== "Error") ? " [" + e.name + "]" : "");
+            }
+        }
+        async function bioMenu() {
+            fecharMenu();
+            try {
+                if (await regLer(5)) {
+                    if (!confirm("Desativar o desbloqueio por biometria?")) return;
+                    await regApagar(5); mostrarAlerta("Biometria desativada.", "sucesso");
+                } else { await bioAtivar(); mostrarAlerta("Biometria ativada. Use-a na tela de bloqueio.", "sucesso"); }
+            } catch (e) { console.error("bioMenu:", e); mostrarAlerta(((e && e.name && e.name !== "Error") ? e.name + ": " : "") + (e.message || "Não foi possível ativar a biometria."), "erro"); }
+            bioBotoes();
+        }
+        async function bioBotoes() {
+            let ativo = false; try { ativo = !!(await regLer(5)); } catch (e) {}
+            const b = gid("lock-bio"), m = gid("menu-bio");
+            if (b) b.classList.toggle("hidden", lockNovo || !ativo);
+            if (m) m.textContent = ativo ? "👆 Desativar biometria" : "👆 Ativar biometria";
+        }
+        function iaAtividadeIniciar() {
+            iaAtividadeContagem++; clearTimeout(tmrLock);
+            if ("wakeLock" in navigator && !iaWakeLock) navigator.wakeLock.request("screen").then(function (wl) { iaWakeLock = wl; }).catch(function () {});
+        }
+        function iaAtividadeFinalizar() {
+            iaAtividadeContagem = Math.max(0, iaAtividadeContagem - 1);
+            if (iaAtividadeContagem > 0) return;
+            if (iaWakeLock) { iaWakeLock.release().catch(function () {}); iaWakeLock = null; }
+            if (SESSAO.chave) iniciarInatividade();
+        }
+        let tmrOculto = null, ocultoEm = 0;
+        document.addEventListener("visibilitychange", function () {
+            if (document.visibilityState === "hidden") {
+                ocultoEm = Date.now(); clearTimeout(tmrOculto);
+                tmrOculto = setTimeout(function () { if (SESSAO.dek && iaAtividadeContagem === 0) bloquear(); }, 60000);
+            } else {
+                clearTimeout(tmrOculto);
+                if (ocultoEm && SESSAO.dek && iaAtividadeContagem === 0 && Date.now() - ocultoEm >= 60000) bloquear();
+                ocultoEm = 0;
+            }
+            if (document.visibilityState === "visible" && iaAtividadeContagem > 0 && "wakeLock" in navigator && !iaWakeLock) {
+                navigator.wakeLock.request("screen").then(function (wl) { iaWakeLock = wl; }).catch(function () {});
+            }
+        });
+        function iniciarInatividade() {
+            const rearmar = function () { clearTimeout(tmrLock); if (iaAtividadeContagem > 0) return; tmrLock = setTimeout(bloquear, 5 * 60 * 1000); };
+            if (!iniciarInatividade.on) {
+                ["pointerdown", "keydown", "scroll"].forEach(function (e) { addEventListener(e, function () { if (SESSAO.chave) rearmar(); }, { passive: true }); });
+                iniciarInatividade.on = true;
+            }
+            rearmar();
+        }
+        async function lockEsqueci() {
+            if (!confirm("Sem a senha, a única saída é APAGAR todo o banco deste aparelho. Continuar?")) return;
+            const f = prompt("Digite exatamente: quero apagar o banco");
+            if (!f || f.trim().toLowerCase() !== "quero apagar o banco") return void (gid("lock-erro").textContent = "Frase incorreta.");
+            await dbLimparTudo(); location.reload();
+        }
+
+        /* ---- Menu e Roteador Plug & Play ---- */
+        function alternarMenu() {
+            const m = gid("menu-lateral"), fechado = m.classList.contains("translate-x-full");
+            m.classList.toggle("translate-x-full", !fechado); gid("menu-fundo").classList.toggle("hidden", !fechado);
+        }
+        function barraAgente(tela) {
+            if (typeof window.agenteIr === "function") return window.agenteIr(tela);
+            mostrarAlerta("Módulo do Agente de IA ainda não carregado.", "erro");
+        }
+        function fecharMenu() { gid("menu-lateral").classList.add("translate-x-full"); gid("menu-fundo").classList.add("hidden"); }
+
+        const TITULOS = { avisos: "⚠️ Avisos importantes", configs: "⚙️ Configurações", agente: "🤖 Agente de IA", pei: "🧒 PEI Colaborativo" };
+        const ARQUIVOS_MODULOS = { avisos: "index.html (Avisos)", configs: "mod_02_configs.js", agente: "mod_03_agente.js", pei: "mod_05_pei_acesso.js" };
+
+        function mostrarAba(nome) {
+            abaAtual = nome; fecharMenu(); window.scrollTo(0, 0);
+            if (typeof window.agenteAoTrocarAba === "function") window.agenteAoTrocarAba(nome);
+            const nn = gid("nav-nome"); if (nn) nn.textContent = TITULOS[nome] || nome;
+            Object.keys(TITULOS).forEach(function (k) {
+                const b = gid("tab-" + k); if (!b) return;
+                b.classList.toggle("bg-adminRed", k === nome); b.classList.toggle("text-white", k === nome);
+                b.classList.toggle("bg-gray-300", k !== nome); b.classList.toggle("text-gray-700", k !== nome);
+            });
+            const root = gid("app-root"), mod = window.ERP_MODULOS[nome];
+            const tok = ++mostrarAba._tok;
+            if (mod && typeof mod.desenhar === "function") {
+                root.innerHTML = "";
+                const tela = document.createElement("div"); tela.id = "aba-atual"; root.appendChild(tela);
+                const falhou = function (e) {
+                    if (tok !== mostrarAba._tok) return; /* aba antiga: o usuário já trocou de tela */
+                    console.error("Módulo '" + nome + "' falhou:", e);
+                    tela.innerHTML = '<div class="bg-white rounded-lg shadow p-6 text-center"><h2 class="font-bold text-gray-800 mb-2">' + esc(TITULOS[nome] || nome) + '</h2><p class="text-sm text-red-600">Este módulo encontrou um erro ao abrir.</p><p class="text-xs text-gray-500 mt-2"><code>' + esc((e && e.message) || String(e)) + '</code></p></div>';
+                };
+                try { const r = mod.desenhar(tela); if (r && typeof r.then === "function") r.catch(falhou); } catch (e) { falhou(e); }
+            } else {
+                const arq = ARQUIVOS_MODULOS[nome] || ("mod_" + nome + ".js");
+                root.innerHTML = '<div class="bg-white rounded-lg shadow p-6 text-center"><h2 class="font-bold text-gray-800 mb-2">' + esc(TITULOS[nome] || nome) + '</h2><p class="text-sm text-gray-500">Módulo ainda não carregado (<code>' + esc(arq) + '</code>).</p></div>';
+            }
+        }
+        mostrarAba._tok = 0;
+
+        /* ---- Aba única (evita duas abas gravando no mesmo IndexedDB) ---- */
+        function garantirAbaUnica() {
+            if (!navigator.locks || !navigator.locks.request) return Promise.resolve();
+            return new Promise(function (ok) {
+                function tentar() {
+                    navigator.locks.request("pei_app_aba_unica", { ifAvailable: true }, function (lk) {
+                        if (lk) { ok(); return new Promise(function () {}); } /* segura o lock até a aba fechar */
+                        avisoAbaDupla(tentar, ok);
+                    }).catch(function () { ok(); });
+                }
+                tentar();
+            });
+        }
+        function avisoAbaDupla(tentar, liberar) {
+            const d = document.createElement("div");
+            d.style.cssText = "position:fixed;inset:0;z-index:100020;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center";
+            d.innerHTML = '<div style="max-width:360px"><h2 style="font-size:18px;font-weight:bold;margin-bottom:12px">PEI Colaborativo já está aberto em outra aba</h2><p style="font-size:14px;margin-bottom:16px">Duas abas gravando no mesmo banco podem sobrescrever dados. Feche a outra aba e toque em “Tentar novamente”.</p><button id="aba-tentar" style="padding:10px 16px;background:#16a34a;color:#fff;border:0;border-radius:6px;font-weight:bold;margin:4px">Tentar novamente</button><button id="aba-forcar" style="padding:10px 16px;background:#475569;color:#fff;border:0;border-radius:6px;margin:4px">Usar mesmo assim (arriscado)</button></div>';
+            document.body.appendChild(d);
+            d.querySelector("#aba-tentar").onclick = function () { d.remove(); tentar(); };
+            d.querySelector("#aba-forcar").onclick = function () {
+                if (confirm("Risco de perder dados se as duas abas salvarem. Continuar mesmo assim?")) { d.remove(); liberar(); }
+            };
+        }
+    </script>
+    <!-- Fecha o script do núcleo -->
+
+
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!-- MÓDULOS INDEPENDENTES E INICIALIZAÇÃO -->
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!-- Os módulos abaixo serão criados um a um; se algum faltar, o app não quebra -->
+
+
+
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!-- MÓDULO EXEMPLO: mod_01_avisos.js                    -->
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<script>
+(function () {
+/* Isola as variáveis internas do módulo para não sujar o escopo global */
+
+    function executarSeguro(nomeFn, aviso) {
+    /* Verifica se uma função de outro módulo já foi carregada antes de chamá-la */
+        if (typeof window[nomeFn] === "function") {
+        /* Confirma que a função existe no escopo global */
+            window[nomeFn]();
+            /* Executa a função solicitada */
+        } else {
+        /* Caso o módulo responsável ainda não tenha sido criado */
+            mostrarAlerta(aviso || "Recurso ainda não carregado neste módulo.", "erro");
+            /* Exibe um alerta seguro sem quebrar o aplicativo */
+        }
+        /* Fecha a verificação de existência da função */
+    }
+    /* Fecha a função executarSeguro */
+
+    window.ERP_MODULOS.avisos = {
+    /* Registra o módulo 'avisos' no roteador principal do index.html */
+        desenhar: function (root) {
+        /* Função chamada automaticamente pelo mostrarAba('avisos') */
+            root.innerHTML =
+            /* Injeta o conteúdo HTML da tela de avisos dentro do palco principal */
+                                '<h2 class="text-2xl font-extrabold text-gray-800">⚠️ Avisos importantes</h2>' +
+                '<p class="text-sm text-gray-600 mb-4">Versão de demonstração: use apenas dados fictícios.</p>' +
+                '<div class="space-y-3">' +
+                    '<div class="bg-white rounded-lg shadow p-4 border-l-4 border-adminRed">' +
+                        '<h3 class="font-bold text-gray-800">💾 Por que o backup é essencial</h3>' +
+                        '<ul class="list-disc ml-5 text-sm text-gray-700 mt-1 space-y-1">' +
+                            '<li>Os dados ficam <b>somente neste aparelho</b>, no navegador, cifrados com a senha do aparelho. <b>Não existe servidor com cópia.</b></li>' +
+                            '<li>Limpar os dados do navegador, trocar, formatar ou perder o aparelho pode apagar tudo. <b>Se esquecer a senha, os dados não podem ser recuperados.</b></li>' +
+                            '<li>Faça o <b>backup completo</b> com frequência e guarde em local seguro (Configurações).</li>' +
+                        '</ul>' +
+                    '</div>' +
+                    '<div class="bg-white rounded-lg shadow p-4 border-l-4 border-adminRed">' +
+                        '<h3 class="font-bold text-gray-800">🧒 Dados de alunos e inteligência artificial</h3>' +
+                        '<ul class="list-disc ml-5 text-sm text-gray-700 mt-1 space-y-1">' +
+                            '<li>O chat de suporte responde sobre o <b>uso do sistema</b>. Ele <b>não recebe os dados dos alunos</b>.</li>' +
+                            '<li>Não digite nem anexe no chat nomes, laudos, diagnósticos ou fotos de alunos: o texto e os anexos são enviados ao provedor de IA escolhido.</li>' +
+                            '<li>Registre no PEI só o que ajuda a decisão pedagógica e respeite o consentimento das famílias (LGPD).</li>' +
+                        '</ul>' +
+                    '</div>' +
+                    '<div class="bg-white rounded-lg shadow p-4 border-l-4 border-adminRed">' +
+                        '<h3 class="font-bold text-gray-800">🛡️ Acessos e responsabilidade</h3>' +
+                        '<ul class="list-disc ml-5 text-sm text-gray-700 mt-1 space-y-1">' +
+                            '<li>Enquanto não houver servidor, as permissões por perfil valem <b>neste aparelho</b>: quem tem a senha do aparelho e conhecimento técnico alcança os dados locais.</li>' +
+                            '<li>As contas de teste (senha <b>demo1234</b>) servem para experimentar. Troque as senhas antes de usar com dados reais.</li>' +
+                            '<li>Este instrumento <b>não substitui o PEI</b> e não garante melhoria da aprendizagem.</li>' +
+                        '</ul>' +
+                    '</div>' +
+                '</div>' +
+                                '<div class="flex flex-wrap gap-2 mt-5">' +
+                    '<button id="btn-avisos-loja" class="bg-adminRed text-white font-bold px-5 py-3 rounded shadow">Entendi, ir para o PEI →</button>' +
+                    '<button id="btn-avisos-bkp" class="bg-adminDark text-white font-bold px-5 py-3 rounded shadow">💾 Fazer backup agora</button>' +
+                '</div>';
+
+            gid("btn-avisos-loja").onclick = function () { mostrarAba("pei"); };
+            /* Vincula o clique do botão para abrir o módulo de Dados da Loja */
+            gid("btn-avisos-bkp").onclick = function () { executarSeguro("exportarBackup", "O módulo de Backup ainda será instalado."); };
+            /* Vincula o clique do botão de backup com proteção contra função ausente */
+        }
+        /* Fecha o método desenhar */
+    };
+    /* Fecha o registro do módulo avisos */
+
+})();
+</script>
+
+
+
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!-- CHAMANDO MÓDULOS EXTERNOS -->
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+
+<!-- Módulos do ERP: configurações/segurança/backup e o Agente de IA (Hub Multi-IA, Chat de suporte, Fontes e Skills) -->
+<script src="mod_02_configs.js" defer></script>
+<script src="mod_03_agente.js" defer></script>
+<!-- Módulos do PEI (cada arquivo é uma IIFE; o núcleo vem primeiro) -->
+<script src="mod_04_pei_nucleo.js" defer></script>
+<script src="mod_05_pei_acesso.js" defer></script>
+<script src="mod_06_pei_cadastros.js" defer></script>
+<script src="mod_07_pei_acompanhamento.js" defer></script>
+<script src="mod_08_pei_formularios.js" defer></script>
+<script src="mod_09_pei_registros.js" defer></script>
+<script src="mod_11_pei_escola.js" defer></script>
+<script src="mod_12_pei_mesa.js" defer></script>
+<!-- Mídia: compressão de foto e gravação de áudio (usada pelos formulários e pelo cadastro de aluno) -->
+<script src="mod_10_midia.js" defer></script>
+
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!-- INICIALIZAÇÃO DO APLICATIVO (ZERO TRUST) -->
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+    <script>
+        window.addEventListener("beforeunload", function (e) {
+            if (!SESSAO.dek || iaAtividadeContagem <= 0) return; /* só avisa se a IA estiver trabalhando */
+            e.preventDefault();
+            e.returnValue = "Você realmente deseja atualizar a página? Alterações não salvas podem ser perdidas.";
+            return e.returnValue;
+        });
+
+        /* Link público de formulário (#f=...): quem responde não tem a senha do aparelho nem login; só vê o formulário */
+        function modoPublico() { try { return /^#f=/.test(location.hash || ""); } catch (e) { return false; } }
+        function abrirPublico() {
+            ["lock", "menu-lateral", "menu-fundo"].forEach(function (i) { const e = gid(i); if (e) e.classList.add("hidden"); });
+            const h = document.querySelector("header"); if (h) h.classList.add("hidden");
+            document.body.classList.add("pei-publico");
+            const root = gid("app-root"); root.innerHTML = '<div class="pei" id="aba-atual"></div>';
+            if (window.PEI && PEI.iniciarPublico) PEI.iniciarPublico(gid("aba-atual"));
+            else root.innerHTML = '<p class="text-sm text-red-700 p-4">Não foi possível abrir o formulário neste aparelho.</p>';
+        }
+        window.addEventListener("hashchange", function () { if (modoPublico() && !document.body.classList.contains("pei-publico")) location.reload(); });
+
+        window.addEventListener("DOMContentLoaded", function () {
+            if (modoPublico()) { abrirPublico(); return; }
+            garantirAbaUnica()
+                .then(inicializarDB)
+                .then(exigirLogin)
+                .then(carregarDoIndexedDB)
+                .then(carregarFin)
+                .then(function () { return window.PEI && PEI.iniciar ? PEI.iniciar() : null; })
+                .then(function () {
+                    mostrarAba(window.PEI && PEI.iniciar ? "pei" : "avisos");
+                })
+                .catch(function (e) {
+                    console.error(e);
+                    mostrarAlerta("Erro ao iniciar banco local: " + e.message, "erro");
+                });
+        });
+    </script>
+    <!-- Fecha o script de inicialização -->
+<!--🟥FIM BLOCO 6: MÓDULOS INDEPENDENTES E INICIALIZAÇÃO🟥-->
+
+</body>
+</html>
+
