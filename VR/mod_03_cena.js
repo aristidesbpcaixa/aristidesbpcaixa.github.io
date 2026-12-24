@@ -1,0 +1,219 @@
+/* =====================================================================
+   salamagia — mod_03_cena.js
+   Cena: shader gótico (velas, pedra, veludo, madeira), câmera de prévia na tela,
+   laço de desenho e sessão de VR (Meta Quest) com andar e giro pelas alavancas.
+   Ganchos: JM.ganchos.push(function(dt, t){...}) roda a cada quadro (animações dos outros módulos).
+   ===================================================================== */
+(function () {
+    "use strict";
+    if (!window.JM || !JM.gl) return;
+    const { M, gl, cv } = JM;
+    const { sin, cos, PI, min, max, abs, hypot, add, sub, mul, norm, clamp, qAxis, qMul, qRot, qInv, mm, trs, viewOf, persp } = M;
+
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 1: SHADERS                               */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    const VS = `#version 300 es
+layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 c;layout(location=3)in vec4 m;layout(location=4)in vec2 u;
+uniform mat4 uM,uVP;out vec3 vW,vN,vL,vC,vK;out vec2 vU;flat out vec4 vM;
+void main(){vec4 w=uM*vec4(p,1.);vW=w.xyz;vN=mat3(uM)*n;vL=p;vK=n;vC=c;vM=m;vU=u;gl_Position=uVP*w;}`;
+    const FS = `#version 300 es
+precision highp float;
+in vec3 vW,vN,vL,vC,vK;in vec2 vU;flat in vec4 vM;out vec4 o;
+uniform vec3 uE,uLP[8],uLC[8],uAmb;uniform float uT,uBr;uniform vec3 uHi;uniform sampler2D uN,uX;
+float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+void main(){
+ vec3 N=normalize(vN),V=normalize(uE-vW),C=vC,k=abs(vK);float R=vM.x,Me=vM.y,E=vM.w;int t=int(vM.z+.5);
+ vec2 q=k.y>.6?vL.xz:(k.x>.6?vL.zy:vL.xy);
+ vec4 n1=texture(uN,q*.45),n2=texture(uN,q*2.3+.37);
+ if(t==1){ /* piso de lajes */
+  vec2 g=vL.xz/vec2(1.1,.85);float r=floor(g.y);g.x+=mod(r,2.)*.5+hs(vec2(r,3.))*.3;vec2 f=fract(g);
+  float e=min(min(f.x,1.-f.x)*1.1,min(f.y,1.-f.y)*.85);float j=smoothstep(.006,.03,e);float h=hs(floor(g)+r);
+  C*=(.5+.8*h)*(.6+.7*n1.r)*(.8+.4*n2.r);C=mix(C*.22,C,j);R=mix(.92,.5,n1.g*h);
+  C=mix(C,C*vec3(.55,.8,.5),smoothstep(.55,.85,n1.b)*.35);
+ }else if(t==2){ /* parede de blocos */
+  float rh=.36;float r=floor(q.y/rh);float bw=.78;float u=(q.x+mod(r,2.)*bw*.5+hs(vec2(r,7.))*.6)/bw;float bi=floor(u);
+  vec2 f=vec2(fract(u)*bw,mod(q.y,rh));float e=min(min(f.x,bw-f.x),min(f.y,rh-f.y));float j=smoothstep(.004,.03,e);float h=hs(vec2(bi,r));
+  C*=(.5+.8*h)*(.55+.7*n1.r)*(.8+.4*n2.r);C=mix(C*.18,C,j);C*=.82+.18*smoothstep(0.,.07,e);R=.92;
+  C=mix(C,C*vec3(.55,.8,.5),smoothstep(.7,0.,vL.y)*n1.g*.8);
+ }else if(t==3){ /* madeira */
+  float gr=texture(uN,vec2(vL.x*.35+vL.z*.2,vL.y*7.+vL.z*5.)).b,g3=texture(uN,vec2(vL.x*.9+vL.z*.4,vL.y*16.+vL.z*9.)).r;
+  C*=(.5+.7*gr)*(.72+.5*g3);R=.55+.25*(1.-gr);
+ }else if(t==4){ /* veludo */
+  float f=.7+.3*sin(vL.z*34.+vL.x*5.+sin(vL.y*2.)*2.);C*=f*(.8+.4*n2.r);R=1.;
+ }else if(t==5){ C*=.7+.5*n2.r;R=.45+.3*n1.r;
+ }else if(t==6){ C*=.82+.3*n1.r;C=mix(C,C*vec3(.75,.62,.45),smoothstep(.55,.8,n1.g)*.5);R=.9;
+ }else if(t==8){ C*=(.62+.6*n1.r)*(.8+.4*n2.r);R=.88;}
+ vec3 F0=mix(vec3(.04),C,Me),D=C*(1.-Me),L=vec3(0.);float nv=max(dot(N,V),.03);
+ for(int i=0;i<8;i++){
+  vec3 l=uLP[i]-vW;float d2=dot(l,l);vec3 ln=l*inversesqrt(d2);float nl=max(dot(N,ln),0.);float at=1./(d2*.38+.45);
+  vec3 I=uLC[i]*at;L+=D*I*nl;
+  vec3 H=normalize(ln+V);float nh=max(dot(N,H),0.);L+=F0*I*pow(nh,max(2./(R*R+.02)-1.,1.))*nl*(1.-R*.6)*.7;
+ }
+ /* oclusão aproximada da sala: cantos e junto ao chão ficam mais escuros */
+ vec3 ed=min(vec3(vW.x+3.75,3.75-vW.x,vW.z+5.),vec3(1.));float ed2=min(5.-vW.z,1.);
+ float ao=(.62+.38*smoothstep(0.,.5,min(ed.x,ed.y)))*(.62+.38*smoothstep(0.,.5,min(ed.z,ed2)))*(.6+.4*smoothstep(0.,.5,vW.y));
+ vec3 up=mix(vec3(.5,.46,.5),vec3(1.05),N.y*.5+.5);
+ L+=uAmb*ao*D*up;
+ if(t==4)L+=C*pow(1.-nv,3.)*(uLC[0]*.12+uAmb*2.);
+ if(t==10){L=L*.3+C*E*(.7+.3*sin(uT*2.+vL.y*9.))+C*pow(1.-nv,2.)*1.1;E=0.;}
+ L+=C*E*3.;L+=uHi*(.2+pow(1.-nv,2.)*1.1);
+ if(t==7){vec4 a=texture(uX,vU);float lum=dot(L,vec3(.33));L=a.rgb*a.rgb*(.34+lum*.8+uBr);}
+ float dist=length(uE-vW);L=mix(L,vec3(.012,.01,.016),1.-exp(-dist*.05));
+ L=(L*(2.51*L+.03))/(L*(2.43*L+.59)+.14);
+ o=vec4(pow(clamp(L,0.,1.),vec3(1./2.2))+(n2.g-.5)/200.,1.);}`;
+
+    const prog = (v, f) => {
+        const P = gl.createProgram();
+        for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(h)); gl.attachShader(P, h); }
+        gl.linkProgram(P);
+        const u = {}; for (let i = 0, n = gl.getProgramParameter(P, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(P, i).name; u[a.replace("[0]", "")] = gl.getUniformLocation(P, a); }
+        return { P, u };
+    };
+    const main = prog(VS, FS);
+
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 2: TEXTURAS (ruído procedural e quadro)  */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    const aniso = () => { const e = gl.getExtension("EXT_texture_filter_anisotropic"); if (e) gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, 4); };
+    const noiseTex = () => {
+        const S = 256, d = new Uint8Array(S * S * 4); let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        const lat = n => Float32Array.from({ length: n * n }, rnd), oc = [8, 16, 32, 64, 128].map(n => [n, lat(n)]), br = lat(256);
+        const smp = (n, g, x, y) => { const fx = x * n, fy = y * n, i = fx | 0, j = fy | 0; let u = fx - i, v = fy - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const G = (a, b) => g[(b % n) * n + a % n]; return (G(i, j) * (1 - u) + G(i + 1, j) * u) * (1 - v) + (G(i, j + 1) * (1 - u) + G(i + 1, j + 1) * u) * v; };
+        for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+            let a = 0, w = .5; for (const [n, g] of oc) { a += smp(n, g, x / S, y / S) * w; w *= .55; } a = clamp((a / 1.06 - .5) * 1.7 + .5, 0, 1);
+            let s = 0; for (let k = 0; k < 20; k++) s += br[y * 256 + (x + k & 255)]; s = clamp((s / 20 - .5) * 2.6 + .5, 0, 1);
+            const i = (y * S + x) * 4; d[i] = a * 255; d[i + 1] = rnd() * 255; d[i + 2] = s * 255; d[i + 3] = 255;
+        }
+        const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, S, S, 0, gl.RGBA, gl.UNSIGNED_BYTE, d);
+        gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); aniso(); return t;
+    };
+    const tN = noiseTex();
+
+    /* Textura de um canvas 2D (o quadro-negro usa isto). Chame .atualizar() depois de desenhar nele. */
+    JM.canvasTex = function (cnv) {
+        const t = gl.createTexture();
+        const sobe = () => { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, cnv); gl.generateMipmap(gl.TEXTURE_2D); };
+        sobe(); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); aniso();
+        return { tex: t, atualizar: sobe };
+    };
+    JM.quadroTex = null;   /* preenchido pelo mod_02 (ou mod_05_quadro) */
+
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 3: LUZES (velas) E DESENHO               */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* JM.luzes: até 8 de { p:[x,y,z], c:[r,g,b], fl:velocidade do tremular } — o mod_02 preenche */
+    const amb = [.035, .04, .06];
+    let tempo = 0, brilhoQuadro = 0;
+    JM.ajustes = { brilhoQuadro: 0 };
+
+    function usarLuzes(t) {
+        const P = [], C = [];
+        for (let i = 0; i < 8; i++) {
+            const l = JM.luzes[i];
+            if (!l) { P.push(0, -50, 0); C.push(0, 0, 0); continue; }
+            const f = l.fl ? 1 + .09 * sin(t * l.fl * 6 + i * 2.3) + .05 * sin(t * l.fl * 13.1 + i * 5.1) : 1;
+            P.push(...l.p); C.push(l.c[0] * f * .72, l.c[1] * f * .72, l.c[2] * f * .72);
+        }
+        gl.uniform3fv(main.u.uLP, P); gl.uniform3fv(main.u.uLC, C);
+    }
+    function desenhaCena(VP, eye) {
+        const u = main.u;
+        gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform3fv(u.uE, eye);
+        for (const it of JM.cena) {
+            if (it.oculto) continue;
+            gl.uniformMatrix4fv(u.uM, false, it.M); gl.uniform3fv(u.uHi, it.hi ? [.9 * it.hi, .55 * it.hi, .04 * it.hi] : [0, 0, 0]);
+            gl.bindVertexArray(it.mesh.vao); gl.drawElements(gl.TRIANGLES, it.mesh.n, gl.UNSIGNED_INT, 0);
+        }
+    }
+    function preparaQuadro(dt, t) {
+        tempo = t;
+        for (const g of JM.ganchos) { try { g(dt, t); } catch (e) { console.error(e); JM.ganchos.splice(JM.ganchos.indexOf(g), 1); } }
+        gl.useProgram(main.P);
+        usarLuzes(t); gl.uniform3fv(main.u.uAmb, amb); gl.uniform1f(main.u.uT, t); gl.uniform1f(main.u.uBr, JM.ajustes.brilhoQuadro);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tN); gl.uniform1i(main.u.uN, 0);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, JM.quadroTex ? JM.quadroTex.tex : tN); gl.uniform1i(main.u.uX, 1);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.clearColor(.01, .008, .012, 1);
+    }
+
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 4: PRÉVIA NA TELA (arrastar para olhar, WASD/toque para andar) */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    const LIM = { x: [-3.2, 3.2], z: [-3.4, 4.5] };
+    const cam = JM.cam = { p: [0, 1.62, 3.9], yaw: 0, pit: -.06, alvo: null };
+    const camQ = () => qMul(qAxis(M.Y, cam.yaw), qAxis(M.X, cam.pit));
+    const tec = {}; let dn = null, pausa = false, ant = 0, ses = null, ref = null;
+    JM.pausar = v => { pausa = v; };
+    cv.addEventListener("pointerdown", e => { dn = { x: e.clientX, y: e.clientY, m: 0 }; try { cv.setPointerCapture(e.pointerId); } catch (x) { } });
+    cv.addEventListener("pointermove", e => { if (dn) { const dx = e.clientX - dn.x, dy = e.clientY - dn.y; dn.m += abs(dx) + abs(dy); dn.x = e.clientX; dn.y = e.clientY; cam.yaw += dx * .004; cam.pit = clamp(cam.pit + dy * .004, -1.2, 1.1); } });
+    cv.addEventListener("pointerup", () => { dn = null; });
+    addEventListener("keydown", e => { tec[e.code] = 1; }); addEventListener("keyup", e => { tec[e.code] = 0; }); addEventListener("blur", () => { for (const k in tec) tec[k] = 0; });
+    function telaQuadro(dt, t) {
+        const f = qRot(qAxis(M.Y, cam.yaw), [0, 0, -1]), r = [-f[2], 0, f[0]], a = (tec.KeyW || tec.ArrowUp ? 1 : 0) - (tec.KeyS || tec.ArrowDown ? 1 : 0), b = (tec.KeyD || tec.ArrowRight ? 1 : 0) - (tec.KeyA || tec.ArrowLeft ? 1 : 0);
+        if (a || b) { const d = mul(norm(add(mul(f, a), mul(r, b))), dt * 1.9); cam.p[0] = clamp(cam.p[0] + d[0], ...LIM.x); cam.p[2] = clamp(cam.p[2] + d[2], ...LIM.z); }
+        preparaQuadro(dt, t);
+        const dpr = min(devicePixelRatio || 1, 1.75), w = cv.clientWidth * dpr | 0, h = cv.clientHeight * dpr | 0; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+        const fov = w / h < .8 ? 1.35 : 1.05;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        desenhaCena(mm(persp(fov, w / h, .03, 30), viewOf(cam.p, camQ())), cam.p);
+    }
+    function tela(t) { if (ses) return; requestAnimationFrame(tela); if (pausa) return; const dt = ant ? min(.05, (t - ant) / 1000) : .016; ant = t; telaQuadro(dt, t / 1000); }
+    JM.desenharAgora = (dt) => telaQuadro(dt || .016, performance.now() / 1000);   /* usado nos testes */
+
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 5: VR (Meta Quest): andar na alavanca esquerda, girar na direita */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    const rig = JM.rig = { p: [0, 0, 3.9], yaw: 0 };
+    let girou = false;
+    async function entrarVR() {
+        try {
+            const s = await navigator.xr.requestSession("immersive-vr", { requiredFeatures: ["local-floor"], optionalFeatures: ["hand-tracking", "bounded-floor"] }); ses = s;
+            try { await gl.makeXRCompatible(); } catch (e) { }
+            const ly = new XRWebGLLayer(s, gl, { antialias: true, framebufferScaleFactor: 1.0 }); try { ly.fixedFoveation = .5; } catch (e) { }
+            await s.updateRenderState({ baseLayer: ly, depthNear: .03, depthFar: 30 }); ref = await s.requestReferenceSpace("local-floor");
+            rig.p = [cam.p[0], 0, cam.p[2]]; rig.yaw = cam.yaw; ant = 0; JM.emVR = true;
+            const bt = document.getElementById("vr"); if (bt) bt.textContent = "Sair do VR";
+            s.addEventListener("end", () => { ses = null; JM.emVR = false; if (bt) bt.textContent = "Entrar em VR"; ant = 0; requestAnimationFrame(tela); });
+            s.requestAnimationFrame(quadroVR);
+        } catch (e) { ses = null; JM.erro("O VR não abriu (" + (e.name || "erro") + "). Abra este arquivo por um endereço https, direto no navegador do Quest."); requestAnimationFrame(tela); }
+    }
+    function quadroVR(t, fr) {
+        if (!ses) return; ses.requestAnimationFrame(quadroVR);
+        const dt = ant ? min(.05, (t - ant) / 1000) : .011; ant = t; const po = fr.getViewerPose(ref); if (!po) return;
+        const RQ = qAxis(M.Y, rig.yaw), hp = po.transform.position, ho = po.transform.orientation, fq = qMul(RQ, [ho.x, ho.y, ho.z, ho.w]), f = qRot(fq, [0, 0, -1]), fh = norm([f[0], 0, f[2]]);
+        const cab = add(rig.p, qRot(RQ, [hp.x, hp.y, hp.z]));
+        for (const s of ses.inputSources) {
+            const gp = s.gamepad; if (!gp || s.hand) continue; const x = gp.axes[2] || 0, y = gp.axes[3] || 0;
+            if (s.handedness === "left") {
+                if (hypot(x, y) > .15) { const r = [-fh[2], 0, fh[0]], d = add(mul(fh, -y), mul(r, x)), n = add(cab, mul(d, dt * 1.6)); rig.p[0] += clamp(n[0], ...LIM.x) - cab[0]; rig.p[2] += clamp(n[2], ...LIM.z) - cab[2]; }
+            } else if (abs(x) > .7 && !girou) { girou = true; const o = sub(rig.p, cab), a = -Math.sign(x) * PI / 4, nn = qRot(qAxis(M.Y, a), [o[0], 0, o[2]]); rig.p = [cab[0] + nn[0], rig.p[1], cab[2] + nn[2]]; rig.yaw += a; }
+            else if (abs(x) < .4) girou = false;
+        }
+        JM.cabeca = { p: cab, f: f, fh: fh };
+        preparaQuadro(dt, t / 1000);
+        const ly = ses.renderState.baseLayer; gl.bindFramebuffer(gl.FRAMEBUFFER, ly.framebuffer); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        for (const v of po.views) {
+            const vp = ly.getViewport(v); gl.viewport(vp.x, vp.y, vp.width, vp.height);
+            const a = v.transform.position, b = v.transform.orientation, p = add(rig.p, qRot(RQ, [a.x, a.y, a.z])), q = qMul(RQ, [b.x, b.y, b.z, b.w]);
+            desenhaCena(mm(v.projectionMatrix, viewOf(p, q)), p);
+        }
+    }
+
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 6: REGISTRO NO NÚCLEO E BOTÕES            */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    JM.registrar("cena", 90, async function () {
+        const bVR = document.getElementById("vr");
+        const checar = async () => {
+            const dica = "Arraste para olhar e use as setas ou W A S D para andar.";
+            if (!navigator.xr) { JM.aviso((isSecureContext ? "Prévia na tela. Para entrar na sala, abra esta página no navegador do Quest. " : "O VR exige um endereço https. ") + dica); return; }
+            let ok = false; try { ok = await navigator.xr.isSessionSupported("immersive-vr"); } catch (e) { }
+            if (bVR) bVR.disabled = !ok;
+            JM.aviso(ok ? "Óculos prontos. Deixe um espaço livre à sua volta e entre." : "Nenhum óculos de VR encontrado. " + dica);
+        };
+        if (bVR) bVR.addEventListener("click", () => ses ? ses.end() : entrarVR());
+        checar(); if (navigator.xr && navigator.xr.addEventListener) navigator.xr.addEventListener("devicechange", checar);
+        requestAnimationFrame(tela);
+    });
+})();
