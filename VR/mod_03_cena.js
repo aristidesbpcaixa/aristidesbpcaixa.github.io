@@ -96,7 +96,9 @@ void main(){
         const t = gl.createTexture();
         const sobe = () => { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, cnv); gl.generateMipmap(gl.TEXTURE_2D); };
         sobe(); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); aniso();
-        return { tex: t, atualizar: sobe };
+        /* sobe só uma faixa horizontal (o quadro escreve linha a linha sem travar a imagem) */
+        const faixa = (y, h) => { y = max(0, y | 0); h = min(cnv.height - y, Math.ceil(h)); if (h < 1) return; gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, cnv.width, h, gl.RGBA, gl.UNSIGNED_BYTE, cnv.getContext("2d").getImageData(0, y, cnv.width, h)); gl.generateMipmap(gl.TEXTURE_2D); };
+        return { tex: t, atualizar: sobe, faixa };
     };
     JM.quadroTex = null;   /* preenchido pelo mod_02 (ou mod_05_quadro) */
 
@@ -118,13 +120,17 @@ void main(){
         }
         gl.uniform3fv(main.u.uLP, P); gl.uniform3fv(main.u.uLC, C);
     }
+    /* textura usada pelo material T.quadro: a do quadro-negro ou a do próprio objeto (it.tex) */
+    function usarTex(x, brilho) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, x ? x.tex : tN); gl.activeTexture(gl.TEXTURE0); gl.uniform1f(main.u.uBr, brilho); }
     function desenhaCena(VP, eye) {
         const u = main.u;
         gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform3fv(u.uE, eye);
         for (const it of JM.cena) {
             if (it.oculto) continue;
             gl.uniformMatrix4fv(u.uM, false, it.M); gl.uniform3fv(u.uHi, it.hi ? [.9 * it.hi, .55 * it.hi, .04 * it.hi] : [0, 0, 0]);
+            if (it.tex) usarTex(it.tex, it.brilho || 0);
             gl.bindVertexArray(it.mesh.vao); gl.drawElements(gl.TRIANGLES, it.mesh.n, gl.UNSIGNED_INT, 0);
+            if (it.tex) usarTex(JM.quadroTex, JM.ajustes.brilhoQuadro);
         }
         /* mãos, mira e arco (mod_08): [malha, matriz, brilho] */
         for (const [m, Mx, hi] of JM.extras || []) {
@@ -146,7 +152,7 @@ void main(){
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 4: PRÉVIA NA TELA (arrastar para olhar, WASD/toque para andar) */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    const LIM = { x: [-3.2, 3.2], z: [-3.4, 4.5] };
+    const LIM = { x: [-3.2, 3.2], z: [-4.2, 4.5] };
     const cam = JM.cam = { p: [0, 1.62, 3.9], yaw: 0, pit: -.06, alvo: null };
     const camQ = () => qMul(qAxis(M.Y, cam.yaw), qAxis(M.X, cam.pit));
     const tec = {}; let dn = null, pausa = false, ant = 0, ses = null, ref = null;
@@ -211,7 +217,7 @@ void main(){
             if (!navigator.xr) { JM.aviso((isSecureContext ? "Prévia na tela. Para entrar na sala, abra esta página no navegador do Quest. " : "O VR exige um endereço https. ") + dica); return; }
             let ok = false; try { ok = await navigator.xr.isSessionSupported("immersive-vr"); } catch (e) { }
             if (bVR) bVR.disabled = !ok;
-            JM.aviso(ok ? "Óculos prontos. Para andar com as mãos: feche o punho, toque o polegar na lateral do indicador para mirar no chão e toque de novo para ir. Polegar para o lado gira; para frente ou trás dá um passo. Abra a mão para desligar." : "Nenhum óculos de VR encontrado. " + dica);
+            JM.aviso(ok ? "Óculos prontos. Para andar: feche o punho, toque o polegar no indicador para mirar e toque de novo para ir." : "Nenhum óculos de VR encontrado. " + dica);
         };
         if (bVR) bVR.addEventListener("click", () => ses ? ses.end() : entrarVR());
         checar(); if (navigator.xr && navigator.xr.addEventListener) navigator.xr.addEventListener("devicechange", checar);

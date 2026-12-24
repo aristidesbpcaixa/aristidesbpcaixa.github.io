@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!-- salamagia — PÁGINA DO JOGO (casca que chama os módulos) -->
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://api.x.ai https://api.groq.com https://openrouter.ai https://api.cerebras.ai https://api.sambanova.ai https://api.mistral.ai https://api.deepseek.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<!-- Política de segurança (CSP): só scripts deste endereço; a IA só fala com os provedores listados -->
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b0a0f">
+<title>Sala de Arte e Botânica Mágica</title>
+<style>
+:root{color-scheme:dark;--ink:#efe6d2;--ouro:#c9a24a;--vinho:#4a0e1f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0a0f;color:var(--ink);font:16px/1.5 Georgia,"Times New Roman",serif}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
+#ui{position:fixed;left:0;right:0;bottom:0;padding:72px 20px 22px;background:linear-gradient(transparent,#08070bcc 45%,#08070bf2);pointer-events:none;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;justify-content:space-between}
+#ui>*{pointer-events:auto}
+h1{margin:0;font:400 clamp(26px,5vw,44px)/1.05 Georgia,serif;letter-spacing:.02em;color:var(--ouro)}
+p{margin:6px 0 0;max-width:60ch}
+.b{display:flex;gap:10px;flex-wrap:wrap}
+button{font:600 17px/1 Georgia,serif;min-height:52px;padding:0 24px;border:1px solid var(--ouro);border-radius:4px;background:var(--vinho);color:var(--ink);cursor:pointer}
+button:disabled{background:#26232b;border-color:#4a4550;color:#8d8794;cursor:default}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button.pr{background:var(--ouro);color:#1a1206}
+button.pr:disabled{background:#26232b;color:#8d8794}
+.lado{display:grid;gap:10px;max-width:760px;flex:1 1 420px}
+.lado .b{justify-content:flex-end}
+#f-perg{display:flex;gap:10px}
+input,select{font:17px Georgia,serif;min-height:52px;padding:0 14px;border:1px solid #8d7a4a;border-radius:4px;background:#17141c;color:var(--ink);width:100%;min-width:0}
+input:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input[type=checkbox]{width:26px;min-height:26px;flex:none}
+dialog{width:min(560px,94vw);max-height:92vh;overflow:auto;border:1px solid var(--ouro);border-radius:8px;background:#141118;color:var(--ink);padding:22px}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0;font-size:28px;font-weight:400;color:var(--ouro)}
+dialog h3{margin:0;font-size:19px}
+dialog form{display:grid;gap:12px;margin:14px 0;padding:14px 0;border-top:1px solid #4a4550}
+dialog label{display:grid;gap:6px}
+dialog .li{display:flex;gap:10px;align-items:center}
+#dlg-erro{color:#ffd98a;min-height:1.5em}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Sala de aula gótica em 3D"></canvas>
+<div id="ui">
+  <div>
+    <h1>Sala de Arte e Botânica Mágica</h1>
+    <p id="msg">Acendendo as velas…</p>
+  </div>
+  <div class="lado">
+    <form id="f-perg"><input id="perg" maxlength="600" autocomplete="off" placeholder="Pergunte à professora" aria-label="Pergunta para a professora"><button>Perguntar</button></form>
+    <div class="b">
+      <button id="ia" type="button">Conectar IA</button>
+      <button id="mic" type="button">Microfone</button>
+      <button id="aula" type="button">Primeira aula</button>
+      <button id="parar" type="button" hidden>Parar</button>
+      <button id="vr" type="button" class="pr" disabled>Entrar em VR</button>
+    </div>
+  </div>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlg-t">
+  <h2 id="dlg-t">Conectar IA</h2>
+  <p id="dlg-erro" role="status"></p>
+  <form id="f-caixa">
+    <h3>Usar as conexões do Caixa</h3>
+    <p>Usa as IAs que você já cadastrou no sistema de caixa, neste mesmo navegador. A senha não é guardada: digite de novo quando reabrir a página.</p>
+    <label>Senha do Caixa <input id="senha" type="password" autocomplete="off" required></label>
+    <button class="pr">Usar conexões do Caixa</button>
+  </form>
+  <form id="f-chave">
+    <h3>Ou conectar com uma chave</h3>
+    <label>IA <select id="prov"></select></label>
+    <label>Chave <input id="chave" type="password" autocomplete="off" required></label>
+    <label>Modelo (opcional) <input id="modelo" autocomplete="off"></label>
+    <label class="li"><input id="lembrar" type="checkbox"> Lembrar neste aparelho (só marque se o aparelho for seu)</label>
+    <button class="pr">Conectar</button>
+  </form>
+  <div class="b"><button id="esquecer" type="button">Apagar conexão</button><button id="dlg-x" type="button">Fechar</button></div>
+</dialog>
+
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!-- MÓDULOS (cada um é independente; o último inicia tudo) -->
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<script src="mod_01_nucleo.js?v=2312262241"></script>
+<script src="mod_02_sala.js?v=2412260000"></script>
+<script src="mod_03_cena.js?v=2412260000"></script>
+<script src="mod_04_professora.js?v=2412260000"></script>
+<script src="mod_05_quadro.js?v=2412260000"></script>
+<script src="mod_06_ia.js?v=2412260000"></script>
+<script src="mod_07_aula.js?v=2412260000"></script>
+<script src="mod_08_maos.js?v=2412260000"></script>
+<script src="mod_09_inicio.js?v=2312262241"></script>
+</body>
+</html>

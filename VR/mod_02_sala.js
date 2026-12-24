@@ -1,9 +1,9 @@
 /* =====================================================================
    salamagia — mod_02_sala.js
    Sala de Arte e Botânica Mágica (castelo, gótica e fechada): abóbada de pedra, costelas,
-   pilastras, janelas arqueadas SEMPRE com cortinas de veludo fechadas, quadro-negro, plataforma
-   da professora, porta, lustre de velas, bancadas de poções, estantes, ervas e plantas, cavalete.
-   Mapa (7,5 m x 10 m): quadro e plataforma ao norte (z = -5), jogador ao sul (z = +4).
+   pilastras, janelas arqueadas SEMPRE com cortinas de veludo fechadas, quadro-negro, chão todo
+   plano, porta, lustre de velas, bancadas de poções, estantes, ervas e plantas, cavalete.
+   Mapa (7,5 m x 10 m): quadro e professora ao norte (z = -5), jogador ao sul (z = +4).
    Usa só window.JM (mod_01). Para acrescentar objetos: JM.salaExtras.push(function(b){...}).
    ===================================================================== */
 (function () {
@@ -68,29 +68,14 @@
     }
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* BLOCO 3: QUADRO-NEGRO, PLATAFORMA E PORTA      */
+    /* BLOCO 3: QUADRO-NEGRO E PORTA                  */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    const QUADRO = { cx: 0, cy: 2.25, w: 4.2, h: 2.1, z: -D + .045 };
+    const QUADRO = { cx: 0, cy: 1.98, w: 4.2, h: 2.1, z: -D + .045 };
     JM.QUADRO = QUADRO;
     function desenharQuadroInicial() {
-        const cnv = document.createElement("canvas"); cnv.width = 2048; cnv.height = 1024; const c = cnv.getContext("2d");
+        const cnv = document.createElement("canvas"); cnv.width = 2048; cnv.height = 1024; const c = cnv.getContext("2d", { willReadFrequently: true });
         const g = c.createLinearGradient(0, 0, 2048, 1024); g.addColorStop(0, "#1f4034"); g.addColorStop(.5, "#244a3b"); g.addColorStop(1, "#1a362c"); c.fillStyle = g; c.fillRect(0, 0, 2048, 1024);
         for (let i = 0; i < 1400; i++) { c.fillStyle = "rgba(255,255,255," + (rnd() * .035) + ")"; c.beginPath(); c.arc(rnd() * 2048, rnd() * 1024, rnd() * 46 + 6, 0, 7); c.fill(); }
-        const fonte = '"Segoe Print","Bradley Hand","Comic Sans MS","Marker Felt",cursive';
-        c.fillStyle = "rgba(240,238,225,.92)"; c.textAlign = "center"; c.font = "italic 92px " + fonte; c.fillText("Aula de Arte e Botânica Mágica", 1024, 120);
-        c.font = "italic 58px " + fonte; c.fillText("Estudo de Plantas & Poções", 1024, 196);
-        c.strokeStyle = "rgba(240,238,225,.85)"; c.lineWidth = 5; c.lineCap = "round"; c.lineJoin = "round";
-        const tr = (pts) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); };
-        /* planta com raízes */ tr([[330, 760], [330, 560], [310, 470], [260, 400]]); tr([[330, 560], [390, 470], [460, 430]]); tr([[330, 640], [260, 600], [210, 610]]); tr([[330, 640], [400, 600], [450, 610]]);
-        tr([[330, 760], [270, 840], [220, 900]]); tr([[330, 760], [330, 860], [320, 940]]); tr([[330, 760], [400, 830], [470, 880]]);
-        /* frascos e caldeirão */
-        c.beginPath(); c.arc(790, 600, 70, 0, 7); c.stroke(); tr([[765, 535], [765, 470], [815, 470], [815, 535]]);
-        c.beginPath(); c.arc(1100, 620, 50, 0, 7); c.stroke(); tr([[1082, 575], [1082, 530], [1118, 530], [1118, 575]]);
-        c.beginPath(); c.ellipse(1150, 880, 120, 90, 0, 0, 7); c.stroke(); tr([[1030, 880], [1000, 880]]); tr([[1270, 880], [1300, 880]]); tr([[1090, 970], [1070, 1000]]); tr([[1210, 970], [1230, 1000]]);
-        tr([[560, 600], [680, 600]]); tr([[900, 600], [1040, 620]]);
-        /* círculo geométrico e folha */
-        c.beginPath(); c.arc(1740, 400, 150, 0, 7); c.stroke(); c.beginPath(); c.arc(1740, 400, 85, 0, 7); c.stroke(); tr([[1590, 400], [1890, 400]]); tr([[1740, 250], [1740, 550]]); tr([[1634, 294], [1846, 506]]); tr([[1846, 294], [1634, 506]]);
-        tr([[1560, 960], [1620, 800], [1760, 720], [1900, 790], [1960, 870], [1860, 930], [1700, 960], [1560, 960]]); tr([[1560, 960], [1850, 800]]);
         return cnv;
     }
     function quadro(b) {
@@ -102,11 +87,6 @@
         b.mat(0xe8e4d4, .9); for (let i = 0; i < 3; i++) b.cyl([-.6 + i * .35, cy - h / 2 - .155, z + .1], [-.6 + i * .35 + .09, cy - h / 2 - .155, z + .1], .012, .012, 8);
         b.mat(0xffffff, 1, 0, T.quadro);
         b.poly([[cx - w / 2, cy - h / 2, z], [cx + w / 2, cy - h / 2, z], [cx + w / 2, cy + h / 2, z], [cx - w / 2, cy + h / 2, z]], Z, [[0, 1], [1, 1], [1, 0], [0, 0]]);
-    }
-    function plataforma(b) {
-        b.mat(0x77746f, .88, 0, T.pedra);
-        b.box(0, .15, -D + .9, 4.8, .3, 1.8, .015); b.box(0, .075, -D + 2.05, 3.8, .15, .5, .015);
-        b.box(-2.15, .25, -D + 1.0, .5, .5, .5, .015);
     }
     function porta(b) {
         const x = 3.05, arc = []; for (let i = 0; i <= 12; i++) { const a = PI * i / 12; arc.push([.55 * cos(a), 2.2 + .55 * sin(a)]); }
@@ -184,8 +164,8 @@
     function ervasEPlantas(b) {
         /* feixes pendurados nas costelas */
         for (const [x, z, c] of [[-2.2, -4.2, 0x7a6a3a], [2, -4.2, 0x6a4a8a], [-1.6, -1.4, 0x6a4a8a], [1.8, -1.4, 0x7a6a3a], [-2.2, 1.4, 0x7a6a3a], [2.2, 1.4, 0x5a6a3a], [-1.2, 2.8, 0x6a4a8a], [1.4, 4.2, 0x7a6a3a], [-2.4, -2.8, 0x5a6a3a], [2.4, 2.8, 0x6a4a8a]]) feixe(b, x, vaultY(x) - .45, z, c);
-        planta(b, -3.3, 0, -4.4, 1.5); planta(b, -3.35, .95, -3.3, .8); planta(b, -3.35, .95, 0, .85); planta(b, -3.35, 0, 1.0, 1.4);
-        planta(b, 3.2, 0, -.9, 1.2); planta(b, 3.2, 0, 3.6, 1.5);
+        planta(b, -3.3, 0, -4.62, .85); planta(b, -3.35, .915, -3.4, .7); planta(b, -3.35, .915, 0, .75); planta(b, -2.98, 0, 1.3, 1.1);
+        planta(b, 3.2, 0, .55, 1.2); planta(b, 3.2, 0, 3.6, 1.5);
         /* canteiro de plantas mágicas ao sul */
         b.mat(0x5a3a20, .7, 0, T.madeira); b.box(-2.3, .2, 4.3, 2.2, .4, .7, .01);
         b.mat(0x1c1410, 1, 0, 0); b.box(-2.3, .39, 4.3, 2.1, .02, .6, .005);
@@ -196,51 +176,62 @@
     }
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* BLOCO 6: ESTAÇÃO DO JOGADOR (cavalete e mesa)  */
+    /* BLOCO 6: CAVALETE INCLINADO E CANDELABRO DE CHÃO */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    JM.CAVALETE = { x: 0.55, z: 2.55, y: 1.2, w: .56, h: .72 };
+    /* O cavalete é montado "em pé" e deitado para trás em INCL: assim as duas pernas da frente e o pau de trás
+       ficam sempre ATRÁS da folha. x,z = meio dos pés da frente; giro = para onde a folha olha. */
+    const INCL = .24;
+    const CAV = JM.CAVALETE = { x: 1.15, z: 2.35, giro: -.22, incl: INCL, y: 1.24, w: .58, h: .76 };
+    CAV.q = qMul(qAxis(Y, CAV.giro), qAxis(X, -INCL));                          /* rotação da folha */
+    CAV.centro = add([CAV.x, 0, CAV.z], M.qRot(CAV.q, [0, CAV.y, .0565]));      /* centro da folha, no mundo */
     function estacao(b) {
-        const { x, z } = JM.CAVALETE;
-        b.mat(0x6a4426, .6, 0, T.madeira);
-        for (const s of [-1, 1]) b.cyl([x + s * .3, 0, z + .28], [x + s * .06, 1.78, z + .04], .022, .022, 8);
-        b.cyl([x, 0, z - .5], [x, 1.78, z - .02], .022, .022, 8);
-        b.box(x, 1.2, z + .06, .72, .94, .035, .01); b.box(x, .8, z + .15, .78, .04, .14, .01); b.box(x, 1.78, z + .06, .3, .06, .08, .01);
-        b.mat(0xd8cba6, .9, 0, T.papel); b.poly([[x - .28, .86, z + .0845], [x + .28, .86, z + .0845], [x + .28, 1.58, z + .0845], [x - .28, 1.58, z + .0845]], Z);
-        b.mat(0xe8e4d4, .9); b.cyl([x - .12, .835, z + .15], [x - .03, .835, z + .15], .01, .01, 8);
-        /* mesa de estudo e cadeira */
-        b.mat(0x6a4426, .6, 0, T.madeira); b.box(-1.5, .78, 3.5, 1.2, .07, .7, .008); for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(-1.5 + sx * .54, .39, 3.5 + sz * .29, .07, .78, .07, .008);
-        b.box(-1.5, .4, 3.5, 1.1, .03, .6, .006);
-        b.box(-1.5, .5, 4.35, .46, .06, .44, .008); for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(-1.5 + sx * .2, .24, 4.35 + sz * .18, .045, .48, .045, .006);
-        b.box(-1.5, .85, 4.57, .46, .6, .05, .01);
-        b.mat(0x5a2a1a, .8, 0, T.madeira); b.box(-1.75, .83, 3.5, .3, .05, .22, .005); b.mat(0xd8cba6, .9, 0, T.papel); b.box(-1.74, .865, 3.5, .26, .012, .2, .003);
-        b.mat(0x2d2e30, .5, .8, T.ferro); b.lathe([-1.3, .815, 3.5], Y, [[0, .035], [.03, .045], [.05, .03]], 10);
-        vela(b, -1.1, .815, 3.5, .1);
+        b.at([CAV.x, 0, CAV.z], CAV.q, b => {
+            b.mat(0x6a4426, .6, 0, T.madeira);
+            for (const s of [-1, 1]) b.cyl([s * .37, .02, 0], [s * .07, 1.86, 0], .02, .02, 10);
+            b.box(0, .55, 0, .56, .045, .025, .006); b.box(0, 1.84, 0, .24, .07, .05, .01);           /* travessa e topo */
+            b.box(0, CAV.y, .036, CAV.w + .1, CAV.h + .1, .03, .008);                                      /* prancheta */
+            b.box(0, CAV.y - CAV.h / 2 - .075, .075, .78, .035, .13, .008); b.box(0, CAV.y - CAV.h / 2 - .05, .138, .78, .03, .012, .004);   /* apoio */
+            b.box(0, CAV.y + CAV.h / 2 + .07, .045, .12, .05, .06, .008);                                  /* prendedor */
+            b.mat(0xd8cba6, .9, 0, T.papel);
+            const w = CAV.w / 2, h = CAV.h / 2, z = .0565; b.poly([[-w, CAV.y - h, z], [w, CAV.y - h, z], [w, CAV.y + h, z], [-w, CAV.y + h, z]], Z);
+            b.mat(0xe8e4d4, .9); b.cyl([-.14, CAV.y - h - .048, .1], [-.05, CAV.y - h - .048, .1], .01, .01, 8);
+        });
+        /* pau de trás: sai do topo e abre para o fundo */
+        const topo = add([CAV.x, 0, CAV.z], M.qRot(CAV.q, [0, 1.82, -.03])), pe = add([CAV.x, .02, CAV.z], M.qRot(qAxis(Y, CAV.giro), [0, 0, -1.02]));
+        b.mat(0x6a4426, .6, 0, T.madeira); b.cyl(pe, topo, .02, .02, 10);
+        /* candelabro de chão: ilumina a professora */
+        const { x, z } = JM.CANDELABRO;
+        b.mat(0x2d2e30, .5, .8, T.ferro);
+        b.lathe([x, 0, z], Y, [[0, .17], [.03, .16], [.06, .05], [.12, .022], [.8, .018], [.84, .035], [.88, .018], [1.5, .018]], 16);
+        b.tube([[x - .2, 1.6, z], [x - .16, 1.5, z], [x, 1.45, z], [x + .16, 1.5, z], [x + .2, 1.6, z]], .012, 8);
+        for (const [dx, y] of [[-.2, 1.6], [0, 1.5], [.2, 1.6]]) { b.mat(0x2d2e30, .5, .8, T.ferro); b.cyl([x + dx, y, z], [x + dx, y + .03, z], .03, .045, 12); vela(b, x + dx, y + .03, z, .13); }
     }
+    JM.CANDELABRO = { x: -2.62, z: -2.15 };
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 7: REGISTRO NO NÚCLEO                    */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     JM.registrar("sala", 20, async function () {
-        /* quadro-negro: canvas que o mod_05 (futuro) escreve em giz */
+        /* quadro-negro: canvas em que o mod_05_quadro.js escreve com giz */
         const cnv = desenharQuadroInicial(); JM.quadroCanvas = cnv; JM.quadroTex = JM.canvasTex(cnv);
         const estatica = JM.mesh(b => {
-            casca(b); quadro(b); plataforma(b); porta(b);
+            casca(b); quadro(b); porta(b);
             janela(b, -2.1, 0x4a0e1f); janela(b, 2.1, 0x2a1238);
             lustre(b);
-            arandela(b, -2.45, 2.45, -D, 0); arandela(b, 2.4, 2.45, -D, 0); arandela(b, -(W - .43), 2.3, 0, PI / 2); arandela(b, W - .43, 2.3, 0, -PI / 2);
+            arandela(b, -2.45, 2.45, -D, 0); arandela(b, 2.4, 2.45, -D, 0); arandela(b, -(W - .43), 2.3, 0, PI / 2); arandela(b, W - .43, 2.3, 0, -PI / 2); arandela(b, W - .33, 2.3, 4.2, -PI / 2);
             bancada(b, -3.3, -3.4, 1.7, 0); bancada(b, -3.3, 0, 1.7, 2);
             estante(b); ervasEPlantas(b); estacao(b);
             for (const f of JM.salaExtras) f(b);
         });
         JM.adicionar(estatica, null, { nome: "sala" });
-        /* luzes de vela (máx. 8): lustre, 4 arandelas, 2 bancadas, mesa do jogador */
+        /* luzes de vela (máx. 8): lustre, 5 arandelas, 1 bancada, candelabro da professora */
         JM.luzes.length = 0;
         JM.luzes.push(
             { p: [0, 3.35, 0], c: [3.4, 2.0, .8], fl: 1 },
             { p: [-2.45, 2.55, -D + .3], c: [1.7, .95, .3], fl: 1.3 }, { p: [2.4, 2.55, -D + .3], c: [1.7, .95, .3], fl: 1.1 },
             { p: [-(W - .43) + .3, 2.45, 0], c: [1.5, .85, .28], fl: 1.2 }, { p: [W - .43 - .3, 2.45, 0], c: [1.5, .85, .28], fl: 1.4 },
-            { p: [-3.12, 1.1, -3.25], c: [1.2, .7, .22], fl: 1.6 }, { p: [-3.12, 1.1, .15], c: [1.2, .7, .22], fl: 1.5 },
-            { p: [-1.1, 1.0, 3.5], c: [1.1, .65, .2], fl: 1.7 }
+            { p: [W - .85, 2.45, 4.2], c: [3.6, 2.2, .9], fl: 1.6 }, { p: [-3.12, 1.1, .15], c: [1.2, .7, .22], fl: 1.5 },
+            { p: [-2.2, 1.95, -2.0], c: [2.3, 1.5, .72], fl: 1.7 }
         );
     });
 })();
