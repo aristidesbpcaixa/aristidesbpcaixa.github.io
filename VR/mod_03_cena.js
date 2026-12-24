@@ -23,6 +23,7 @@ in vec3 vW,vN,vL,vC,vK;in vec2 vU;flat in vec4 vM;out vec4 o;
 uniform vec3 uE,uLP[8],uLC[8],uAmb;uniform float uT,uBr,uFa;uniform vec3 uHi;uniform sampler2D uN,uX;
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){
+ if(vM.z>10.5){o=vec4(texture(uX,vU).rgb*uFa,1.);return;} /* tela de cinema: a imagem como ela é, sem luz da sala */
  vec3 N=normalize(vN),V=normalize(uE-vW),C=vC,k=abs(vK);float R=vM.x,Me=vM.y,E=vM.w;int t=int(vM.z+.5);
  vec2 q=k.y>.6?vL.xz:(k.x>.6?vL.zy:vL.xy);
  vec4 n1=texture(uN,q*.45),n2=texture(uN,q*2.3+.37);
@@ -108,15 +109,15 @@ void main(){
     /* JM.luzes: até 8 de { p:[x,y,z], c:[r,g,b], fl:velocidade do tremular } — o mod_02 preenche */
     const amb = [.035, .04, .06];
     let tempo = 0, brilhoQuadro = 0;
-    JM.ajustes = { brilhoQuadro: 0 };
+    JM.ajustes = { brilhoQuadro: 0, penumbra: 0 };
 
     function usarLuzes(t) {
-        const P = [], C = [];
+        const P = [], C = [], pen = .72 * (1 - .8 * (JM.ajustes.penumbra || 0));   /* no cinema as velas baixam */
         for (let i = 0; i < 8; i++) {
             const l = JM.luzes[i];
             if (!l) { P.push(0, -50, 0); C.push(0, 0, 0); continue; }
             const f = l.fl ? 1 + .09 * sin(t * l.fl * 6 + i * 2.3) + .05 * sin(t * l.fl * 13.1 + i * 5.1) : 1;
-            P.push(...l.p); C.push(l.c[0] * f * .72, l.c[1] * f * .72, l.c[2] * f * .72);
+            P.push(...l.p); C.push(l.c[0] * f * pen, l.c[1] * f * pen, l.c[2] * f * pen);
         }
         gl.uniform3fv(main.u.uLP, P); gl.uniform3fv(main.u.uLC, C);
     }

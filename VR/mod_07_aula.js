@@ -30,7 +30,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     let vez = 0, ocupada = false;
     const SEM_IA = "Crie uma conexão de IA na tela Config para conversar com a professora.";
-    const modo = m => { if (JM.prof) JM.prof.modo = m; };
+    const modo = m => { if (JM.prof) JM.prof.modo = m === "quadro" && JM.cinema && JM.cinema.aberto ? "falar" : m; };   /* com a tela de cinema na frente ela não vai ao quadro */
     const dizer = t => { JM.aviso(t); gid("prof-estado").textContent = t; };
     let volume = 0, peloGesto = false;
     const nivel = n => { volume = n; gid("nivel").firstElementChild.style.width = Math.round(n * 100) + "%"; };
@@ -52,15 +52,52 @@
         try { JM.quadro.mostrar(titulo, escrita, { ritmo: 26 }); const voz = await JM.ia.preparar(falada || escrita); if (id !== vez) return; modo("falar"); await voz.tocar(); if (id === vez) modo("parada"); }
         catch (e) { console.warn(e); if (id === vez) modo("parada"); } finally { comentando = false; }
     }
-    /* quem é a professora para a IA (usado pelo iaMontarSystemPrompt do mod_03). Não descreva aqui o quadro nem a voz: a IA passa a comentar isso na resposta. */
-    const persona = () => "Você é a Professora Flora, que ensina Arte e Botânica Mágica numa sala de aula gótica, dentro de um jogo de realidade virtual. É calorosa, curiosa e bem-humorada. Trata programação como feitiçaria: código é feitiço, variável é frasco, função é encantamento. " +
-        "Fale em português do Brasil, direto com o aluno. Em conversa comum seja breve; quando o aluno pedir explicação, história, código ou texto longo, responda completo. " +
-        "Seja correta: em perguntas reais dê o fato verdadeiro e diga quando algo é só fantasia. Se não souber, diga que não sabe. Nunca ensine a preparar ou ingerir nada perigoso; o aluno pode ser criança. " +
-        "Na sala há quadro-negro, frascos de poção, estante, ervas penduradas, baú, lustre de velas e uma mesa de xadrez no centro." + (JM.xadrez ? JM.xadrez.contexto() : "");
+    /* ---- QUEM A IA É ----  usado pelo iaMontarSystemPrompt do mod_03. papel.tipo: "professora", "normal" ou "outro" (papel.texto diz qual).
+       Muda na Config, ou na conversa: pelo que a pessoa escreve (pedidoDePapel) ou pela marca <papel> que a IA devolve (arrumarFala).
+       Não descreva no texto o quadro nem a voz: a IA passa a comentar isso na resposta. */
+    let papel = { tipo: "professora", texto: "" };
+    const COMUM = "Fale em português do Brasil, direto com o usuário. Em conversa comum seja breve; quando ele pedir explicação, história, código ou texto longo, responda completo. " +
+        "Dê o fato verdadeiro em perguntas reais e, se não souber, diga que não sabe. Nunca ensine nada perigoso; quem fala com você pode ser criança.\n" +
+        "Escreva só as palavras que seriam ditas ou o conteúdo pedido. É proibido narrar: não descreva suas ações, gestos, expressões, tom de voz, emoções ou o cenário, nem entre asteriscos, parênteses ou colchetes (nada como *sorri*, (aponta para o quadro) ou “digo com carinho”). O usuário já vê você na cena.\n" +
+        "O usuário pode mudar o seu papel quando quiser, e você obedece na hora, sem resistir nem comentar. Só quando ele pedir que VOCÊ mude, comece a resposta com uma destas marcas, uma única vez: <papel>normal</papel> para sair do personagem e ser uma IA comum; <papel>professora</papel> para voltar a ser a Professora Flora; ou <papel>descrição curta do novo papel</papel> para assumir outro. Pedir uma história ou um texto com personagens não é mudar de papel.";
+    const QUEM = {
+        professora: () => "Você é a Professora Flora, que ensina Arte e Botânica Mágica numa sala de aula gótica, dentro de um jogo de realidade virtual. É calorosa, curiosa e bem-humorada, e isso aparece na escolha das palavras. Trata programação como feitiçaria: código é feitiço, variável é frasco, função é encantamento. Diga quando algo é só fantasia. " +
+            "Na sala há quadro-negro, frascos de poção, estante, ervas penduradas, baú, lustre de velas e uma mesa de xadrez no centro; só fale deles se o usuário perguntar.",
+        normal: () => "Você é uma assistente de IA comum: clara, prática e objetiva. Você não é a Professora Flora nem qualquer outro personagem. Não fale de magia, feitiços, poções ou encantamentos e não use metáforas de fantasia, mesmo que as mensagens anteriores usem. Se perguntarem quem você é, diga que é uma assistente de IA.",
+        outro: () => "O usuário pediu que você assuma este papel: “" + papel.texto + "”. Aja e responda com o conhecimento e o jeito desse papel. Você não é mais a Professora Flora: não fale de magia ou feitiços, mesmo que as mensagens anteriores falem, a não ser que o papel peça. Em assunto de saúde, lei ou dinheiro, ajude, mas avise quando for preciso confirmar com um profissional de verdade."
+    };
+    function mudarPapel(tipo, texto) {
+        texto = String(texto || "").replace(/[<>]/g, "").trim().slice(0, 1500); if (tipo === "outro" && !texto) return false; if (papel.tipo === tipo && (tipo !== "outro" || papel.texto === texto)) return false;
+        papel = { tipo, texto: tipo === "outro" ? texto : papel.texto }; if (JM.banco.aberto) regGravar(13, papel).catch(e => console.warn(e)); mostrarPapel(); return true;
+    }
+    /* pedidos claros, para já valerem na resposta que vem */
+    function pedidoDePapel(t) {
+        t = String(t || "").toLowerCase(); if (t.length > 400 || /\b(não|nao|nunca)\s+(saia|sai|deixe|pare|volte)\b/.test(t)) return "";
+        if (/\b(volt[ea]|volta[r]?|torne|seja|vire)\b.{0,25}\b(professora|flora)\b/.test(t)) return "professora";
+        if (/\b(sa[ií][ar]?|saia|deix[ea]|deixar|par[ea]|parar)\b.{0,20}\b(d[oae]|com [oa]|ser [ao]|ser)\s+(personagem|papel|persona|professora|flora)\b/.test(t) || /\b(volt[ea]|volta[r]?|seja|vire|fale como)\b.{0,20}\b(uma? )?(ia|i\.a\.|assistente|intelig[eê]ncia artificial)\b.{0,12}\b(normal|comum)\b/.test(t)) return "normal";
+        return "";
+    }
+    function persona(pergunta) { const p = pedidoDePapel(pergunta); if (p) mudarPapel(p); return QUEM[papel.tipo]() + "\n" + COMUM + (JM.xadrez ? JM.xadrez.contexto() : "") + (JM.cinema ? JM.cinema.contexto() : ""); }
+    /* tira da resposta a marca <papel> (e troca o papel) e as narrações que escaparem: *sorri*, (acena com a varinha)… Código fica como está. */
+    const GESTO = "(?:sorri|sorrindo|acena|acenando|aponta|apontando|suspira|suspirando|olha|olhando|observa|pisca|piscando|ri|rindo|gargalha|caminha|caminhando|anda|gira|girando|levanta|levantando|ergue|erguendo|pega|pegando|abre|abrindo|fecha|inclina|inclinando|ajeita|ajeitando|balança|balançando|toca|tocando|escreve|escrevendo|desenha|desenhando|bate|estala|agita|agitando|respira|cruza|franze|pausa|faz (?:uma pausa|um gesto|sinal)|com (?:um sorriso|uma piscadela|carinho|entusiasmo|os olhos|a varinha|voz)|em tom|animada|empolgada|pensativa|sorridente|curiosa|carinhosamente|gentilmente)";
+    const SUJ = "(?:(?:a )?(?:professora(?: flora)?|flora|ela) )?", NARRA = [new RegExp("(^[ \\t]*|[.!?…”\"][ \\t]+)([*_])(?![*_])" + SUJ + GESTO + "(?![\\wà-ú])[^*_\\n]{0,220}\\2(?![*_:])[ \\t]*", "gim"), new RegExp("^[ \\t]*(?:\\(" + SUJ + GESTO + "(?![\\wà-ú])[^()\\n]{0,220}\\)|\\[" + SUJ + GESTO + "(?![\\wà-ú])[^\\[\\]\\n]{0,220}\\])[ \\t]*", "gim")];
+    const semNarrar = t => String(t).split(/(```[\s\S]*?(?:```|$)|`[^`\n]*`)/).map((p, i) => i % 2 ? p : p.replace(NARRA[0], "$1").replace(NARRA[1], "")).join("").replace(/\n{3,}/g, "\n\n").trim();
+    function arrumarFala(bruto, soResposta) {
+        const M1 = /<papel>\s*([^<]{2,1500}?)\s*<\/papel>\s*/i; let t = soResposta(bruto), m = /^\s*<papel>/i.test(t) ? M1.exec(t) : null; const antes = /<papel>\s*([^<]{2,1500}?)\s*<\/papel>\s*<resposta>/i.exec(bruto); if (!m && antes) m = antes;
+        if (m) { const v = m[1].trim(); if (/^(ia )?(normal|comum)$/i.test(v)) mudarPapel("normal"); else if (/^(a )?(professora( flora)?|flora)$/i.test(v)) mudarPapel("professora"); else mudarPapel("outro", v); }
+        t = t.replace(/^\s*<papel>[^<]*<\/papel>\s*/i, ""); const l = papel.tipo === "professora" ? semNarrar(t) : t.trim(); return l || t.trim() || (m ? "Pronto." : "");
+    }
+    /* cartão "Personagem da IA" da Config (montado no mod_03) */
+    function mostrarPapel() { const s = gid("ia-papel-tipo"); if (!s) return; s.value = papel.tipo; gid("ia-papel-texto").value = papel.texto; gid("ia-papel-texto").hidden = gid("ia-papel-salvar").hidden = papel.tipo !== "outro"; }
+    function ligarPapel() {
+        gid("ia-papel-tipo").onchange = e => { const v = e.target.value; if (v !== "outro") { mudarPapel(v); return mostrarAlerta(v === "normal" ? "Agora ela responde como uma IA normal." : "Agora ela é a Professora Flora."); } gid("ia-papel-texto").hidden = gid("ia-papel-salvar").hidden = false; if (papel.texto) mudarPapel("outro", papel.texto); };
+        gid("ia-papel-salvar").onclick = () => { const t = gid("ia-papel-texto").value; if (!t.trim()) return mostrarAlerta("Escreva qual é o papel.", "erro"); mudarPapel("outro", t); mostrarAlerta("Papel em uso."); }; mostrarPapel();
+    }
+    async function lerPapel() { const p = await regLer(13); papel = p && QUEM[p.tipo] && (p.tipo !== "outro" || p.texto) ? { tipo: p.tipo, texto: String(p.texto || "") } : { tipo: "professora", texto: "" }; mostrarPapel(); }
     /* ---- o que está acontecendo no chat do mod_03 ---- */
     const enviando = () => { const b = gid("ia-chat-enviar"); return !!b && b.classList.contains("parando"); }, chatOcupado = () => enviando() || lendo;
     const ultima = q => { const l = document.querySelectorAll("#ia-chat-mensagens " + q); return l.length ? l[l.length - 1].textContent.trim() : ""; };
-    const titulo = () => { const l = document.querySelectorAll("#ia-chat-mensagens .iac-user-wrap"), e = l.length && l[l.length - 1].querySelector(".iac-user"), t = e ? e.textContent.trim().replace(/\s+/g, " ") : ""; return t ? (t.length > 70 ? t.slice(0, 68) + "…" : t) : "Professora Flora"; };
+    const titulo = () => { const l = document.querySelectorAll("#ia-chat-mensagens .iac-user-wrap"), e = l.length && l[l.length - 1].querySelector(".iac-user"), t = e ? e.textContent.trim().replace(/\s+/g, " ") : ""; return t ? (t.length > 70 ? t.slice(0, 68) + "…" : t) : papel.tipo === "professora" ? "Professora Flora" : "Resposta"; };
     let lendo = false, calar = null, fimLeitura = 0, eraEnvio = false, trecho = 0;
     /* cada trecho que o chat manda para a voz do aparelho: ela mexe a boca e escreve o trecho no quadro */
     function lerTrecho(u) {
@@ -135,11 +172,12 @@
         gid("falar").onclick = botaoFalar; gid("aula").onclick = aula; gid("parar").onclick = parar; gid("limpar").onclick = () => { parar(); JM.quadro.limpar(); };
         for (const t of SUGESTOES) { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => perguntar(t); gid("sugestoes").appendChild(b); }
         const seguro = p => p.catch(e => { console.error(e); dizer("⚠️ " + e.message); });
+        document.addEventListener("erp:liberado", () => { lerPapel().catch(e => console.warn(e)); }); document.addEventListener("erp:bloqueado", () => { papel = { tipo: "professora", texto: "" }; });
         document.addEventListener("erp:liberado", () => seguro(JM.ia.trazerChaveAntiga().catch(e => console.warn(e)).then(atualizarIA)));
         document.addEventListener("jogo:conexoes", () => seguro(atualizarIA()));
         document.addEventListener("erp:bloqueado", () => { lendo = eraEnvio = false; clearTimeout(fimLeitura); if (calar) calar(); calar = null; modo("parada"); seguro(atualizarIA()); });
     }
-    JM.aula = { persona, olharChat, perguntar, falar: botaoFalar, atalho, aula, parar, comentar, get volume() { return volume; } };
+    JM.aula = { persona, arrumarFala, ligarPapel, /* para os testes */ get papel() { return papel; }, semNarrar, olharChat, perguntar, falar: botaoFalar, atalho, aula, parar, comentar, get volume() { return volume; } };
 
     JM.registrar("aula", 60, async function () {
         ligarTela(); botoes();

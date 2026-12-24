@@ -756,12 +756,16 @@
         const porTitulo = {};
         iaFontesCache.forEach(function (x) { const t = String(x.titulo || ""); if (!porTitulo[t]) porTitulo[t] = x; });
         const st = gid("ia-fontes-status");
-        const res = { novas: 0, atualizadas: 0, iguais: 0, puladas: [] };
+        const res = { midias: 0, novas: 0, atualizadas: 0, iguais: 0, puladas: [] };
 
         for (let i = 0; i < arqs.length; i++) {
             const f = arqs[i];
             if (st) st.textContent = "⏳ Importando " + (i + 1) + "/" + arqs.length + ": " + f.name;
             try {
+                if (JM.cinema && JM.cinema.tipoDe(f.type, f.name)) {   /* vídeo, música ou imagem: vai para o banco do cinema */
+                    await JM.cinema.guardar(f, function (p) { if (st) st.textContent = "⏳ Guardando " + f.name + ": " + p + "%"; });
+                    res.midias++; continue;
+                }
                 if (f.size > IA_FONTE_MAX_BYTES) throw new Error("maior que 5 MB");
                 if (/^(image|audio|video)\//i.test(f.type) || IA_FONTE_BINARIOS.test(f.name)) throw new Error("não é texto");
                 const txt = await f.text();
@@ -790,11 +794,12 @@
         if (st) st.textContent = "";
 
         const partes = [];
+        if (res.midias) partes.push(res.midias + " arquivo(s) guardado(s) para o 🎬 Cinema");
         if (res.novas) partes.push(res.novas + " nova(s) (🤖 OFF: ative para a IA usar)");
         if (res.atualizadas) partes.push(res.atualizadas + " atualizada(s)");
         if (res.iguais) partes.push(res.iguais + " igual(is), ignorada(s)");
         if (res.puladas.length) partes.push("não importada(s): " + res.puladas.slice(0, 3).join("; ") + (res.puladas.length > 3 ? " e mais " + (res.puladas.length - 3) : ""));
-        mostrarAlerta(partes.join(" • ") || "Nada foi importado.", (res.novas || res.atualizadas) ? "sucesso" : "erro");
+        mostrarAlerta(partes.join(" • ") || "Nada foi importado.", (res.novas || res.atualizadas || res.midias) ? "sucesso" : "erro");
     }
 
     /* ---- Seleção em massa: só valem as Fontes VISÍVEIS na lista (respeita o filtro) ---- */
@@ -1192,8 +1197,8 @@
     async function iaMontarSystemPrompt(perguntaAtual, anexosAtuais) {
         /* Quem ela é vem do mod_07_aula.js. A marca <resposta> separa a fala final do rascunho que alguns modelos escrevem antes. */
         const partes = [
-            JM.aula.persona() + " Você recebe diretamente anexos de texto, imagens, áudio e PDFs enviados pelo aluno, além das Fontes salvas quando habilitadas. Para desenhos ou logos simples, você pode responder com um bloco ```svg.",
-            "=== FORMATO ===\nEscreva a marca <resposta> uma única vez e, logo depois dela, somente o que o aluno deve receber. Não escreva análise, planejamento, rascunho nem comentário sobre estas orientações."
+            JM.aula.persona(perguntaAtual) + "\nVocê recebe diretamente anexos de texto, imagens, áudio e PDFs enviados pelo usuário, além das Fontes salvas quando habilitadas. Para desenhos ou logos simples, você pode responder com um bloco ```svg.",
+            "=== FORMATO ===\nEscreva a marca <resposta> uma única vez e, logo depois dela, somente o que o usuário deve receber. Não escreva análise, planejamento, rascunho nem comentário sobre estas orientações."
         ];
         const fontes = iaOpts.fontes ? await iaCarregarFontes() : [];
         if (fontes.length) {
@@ -3111,7 +3116,7 @@
             const finalRes = await iaCompletarResposta(sys, msgs, primeira, ctrl.signal);
             if (ctrl.signal.aborted) return;
 
-            iaHistoricoChat.push({ role: "assistant", content: iaSoResposta(finalRes.texto), modeloLabel: finalRes.conn.nome + " (" + finalRes.conn.modelo + ")" });
+            iaHistoricoChat.push({ role: "assistant", content: JM.aula.arrumarFala(finalRes.texto, iaSoResposta), modeloLabel: finalRes.conn.nome + " (" + finalRes.conn.modelo + ")" });
             iaStatus("🟢 " + finalRes.conn.nome + " (" + finalRes.conn.modelo + ") • ~" + Math.max(1, Math.round(iaTamanhoPayload(sys, msgs) / 3500)) + "k tokens enviados");
             if (iaOpts.vozAuto) iaLerMensagem(iaHistoricoChat.length - 1);
         } catch (err) {
@@ -3170,7 +3175,7 @@
     function iaMostrarTela(tela) {
         iaTelaAtual = tela === "fontes" ? "fontes" : "config";
         const cfg = iaTelaAtual === "config";
-        [["ia-card-conexao", cfg], ["ia-card-voz", cfg], ["ia-card-ranking", cfg], ["ia-card-nova-conn", cfg], ["ia-card-nuvem", cfg], ["ia-card-fontes", !cfg]].forEach(function (p) {
+        [["ia-card-conexao", cfg], ["ia-card-papel", cfg], ["ia-card-voz", cfg], ["ia-card-ranking", cfg], ["ia-card-nova-conn", cfg], ["ia-card-nuvem", cfg], ["ia-card-fontes", !cfg]].forEach(function (p) {
             const el = gid(p[0]);
             if (el) el.hidden = !p[1];
         });
@@ -3350,6 +3355,20 @@
                         '</div>' +
                     '</div>' +
 
+                    '<div id="ia-card-papel" class="bg-white rounded shadow p-4">' +
+                        '<h3 class="font-bold text-gray-700 mb-2">🎭 Personagem da IA</h3>' +
+                        '<div class="space-y-2 text-sm">' +
+                            '<select id="ia-papel-tipo" title="Personagem da IA" class="w-full border rounded p-2 text-sm bg-white">' +
+                                '<option value="professora">Professora Flora</option>' +
+                                '<option value="normal">IA normal (sem personagem)</option>' +
+                                '<option value="outro">Outro papel, escrito por mim</option>' +
+                            '</select>' +
+                            '<textarea id="ia-papel-texto" rows="3" maxlength="1500" placeholder="Ex.: um contador experiente que revisa as minhas planilhas" class="w-full border rounded p-2 text-sm"></textarea>' +
+                            '<button id="ia-papel-salvar" type="button" class="bg-blue-700 text-white font-bold rounded px-3 py-2 text-sm">💾 Usar este papel</button>' +
+                            '<p class="text-xs text-gray-600">Também dá para pedir na conversa: “saia do personagem”, “agora seja um advogado” ou “volte a ser a professora”.</p>' +
+                        '</div>' +
+                    '</div>' +
+
                     '<div id="ia-card-voz" class="bg-white rounded shadow p-4">' +
                         '<h3 class="font-bold text-gray-700 mb-2">🔊 Voz da professora</h3>' +
                         '<div class="space-y-2 text-sm">' +
@@ -3388,6 +3407,7 @@
                                 '<button id="ia-fontes-apagar-sel" type="button" class="bg-red-700 text-white font-bold rounded px-3 py-2 text-xs disabled:opacity-40">🗑️ Apagar selecionadas</button>' +
                             '</div>' +
                             '<p id="ia-fontes-contagem" class="text-xs text-gray-600 mb-1"></p>' +
+                            '<div id="ia-midias-lista" class="divide-y divide-gray-200"></div>' +
                             '<div id="ia-fontes-lista" class="divide-y divide-gray-200" style="max-height:20rem;overflow-y:auto"></div>' +
                         '</div>' +
                         '<div class="mt-4 pt-3 border-t">' +
@@ -3483,6 +3503,8 @@
             gid("ia-voz-auto").checked = !!iaOpts.vozAuto;
             iaMostrarTela(iaTelaAtual);
             JM.voz.ligarTela();
+            JM.aula.ligarPapel();
+            if (JM.cinema) JM.cinema.listar();
 
             const preencherPadrao = function () {
                 const prov = gid("ia-conn-prov").value;

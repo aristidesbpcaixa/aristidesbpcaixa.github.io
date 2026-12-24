@@ -64,7 +64,7 @@ function mostrarAba(nome) { if (window.JM && JM.tela) JM.tela.mostrar(nome); }
 /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
 /* BLOCO 3: BANCO CIFRADO                          */
 /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-/* JogoStore: 1 = configuração, 4 = senha (só o verificador e a chave embrulhada), 11 = conexões de IA. contexto: Fontes. */
+/* JogoStore: 1 = configuração, 4 = senha (só o verificador e a chave embrulhada), 11 = conexões de IA, 12 = xadrez, 13 = personagem da IA. contexto: Fontes. */
 const cxAleat = n => crypto.getRandomValues(new Uint8Array(n));
 async function cxCifrar(chave, obj, aad) {
     const iv = cxAleat(12), ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc.encode(aad) }, chave, enc.encode(JSON.stringify(obj === undefined ? null : obj)));
@@ -170,7 +170,7 @@ window.BackupLocal = {
         /* esqueceu a senha: só dá para começar de novo (apaga só os bancos do jogo) */
         async apagarTudo() {
             SESSAO.apagado = true; SESSAO.dek = SESSAO.chave = null; if (db) db.close(); db = null; localStorage.removeItem(LK);
-            await Promise.all([NOME_DB, "salamagia_agente_chat"].map(n => new Promise(ok => { const rq = indexedDB.deleteDatabase(n), t = setTimeout(ok, 4000); rq.onsuccess = rq.onerror = () => { clearTimeout(t); ok(); }; })));
+            await Promise.all([NOME_DB, "salamagia_agente_chat", "salamagia_cinema"].map(n => new Promise(ok => { const rq = indexedDB.deleteDatabase(n), t = setTimeout(ok, 4000); rq.onsuccess = rq.onerror = () => { clearTimeout(t); ok(); }; })));
             SESSAO.apagado = false; await abrirBanco();
         }
     };

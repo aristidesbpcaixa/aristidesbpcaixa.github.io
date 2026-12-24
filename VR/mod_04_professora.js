@@ -175,7 +175,7 @@
         if (!I) return;
         const k = v => 1 - Math.exp(-dt * v), aluno = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p;
         /* caminho entre o quadro e a mesa de xadrez: sai e chega devagar */
-        const quer = prof.naMesa && prof.modo !== "quadro" ? 1 : 0, passo = dt / 2.6; lugar += clamp(quer - lugar, -passo, passo); const onde = suave(0, 1, lugar); for (const i of [0, 2]) CASA[i] = LAR[i] + (MESA[i] - LAR[i]) * onde;
+        const quer = prof.naMesa && prof.modo !== "quadro" ? 1 : 0, passo = dt / 2.6; lugar += clamp(quer - lugar, -passo, passo); const onde = suave(0, 1, lugar); for (const i of [0, 2]) CASA[i] = LAR[i] + (MESA[i] - LAR[i]) * onde; CASA[0] -= .32 * (JM.ajustes.penumbra || 0) * (1 - onde);   /* no cinema ela chega para o lado, para não tapar a tela */
         const m = prof.modo === "quadro" && onde > .15 ? "falar" : prof.modo, ap = m === "quadro" ? prof.apontar : prof.varinha;
         /* corpo vira devagar para o aluno; no modo quadro, um pouco para o quadro */
         const v = sub(aluno, CASA); let ay = clamp(Math.atan2(v[0], v[2]), -.7, 1.9); if (m === "quadro") ay = min(1.75, ay + .55);
