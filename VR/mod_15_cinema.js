@@ -67,7 +67,7 @@
                 const i = new Image(); i.crossOrigin = "anonymous"; i.src = src; await i.decode(); if (id !== vez) return; const w = i.naturalWidth || 1280, h = i.naturalHeight || 720, k = min(1, 2048 / max(w, h)), c = document.createElement("canvas"); c.width = max(1, Math.round(w * k)); c.height = max(1, Math.round(h * k)); c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); prop = c.width / c.height; enviarImagem(c); pronta = true;
             } else {
                 if (o.fluxo) { fluxo = o.fluxo; video.srcObject = fluxo; } else video.src = src; if (o.tipo === "som") cartaz(o.nome, "Tocando música");
-                await video.play();
+                await video.play(); if (id === vez && o.tipo === "video" && !o.fluxo && video.readyState >= 2 && !video.videoWidth) return falhou("Só o som deste vídeo abriu: o navegador não conhece o formato da imagem.");
             }
             if (id === vez) dizer("Na tela: " + o.nome);
         } catch (e) {
@@ -124,14 +124,14 @@
     /* BLOCO 4: INTERNET (busca, links e sites)       */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     async function pegar(u) { const c = new AbortController(), t = setTimeout(() => c.abort(), 15000); try { const r = await fetch(u, { signal: c.signal, credentials: "omit" }); if (!r.ok) throw new Error("resposta " + r.status); return await r.json(); } finally { clearTimeout(t); } }
-    /* Internet Archive: só coleções de cinema de acesso público */
+    /* Internet Archive: só coleções de cinema de acesso público, e só o que tem arquivo H.264 (o navegador não abre os MPEG-4 e Ogg antigos) */
     async function buscarFilmes(q) {
-        const s = q.replace(/[^\p{L}\p{N} ]/gu, " ").trim(), j = await pegar("https://archive.org/advancedsearch.php?q=" + encodeURIComponent("mediatype:movies AND collection:(feature_films OR short_films OR classic_cartoons OR prelinger) AND (" + s + ")") + "&fl[]=identifier&fl[]=title&fl[]=year&sort[]=" + encodeURIComponent("downloads desc") + "&rows=12&output=json");
+        const s = q.replace(/[^\p{L}\p{N} ]/gu, " ").trim(), j = await pegar("https://archive.org/advancedsearch.php?q=" + encodeURIComponent("mediatype:movies AND collection:(feature_films OR short_films OR classic_cartoons OR prelinger) AND format:(\"h.264\" OR \"h.264 IA\") AND (" + s + ")") + "&fl[]=identifier&fl[]=title&fl[]=year&sort[]=" + encodeURIComponent("downloads desc") + "&rows=12&output=json");
         return j.response.docs.map(d => ({ nome: String(d.title) + (d.year ? " (" + d.year + ")" : ""), abrir: () => filme(d.identifier, String(d.title)) }));
     }
     async function filme(id, nome) {
         const n = ++vez; dizer("Procurando o arquivo de " + (nome || id) + "…"); try {
-            const fs = (await pegar("https://archive.org/metadata/" + encodeURIComponent(id) + "/files")).result || [], mp4 = fs.filter(f => /\.mp4$/i.test(f.name)), nota = f => /h\.264 ia/i.test(f.format) ? 0 : /h\.264/i.test(f.format) ? 1 : /mpeg4/i.test(f.format) ? 2 : 3, f = mp4.sort((a, b) => nota(a) - nota(b))[0] || fs.find(x => /\.(webm|ogv)$/i.test(x.name)); if (n !== vez) return;
+            const fs = (await pegar("https://archive.org/metadata/" + encodeURIComponent(id) + "/files")).result || [], nota = f => /^h\.264 ia/i.test(f.format) ? 0 : /^h\.264/i.test(f.format) ? 1 : /webm/i.test(f.format) ? 2 : /\.mp4$/i.test(f.name) && !/512kb/i.test(f.format) ? 3 : 9, f = fs.filter(x => nota(x) < 9).sort((a, b) => nota(a) - nota(b))[0]; if (n !== vez) return;
             if (!f) return dizer("⚠️ Este filme não tem um arquivo que o navegador abra."); await passar({ nome: nome || id, tipo: "video", endereco: "https://archive.org/download/" + encodeURIComponent(id) + "/" + f.name.split("/").map(encodeURIComponent).join("/") });
         } catch (e) { if (n === vez) dizer("⚠️ O Internet Archive não respondeu. Tente de novo."); }
     }
