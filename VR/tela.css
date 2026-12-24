@@ -19,6 +19,7 @@
 #tela-cab{flex:none;display:flex;gap:6px;padding:8px;background:#0d1a16}
 #tela-cab .abas{display:flex;gap:6px;flex:1;min-width:0}
 #tela-cab .dir{display:flex;gap:6px}
+#tela #tela-cab button{padding:0 9px}
 #tela .so-vr{display:none}
 #tela.emvr .so-vr{display:inline-block}
 #tela-corpo{flex:1;min-height:0;position:relative}
@@ -29,8 +30,13 @@
 #tela-login p{margin:0;font-weight:400;font-size:16px}
 #tela-login #login-erro{color:#ffd98a;font-weight:600;min-height:1.35em}
 #tela-login .link{justify-self:center;border:0;background:none;text-decoration:underline;font-size:15px}
-#tela-prof .grade{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-#tela-prof .grade button{min-height:66px;font-size:20px}
+#tela .grade{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+#tela .grade button{min-height:66px;font-size:20px}
+#tela-xadrez #xq-estado{min-height:2.7em}
+#tela-xadrez .rot{margin:14px 0 6px;color:#f5d27a}
+#tela-xadrez .niveis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#tela-xadrez .niveis button{min-height:54px}
+#tela-xadrez .aj{margin:12px 0 0;font-weight:400;font-size:15px}
 #tela-prof form{display:flex;gap:8px;margin:12px 0}
 #tela-prof .sug{display:grid;gap:8px}
 #nivel{height:6px;margin:0 0 10px}

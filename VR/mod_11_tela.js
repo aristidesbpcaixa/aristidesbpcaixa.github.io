@@ -5,7 +5,7 @@
    - No VR a página não aparece. Então este módulo DESENHA a mesma janela num quadro flutuante, a cada mudança, e
      devolve para ela os toques: indicador na tela, ou apontar e fazer a pinça / apertar o gatilho.
      Segurar e arrastar = rolar. Campo de texto = abre o teclado. Lista, confirmação e link = janela própria.
-   Uso: JM.tela.aba("professora" | "config")   JM.tela.perguntar({texto, tipo, valor, itens}) -> Promise
+   Uso: JM.tela.aba("professora" | "xadrez" | "config")   JM.tela.perguntar({texto, tipo, valor, itens}) -> Promise
    ===================================================================== */
 (function () {
     "use strict";
@@ -18,9 +18,9 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     let novo = false, atual = "login", configPronta = false;
     function aba(nome) {
-        if (!JM.banco.aberto) nome = "login"; else if (nome !== "config") nome = "professora";
+        if (!JM.banco.aberto) nome = "login"; else if (nome !== "config" && nome !== "xadrez") nome = "professora";
         atual = nome; fecharTeclado();
-        gid("tela-login").hidden = nome !== "login"; gid("tela-prof").hidden = nome !== "professora"; gid("tela-config").hidden = nome !== "config";
+        gid("tela-login").hidden = nome !== "login"; gid("tela-prof").hidden = nome !== "professora"; gid("tela-xadrez").hidden = nome !== "xadrez"; gid("tela-config").hidden = nome !== "config";
         for (const b of tela.querySelectorAll("[data-aba]")) { b.classList.toggle("on", b.dataset.aba === nome); b.hidden = nome === "login"; }
         gid("tela-sair").hidden = nome === "login";
         if (nome === "config" && !configPronta) {
@@ -230,14 +230,16 @@
     /* BLOCO 6: LUGAR DO QUADRO FLUTUANTE NA SALA      */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* Fica à direita e um pouco abaixo dos olhos (a professora está à esquerda) e acompanha o jogador. */
-    const LUGAR = { giro: -.62, longe: .62, baixo: -.2 };
+    const LUGAR = { giro: -.62, longe: .62, baixo: -.2 }, NA_MESA = -1.2;   /* à mesa de xadrez ela vai mais para o lado, para não tapar o tabuleiro */
+    let giroT = LUGAR.giro;
     function flutuar(dt) {
         if (!item) return; const v = !!(JM.emVR && JM.cabeca);
         if (!!JM.emVR !== estava) { estava = !!JM.emVR; tela.classList.toggle("emvr", estava); if (!estava) { fecharTeclado(); anc = null; } mudou(); }
         const m = ehMini(); item.oculto = moldura.oculto = !v || m; mini.oculto = !v || !m; if (!v) return;
         const c = JM.cabeca, para = norm([pos[0] - c.p[0], 0, pos[2] - c.p[2]]); costas = dot(para, c.fh) < -.2 ? costas + dt : 0;
+        const gq = JM.xadrez && JM.xadrez.alunoNaMesa ? NA_MESA : LUGAR.giro; if (gq !== giroT) { giroT = gq; if (anc) anc.p = [0, -9, 0]; }
         if (!anc || len(sub(c.p, anc.p)) > .5 || abs(JM.rig.yaw - anc.yaw) > .01 || costas > 1.2) {
-            const primeira = !anc; anc = { p: c.p, yaw: JM.rig.yaw }; costas = 0; alvoP = add(c.p, add(mul(qRot(qAxis(Y, LUGAR.giro), c.fh), LUGAR.longe), [0, LUGAR.baixo, 0])); const n = norm(sub(c.p, alvoP)); alvoQ = qMul(qAxis(Y, Math.atan2(n[0], n[2])), qAxis(X, -Math.asin(clamp(n[1], -1, 1)))); if (primeira) { pos = alvoP; q = alvoQ; }
+            const primeira = !anc; anc = { p: c.p, yaw: JM.rig.yaw }; costas = 0; alvoP = add(c.p, add(mul(qRot(qAxis(Y, giroT), c.fh), LUGAR.longe), [0, LUGAR.baixo, 0])); const n = norm(sub(c.p, alvoP)); alvoQ = qMul(qAxis(Y, Math.atan2(n[0], n[2])), qAxis(X, -Math.asin(clamp(n[1], -1, 1)))); if (primeira) { pos = alvoP; q = alvoQ; }
         }
         const k = 1 - Math.exp(-dt * 12); pos = pos.map((x, i) => x + (alvoP[i] - x) * k); q = qLerp(q, alvoQ, k); item.M = mini.M = moldura.M = trs(pos, q);
         const s = []; if (JM.maos) for (const h of JM.maos.values()) if (h.painel) s.push(h.painel); if (s.length !== sobre.length || s.some((e, i) => e !== sobre[i])) { sobre = s; repinta = true; }
@@ -249,7 +251,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 7: LIGAÇÃO COM A PÁGINA                   */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    JM.tela = { aba, perguntar, mudou, get atual() { return atual; }, /* para os testes */ get canvas() { return cnv; }, get lugar() { return { pos, q, W, H, PW, PH }; } };
+    JM.tela = { aba, esconder, perguntar, mudou, get atual() { return atual; }, /* para os testes */ get canvas() { return cnv; }, get lugar() { return { pos, q, W, H, PW, PH }; } };
     JM.registrar("tela", 55, async function () {
         cnv = document.createElement("canvas"); limpo = document.createElement("canvas"); cnv.width = limpo.width = PW * ESC; cnv.height = limpo.height = PH * ESC; tex = JM.canvasTex(cnv);
         moldura = JM.adicionar(JM.mesh(b => { b.mat(0x4a2c18, .6, 0, T.madeira); const e = .014; b.box(0, H / 2 + e / 2, -.004, W + e * 2, e, .02, .004).box(0, -H / 2 - e / 2, -.004, W + e * 2, e, .02, .004); for (const s of [-1, 1]) b.box(s * (W / 2 + e / 2), 0, -.004, e, H, .02, .004); b.box(0, 0, -.01, W, H, .008, .002); }), null, { nome: "telinha", oculto: true });
@@ -264,7 +266,7 @@
         new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) if (n.nodeName === "DIV" && n.style.position === "fixed" && n.id !== "chat-flut-painel") tela.appendChild(n); }).observe(document.body, { childList: true });
         tela.addEventListener("click", e => {
             const b = e.target.closest("[data-aba],[data-rolar]"); if (!b) return;
-            if (b.dataset.aba) aba(b.dataset.aba); else { const cxs = [gid("modal-lista"), gid("tela-login"), gid("tela-prof"), gid("tela-config")].filter(x => x.offsetParent && rolavel(x)); if (cxs[0]) cxs[0].scrollTop += b.dataset.rolar * 260; }
+            if (b.dataset.aba) aba(b.dataset.aba); else { const cxs = [gid("modal-lista"), gid("tela-login"), gid("tela-prof"), gid("tela-xadrez"), gid("tela-config")].filter(x => x.offsetParent && rolavel(x)); if (cxs[0]) cxs[0].scrollTop += b.dataset.rolar * 260; }
         });
         /* o botão "Abrir Chat" da Configuração leva para a conversa com a professora */
         tela.addEventListener("click", e => { if (e.target.closest("#btn-ia-abrir-chat")) { e.stopPropagation(); aba("professora"); } }, true);

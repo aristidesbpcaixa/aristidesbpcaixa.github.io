@@ -27,7 +27,8 @@
         "É calorosa, curiosa e bem-humorada. Trata programação como feitiçaria: código é feitiço, variável é frasco, função é encantamento. " +
         "Responda SEMPRE em português do Brasil, em texto corrido, sem markdown, sem listas, sem emojis, com no máximo 420 caracteres, porque a resposta é escrita no quadro-negro e falada em voz alta. " +
         "Seja correta: em perguntas reais (arte, plantas, ciência, programação) dê o fato verdadeiro e diga quando algo é só fantasia. Se não souber, diga que não sabe. " +
-        "Nunca ensine a preparar ou ingerir nada perigoso; o aluno pode ser criança. Na sala há quadro-negro, frascos de poção, estante, ervas penduradas, baú e lustre de velas.";
+        "Nunca ensine a preparar ou ingerir nada perigoso; o aluno pode ser criança. Na sala há quadro-negro, frascos de poção, estante, ervas penduradas, baú, lustre de velas e uma mesa de xadrez no centro.";
+    const sistema = () => SISTEMA + (JM.xadrez ? JM.xadrez.contexto() : "");
     let conexoes = [], hist = [], ctrl = null, vozModelo = "";
     const categoria = id => /veo|sora|video|kling|runway|lyria|music|suno|imagen|dall-?e|gpt-image|-image|flux|sdxl|tts|speech|whisper|transcribe|audio|embed|rerank|guard|moderation/i.test(String(id || "")) ? "outro" : "texto";
     const b64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); };
@@ -74,14 +75,14 @@
     async function chamar(c, msgs, audio) {
         if (c.provedor === "gemini") {
             const contents = msgs.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })); if (audio) contents[contents.length - 1].parts.unshift({ inlineData: { mimeType: "audio/wav", data: audio } });
-            const j = await pedir(baseGemini(c) + "/" + encodeURIComponent(String(c.modelo).replace(/^models\//, "")) + ":generateContent", json({ "x-goog-api-key": c.apiKey }, { systemInstruction: { parts: [{ text: SISTEMA }] }, contents, generationConfig: { maxOutputTokens: 4096 } }));
+            const j = await pedir(baseGemini(c) + "/" + encodeURIComponent(String(c.modelo).replace(/^models\//, "")) + ":generateContent", json({ "x-goog-api-key": c.apiKey }, { systemInstruction: { parts: [{ text: sistema() }] }, contents, generationConfig: { maxOutputTokens: 4096 } }));
             const k = (j.candidates && j.candidates[0]) || {}; return ((k.content && k.content.parts) || []).filter(p => !p.thought).map(p => p.text || "").join("");
         }
         if (c.provedor === "claude") {
-            const j = await pedir(c.url || PROV.claude[2], json({ "x-api-key": c.apiKey, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" }, { model: c.modelo, max_tokens: 2048, system: SISTEMA, messages: msgs }));
+            const j = await pedir(c.url || PROV.claude[2], json({ "x-api-key": c.apiKey, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" }, { model: c.modelo, max_tokens: 2048, system: sistema(), messages: msgs }));
             return (j.content || []).filter(b => b.type === "text").map(b => b.text).join("\n");
         }
-        const j = await pedir(c.url || PROV.openai[2], json({ Authorization: "Bearer " + c.apiKey }, Object.assign({ model: c.modelo, messages: [{ role: "system", content: SISTEMA }].concat(msgs) }, c.provedor === "openai" ? { max_completion_tokens: 4096 } : { max_tokens: 2048 })));
+        const j = await pedir(c.url || PROV.openai[2], json({ Authorization: "Bearer " + c.apiKey }, Object.assign({ model: c.modelo, messages: [{ role: "system", content: sistema() }].concat(msgs) }, c.provedor === "openai" ? { max_completion_tokens: 4096 } : { max_tokens: 2048 })));
         return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "";
     }
     const limpar = t => String(t || "").replace(/```[\s\S]*?```/g, m => m.replace(/```\w*/g, "")).replace(/^\s*[#>\-*]+\s+/gm, "").replace(/[*_`#]/g, "").replace(/\p{Extended_Pictographic}/gu, "").replace(/[ \t]+/g, " ").trim().slice(0, 1200);

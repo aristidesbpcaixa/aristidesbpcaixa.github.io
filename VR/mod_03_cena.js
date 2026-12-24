@@ -161,12 +161,15 @@ void main(){
     cv.addEventListener("pointermove", e => { if (dn) { const dx = e.clientX - dn.x, dy = e.clientY - dn.y; dn.m += abs(dx) + abs(dy); dn.x = e.clientX; dn.y = e.clientY; cam.yaw += dx * .004; cam.pit = clamp(cam.pit + dy * .004, -1.2, 1.1); } });
     cv.addEventListener("pointerup", () => { dn = null; });
     addEventListener("keydown", e => { if (!e.target.closest || !e.target.closest("#tela")) tec[e.code] = 1; }); addEventListener("keyup", e => { tec[e.code] = 0; }); addEventListener("blur", () => { for (const k in tec) tec[k] = 0; });
+    const abertura = () => cv.clientWidth / cv.clientHeight < .8 ? 1.35 : 1.05;
+    /* raio que sai da câmera e passa pelo ponto tocado na tela (px) */
+    JM.raioTela = (x, y) => { const r = cv.getBoundingClientRect(), t = Math.tan(abertura() / 2); return { rp: cam.p, rd: norm(qRot(camQ(), [(2 * (x - r.left) / r.width - 1) * t * r.width / r.height, (1 - 2 * (y - r.top) / r.height) * t, -1])) }; };
     function telaQuadro(dt, t) {
         const f = qRot(qAxis(M.Y, cam.yaw), [0, 0, -1]), r = [-f[2], 0, f[0]], a = (tec.KeyW || tec.ArrowUp ? 1 : 0) - (tec.KeyS || tec.ArrowDown ? 1 : 0), b = (tec.KeyD || tec.ArrowRight ? 1 : 0) - (tec.KeyA || tec.ArrowLeft ? 1 : 0);
         if (a || b) { const d = mul(norm(add(mul(f, a), mul(r, b))), dt * 1.9); cam.p[0] = clamp(cam.p[0] + d[0], ...LIM.x); cam.p[2] = clamp(cam.p[2] + d[2], ...LIM.z); }
         preparaQuadro(dt, t);
         const dpr = min(devicePixelRatio || 1, 1.75), w = cv.clientWidth * dpr | 0, h = cv.clientHeight * dpr | 0; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-        const fov = w / h < .8 ? 1.35 : 1.05;
+        const fov = abertura();
         gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         desenhaCena(mm(persp(fov, w / h, .03, 30), viewOf(cam.p, camQ())), cam.p);
     }

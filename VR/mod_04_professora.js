@@ -5,6 +5,9 @@
    Uso pelos outros módulos:
      JM.prof.modo = "parada" | "ouvir" | "pensar" | "falar" | "quadro"
      JM.prof.boca = 0..1        (abertura da boca; quem controla é o mod_06_ia.js)
+     JM.prof.naMesa = true      (vai deslizando até a mesa de xadrez; volta ao quadro para escrever)
+     JM.prof.varinha = [x,y,z]  (ponto que a varinha aponta fora do modo "quadro": a peça que ela move)
+     JM.prof.olhar = [x,y,z]    (ponto que ela observa quando está parada; null = olha para o aluno)
      JM.prof.apontar = [x,y,z]  (ponto do quadro para onde a varinha aponta no modo "quadro")
    ===================================================================== */
 (function () {
@@ -12,7 +15,7 @@
     if (!window.JM || !JM.gl) return;
     const { M, T } = JM;
     const { sin, cos, PI, min, max, abs, sqrt, add, sub, mul, dot, cross, len, norm, mix3, clamp, qAxis, qMul, qInv, qRot, qLerp, qFromTo, trs, mm, lin, X, Y, Z, Q0 } = M;
-    const CASA = JM.PROF_LUGAR = [-2.35, 0, -3.95];
+    const LAR = [-2.35, 0, -3.95], MESA = [0, 0, -.76], CASA = JM.PROF_LUGAR = [...LAR];   /* CASA = onde ela está agora */
     const COR = { pele: 0xc58e6a, labio: 0xa5484a, cabelo: 0x5a2f1c, sobr: 0x3a1d12, manto: 0x4a2352, manto2: 0x6d3a68, capa: 0x37502f, ouro: 0xc9a24a, folha: 0x4f8a3c, flor: 0xe9b7c4, madeira: 0x6a4426 };
     const suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, gau = (x, s) => Math.exp(-x * x / (2 * s * s));
     const mistura = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
@@ -158,7 +161,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     const prof = JM.prof = { modo: "parada", boca: 0, apontar: null, nome: "Professora Flora", ponta: [0, 0, 0] };
     const OMB = { d: [-.145, 1.325, 0], e: [.145, 1.325, 0] };   /* d = mão direita dela (-X); e = esquerda, com a varinha */
-    let I = null, yaw = .3, hy = 0, hx = 0, hz = 0, piscar = 2, pis = 0, boca = 0, ex = 0, ey = 0;
+    let I = null, yaw = .3, hy = 0, hx = 0, hz = 0, piscar = 2, pis = 0, lugar = 0, boca = 0, ex = 0, ey = 0;
     const alvo = { d: [-.05, 1.0, .22], e: [.07, .99, .23] };
     const ruido = (t, s) => sin(t * 1.3 + s) * .5 + sin(t * 2.17 + s * 2.3) * .3 + sin(t * .71 + s * 4.1) * .2;
     function ik(S, A, lado) {
@@ -170,7 +173,10 @@
 
     function animar(dt, t) {
         if (!I) return;
-        const k = v => 1 - Math.exp(-dt * v), aluno = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p, m = prof.modo;
+        const k = v => 1 - Math.exp(-dt * v), aluno = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p;
+        /* caminho entre o quadro e a mesa de xadrez: sai e chega devagar */
+        const quer = prof.naMesa && prof.modo !== "quadro" ? 1 : 0, passo = dt / 2.6; lugar += clamp(quer - lugar, -passo, passo); const onde = suave(0, 1, lugar); for (const i of [0, 2]) CASA[i] = LAR[i] + (MESA[i] - LAR[i]) * onde;
+        const m = prof.modo === "quadro" && onde > .15 ? "falar" : prof.modo, ap = m === "quadro" ? prof.apontar : prof.varinha;
         /* corpo vira devagar para o aluno; no modo quadro, um pouco para o quadro */
         const v = sub(aluno, CASA); let ay = clamp(Math.atan2(v[0], v[2]), -.7, 1.9); if (m === "quadro") ay = min(1.75, ay + .55);
         yaw += (ay - yaw) * k(2.2);
@@ -178,7 +184,7 @@
         I.corpo.M = Mc; const mundo = (p, q, s) => mm(Mc, trs(p, q, s));
         /* cabeça */
         const pc = [0, 1.505 + .001 * resp, .004], olhoM = add(CASA, qRot(Qc, add(pc, [0, .12, .08])));
-        let foco = m === "quadro" && prof.apontar && sin(t * .8) > -.2 ? prof.apontar : aluno; if (m === "pensar") foco = add(aluno, [.9, 1.0, 0]);
+        let foco = m === "quadro" ? (ap && sin(t * .8) > -.2 ? ap : aluno) : ap || (m === "parada" && prof.olhar) || aluno; if (m === "pensar") foco = add(aluno, [.9, 1.0, 0]);
         const dl = norm(qRot(qInv(Qc), sub(foco, olhoM))), ty = clamp(Math.atan2(dl[0], dl[2]), -1.05, 1.05), tx = clamp(-Math.asin(clamp(dl[1], -1, 1)), -.45, .5);
         const fala = m === "falar" || m === "quadro";
         hy += (ty * .9 + (fala ? .05 * ruido(t, 1) : .02 * ruido(t * .5, 1)) - hy) * k(5); hx += (tx * .85 + (fala ? .06 * ruido(t * 1.6, 5) : 0) - hx) * k(5); hz += ((m === "ouvir" ? .13 : m === "pensar" ? -.1 : .02 * ruido(t * .4, 9)) - hz) * k(4);
@@ -195,14 +201,14 @@
         if (m === "pensar") { td = [-.045, 1.36, .19]; te = [-.03, 1.06, .2]; pd = [.3, .4, -1]; pe = [0, 1, .3]; }
         else if (m === "ouvir") { td = [-.05, 1.06, .23]; te = [.07, 1.04, .24]; pd = [.6, .6, -.4]; pe = [-.6, .5, -.4]; }
         else if (m === "falar") { td = [-.24 + .07 * ruido(t * 1.4, 2), 1.13 + .09 * ruido(t * 1.7, 3), .27 + .05 * ruido(t, 4)]; te = [.22 + .06 * ruido(t * 1.1, 7), 1.06 + .07 * ruido(t * 1.3, 8), .26 + .04 * ruido(t, 6)]; pd = [.4, .9, .2]; pe = [-.3, .4, .9]; }
-        else if (m === "quadro" && prof.apontar) { const S = OMB.e, d = norm(sub(qRot(qInv(Qc), sub(prof.apontar, CASA)), S)); te = add(S, mul(norm(add(d, [0, .06, .12])), .485)); pe = [0, -1, .2]; td = [-.12 + .05 * ruido(t, 2), 1.05 + .04 * ruido(t * 1.3, 3), .24]; pd = [.4, .9, .2]; }
+        else if (ap) { const S = OMB.e, d = norm(sub(qRot(qInv(Qc), sub(ap, CASA)), S)); te = add(S, mul(norm(add(d, [0, .06, .12])), .485)); pe = [0, -1, .2]; td = [-.12 + .05 * ruido(t, 2), 1.05 + .04 * ruido(t * 1.3, 3), .24]; pd = [.4, .9, .2]; }
         else { td = [-.055, 1.0, .225]; te = [.075, .985, .235]; pd = [.8, .3, -.5]; pe = [-.8, .3, -.5]; }
         alvo.d = mix3(alvo.d, td, k(4.5)); alvo.e = mix3(alvo.e, te, k(4.5)); I.pd = norm(mix3(I.pd, pd, k(4))); I.pe = norm(mix3(I.pe, pe, k(4)));
         for (const [c, lado, br, an, mo, pal] of [["d", -1, I.bd, I.ad, I.md, I.pd], ["e", 1, I.be, I.ae, I.me, I.pe]]) {
-            const { E, H } = ik(OMB[c], alvo[c], lado), d1 = norm(sub(E, OMB[c])), d2 = norm(sub(H, E)), dm = c === "e" && m === "quadro" && prof.apontar ? norm(sub(qRot(qInv(Qc), sub(prof.apontar, CASA)), H)) : norm(add(d2, mul(c === "e" ? [-.25, -.1, .35] : [.15, m === "pensar" ? .5 : .05, 0], 1)));
+            const { E, H } = ik(OMB[c], alvo[c], lado), d1 = norm(sub(E, OMB[c])), d2 = norm(sub(H, E)), dm = c === "e" && ap ? norm(sub(qRot(qInv(Qc), sub(ap, CASA)), H)) : norm(add(d2, mul(c === "e" ? [-.25, -.1, .35] : [.15, m === "pensar" ? .5 : .05, 0], 1)));
             br.M = mundo(OMB[c], qFromTo([0, -1, 0], d1)); an.M = mundo(E, qFromTo([0, -1, 0], d2));
             const qa = orienta(dm, pal); mo.q = mo.q ? qLerp(mo.q, qa, k(9)) : qa; mo.M = mundo(H, mo.q);
-            if (c === "e") { prof.ponta = M.mp(mo.M, PONTA); I.luz.M = trs(prof.ponta, Q0, mul([1, 1, 1], (m === "quadro" ? .011 : m === "pensar" ? .008 : .0045) * (1 + .25 * sin(t * 11)))); }
+            if (c === "e") { prof.ponta = M.mp(mo.M, PONTA); I.luz.M = trs(prof.ponta, Q0, mul([1, 1, 1], (ap ? .011 : m === "pensar" ? .008 : .0045) * (1 + .25 * sin(t * 11)))); }
         }
     }
 

@@ -29,7 +29,7 @@ button.pr{background:var(--ouro);color:#1a1206}
 button.pr:disabled{background:#26232b;color:#8d8794}
 [hidden]{display:none!important}
 </style>
-<link rel="stylesheet" href="tela.css?v=2412260056">
+<link rel="stylesheet" href="tela.css?v=2412261029">
 </head>
 <body>
 <canvas id="c" aria-label="Sala de aula gótica em 3D"></canvas>
@@ -48,6 +48,7 @@ button.pr:disabled{background:#26232b;color:#8d8794}
   <div id="tela-cab">
     <div class="abas">
       <button type="button" data-aba="professora" hidden>Professora</button>
+      <button type="button" data-aba="xadrez" hidden>Xadrez</button>
       <button type="button" data-aba="config" hidden>Configuração</button>
     </div>
     <div class="dir">
@@ -81,6 +82,18 @@ button.pr:disabled{background:#26232b;color:#8d8794}
       <form id="f-perg"><input id="perg" class="campo" maxlength="600" autocomplete="off" placeholder="Pergunte à professora" aria-label="Pergunta para a professora"><button class="ok">Perguntar</button></form>
       <div id="sugestoes" class="sug"></div>
     </div>
+    <div id="tela-xadrez" class="tela-pag" hidden>
+      <p id="xq-estado" role="status">Você joga com as brancas. A professora joga com as pretas.</p>
+      <div class="grade">
+        <button id="xq-ir" type="button" class="ok">Ir para a mesa</button>
+        <button id="xq-dica" type="button">Dica</button>
+        <button id="xq-voltar" type="button">Voltar jogada</button>
+        <button id="xq-nova" type="button">Nova partida</button>
+      </div>
+      <p class="rot">Nível da professora</p>
+      <div class="niveis"><button type="button" data-nivel="facil">Fácil</button><button type="button" data-nivel="medio">Médio</button><button type="button" data-nivel="dificil">Difícil</button></div>
+      <p class="aj">Pegue a peça com a pinça dos dedos e solte na casa. De longe, aponte para a peça e arraste. As luzes verdes mostram onde ela pode ir.</p>
+    </div>
     <div id="tela-config" class="tela-pag" hidden><div id="palco"></div></div>
   </div>
   <div id="tela-alerta" role="status" hidden></div>
@@ -102,13 +115,15 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 <script src="mod_10_banco.js?v=2412260056"></script>
 <script src="mod_03_agente.js?v=2412260056"></script>
 <script src="mod_02_sala.js?v=2412260056"></script>
-<script src="mod_03_cena.js?v=2412260056"></script>
-<script src="mod_04_professora.js?v=2412260000"></script>
+<script src="mod_03_cena.js?v=2412261029"></script>
+<script src="mod_04_professora.js?v=2412261029"></script>
 <script src="mod_05_quadro.js?v=2412260000"></script>
-<script src="mod_06_ia.js?v=2412260056"></script>
-<script src="mod_07_aula.js?v=2412260056"></script>
-<script src="mod_08_maos.js?v=2412260056"></script>
-<script src="mod_11_tela.js?v=2412260056"></script>
+<script src="mod_06_ia.js?v=2412261029"></script>
+<script src="mod_07_aula.js?v=2412261029"></script>
+<script src="mod_08_maos.js?v=2412261029"></script>
+<script src="mod_11_tela.js?v=2412261029"></script>
+<script src="mod_12_xadrez_regras.js?v=2412261029"></script>
+<script src="mod_13_xadrez_mesa.js?v=2412261029"></script>
 <script src="mod_09_inicio.js?v=2312262241"></script>
 </body>
 </html>

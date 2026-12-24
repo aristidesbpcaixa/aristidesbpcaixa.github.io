@@ -22,12 +22,14 @@
     JM.obstaculos = [
         [-3.6, 3.7, -1.0, 4.9],       /* canteiro */
         [-3.2, -2.5, -2.25, -1.8],    /* candelabro */
-        [-2.95, -4.6, -1.75, -3.35]   /* professora */
+        [-.64, -.52, .64, .52]        /* mesa de xadrez */
     ];
+    /* a professora anda: o espaço dela acompanha */
+    const PROF = [0, 0, 0, 0], ocupados = () => { const p = JM.PROF_LUGAR; if (!p) return JM.obstaculos; PROF[0] = p[0] - .6; PROF[1] = p[2] - .62; PROF[2] = p[0] + .6; PROF[3] = p[2] + .6; return JM.obstaculos.concat([PROF]); };
     /* quanto o ponto está "dentro" do proibido (0 = livre) */
     const invade = (x, z) => {
         let d = max(0, AREA.x[0] - x, x - AREA.x[1]) + max(0, AREA.z[0] - z, z - AREA.z[1]);
-        for (const o of JM.obstaculos) if (x > o[0] && x < o[2] && z > o[1] && z < o[3]) d += min(x - o[0], o[2] - x, z - o[1], o[3] - z);
+        for (const o of ocupados()) if (x > o[0] && x < o[2] && z > o[1] && z < o[3]) d += min(x - o[0], o[2] - x, z - o[1], o[3] - z);
         return d;
     };
     /* ponto livre mais próximo */
@@ -35,7 +37,7 @@
         x = clamp(x, ...AREA.x); z = clamp(z, ...AREA.z);
         if (invade(x, z) <= 0) return [x, z];
         let b = null, bd = 1e9;
-        for (const o of JM.obstaculos) for (const p of [[o[0], z], [o[2], z], [x, o[1]], [x, o[3]]]) { const d = hypot(p[0] - x, p[1] - z); if (d < bd && invade(p[0], p[1]) <= 1e-9) { bd = d; b = p; } }
+        for (const o of ocupados()) for (const p of [[o[0], z], [o[2], z], [x, o[1]], [x, o[3]]]) { const d = hypot(p[0] - x, p[1] - z); if (d < bd && invade(p[0], p[1]) <= 1e-9) { bd = d; b = p; } }
         return b || [0, 3.6];
     };
 
@@ -88,7 +90,7 @@
             viagem.t += dt;
             if (viagem.t < .09) JM.fade = 1 - viagem.t / .09;
             else {
-                if (!viagem.foi) { viagem.foi = true; rig.p[0] += viagem.a[0] - cab.p[0]; rig.p[2] += viagem.a[1] - cab.p[2]; JM.fade = 0; }
+                if (!viagem.foi) { viagem.foi = true; rig.p[0] += viagem.a[0] - cab.p[0]; rig.p[2] += viagem.a[1] - cab.p[2]; JM.fade = 0; if (viagem.g !== undefined) giro = viagem.g - Math.atan2(-cab.f[0], -cab.f[2]); }
                 else JM.fade = min(1, (viagem.t - .09) / .14);
                 if (JM.fade >= 1) viagem = null;
             }
@@ -114,7 +116,7 @@
         const w = J("wrist"), t = J("thumb-tip"), A = J("index-finger-phalanx-proximal"), B = J("index-finger-phalanx-intermediate"), C = J("index-finger-phalanx-distal"), I = J("index-finger-tip"), K = J("pinky-finger-phalanx-proximal");
         if (!w || !t || !A || !B || !C || !I || !K) { h.loc = false; h.tq = null; h.fech = 0; return; }
         const cv = DEDOS.map(d => { const a = J(d + "-phalanx-proximal"), b = J(d + "-tip"); return a && b ? len(sub(b.p, w.p)) / len(sub(a.p, w.p)) : 9; });
-        h.dedo = I.p; h.ponta = cv[0] > 1.55;   /* ponta do indicador e se ele está esticado (para tocar na telinha) */
+        h.dedo = I.p; h.pol = t.p; h.ponta = cv[0] > 1.55;   /* ponta do indicador e se ele está esticado (para tocar na telinha) */
         const lim = h.fech ? G.abre : G.punho, fechou = cv[1] < lim && cv[2] < lim && cv[3] < lim && cv[0] < 1.75; h.pin = len(sub(t.p, I.p));
         h.fech = fechou ? (h.fech || 0) + dt : 0; h.aberta = fechou ? 0 : (h.aberta || 0) + dt;
         const right = s.handedness !== "left", F = norm(sub(A.p, w.p)), n = norm(sub(A.p, K.p)), La = mul(norm(cross(n, F)), right ? 1 : -1), u = norm(add(mul(norm(sub(C.p, B.p)), .6), La)), f = mul(norm(cross(u, n)), right ? 1 : -1);
@@ -125,7 +127,7 @@
         if (!h.tq) h.dir = h.dir ? norm(mix3(h.dir, alvo, 1 - Math.exp(-dt * 12))) : alvo;
         const rol = Math.asin(clamp(qRot(w.q, X)[1], -1, 1));
         if (h.loc && (h.aberta > .3 || abs(rol - h.rol0) > G.rolar)) { h.loc = false; h.tq = null; som(200, .04); }
-        let ev = null; const pode = fechou && h.fech > .18;
+        let ev = null; const pode = fechou && h.fech > .18 && !h.peca;   /* segurando uma peça de xadrez não é gesto de andar */
         const rel = sub(t.p, B.p), x = dot(rel, u), y = dot(rel, f);
         if (!pode) h.tq = null;
         else if (h.tq) {
@@ -182,10 +184,10 @@
             else if (hypot(x, y) < .4) h.gir = 0;
         }
     }
-    /* raio até a telinha do mod_11 (só aparece quando está apontando para ela) */
+    /* raio até a telinha (mod_11) ou o xadrez (mod_13); só aparece quando está apontando para um deles */
     function apontar(h) {
         if (!JM.painelVR || h.loc || !h.rp) { h.painel = null; return; }
-        const L = JM.painelVR.apontar(h);
+        const L = JM.painelVR.apontar(h) || JM.xadrez && JM.xadrez.apontar(h);
         if (L) JM.extras.push([mRay, trs(h.rp, qFromTo([0, 0, -1], h.rd), [1, 1, L])]);
     }
     function ler(fr, dt, cab) {
@@ -212,12 +214,14 @@
         audio,
         iniciar(s, r) {
             ses = s; ref = r; zerar();
-            /* pinça (mãos) ou gatilho (controles) = apertar na telinha; segurar e arrastar = rolar */
-            s.addEventListener("selectstart", e => { const h = maos.get(e.inputSource); if (h && JM.painelVR && !h.loc && !h.tp && !(h.fech > 0 && h.pin > .03)) JM.painelVR.apertar(h); });
-            for (const ev of ["select", "selectend"]) s.addEventListener(ev, e => { const h = maos.get(e.inputSource); if (h && JM.painelVR) JM.painelVR.soltar(h); });
+            /* pinça (mãos) ou gatilho (controles) = pegar uma peça de xadrez ou apertar na telinha; segurar e arrastar = mover a peça ou rolar */
+            s.addEventListener("selectstart", e => { const h = maos.get(e.inputSource); if (!h || h.loc || h.tp || h.fech > 0 && h.pin > .03) return; if (JM.xadrez && JM.xadrez.pegar(h)) return; if (JM.painelVR) JM.painelVR.apertar(h); });
+            for (const ev of ["select", "selectend"]) s.addEventListener(ev, e => { const h = maos.get(e.inputSource); if (!h) return; if (h.peca) JM.xadrez.soltar(h); else if (JM.painelVR) JM.painelVR.soltar(h); });
         },
         fim() { ses = ref = null; zerar(); },
-        mover, ler, dentro
+        mover, ler, dentro,
+        /* leva o jogador até (x, z), olhando para o rumo dado (0 = quadro-negro) */
+        ir(x, z, rumo) { teleportar([x, z]); if (viagem) viagem.g = rumo; }
     };
     JM.registrar("maos", 80, async function () { malhas(); });
 })();

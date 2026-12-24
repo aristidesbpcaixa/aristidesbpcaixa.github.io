@@ -10,6 +10,8 @@ Jogos WebXR para o Meta Quest 3, na pasta `VR/` do repositório `aristidesbpcaix
 - `mod_10_banco.js`: banco próprio do jogo (IndexedDB `salamagia`, cifrado com a senha do jogo) e as funções globais de que o `mod_03_agente.js` precisa. Troca todo nome `erp_abp…` por `salamagia…`, para o jogo nunca encostar nos dados do Caixa. Carregar antes do `mod_03_agente.js`.
 - `mod_03_agente.js`: o mesmo módulo do Caixa, colocado aqui pelo dono. NÃO modificar: o que faltar para ele funcionar entra no `mod_10_banco.js`. É a aba Configuração. A professora usa as conexões de IA salvas por ele (registro 11). `sandbox_ia.html` é usada pelo teste de ranking dele.
 - `mod_11_tela.js` + `tela.css`: a telinha flutuante (login, Professora, Configuração). Fora do VR é HTML comum (`#tela`); no VR o mesmo HTML é desenhado num quadro 3D e os toques voltam para ele. Tela nova: acrescentar em `#tela`, sem desenhar nada à mão.
+- `mod_12_xadrez_regras.js`: regras do xadrez e o raciocínio da professora; roda na página e como Worker. Ao mexer, conferir as contagens de lances (perft).
+- `mod_13_xadrez_mesa.js`: mesa de xadrez no centro da sala, peças, pegar e soltar, partida guardada no registro 12 do banco do jogo. A professora vai até a mesa (`JM.prof.naMesa`) e volta ao quadro para escrever.
 - `mod_08_maos.js`: mãos e locomoção no VR (mesma mecânica do Arsenal). Apertar e soltar na telinha também saem daqui. Móvel novo no meio da sala: acrescentar em `JM.obstaculos`.
 - `arsenal_v*.html`: Arsenal de ferramentas, um arquivo único por versão.
 

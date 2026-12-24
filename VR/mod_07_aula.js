@@ -40,9 +40,16 @@
         modo("quadro"); const q = JM.quadro.mostrar(titulo, escrita, { ritmo: clamp(escrita.length / voz.segundos * 1.15, 9, 32) }).then(() => { if (id === vez) modo("falar"); });
         await Promise.all([q, voz.tocar()]); return id === vez;
     }
+    /* comentário curto de outro módulo (xadrez): escreve no quadro e fala, sem ela sair do lugar. Não interrompe uma conversa. */
+    let comentando = false;
+    async function comentar(titulo, escrita, falada) {
+        if (ocupada || comentando) return; const id = ++vez; comentando = true; JM.ia.som(); JM.ia.comecar();
+        try { JM.quadro.mostrar(titulo, escrita, { ritmo: 26 }); const voz = await JM.ia.preparar(falada || escrita); if (id !== vez) return; modo("falar"); await voz.tocar(); if (id === vez) modo("parada"); }
+        catch (e) { console.warn(e); if (id === vez) modo("parada"); } finally { comentando = false; }
+    }
     /* fn devolve {pergunta, resposta} */
     async function conversa(titulo, fn) {
-        if (ocupada) parar(); const id = ++vez; JM.ia.som();
+        if (ocupada || comentando) parar(); const id = ++vez; JM.ia.som();
         if (!JM.ia.pronta) { modo("falar"); dizer(SEM_IA); JM.quadro.mostrar("Falta o ingrediente principal", "Na telinha, abra a aba Configuração e crie uma conexão de IA. Enquanto isso, escolha a Primeira aula: ela funciona sem IA.", {}).then(() => { if (id === vez) modo("parada"); }); return; }
         ocupada = true; JM.ia.comecar(); botoes();
         try {
@@ -64,7 +71,7 @@
     const perguntar = t => { t = String(t || "").trim().slice(0, 600); if (t) conversa(t, () => { modo("pensar"); dizer("A professora está pensando…"); return JM.ia.perguntar(t); }); };
     async function falar() {
         if (JM.ia.gravando) return JM.ia.terminarFala();
-        if (JM.emVR && (await JM.ia.micLiberado()) === false) { if (ocupada) parar(); const id = ++vez; dizer("Microfone ainda não permitido."); JM.quadro.mostrar("Não consigo ouvir você", "Saia do VR, toque em \"Falar\" na página para permitir e entre de novo. Ou escreva a pergunta.", {}).then(() => id); return; }
+        if (JM.emVR && (await JM.ia.micLiberado()) === false) { if (ocupada || comentando) parar(); const id = ++vez; dizer("Microfone ainda não permitido."); JM.quadro.mostrar("Não consigo ouvir você", "Saia do VR, toque em \"Falar\" na página para permitir e entre de novo. Ou escreva a pergunta.", {}).then(() => id); return; }
         conversa("", async id => {
             modo("ouvir"); dizer("Ouvindo… pode falar."); botoes(); let ult = 0;
             const wav = await JM.ia.ouvir(n => { const a = performance.now(); if (a - ult > 160) { if (!ult) botoes(); ult = a; nivel(n); } }); nivel(0); if (id !== vez) return null;
@@ -73,7 +80,7 @@
         });
     }
     async function aula() {
-        if (ocupada) parar(); const id = ++vez; ocupada = true; JM.ia.som(); JM.ia.comecar(); botoes(); dizer("Primeira aula: o feitiço da sala.");
+        if (ocupada || comentando) parar(); const id = ++vez; ocupada = true; JM.ia.som(); JM.ia.comecar(); botoes(); dizer("Primeira aula: o feitiço da sala.");
         for (const [t, e, f] of AULA) { if (!await apresentar(id, t, e, f)) return; await new Promise(ok => setTimeout(ok, 1100)); if (id !== vez) return; }
         acabar();
     }
@@ -97,7 +104,7 @@
         document.addEventListener("jogo:conexoes", () => seguro(atualizarIA()));
         document.addEventListener("erp:bloqueado", () => { JM.ia.esquecerConversa(); seguro(atualizarIA()); });
     }
-    JM.aula = { perguntar, falar, aula, parar };
+    JM.aula = { perguntar, falar, aula, parar, comentar };
 
     JM.registrar("aula", 60, async function () {
         ligarTela(); botoes();
