@@ -17,7 +17,8 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#0b0a0f;color:var(--ink);font:16px/1.5 Georgia,"Times New Roman",serif}
 #c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
-#ui{position:fixed;left:0;right:0;bottom:0;padding:72px 20px 22px;background:linear-gradient(transparent,#08070bcc 45%,#08070bf2);pointer-events:none;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;justify-content:space-between}
+#ui{position:fixed;left:0;right:0;bottom:0;padding:72px 20px 22px;background:linear-gradient(transparent,#08070bcc 45%,#08070bf2);pointer-events:none;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end}
+#titulo{max-width:max(300px,calc(100vw - 690px))}
 #ui>*{pointer-events:auto}
 h1{margin:0;font:400 clamp(26px,5vw,44px)/1.05 Georgia,serif;letter-spacing:.02em;color:var(--ouro)}
 p{margin:6px 0 0;max-width:60ch}
@@ -27,18 +28,35 @@ button:disabled{background:#26232b;border-color:#4a4550;color:#8d8794;cursor:def
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 button.pr{background:var(--ouro);color:#1a1206}
 button.pr:disabled{background:#26232b;color:#8d8794}
+#entrada{display:flex;gap:12px;align-items:stretch;justify-content:flex-end;width:100%}
+#vr{flex:none;min-width:200px;min-height:64px;font-size:20px}
+#liberar{flex:1;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;padding:10px 16px;border:1px solid var(--ouro);border-radius:4px;background:#1a1218}
+#liberar label{display:flex;gap:14px;align-items:center;min-height:44px;font-size:18px;cursor:pointer}
+#lib-mic{flex:none;width:32px;height:32px;margin:0;accent-color:var(--ouro);cursor:pointer}
+#lib-mic:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#lib-aviso{margin:0;flex:1 1 240px}
+#lib-sem{flex:none}
+@media(max-width:900px){#titulo{max-width:none}#titulo h1{display:none}}
+@media(max-width:700px){#ui{padding-left:10px;padding-right:10px}#entrada{flex-direction:column}}
 [hidden]{display:none!important}
 </style>
-<link rel="stylesheet" href="tela.css?v=2412261342">
+<link rel="stylesheet" href="tela.css?v=2412261352">
 </head>
 <body>
 <canvas id="c" aria-label="Sala de aula gótica em 3D"></canvas>
 <div id="ui">
-  <div>
+  <div id="titulo">
     <h1>Sala de Arte e Botânica Mágica</h1>
     <p id="msg">Acendendo as velas…</p>
   </div>
-  <button id="vr" type="button" class="pr" disabled>Entrar em VR</button>
+  <div id="entrada">
+    <div id="liberar" hidden>
+      <label><input id="lib-mic" type="checkbox" aria-describedby="lib-aviso"> Permito usar o microfone para falar com a professora</label>
+      <p id="lib-aviso" role="status">Marque para ativar o botão do VR.</p>
+      <button id="lib-sem" type="button" hidden>Entrar sem microfone</button>
+    </div>
+    <button id="vr" type="button" class="pr" disabled>Entrar em VR</button>
+  </div>
 </div>
 
 <!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
@@ -124,11 +142,11 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 <script src="mod_14_voz.js?v=2412261322"></script>
 <script src="mod_03_agente.js?v=2412260056"></script>
 <script src="mod_02_sala.js?v=2412260056"></script>
-<script src="mod_03_cena.js?v=2412261029"></script>
+<script src="mod_03_cena.js?v=2412261352"></script>
 <script src="mod_04_professora.js?v=2412261029"></script>
 <script src="mod_05_quadro.js?v=2412260000"></script>
 <script src="mod_06_ia.js?v=2412261146"></script>
-<script src="mod_07_aula.js?v=2412261342"></script>
+<script src="mod_07_aula.js?v=2412261352"></script>
 <script src="mod_08_maos.js?v=2412261342"></script>
 <script src="mod_11_tela.js?v=2412261322"></script>
 <script src="mod_12_xadrez_regras.js?v=2412261029"></script>

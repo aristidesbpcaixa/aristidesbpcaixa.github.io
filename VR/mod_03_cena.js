@@ -214,12 +214,31 @@ void main(){
     /* BLOCO 6: REGISTRO NO NÚCLEO E BOTÕES            */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     JM.registrar("cena", 90, async function () {
-        const bVR = document.getElementById("vr");
+        const bVR = document.getElementById("vr"), lib = document.getElementById("liberar"), cxMic = document.getElementById("lib-mic"), avMic = document.getElementById("lib-aviso"), semMic = document.getElementById("lib-sem");
+        /* O botão do VR só liga depois de marcar a caixa do microfone: dentro do VR o navegador não mostra o pedido de permissão. */
+        /* a telinha da página termina acima da área do botão (--base, usado no tela.css) */
+        const faixa = document.getElementById("entrada"), tit = document.getElementById("titulo"), medir = () => document.documentElement.style.setProperty("--base", Math.ceil(innerHeight - (innerWidth > 900 ? faixa : tit).getBoundingClientRect().top) + "px");
+        if (faixa && tit) { const ro = new ResizeObserver(medir); ro.observe(faixa); ro.observe(tit); addEventListener("resize", medir); }
+        let oculos = false, liberado = !lib, pedindo = false;
+        const botaoVR = () => { if (bVR) bVR.disabled = !ses && !(oculos && liberado); if (lib) lib.hidden = !oculos; };
+        const micro = ok => { cxMic.checked = ok; cxMic.disabled = false; liberado = ok; if (ok) { avMic.textContent = "Microfone liberado."; semMic.hidden = true; } botaoVR(); };
+        async function liberarMicrofone() {
+            if (!cxMic.checked) { avMic.textContent = "Marque para ativar o botão do VR."; return micro(false); }
+            if (pedindo) return; pedindo = true; cxMic.checked = false; cxMic.disabled = true; avMic.textContent = "Toque em Permitir na janela do navegador…";
+            try { await JM.ia.liberarMic(); micro(true); }
+            catch (e) { micro(false); semMic.hidden = false; avMic.textContent = e.name === "NotAllowedError" || e.name === "SecurityError" ? "O navegador bloqueou o microfone. Toque no ícone ao lado do endereço da página, permita o microfone e marque de novo." : "Não consegui ligar o microfone (" + (e.name || "erro") + "). Tente marcar de novo."; }
+            pedindo = false;
+        }
+        if (lib) {
+            cxMic.addEventListener("change", liberarMicrofone); semMic.addEventListener("click", () => { liberado = true; semMic.hidden = true; avMic.textContent = "Você vai entrar sem falar com a professora por voz."; botaoVR(); if (!ses) entrarVR(); });
+            /* já permitido antes: a caixa vem marcada */
+            try { const p = await navigator.permissions.query({ name: "microphone" }); if (p.state === "granted") micro(true); p.addEventListener("change", () => { if (!pedindo && !ses) micro(p.state === "granted"); }); } catch (e) { }
+        }
         const checar = async () => {
             const dica = "Arraste para olhar e use as setas ou W A S D para andar.";
             if (!navigator.xr) { JM.aviso((isSecureContext ? "Prévia na tela. Para entrar na sala, abra esta página no navegador do Quest. " : "O VR exige um endereço https. ") + dica); return; }
             let ok = false; try { ok = await navigator.xr.isSessionSupported("immersive-vr"); } catch (e) { }
-            if (bVR) bVR.disabled = !ok;
+            oculos = ok; botaoVR();
             JM.aviso(ok ? "Óculos prontos. Para andar: feche o punho, toque o polegar no indicador para mirar e toque de novo para ir." : "Nenhum óculos de VR encontrado. " + dica);
         };
         if (bVR) bVR.addEventListener("click", () => ses ? ses.end() : entrarVR());

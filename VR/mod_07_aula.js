@@ -94,7 +94,7 @@
         try {
             if (!JM.banco.aberto) return await explicar("Primeiro entre com a sua senha na telinha."); if (!JM.ia.pronta) return await explicar(SEM_IA);
             if (enviando()) return await explicar("Espere, ainda estou pensando na resposta.");
-            if ((await JM.ia.micLiberado()) === false) return await explicar("O microfone não está permitido. Saia do VR, toque em Falar na página para permitir e entre de novo.");
+            if ((await JM.ia.micLiberado()) === false) return await explicar("O microfone não está permitido. Saia do VR, marque a caixa do microfone na página e entre de novo.");
             await falar();
         } finally { peloGesto = false; }
     }
@@ -102,7 +102,7 @@
     async function falar() {
         if (JM.ia.gravando) return JM.ia.terminarFala();
         if (!JM.ia.pronta) { dizer(SEM_IA); return mostrarAlerta(SEM_IA, "erro"); } if (enviando()) return mostrarAlerta("Espere a resposta terminar ou toque em Parar.", "erro");
-        if (JM.emVR && (await JM.ia.micLiberado()) === false) return dizer("Microfone não permitido. Saia do VR, toque em Falar na página para permitir e entre de novo.");
+        if (JM.emVR && (await JM.ia.micLiberado()) === false) return dizer("Microfone não permitido. Saia do VR, marque a caixa do microfone na página e entre de novo.");
         parar(); const id = ++vez; ocupada = ligando = true; JM.ia.comecar(); modo("ouvir"); dizer("Ouvindo… pode falar."); if (peloGesto) sinal(520, 880); let ult = 0;
         try {
             const wav = await JM.ia.ouvir(n => { const a = performance.now(); if (a - ult > 160) { ligando = false; if (!ult) botoes(); ult = a; nivel(n); } }); nivel(0); ligando = false; if (id !== vez) return;
@@ -129,14 +129,12 @@
         if (!JM.emVR && !JM.ia.gravando) { try { if (!await JM.ia.micLiberado()) await JM.ia.liberarMic(); } catch (e) { return dizer("O microfone não foi permitido neste navegador."); } }
         return falar();
     }
-    /* dentro do VR o navegador não consegue pedir a permissão do microfone: pede uma vez na página, depois do login */
-    async function pedirMic() { if (JM.emVR || !JM.ia.pronta || !navigator.xr || !(await navigator.xr.isSessionSupported("immersive-vr").catch(() => false))) return; try { if ((await navigator.permissions.query({ name: "microphone" })).state === "prompt") await JM.ia.liberarMic(); } catch (e) { console.warn("Microfone:", e.message); } }
     async function atualizarIA() { await JM.ia.carregar(); if (!ocupada && !chatOcupado()) dizer(JM.ia.pronta ? "IA conectada: " + JM.ia.nome + ". Pode perguntar no Chat." : JM.banco.aberto ? SEM_IA : "Entre com a sua senha na telinha."); botoes(); }
     function ligarTela() {
         gid("falar").onclick = botaoFalar; gid("aula").onclick = aula; gid("parar").onclick = parar; gid("limpar").onclick = () => { parar(); JM.quadro.limpar(); };
         for (const t of SUGESTOES) { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => perguntar(t); gid("sugestoes").appendChild(b); }
         const seguro = p => p.catch(e => { console.error(e); dizer("⚠️ " + e.message); });
-        document.addEventListener("erp:liberado", () => seguro(JM.ia.trazerChaveAntiga().catch(e => console.warn(e)).then(atualizarIA).then(pedirMic)));
+        document.addEventListener("erp:liberado", () => seguro(JM.ia.trazerChaveAntiga().catch(e => console.warn(e)).then(atualizarIA)));
         document.addEventListener("jogo:conexoes", () => seguro(atualizarIA()));
         document.addEventListener("erp:bloqueado", () => { lendo = eraEnvio = false; clearTimeout(fimLeitura); if (calar) calar(); calar = null; modo("parada"); seguro(atualizarIA()); });
     }

@@ -3,7 +3,7 @@
    A parte 1 é do jogo. A parte 2 são as classes que o mod_03_agente.js usa na Configuração
    (copiadas do visual do Caixa), valendo só dentro de #palco.
    ===================================================================== */
-#tela{--fundo:#14251f;--carta:#23423a;--giz:#f7f2e0;--linha:#c9a24a;--botao:#7a2238;position:fixed;z-index:20;right:20px;top:20px;width:min(620px,calc(100vw - 40px));height:min(700px,calc(100dvh - 150px));min-height:300px;display:flex;flex-direction:column;transform:translateZ(0);background:var(--fundo);color:var(--giz);border:2px solid #6a4426;border-radius:10px;overflow:hidden;font:600 17px/1.35 Georgia,"Times New Roman",serif}
+#tela{--fundo:#14251f;--carta:#23423a;--giz:#f7f2e0;--linha:#c9a24a;--botao:#7a2238;position:fixed;z-index:20;right:20px;top:20px;width:min(620px,calc(100vw - 40px));height:min(700px,calc(100dvh - var(--base,110px) - 40px));min-height:240px;display:flex;flex-direction:column;transform:translateZ(0);background:var(--fundo);color:var(--giz);border:2px solid #6a4426;border-radius:10px;overflow:hidden;font:600 17px/1.35 Georgia,"Times New Roman",serif}
 /* no VR a página não aparece: a telinha fica com tamanho fixo e o mod_11 a desenha no quadro flutuante */
 #tela.emvr{left:0;top:0;right:auto;width:620px;height:660px;border:0;border-radius:0;transition:none}
 #tela.emvr *{transition:none!important;animation:none!important}
