@@ -6,6 +6,7 @@ Jogos WebXR para o Meta Quest 3, na pasta `VR/` do repositório `aristidesbpcaix
 - `index.html`: só os links dos jogos. O nome é fixo. Ao criar um jogo ou uma versão, atualizar os links aqui e no `index.html` da raiz do repositório.
 - `sala_de_magia_v*.html`: página da Sala de Magia; carrega os `mod_*.js`.
 - `mod_*.js`: módulos independentes da Sala de Magia. O `mod_09_inicio.js` é sempre o último a carregar.
+- `mod_08_maos.js`: mãos e locomoção no VR (mesma mecânica do Arsenal). Móvel novo no meio da sala: acrescentar em `JM.obstaculos`.
 - `arsenal_v*.html`: Arsenal de ferramentas, um arquivo único por versão.
 
 ## Regras

@@ -1,0 +1,209 @@
+/* =====================================================================
+   salamagia — mod_08_maos.js
+   Mãos e locomoção no VR (mesma mecânica do Arsenal de ferramentas v2312262143).
+   COM AS MÃOS: feche a mão e toque o polegar na lateral do indicador → aparece a mira no chão.
+     Outro toque = ir até lá. Deslizar o polegar: esquerda/direita = girar 45°; frente/trás = passo de 0,5 m.
+     Abrir a mão ou girar o punho = cancelar.
+   COM OS CONTROLES: alavanca esquerda = andar; direita para os lados = girar; para a frente = mirar e
+     soltar para ir; para trás = passo para trás.
+   Usa só window.JM. O mod_03_cena.js chama JM.loco a cada quadro do VR e desenha JM.extras.
+   ===================================================================== */
+(function () {
+    "use strict";
+    if (!window.JM || !JM.gl) return;
+    const { M } = JM;
+    const { sin, cos, PI, min, max, abs, hypot, add, sub, mul, dot, cross, len, norm, mix3, clamp, qAxis, qMul, qRot, qFromTo, trs, X, Y, Z, Q0 } = M;
+
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 1: ONDE PODE PISAR (área livre e móveis) */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    const AREA = { x: [-2.6, 2.6], z: [-2.45, 4.35] };
+    /* móveis no meio da sala, já com folga para o corpo: [x mín, z mín, x máx, z máx] */
+    JM.obstaculos = [
+        [-.05, 1.85, 1.15, 3.05],     /* cavalete */
+        [-2.3, 2.95, -.7, 4.8],       /* mesa de estudo e cadeira */
+        [-3.6, 3.75, -1.0, 4.9]       /* canteiro */
+    ];
+    /* quanto o ponto está "dentro" do proibido (0 = livre) */
+    const invade = (x, z) => {
+        let d = max(0, AREA.x[0] - x, x - AREA.x[1]) + max(0, AREA.z[0] - z, z - AREA.z[1]);
+        for (const o of JM.obstaculos) if (x > o[0] && x < o[2] && z > o[1] && z < o[3]) d += min(x - o[0], o[2] - x, z - o[1], o[3] - z);
+        return d;
+    };
+    /* ponto livre mais próximo */
+    const dentro = (x, z) => {
+        x = clamp(x, ...AREA.x); z = clamp(z, ...AREA.z);
+        if (invade(x, z) <= 0) return [x, z];
+        let b = null, bd = 1e9;
+        for (const o of JM.obstaculos) for (const p of [[o[0], z], [o[2], z], [x, o[1]], [x, o[3]]]) { const d = hypot(p[0] - x, p[1] - z); if (d < bd && invade(p[0], p[1]) <= 1e-9) { bd = d; b = p; } }
+        return b || [0, 3.9];
+    };
+
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 2: MALHAS (mãos, mira, arco e setas) E SOM */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    let mBone, mBall, mDash, mAlvo, mSeta, mPt, mHand;
+    function malhas() {
+        const pele = [0xd9b48f, .7, 0, 0, .035], ouro = [0xf5c518, .5, 0, 0, .7], claro = [0xe9e6d8, .5, 0, 0, .25];
+        mBone = JM.mesh(b => b.mat(...pele).cyl([0, 0, 0], [0, 0, -1], 1, 1, 10, 0));
+        mBall = JM.mesh(b => b.mat(...pele).ball([0, 0, 0], 1, 10));
+        mDash = JM.mesh(b => b.mat(...ouro).cyl([0, 0, 0], [0, 0, -1], .007, .007, 8));
+        mAlvo = JM.mesh(b => { b.mat(...ouro); b.at([0, 0, 0], qAxis(X, -PI / 2), b => { b.ring([0, 0, .006], .2, .235, .008, 40); b.ring([0, 0, .006], .03, .05, .008, 20); b.ext([[-.07, .27], [.07, .27], [0, .36]], .008, .006); }); });
+        mSeta = JM.mesh(b => b.mat(...claro).ext([[-.008, .011], [.008, .011], [0, .022]], .002));
+        mPt = JM.mesh(b => b.mat(...claro).cyl([0, 0, -.001], [0, 0, .001], .006, .006, 16));
+        /* luva para quem usa os controles */
+        mHand = JM.mesh(b => { b.mat(0x7a2238, .8, 0, 0, .04).tube([[0, 0, .055], [0, .004, .02], [0, 0, -.02], [0, -.006, -.045]], [.016, .021, .02, .014], 14); b.mat(0xc9a24a, .5, 0, 0, .1).tube([[0, 0, .05], [0, .001, .042]], .0205, 14); });
+    }
+    let ac = null;
+    const audio = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) { } };
+    const som = (f, g) => { if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), a = ac.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.5, t + .08); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0001, t + .14); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + .16); };
+
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 3: LOCOMOÇÃO (teleporte, giro, passo, andar) */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* Os pedidos ficam guardados e são aplicados no começo do quadro seguinte, para a mão não "descolar" do corpo. */
+    let ses = null, ref = null, viagem = null, passoA = null, giro = 0, anda = null;
+    const maos = JM.maos = new Map();
+    JM.extras = []; JM.fade = 1;
+    const zerar = () => { viagem = passoA = anda = null; giro = 0; JM.fade = 1; JM.extras = []; maos.clear(); };
+    const teleportar = a => { if (!viagem) { viagem = { a, t: 0, foi: false }; som(520, .09); } };
+    const girar = da => { giro += da; som(330, .05); };
+    const passo = (d, cab) => {
+        const ja = invade(cab.p[0], cab.p[2]);
+        for (let k = 1; k > .15; k -= .2) {
+            const dx = cab.f[0] * d * k, dz = cab.f[2] * d * k;
+            if (invade(cab.p[0] + dx, cab.p[2] + dz) <= ja) { passoA = { d: [dx, 0, dz], t: 0 }; som(240, .05); return; }
+        }
+    };
+    function mover(dt, cab) {
+        const rig = JM.rig;
+        if (giro) { const o = sub(rig.p, cab.p), n = qRot(qAxis(Y, giro), [o[0], 0, o[2]]); rig.p = [cab.p[0] + n[0], rig.p[1], cab.p[2] + n[2]]; rig.yaw += giro; giro = 0; }
+        if (anda) {
+            const ja = invade(cab.p[0], cab.p[2]), [dx, dz] = anda; anda = null;
+            for (const [a, c] of [[dx, dz], [dx, 0], [0, dz]]) if ((a || c) && invade(cab.p[0] + a, cab.p[2] + c) <= ja) { rig.p[0] += a; rig.p[2] += c; break; }
+        }
+        if (passoA) { const a = min(1, passoA.t / .16); passoA.t += dt; const b = min(1, passoA.t / .16); rig.p = add(rig.p, mul(passoA.d, b - a)); if (b >= 1) passoA = null; }
+        if (viagem) {
+            viagem.t += dt;
+            if (viagem.t < .09) JM.fade = 1 - viagem.t / .09;
+            else {
+                if (!viagem.foi) { viagem.foi = true; rig.p[0] += viagem.a[0] - cab.p[0]; rig.p[2] += viagem.a[1] - cab.p[2]; JM.fade = 0; }
+                else JM.fade = min(1, (viagem.t - .09) / .14);
+                if (JM.fade >= 1) viagem = null;
+            }
+        }
+    }
+    /* arco parabólico da mão até o chão; devolve o destino [x,z] */
+    function arco(p0, d, cab) {
+        let v = mul(norm([d[0], min(d[1], .55), d[2]]), 5.2), p = [...p0]; const ps = [p];
+        for (let i = 0; i < 70; i++) { v = [v[0], v[1] - 9.8 * .02, v[2]]; p = add(p, mul(v, .02)); p = [clamp(p[0], -3.5, 3.5), min(p[1], 3.2), clamp(p[2], -4.8, 4.8)]; ps.push(p); if (p[1] <= .01) break; }
+        const a = dentro(p[0], p[2]);
+        for (let i = 0; i < ps.length - 1; i += 2) { const s = sub(ps[i + 1], ps[i]), L = len(s); if (L > 1e-3) JM.extras.push([mDash, trs(ps[i], qFromTo([0, 0, -1], mul(s, 1 / L)), [1, 1, L])]); }
+        JM.extras.push([mAlvo, trs([a[0], .004, a[1]], qFromTo([0, 0, -1], cab.f))]); return a;
+    }
+
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 4: MICROGESTOS (polegar sobre a lateral do indicador) */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* Ajuste fino aqui, em metros e segundos (mesmos valores do Arsenal): */
+    const G = { toca: .0035, solta: .0095, desliza: .012, toque: .009, tempo: .45, punho: 1.3, abre: 1.55, rolar: PI / 4 };
+    const DEDOS = ["index-finger", "middle-finger", "ring-finger", "pinky-finger"];
+    function gestos(fr, s, h, dt, cab, W, WQ) {
+        const J = n => { const j = s.hand.get(n), p = j && fr.getJointPose(j, ref); return p && { p: W(p.transform.position), q: WQ(p.transform.orientation), r: p.radius || .008 }; };
+        const w = J("wrist"), t = J("thumb-tip"), A = J("index-finger-phalanx-proximal"), B = J("index-finger-phalanx-intermediate"), C = J("index-finger-phalanx-distal"), I = J("index-finger-tip"), K = J("pinky-finger-phalanx-proximal");
+        if (!w || !t || !A || !B || !C || !I || !K) { h.loc = false; h.tq = null; h.fech = 0; return; }
+        const cv = DEDOS.map(d => { const a = J(d + "-phalanx-proximal"), b = J(d + "-tip"); return a && b ? len(sub(b.p, w.p)) / len(sub(a.p, w.p)) : 9; });
+        const lim = h.fech ? G.abre : G.punho, fechou = cv[1] < lim && cv[2] < lim && cv[3] < lim && cv[0] < 1.75; h.pin = len(sub(t.p, I.p));
+        h.fech = fechou ? (h.fech || 0) + dt : 0; h.aberta = fechou ? 0 : (h.aberta || 0) + dt;
+        const right = s.handedness !== "left", F = norm(sub(A.p, w.p)), n = norm(sub(A.p, K.p)), La = mul(norm(cross(n, F)), right ? 1 : -1), u = norm(add(mul(norm(sub(C.p, B.p)), .6), La)), f = mul(norm(cross(u, n)), right ? 1 : -1);
+        const sd = (p, a, b) => { const ab = sub(b, a), k = clamp(dot(sub(p, a), ab) / dot(ab, ab), 0, 1); return len(sub(p, add(a, mul(ab, k)))); };
+        const d = min(sd(t.p, A.p, B.p), sd(t.p, B.p, C.p)) - t.r - B.r;
+        /* direção: metade punho, metade linha ombro-mão, suavizada; congela durante o toque */
+        const lat = [-cab.f[2], 0, cab.f[0]], om = add(add(cab.p, [0, -.22, 0]), mul(lat, right ? .16 : -.16)), alvo = norm(add(F, norm(sub(A.p, om))));
+        if (!h.tq) h.dir = h.dir ? norm(mix3(h.dir, alvo, 1 - Math.exp(-dt * 12))) : alvo;
+        const rol = Math.asin(clamp(qRot(w.q, X)[1], -1, 1));
+        if (h.loc && (h.aberta > .3 || abs(rol - h.rol0) > G.rolar)) { h.loc = false; h.tq = null; som(200, .04); }
+        let ev = null; const pode = fechou && h.fech > .18;
+        const rel = sub(t.p, B.p), x = dot(rel, u), y = dot(rel, f);
+        if (!pode) h.tq = null;
+        else if (h.tq) {
+            const q = h.tq; q.t += dt; q.dx += (x - q.x - q.dx) * min(1, dt * 45); q.dy += (y - q.y - q.dy) * min(1, dt * 45); const m = hypot(q.dx, q.dy); q.m = max(q.m, m);
+            if (!q.fim && m > G.desliza) { q.fim = 1; ev = abs(q.dx) > abs(q.dy) ? ((q.dx > 0) === right ? "esq" : "dir") : (q.dy > 0 ? "frente" : "tras"); }
+            if (d > G.solta) { if (!q.fim && q.t < G.tempo && q.m < G.toque) ev = "toque"; h.tq = null; }
+        }
+        else if (h.solto && d < G.toca && h.pin > .022) h.tq = { x, y, dx: 0, dy: 0, m: 0, t: 0 };
+        h.solto = pode && d > G.solta ? true : h.tq ? false : h.solto && pode;
+        if (ev) {
+            if (!h.loc) { if (ev === "toque") { h.loc = true; h.rol0 = rol; som(420, .06); } }
+            else {
+                h.icone = [ev, .35];
+                if (ev === "toque" && h.dest) teleportar(h.dest); else if (ev === "esq") girar(PI / 4); else if (ev === "dir") girar(-PI / 4); else if (ev === "frente") passo(.5, cab); else if (ev === "tras") passo(-.5, cab);
+            }
+            h.ultEv = ev;
+        }
+        if (h.icone && (h.icone[1] -= dt) <= 0) h.icone = null;
+        if (h.loc) {
+            h.dest = arco(A.p, h.dir, cab);
+            const c = add(A.p, [0, .075, 0]), b = norm(sub(cab.p, c)), q = qMul(qAxis(Y, Math.atan2(b[0], b[2])), qAxis(X, -Math.asin(clamp(b[1], -1, 1)))), ic = h.icone ? h.icone[0] : "";
+            ["frente", "esq", "tras", "dir"].forEach((k, i) => JM.extras.push([mSeta, trs(c, qMul(q, qAxis(Z, i * PI / 2)), [1.3, 1.3, 1.3]), ic === k ? 2.5 : 0]));
+            JM.extras.push([mPt, trs(c, q, [1.3, 1.3, 1.3]), h.tq || ic === "toque" ? 2.5 : 0]);
+        }
+    }
+
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 5: LEITURA E DESENHO DAS MÃOS E CONTROLES */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    const OSSOS = [["wrist", "thumb-metacarpal", "thumb-phalanx-proximal", "thumb-phalanx-distal", "thumb-tip"], ...DEDOS.map(d => ["wrist", d + "-metacarpal", d + "-phalanx-proximal", d + "-phalanx-intermediate", d + "-phalanx-distal", d + "-tip"])];
+    function desenharMao(fr, s, h, W) {
+        const br = h.loc ? .35 : 0, P = {};
+        for (const c of OSSOS) {
+            let a = null;
+            for (const n of c) {
+                const j = s.hand.get(n);
+                if (!P[n] && j) { const o = fr.getJointPose(j, ref); if (o) { const r = n === "wrist" ? .02 : (o.radius || .008) * .92; P[n] = { p: W(o.transform.position), r }; JM.extras.push([mBall, trs(P[n].p, Q0, [r, r, r]), br]); } }
+                const b = P[n];
+                if (a && b) { const d = sub(b.p, a.p), L = len(d), r = min(a.r, b.r) * .96; if (L > .002) JM.extras.push([mBone, trs(a.p, qFromTo([0, 0, -1], mul(d, 1 / L)), [r, r, L]), br]); }
+                a = b || a;
+            }
+        }
+    }
+    function controle(s, h, dt, cab) {
+        const gp = s.gamepad; if (!gp) return;
+        const x = gp.axes[2] || 0, y = gp.axes[3] || 0;
+        if (s.handedness === "left") {
+            if (hypot(x, y) > .15) { const f = cab.f, d = mul(add(mul(f, -y), mul([-f[2], 0, f[0]], x)), dt * 1.8); anda = [d[0], d[2]]; }
+        } else {
+            if (!h.tp && !h.gir && y < -.7 && abs(x) < .6 && h.rp) h.tp = 1;
+            if (h.tp) { if (hypot(x, y) > .3) h.dest = arco(h.rp, h.rd, cab); else { h.tp = 0; if (h.dest) teleportar(h.dest); } }
+            else if (!h.gir && abs(x) > .7) { h.gir = 1; girar(-Math.sign(x) * PI / 4); }
+            else if (!h.gir && y > .8) { h.gir = 1; passo(-.5, cab); }
+            else if (hypot(x, y) < .4) h.gir = 0;
+        }
+    }
+    function ler(fr, dt, cab) {
+        JM.extras = [];
+        const rig = JM.rig, RQ = qAxis(Y, rig.yaw), W = p => add(rig.p, qRot(RQ, [p.x, p.y, p.z])), WQ = q => qMul(RQ, [q.x, q.y, q.z, q.w]);
+        const fontes = [...ses.inputSources];
+        for (const s of maos.keys()) if (!fontes.includes(s)) maos.delete(s);
+        for (const s of fontes) {
+            if (!s.targetRayMode || s.targetRayMode === "screen") continue;
+            let h = maos.get(s); if (!h) maos.set(s, h = { lado: s.handedness });
+            const g = s.gripSpace && fr.getPose(s.gripSpace, ref), r = s.targetRaySpace && fr.getPose(s.targetRaySpace, ref);
+            if (r) { h.rp = W(r.transform.position); h.rd = qRot(WQ(r.transform.orientation), [0, 0, -1]); }
+            if (s.hand && fr.getJointPose) { gestos(fr, s, h, dt, cab, W, WQ); desenharMao(fr, s, h, W); continue; }
+            const T0 = (g || r) && (g || r).transform; if (T0) { h.p = W(T0.position); h.q = WQ(T0.orientation); JM.extras.push([mHand, trs(h.p, h.q)]); }
+            controle(s, h, dt, cab);
+        }
+    }
+
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 6: LIGAÇÃO COM O mod_03_cena.js           */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    JM.loco = {
+        audio,
+        iniciar(s, r) { ses = s; ref = r; zerar(); },
+        fim() { ses = ref = null; zerar(); },
+        mover, ler, dentro
+    };
+    JM.registrar("maos", 80, async function () { malhas(); });
+})();

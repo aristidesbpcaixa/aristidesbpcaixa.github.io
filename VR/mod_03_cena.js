@@ -1,7 +1,7 @@
 /* =====================================================================
    salamagia — mod_03_cena.js
    Cena: shader gótico (velas, pedra, veludo, madeira), câmera de prévia na tela,
-   laço de desenho e sessão de VR (Meta Quest) com andar e giro pelas alavancas.
+   laço de desenho e sessão de VR (Meta Quest). As mãos e a locomoção ficam no mod_08_maos.js.
    Ganchos: JM.ganchos.push(function(dt, t){...}) roda a cada quadro (animações dos outros módulos).
    ===================================================================== */
 (function () {
@@ -20,7 +20,7 @@ void main(){vec4 w=uM*vec4(p,1.);vW=w.xyz;vN=mat3(uM)*n;vL=p;vK=n;vC=c;vM=m;vU=u
     const FS = `#version 300 es
 precision highp float;
 in vec3 vW,vN,vL,vC,vK;in vec2 vU;flat in vec4 vM;out vec4 o;
-uniform vec3 uE,uLP[8],uLC[8],uAmb;uniform float uT,uBr;uniform vec3 uHi;uniform sampler2D uN,uX;
+uniform vec3 uE,uLP[8],uLC[8],uAmb;uniform float uT,uBr,uFa;uniform vec3 uHi;uniform sampler2D uN,uX;
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){
  vec3 N=normalize(vN),V=normalize(uE-vW),C=vC,k=abs(vK);float R=vM.x,Me=vM.y,E=vM.w;int t=int(vM.z+.5);
@@ -60,6 +60,7 @@ void main(){
  L+=C*E*3.;L+=uHi*(.2+pow(1.-nv,2.)*1.1);
  if(t==7){vec4 a=texture(uX,vU);float lum=dot(L,vec3(.33));L=a.rgb*a.rgb*(.34+lum*.8+uBr);}
  float dist=length(uE-vW);L=mix(L,vec3(.012,.01,.016),1.-exp(-dist*.05));
+ L*=uFa; /* escurece no teleporte */
  L=(L*(2.51*L+.03))/(L*(2.43*L+.59)+.14);
  o=vec4(pow(clamp(L,0.,1.),vec3(1./2.2))+(n2.g-.5)/200.,1.);}`;
 
@@ -125,12 +126,17 @@ void main(){
             gl.uniformMatrix4fv(u.uM, false, it.M); gl.uniform3fv(u.uHi, it.hi ? [.9 * it.hi, .55 * it.hi, .04 * it.hi] : [0, 0, 0]);
             gl.bindVertexArray(it.mesh.vao); gl.drawElements(gl.TRIANGLES, it.mesh.n, gl.UNSIGNED_INT, 0);
         }
+        /* mãos, mira e arco (mod_08): [malha, matriz, brilho] */
+        for (const [m, Mx, hi] of JM.extras || []) {
+            gl.uniformMatrix4fv(u.uM, false, Mx); gl.uniform3fv(u.uHi, hi ? [.9 * hi, .55 * hi, .04 * hi] : [0, 0, 0]);
+            gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
+        }
     }
     function preparaQuadro(dt, t) {
         tempo = t;
         for (const g of JM.ganchos) { try { g(dt, t); } catch (e) { console.error(e); JM.ganchos.splice(JM.ganchos.indexOf(g), 1); } }
         gl.useProgram(main.P);
-        usarLuzes(t); gl.uniform3fv(main.u.uAmb, amb); gl.uniform1f(main.u.uT, t); gl.uniform1f(main.u.uBr, JM.ajustes.brilhoQuadro);
+        usarLuzes(t); gl.uniform3fv(main.u.uAmb, amb); gl.uniform1f(main.u.uT, t); gl.uniform1f(main.u.uBr, JM.ajustes.brilhoQuadro); gl.uniform1f(main.u.uFa, JM.fade == null ? 1 : JM.fade);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tN); gl.uniform1i(main.u.uN, 0);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, JM.quadroTex ? JM.quadroTex.tex : tN); gl.uniform1i(main.u.uX, 1);
         gl.activeTexture(gl.TEXTURE0);
@@ -162,35 +168,30 @@ void main(){
     JM.desenharAgora = (dt) => telaQuadro(dt || .016, performance.now() / 1000);   /* usado nos testes */
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* BLOCO 5: VR (Meta Quest): andar na alavanca esquerda, girar na direita */
+    /* BLOCO 5: VR (Meta Quest): sessão e desenho (mãos e locomoção: mod_08) */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     const rig = JM.rig = { p: [0, 0, 3.9], yaw: 0 };
-    let girou = false;
     async function entrarVR() {
+        if (JM.loco) JM.loco.audio();
         try {
             const s = await navigator.xr.requestSession("immersive-vr", { requiredFeatures: ["local-floor"], optionalFeatures: ["hand-tracking", "bounded-floor"] }); ses = s;
             try { await gl.makeXRCompatible(); } catch (e) { }
             const ly = new XRWebGLLayer(s, gl, { antialias: true, framebufferScaleFactor: 1.0 }); try { ly.fixedFoveation = .5; } catch (e) { }
             await s.updateRenderState({ baseLayer: ly, depthNear: .03, depthFar: 30 }); ref = await s.requestReferenceSpace("local-floor");
             rig.p = [cam.p[0], 0, cam.p[2]]; rig.yaw = cam.yaw; ant = 0; JM.emVR = true;
+            if (JM.loco) JM.loco.iniciar(s, ref);
             const bt = document.getElementById("vr"); if (bt) bt.textContent = "Sair do VR";
-            s.addEventListener("end", () => { ses = null; JM.emVR = false; if (bt) bt.textContent = "Entrar em VR"; ant = 0; requestAnimationFrame(tela); });
+            s.addEventListener("end", () => { ses = null; JM.emVR = false; if (JM.loco) JM.loco.fim(); if (bt) bt.textContent = "Entrar em VR"; ant = 0; requestAnimationFrame(tela); });
             s.requestAnimationFrame(quadroVR);
         } catch (e) { ses = null; JM.erro("O VR não abriu (" + (e.name || "erro") + "). Abra este arquivo por um endereço https, direto no navegador do Quest."); requestAnimationFrame(tela); }
     }
     function quadroVR(t, fr) {
         if (!ses) return; ses.requestAnimationFrame(quadroVR);
         const dt = ant ? min(.05, (t - ant) / 1000) : .011; ant = t; const po = fr.getViewerPose(ref); if (!po) return;
-        const RQ = qAxis(M.Y, rig.yaw), hp = po.transform.position, ho = po.transform.orientation, fq = qMul(RQ, [ho.x, ho.y, ho.z, ho.w]), f = qRot(fq, [0, 0, -1]), fh = norm([f[0], 0, f[2]]);
-        const cab = add(rig.p, qRot(RQ, [hp.x, hp.y, hp.z]));
-        for (const s of ses.inputSources) {
-            const gp = s.gamepad; if (!gp || s.hand) continue; const x = gp.axes[2] || 0, y = gp.axes[3] || 0;
-            if (s.handedness === "left") {
-                if (hypot(x, y) > .15) { const r = [-fh[2], 0, fh[0]], d = add(mul(fh, -y), mul(r, x)), n = add(cab, mul(d, dt * 1.6)); rig.p[0] += clamp(n[0], ...LIM.x) - cab[0]; rig.p[2] += clamp(n[2], ...LIM.z) - cab[2]; }
-            } else if (abs(x) > .7 && !girou) { girou = true; const o = sub(rig.p, cab), a = -Math.sign(x) * PI / 4, nn = qRot(qAxis(M.Y, a), [o[0], 0, o[2]]); rig.p = [cab[0] + nn[0], rig.p[1], cab[2] + nn[2]]; rig.yaw += a; }
-            else if (abs(x) < .4) girou = false;
-        }
-        JM.cabeca = { p: cab, f: f, fh: fh };
+        const hp = po.transform.position, ho = po.transform.orientation;
+        const olhar = () => { const q = qAxis(M.Y, rig.yaw), f = qRot(qMul(q, [ho.x, ho.y, ho.z, ho.w]), [0, 0, -1]), fh = norm([f[0], 0, f[2]]); return JM.cabeca = { p: add(rig.p, qRot(q, [hp.x, hp.y, hp.z])), olhar: f, f: fh, fh }; };
+        if (JM.loco) { JM.loco.mover(dt, olhar()); JM.loco.ler(fr, dt, olhar()); } else olhar();
+        const RQ = qAxis(M.Y, rig.yaw);
         preparaQuadro(dt, t / 1000);
         const ly = ses.renderState.baseLayer; gl.bindFramebuffer(gl.FRAMEBUFFER, ly.framebuffer); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         for (const v of po.views) {
@@ -210,7 +211,7 @@ void main(){
             if (!navigator.xr) { JM.aviso((isSecureContext ? "Prévia na tela. Para entrar na sala, abra esta página no navegador do Quest. " : "O VR exige um endereço https. ") + dica); return; }
             let ok = false; try { ok = await navigator.xr.isSessionSupported("immersive-vr"); } catch (e) { }
             if (bVR) bVR.disabled = !ok;
-            JM.aviso(ok ? "Óculos prontos. Deixe um espaço livre à sua volta e entre." : "Nenhum óculos de VR encontrado. " + dica);
+            JM.aviso(ok ? "Óculos prontos. Para andar com as mãos: feche o punho, toque o polegar na lateral do indicador para mirar no chão e toque de novo para ir. Polegar para o lado gira; para frente ou trás dá um passo. Abra a mão para desligar." : "Nenhum óculos de VR encontrado. " + dica);
         };
         if (bVR) bVR.addEventListener("click", () => ses ? ses.end() : entrarVR());
         checar(); if (navigator.xr && navigator.xr.addEventListener) navigator.xr.addEventListener("devicechange", checar);
