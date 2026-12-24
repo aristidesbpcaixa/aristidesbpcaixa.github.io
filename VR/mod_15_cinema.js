@@ -129,10 +129,11 @@
         const s = q.replace(/[^\p{L}\p{N} ]/gu, " ").trim(), j = await pegar("https://archive.org/advancedsearch.php?q=" + encodeURIComponent("mediatype:movies AND collection:(feature_films OR short_films OR classic_cartoons OR prelinger) AND format:(\"h.264\" OR \"h.264 IA\") AND (" + s + ")") + "&fl[]=identifier&fl[]=title&fl[]=year&sort[]=" + encodeURIComponent("downloads desc") + "&rows=12&output=json");
         return j.response.docs.map(d => ({ nome: String(d.title) + (d.year ? " (" + d.year + ")" : ""), abrir: () => filme(d.identifier, String(d.title)) }));
     }
+    /* /cors/ é o caminho do Archive para uso em outras páginas; o /download/ não libera o vídeo para a tela */
     async function filme(id, nome) {
         const n = ++vez; dizer("Procurando o arquivo de " + (nome || id) + "…"); try {
             const fs = (await pegar("https://archive.org/metadata/" + encodeURIComponent(id) + "/files")).result || [], nota = f => /^h\.264 ia/i.test(f.format) ? 0 : /^h\.264/i.test(f.format) ? 1 : /webm/i.test(f.format) ? 2 : /\.mp4$/i.test(f.name) && !/512kb/i.test(f.format) ? 3 : 9, f = fs.filter(x => nota(x) < 9).sort((a, b) => nota(a) - nota(b))[0]; if (n !== vez) return;
-            if (!f) return dizer("⚠️ Este filme não tem um arquivo que o navegador abra."); await passar({ nome: nome || id, tipo: "video", endereco: "https://archive.org/download/" + encodeURIComponent(id) + "/" + f.name.split("/").map(encodeURIComponent).join("/") });
+            if (!f) return dizer("⚠️ Este filme não tem um arquivo que o navegador abra."); await passar({ nome: nome || id, tipo: "video", endereco: "https://archive.org/cors/" + encodeURIComponent(id) + "/" + f.name.split("/").map(encodeURIComponent).join("/") });
         } catch (e) { if (n === vez) dizer("⚠️ O Internet Archive não respondeu. Tente de novo."); }
     }
     async function buscarCommons(q) {
@@ -158,7 +159,7 @@
     /* o que foi escrito no campo: palavras = busca; endereço = arquivo ou site */
     function abrir(t) {
         t = String(t || "").trim(); if (!t) return dizer("Escreva o que procurar ou cole um endereço."); let u = null; if (!/\s/.test(t) && (/^https?:\/\//i.test(t) || /^[\w-]+(\.[\w-]+)+([/?#:].*)?$/.test(t))) try { u = new URL(/^https?:/i.test(t) ? t : "https://" + t); } catch (e) { }
-        if (!u) return buscar(t); if (u.protocol === "http:") u.protocol = "https:"; const nome = decodeURIComponent(u.pathname.split("/").pop() || u.hostname), ia = /(^|\.)archive\.org$/.test(u.hostname) && /^\/(details|embed)\/([^/]+)/.exec(u.pathname); if (ia) return filme(decodeURIComponent(ia[2]));
+        if (!u) return buscar(t); if (u.protocol === "http:") u.protocol = "https:"; const nome = decodeURIComponent(u.pathname.split("/").pop() || u.hostname), ia = /(^|\.)archive\.org$/.test(u.hostname) && /^\/(details|embed)\/([^/]+)/.exec(u.pathname); if (ia) return filme(decodeURIComponent(ia[2])); if (/(^|\.)archive\.org$/.test(u.hostname)) u.pathname = u.pathname.replace(/^\/download\//, "/cors/");
         const tipo = tipoDe("", u.pathname); return tipo ? passar({ nome, tipo, endereco: u.href }) : site(u);
     }
     /* mostra outra aba ou janela do aparelho na tela (só onde o navegador permite; escolher tem de ser fora do VR) */
@@ -173,9 +174,11 @@
     function ligarTela() {
         gid("f-cine").onsubmit = e => { e.preventDefault(); abrir(gid("cine-busca").value); }; gid("cine-fechar").onclick = fechar; gid("cine-perto").onclick = () => { if (JM.emVR) JM.loco.ir(0, -1.75, 0); };
         gid("cine-tocar").onclick = () => { if (!atual) return; if (video.paused) video.play().then(() => dizer("Na tela: " + atual.nome)).catch(e => dizer("⚠️ Não tocou: " + e.message)); else video.pause(); controles(); };
-        const pular = s => () => { if (isFinite(video.duration)) video.currentTime = clamp(video.currentTime + s, 0, video.duration); }; gid("cine-antes").onclick = pular(-10); gid("cine-depois").onclick = pular(30);
+        /* alguns endereços só passam do começo ao fim: avisa em vez de travar */
+        const irPara = s => { if (!isFinite(video.duration)) return; s = clamp(s, 0, video.duration - .1); const f = video.seekable, b = video.buffered, tem = r => { for (let i = 0; i < r.length; i++) if (s >= r.start(i) && s <= r.end(i)) return true; return false; }; if (!tem(b) && !(tem(f) && !(atual && /archive\.org\/cors/.test(atual.endereco || "")))) return dizer("Este filme ainda não carregou até esse ponto. Espere um pouco."); video.currentTime = s; };
+        const pular = s => () => irPara(video.currentTime + s); gid("cine-antes").onclick = pular(-10); gid("cine-depois").onclick = pular(30);
         const vol = d => () => { volume = clamp(Math.round((volume + d) * 10) / 10, 0, 1); video.volume = volume; controles(); }; gid("cine-menos").onclick = vol(-.1); gid("cine-mais").onclick = vol(.1);
-        gid("cine-ponto").oninput = e => { arrastando = Date.now() + 700; if (isFinite(video.duration)) video.currentTime = video.duration * e.target.value / 1000; };
+        gid("cine-ponto").oninput = e => { arrastando = Date.now() + 700; irPara(video.duration * e.target.value / 1000); };
         gid("cine-arquivo").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const tipo = tipoDe(f.type, f.name); if (!tipo) return dizer("⚠️ Escolha um vídeo, uma música ou uma imagem."); passar({ nome: f.name, tipo, arquivo: f }); };
         gid("cine-guardar").onclick = async () => { const o = atual, b = gid("cine-guardar"); if (!o || !o.arquivo) return; b.disabled = true; try { await guardar(o.arquivo, p => { b.textContent = "💾 Guardando… " + p + "%"; }); o.guardado = true; dizer("Guardado nas Fontes: " + o.nome); } catch (e) { dizer("⚠️ Não foi guardado: " + e.message); } b.disabled = false; b.textContent = "💾 Guardar nas Fontes"; controles(); };
         gid("cine-aba").hidden = !(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia); gid("cine-aba").onclick = espelhar; gid("cine-site-x").onclick = fecharSite;

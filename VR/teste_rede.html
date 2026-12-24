@@ -1,7 +1,0 @@
-<!DOCTYPE html><meta charset="utf-8"><title>teste</title><pre id="o">…</pre><script>
-const o=document.getElementById("o"),w=(...a)=>o.textContent+="\n"+a.join(" ");
-const vid=(n,u)=>new Promise(k=>{const v=document.createElement("video");v.crossOrigin="anonymous";v.muted=true;v.preload="auto";const t=setTimeout(()=>{w(n,"tempo esgotado",v.readyState,v.networkState);k()},25000);v.onloadeddata=()=>{clearTimeout(t);try{const c=document.createElement("canvas");c.width=c.height=8;const g=c.getContext("2d");g.drawImage(v,0,0,8,8);g.getImageData(0,0,1,1);w(n,"OK",v.videoWidth,v.videoHeight)}catch(e){w(n,"BLOQUEADO",e.name)}k()};v.onerror=()=>{clearTimeout(t);w(n,"ERRO",v.error&&v.error.code,v.error&&v.error.message);k()};v.src=u});
-(async()=>{const J=async(n,u)=>{try{const j=await(await fetch(u,{credentials:"omit"})).json();w(n,"OK");return j}catch(e){w(n,"ERRO",e.message)}};
-for(const [d,n] of [["DuckandC1951","DuckandC1951.ia.mp4"],["his_girl_friday","his_girl_friday.mp4"],["gullivers_travels1939","gullivers_travels1939.mp4"]])for(const c of ["cors","serve"]){await vid(c+" "+n,"https://archive.org/"+c+"/"+d+"/"+n);if(d=="DuckandC1951")try{const r=await fetch("https://archive.org/"+c+"/"+d+"/"+n,{headers:{Range:"bytes=1000-1099"}});w("  fetch",r.status,r.url.slice(0,70),r.headers.get("content-type"),r.headers.get("content-length"))}catch(e){w("  fetch ERRO")}}
-w("h264:",document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"'));w("FIM")})();
-</script>
