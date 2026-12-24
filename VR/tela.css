@@ -52,10 +52,18 @@
 #tela-cinema #cine-estado{min-height:1.35em;overflow-wrap:anywhere}
 #tela-cinema .fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #tela-cinema .fila button,#tela-cinema .bt-arq{flex:1 1 auto;min-height:52px}
-#tela-cinema #cine-vol{min-width:84px;text-align:center}
-#cine-controles{display:grid;gap:10px;margin:0 0 14px;padding:10px;border:1.5px solid var(--linha);border-radius:8px}
-#cine-linha{display:flex;gap:10px;align-items:center;font-size:15px}
-#cine-ponto{flex:1;min-width:0;height:36px;accent-color:#c9a24a;background:transparent}
+#cine-controles{flex:none;display:grid;gap:6px;padding:8px 10px;background:#0d1a16;border-top:1.5px solid var(--linha)}
+#tela.teclando #cine-controles{display:none}
+#cine-linha{display:flex;gap:10px;align-items:center;font-size:14px}
+#cine-titulo{flex:0 1 auto;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cine-tempo{flex:none}
+#cine-controles .teclas{display:flex;gap:6px;align-items:center}
+#tela #cine-controles .teclas button{flex:1 1 0;min-width:0;height:52px;padding:0;font-size:22px;line-height:1.1}
+#tela #cine-controles .teclas button.ok{flex-grow:1.6}
+#cine-controles small{display:block;font-size:12px}
+#cine-vol{flex:none;width:44px;text-align:center;font-size:14px}
+#cine-ponto{flex:1;min-width:0;height:30px;accent-color:#c9a24a;background:transparent}
+#cine-extra{margin-bottom:10px}
 #f-cine{display:flex;gap:8px;margin-bottom:10px}
 #f-cine button{min-width:64px}
 #tela-cinema .lista{display:grid;gap:6px}

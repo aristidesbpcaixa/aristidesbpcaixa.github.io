@@ -46,6 +46,8 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 2: TOCAR E PARAR                         */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    let fila = { itens: [], n: 0 };   /* a lista de onde saiu o que está na tela: anterior e próximo andam nela */
+    const escolher = (itens, n) => { fila = { itens, n }; itens[n](); controles(); };
     let atual = null, url = null, fluxo = null, vez = 0;   /* atual = { nome, tipo, arquivo } */
     const dizer = t => { gid("cine-estado").textContent = t; };
     function soltarFonte() { video.pause(); video.removeAttribute("src"); video.srcObject = null; video.load(); if (url) URL.revokeObjectURL(url); url = null; if (fluxo) fluxo.getTracks().forEach(t => t.stop()); fluxo = null; atual = null; pronta = false; ultimoT = -1; }
@@ -54,9 +56,9 @@
     function falhou(t) { const nome = atual ? atual.nome : ""; soltarFonte(); dizer("⚠️ " + t); cartaz("Não deu para mostrar", nome || t); controles(); }
     const tempo = s => { s = max(0, s | 0); const h = s / 3600 | 0, m = (s / 60 | 0) % 60, p = n => String(n).padStart(2, "0"); return (h ? h + ":" + p(m) : m) + ":" + p(s % 60); };
     function controles() {
-        const v = !!atual && atual.tipo !== "imagem", fim = isFinite(video.duration) ? video.duration : 0; gid("cine-controles").hidden = !aberto; gid("cine-guardar").hidden = !(atual && atual.arquivo && !atual.guardado); gid("cine-linha").hidden = !v || !fim;
-        for (const i of ["cine-tocar", "cine-antes", "cine-depois"]) gid(i).disabled = !v; gid("cine-tocar").textContent = v && !video.paused ? "⏸ Pausar" : "▶ Tocar";
-        if (v && fim && Date.now() > arrastando) gid("cine-ponto").value = Math.round(video.currentTime / fim * 1000); gid("cine-tempo").textContent = v && fim ? tempo(video.currentTime) + " / " + tempo(fim) : ""; gid("cine-vol").textContent = "🔊 " + Math.round(volume * 100) + "%";
+        const v = !!atual && atual.tipo !== "imagem", fim = isFinite(video.duration) ? video.duration : 0; gid("cine-controles").hidden = gid("cine-extra").hidden = !aberto; gid("cine-titulo").textContent = atual ? atual.nome : "Cinema"; gid("cine-guardar").hidden = !(atual && atual.arquivo && !atual.guardado); gid("cine-ponto").hidden = !v || !fim;
+        for (const i of ["cine-tocar", "cine-antes", "cine-depois"]) gid(i).disabled = !v; const tocando = v && !video.paused; gid("cine-tocar").textContent = tocando ? "⏸" : "▶️"; gid("cine-tocar").setAttribute("aria-label", tocando ? "Pausar" : "Tocar"); gid("cine-ant").disabled = !(v || fila.n > 0); gid("cine-prox").disabled = fila.n >= fila.itens.length - 1;
+        if (v && fim && Date.now() > arrastando) gid("cine-ponto").value = Math.round(video.currentTime / fim * 1000); gid("cine-tempo").textContent = v && fim ? tempo(video.currentTime) + " / " + tempo(fim) : ""; gid("cine-vol").textContent = Math.round(volume * 100) + "%";
     }
     /* o = { nome, tipo, endereco | arquivo | fluxo, guardado } */
     async function passar(o) {
@@ -72,7 +74,7 @@
             if (id === vez) dizer("Na tela: " + o.nome);
         } catch (e) {
             if (id !== vez || e.name === "AbortError") return; console.warn("Cinema:", e.name, e.message);
-            if (e.name === "NotAllowedError") { dizer("Toque em ▶ Tocar para começar: " + o.nome); return controles(); }
+            if (e.name === "NotAllowedError") { dizer("Toque em ▶️ para começar: " + o.nome); return controles(); }
             falhou(o.arquivo ? "O navegador não consegue abrir este formato de arquivo. MP4 (H.264) e WebM são os mais garantidos." : "O endereço não abriu. Ou o arquivo não existe mais, ou o site não deixa usar o vídeo em outra página.");
         }
         controles();
@@ -110,12 +112,12 @@
     const mostrarItem = async it => { try { vez++; JM.tela.mudou(); if (it.dados) return await passar({ nome: it.nome, tipo: "imagem", endereco: it.dados }); const id = vez; abrirTela(); dizer("Abrindo " + it.nome + "…"); const f = await ler(it); if (id === vez) await passar({ nome: it.nome, tipo: it.tipo, arquivo: f, guardado: true }); } catch (e) { dizer("⚠️ " + e.message); } };
     function botao(texto, fn, classe) { const b = document.createElement("button"); b.type = "button"; b.textContent = texto; if (classe) b.className = classe; b.onclick = fn; return b; }
     async function listar() {
-        const l = await carregar(), cx = gid("cine-fontes"); cx.textContent = ""; for (const it of l) cx.appendChild(botao(ICONE[it.tipo] + " " + it.nome, () => mostrarItem(it)));
+        const l = await carregar(), cx = gid("cine-fontes"); cx.textContent = ""; const fns = l.map(it => () => mostrarItem(it)); l.forEach((it, n) => cx.appendChild(botao(ICONE[it.tipo] + " " + it.nome, () => escolher(fns, n))));
         if (!l.length) { const p = document.createElement("p"); p.className = "aj"; p.textContent = "Nenhum vídeo ou imagem guardado. Em Fontes, use 📂 Importar arquivos (fora do VR)."; cx.appendChild(p); }
         const f = gid("ia-midias-lista"); if (!f) return; f.textContent = "";
         for (const it of l.filter(x => x.id)) {
             const d = document.createElement("div"), s = document.createElement("span"); d.className = "py-2 flex flex-wrap items-center gap-2"; s.className = "flex-1 min-w-0 text-xs font-bold text-gray-800 truncate"; s.textContent = ICONE[it.tipo] + " " + it.nome + " (" + max(.1, it.tam / 1048576).toFixed(1).replace(".", ",") + " MB)"; d.appendChild(s);
-            d.appendChild(botao("🎬 Ver no cinema", () => { JM.tela.aba("cinema"); mostrarItem(it); }, "bg-purple-700 text-white text-xs font-bold px-2 py-1 rounded"));
+            d.appendChild(botao("🎬 Ver no cinema", () => { JM.tela.aba("cinema"); escolher(fns, l.indexOf(it)); }, "bg-purple-700 text-white text-xs font-bold px-2 py-1 rounded"));
             d.appendChild(botao("✕", () => { if (confirm("Apagar \"" + it.nome + "\" das Fontes?")) apagarItem(it.id).then(listar).catch(e => mostrarAlerta(e.message, "erro")); }, "bg-red-700 text-white text-xs font-bold px-2 py-1 rounded")); f.appendChild(d);
         }
     }
@@ -143,7 +145,7 @@
     let nBusca = 0;
     async function buscar(q) {
         const n = ++nBusca, cx = gid("cine-achados"); cx.textContent = ""; dizer("Procurando “" + q + "”…"); const r = await Promise.allSettled([buscarFilmes(q), buscarCommons(q)]); if (n !== nBusca) return; let total = 0;
-        r.forEach((x, i) => { if (x.status !== "fulfilled") return console.warn("Busca:", x.reason); if (!x.value.length) return; total += x.value.length; const p = document.createElement("p"); p.className = "rot"; p.textContent = ["Filmes e desenhos antigos (Internet Archive)", "Vídeos educativos (Wikimedia Commons)"][i]; cx.appendChild(p); for (const a of x.value) cx.appendChild(botao("▶ " + a.nome, a.abrir)); });
+        r.forEach((x, i) => { if (x.status !== "fulfilled") return console.warn("Busca:", x.reason); if (!x.value.length) return; total += x.value.length; const p = document.createElement("p"); p.className = "rot"; p.textContent = ["Filmes e desenhos antigos (Internet Archive)", "Vídeos educativos (Wikimedia Commons)"][i]; cx.appendChild(p); const fns = x.value.map(a => a.abrir); x.value.forEach((a, n) => cx.appendChild(botao("▶ " + a.nome, () => escolher(fns, n)))); });
         dizer(total ? total + " resultado(s). Toque em um para passar na tela." : r.every(x => x.status === "rejected") ? "⚠️ A busca não respondeu. Confira a internet." : "Nada encontrado. Tente outra palavra (em inglês costuma achar mais)."); JM.tela.mudou();
     }
     /* sites que não aceitam aparecer dentro de outra página */
@@ -158,7 +160,7 @@
     }
     /* o que foi escrito no campo: palavras = busca; endereço = arquivo ou site */
     function abrir(t) {
-        t = String(t || "").trim(); if (!t) return dizer("Escreva o que procurar ou cole um endereço."); let u = null; if (!/\s/.test(t) && (/^https?:\/\//i.test(t) || /^[\w-]+(\.[\w-]+)+([/?#:].*)?$/.test(t))) try { u = new URL(/^https?:/i.test(t) ? t : "https://" + t); } catch (e) { }
+        t = String(t || "").trim(); if (/\.\w/.test(t)) fila = { itens: [], n: 0 }; if (!t) return dizer("Escreva o que procurar ou cole um endereço."); let u = null; if (!/\s/.test(t) && (/^https?:\/\//i.test(t) || /^[\w-]+(\.[\w-]+)+([/?#:].*)?$/.test(t))) try { u = new URL(/^https?:/i.test(t) ? t : "https://" + t); } catch (e) { }
         if (!u) return buscar(t); if (u.protocol === "http:") u.protocol = "https:"; const nome = decodeURIComponent(u.pathname.split("/").pop() || u.hostname), ia = /(^|\.)archive\.org$/.test(u.hostname) && /^\/(details|embed)\/([^/]+)/.exec(u.pathname); if (ia) return filme(decodeURIComponent(ia[2])); if (/(^|\.)archive\.org$/.test(u.hostname)) u.pathname = u.pathname.replace(/^\/download\//, "/cors/");
         const tipo = tipoDe("", u.pathname); return tipo ? passar({ nome, tipo, endereco: u.href }) : site(u);
     }
@@ -173,13 +175,16 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     function ligarTela() {
         gid("f-cine").onsubmit = e => { e.preventDefault(); abrir(gid("cine-busca").value); }; gid("cine-fechar").onclick = fechar; gid("cine-perto").onclick = () => { if (JM.emVR) JM.loco.ir(0, -1.75, 0); };
-        gid("cine-tocar").onclick = () => { if (!atual) return; if (video.paused) video.play().then(() => dizer("Na tela: " + atual.nome)).catch(e => dizer("⚠️ Não tocou: " + e.message)); else video.pause(); controles(); };
+        gid("cine-tocar").onclick = () => { if (!atual) return; if (video.paused) video.play().then(() => dizer("Na tela: " + atual.nome)).catch(e => mostrarAlerta("Não tocou: " + e.message, "erro")); else video.pause(); controles(); };
         /* alguns endereços só passam do começo ao fim: avisa em vez de travar */
-        const irPara = s => { if (!isFinite(video.duration)) return; s = clamp(s, 0, video.duration - .1); const f = video.seekable, b = video.buffered, tem = r => { for (let i = 0; i < r.length; i++) if (s >= r.start(i) && s <= r.end(i)) return true; return false; }; if (!tem(b) && !(tem(f) && !(atual && /archive\.org\/cors/.test(atual.endereco || "")))) return dizer("Este filme ainda não carregou até esse ponto. Espere um pouco."); video.currentTime = s; };
-        const pular = s => () => irPara(video.currentTime + s); gid("cine-antes").onclick = pular(-10); gid("cine-depois").onclick = pular(30);
+        const irPara = s => { if (!isFinite(video.duration)) return; s = clamp(s, 0, video.duration - .1); const f = video.seekable, b = video.buffered, tem = r => { for (let i = 0; i < r.length; i++) if (s >= r.start(i) && s <= r.end(i)) return true; return false; }; if (!tem(b) && !(tem(f) && !(atual && /archive\.org\/cors/.test(atual.endereco || "")))) return mostrarAlerta("Este filme ainda não carregou até esse ponto. Espere um pouco."); video.currentTime = s; };
+        const pular = s => () => irPara(video.currentTime + s); gid("cine-antes").onclick = pular(-10);
+        /* anterior: no meio do filme volta ao começo; logo no começo vai para o item de antes */
+        gid("cine-ant").onclick = () => { if (fila.n > 0 && !(video.currentTime > 5)) escolher(fila.itens, fila.n - 1); else irPara(0); }; gid("cine-prox").onclick = () => { if (fila.n < fila.itens.length - 1) escolher(fila.itens, fila.n + 1); };
+        gid("cine-depois").onclick = pular(30);
         const vol = d => () => { volume = clamp(Math.round((volume + d) * 10) / 10, 0, 1); video.volume = volume; controles(); }; gid("cine-menos").onclick = vol(-.1); gid("cine-mais").onclick = vol(.1);
         gid("cine-ponto").oninput = e => { arrastando = Date.now() + 700; irPara(video.duration * e.target.value / 1000); };
-        gid("cine-arquivo").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const tipo = tipoDe(f.type, f.name); if (!tipo) return dizer("⚠️ Escolha um vídeo, uma música ou uma imagem."); passar({ nome: f.name, tipo, arquivo: f }); };
+        gid("cine-arquivo").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const tipo = tipoDe(f.type, f.name); if (!tipo) return dizer("⚠️ Escolha um vídeo, uma música ou uma imagem."); fila = { itens: [], n: 0 }; passar({ nome: f.name, tipo, arquivo: f }); };
         gid("cine-guardar").onclick = async () => { const o = atual, b = gid("cine-guardar"); if (!o || !o.arquivo) return; b.disabled = true; try { await guardar(o.arquivo, p => { b.textContent = "💾 Guardando… " + p + "%"; }); o.guardado = true; dizer("Guardado nas Fontes: " + o.nome); } catch (e) { dizer("⚠️ Não foi guardado: " + e.message); } b.disabled = false; b.textContent = "💾 Guardar nas Fontes"; controles(); };
         gid("cine-aba").hidden = !(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia); gid("cine-aba").onclick = espelhar; gid("cine-site-x").onclick = fecharSite;
         for (const [n, u] of [["Netflix", "https://www.netflix.com/"], ["YouTube", "https://www.youtube.com/"], ["Prime Video", "https://www.primevideo.com/"], ["Globoplay", "https://globoplay.globo.com/"]]) gid("cine-sites").appendChild(botao(n, () => site(new URL(u))));

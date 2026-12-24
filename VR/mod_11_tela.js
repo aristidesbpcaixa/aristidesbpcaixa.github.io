@@ -351,6 +351,7 @@
         tela.addEventListener("click", e => { if (JM.emVR && e.target.type === "file") { e.preventDefault(); mostrarAlerta("Para anexar foto ou arquivo, saia do VR. O anexo fica no chat quando você voltar.", "erro"); } }, true);
         const focar = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function (o) { if (JM.emVR && !deixaFoco && tela.contains(this)) return; return focar.call(this, o); };
         gid("menu-falar").onclick = () => { aba("aula"); JM.aula.falar(); };
+        gid("tela-sair-vr").onclick = () => { menu(false); if (JM.sessao) JM.sessao.end(); };
         gid("tela-esconder").onclick = () => { menu(false); esconder(true); }; gid("tela-abrir").onclick = gid("mini-abrir").onclick = () => esconder(false);
         gid("tela-sair").onclick = () => { JM.aula.parar(); JM.banco.sair(); gid("palco").textContent = ""; configPronta = false; modoLogin(false); aba("login"); };
         gid("f-login").onsubmit = enviarLogin; gid("login-esq").onclick = () => esqueci().catch(e => { gid("login-erro").textContent = e.message; });

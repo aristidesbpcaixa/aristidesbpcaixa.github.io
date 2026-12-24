@@ -41,7 +41,7 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 @media(max-width:700px){#ui{padding-left:10px;padding-right:10px}#entrada{flex-direction:column}}
 [hidden]{display:none!important}
 </style>
-<link rel="stylesheet" href="tela.css?v=2412261912">
+<link rel="stylesheet" href="tela.css?v=2412261941">
 </head>
 <body>
 <canvas id="c" aria-label="Sala de aula gótica em 3D"></canvas>
@@ -104,10 +104,7 @@ button.pr:disabled{background:#26232b;color:#8d8794}
     </div>
     <div id="tela-cinema" class="tela-pag" hidden>
       <p id="cine-estado" role="status"></p>
-      <div id="cine-controles" hidden>
-        <div class="fila"><button id="cine-antes" type="button">⏪ 10 s</button><button id="cine-tocar" type="button" class="ok">▶ Tocar</button><button id="cine-depois" type="button">30 s ⏩</button></div>
-        <div id="cine-linha"><input id="cine-ponto" type="range" min="0" max="1000" value="0" aria-label="Ponto do vídeo"><span id="cine-tempo"></span></div>
-        <div class="fila"><button id="cine-menos" type="button" aria-label="Diminuir o volume">🔉 −</button><span id="cine-vol"></span><button id="cine-mais" type="button" aria-label="Aumentar o volume">🔊 +</button><button id="cine-fechar" type="button">✖ Fechar cinema</button></div>
+      <div id="cine-extra" class="fila" hidden>
         <button id="cine-perto" type="button" class="so-vr">🪑 Ir para perto da tela</button>
         <button id="cine-guardar" type="button" hidden>💾 Guardar nas Fontes</button>
       </div>
@@ -123,6 +120,11 @@ button.pr:disabled{background:#26232b;color:#8d8794}
     <div id="tela-config" class="tela-pag" hidden><div id="palco"></div></div>
   </div>
   <div id="tela-alerta" role="status" hidden></div>
+  <!-- controle do cinema: fica fixo, em qualquer tela, enquanto o cinema está aberto (mod_15_cinema.js) -->
+  <div id="cine-controles" role="group" aria-label="Controle do cinema" hidden>
+    <div id="cine-linha"><span id="cine-titulo"></span><input id="cine-ponto" type="range" min="0" max="1000" value="0" aria-label="Ponto do vídeo"><span id="cine-tempo"></span></div>
+    <div class="teclas"><button id="cine-ant" type="button" aria-label="Anterior">⏮</button><button id="cine-antes" type="button" aria-label="Voltar 10 segundos">⏪<small>10 s</small></button><button id="cine-tocar" type="button" class="ok" aria-label="Tocar">▶️</button><button id="cine-depois" type="button" aria-label="Avançar 30 segundos">⏩<small>30 s</small></button><button id="cine-prox" type="button" aria-label="Próximo">⏭</button><button id="cine-menos" type="button" aria-label="Diminuir o volume">🔉</button><span id="cine-vol"></span><button id="cine-mais" type="button" aria-label="Aumentar o volume">🔊</button><button id="cine-fechar" type="button" aria-label="Fechar o cinema">⏹</button></div>
+  </div>
   <!-- Barra inferior: o mod_03_agente.js põe aqui os botões Config, Chat e Fontes, antes do botão ☰ -->
   <header id="tela-barra" hidden>
     <button type="button" class="so-vr rola" data-rolar="-1" aria-label="Rolar para cima">▲</button>
@@ -131,6 +133,7 @@ button.pr:disabled{background:#26232b;color:#8d8794}
   </header>
   <div id="tela-menu-fundo" data-clique="alternarMenu" hidden></div>
   <aside id="tela-menu" hidden>
+    <button id="tela-sair-vr" type="button" class="cinza so-vr">🚪 Sair do VR</button>
     <button id="tela-sair" type="button" class="cinza">🔒 Bloquear agora</button>
     <button id="tela-esconder" type="button" class="cinza">🙈 Esconder telinha</button>
     <button id="tela-lugar" type="button" class="cinza so-vr">📍 Telinha no lugar de sempre</button>
@@ -174,10 +177,10 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 <script src="mod_06_ia.js?v=2412261418"></script>
 <script src="mod_07_aula.js?v=2412261912"></script>
 <script src="mod_08_maos.js?v=2412261516"></script>
-<script src="mod_11_tela.js?v=2412261912"></script>
+<script src="mod_11_tela.js?v=2412261941"></script>
 <script src="mod_12_xadrez_regras.js?v=2412261029"></script>
 <script src="mod_13_xadrez_mesa.js?v=2412261029"></script>
-<script src="mod_15_cinema.js?v=2412261912"></script>
+<script src="mod_15_cinema.js?v=2412261941"></script>
 <script src="mod_09_inicio.js?v=2312262241"></script>
 </body>
 </html>
