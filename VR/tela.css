@@ -47,7 +47,7 @@
 #tela .rot{margin:14px 0 6px;color:#f5d27a}
 #tela-xadrez .niveis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 #tela-xadrez .niveis button{min-height:54px}
-#tela-xadrez .aj{margin:12px 0 0;font-weight:400;font-size:15px}
+#tela-aula .aj,#tela-xadrez .aj{margin:12px 0 0;font-weight:400;font-size:15px}
 #tela-aula .sug{display:grid;gap:8px}
 #nivel{height:6px;margin:0 0 10px}
 #nivel i{display:block;height:6px;width:0;background:#e0b34f;border-radius:3px}

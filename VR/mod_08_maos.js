@@ -4,6 +4,8 @@
    COM AS MÃOS: feche a mão e toque o polegar na lateral do indicador → aparece a mira no chão.
      Outro toque = ir até lá. Deslizar o polegar: esquerda/direita = girar 45°; frente/trás = passo de 0,5 m.
      Abrir a mão ou girar o punho = cancelar.
+   ATALHO DO MICROFONE (mão esquerda): encostar o polegar na ponta do dedo médio, com os outros dedos abertos, liga o
+     microfone para falar com a professora; encostar de novo = terminei de falar.
    COM OS CONTROLES: alavanca esquerda = andar; direita para os lados = girar; para a frente = mirar e
      soltar para ir; para trás = passo para trás.
    Usa só window.JM. O mod_03_cena.js chama JM.loco a cada quadro do VR e desenha JM.extras.
@@ -44,7 +46,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 2: MALHAS (mãos, mira, arco e setas) E SOM */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    let mBone, mBall, mDash, mAlvo, mSeta, mPt, mHand, mRay;
+    let mMic, mBone, mBall, mDash, mAlvo, mSeta, mPt, mHand, mRay;
     function malhas() {
         const pele = [0xd9b48f, .7, 0, 0, .035], ouro = [0xf5c518, .5, 0, 0, .7], claro = [0xe9e6d8, .5, 0, 0, .25];
         mBone = JM.mesh(b => b.mat(...pele).cyl([0, 0, 0], [0, 0, -1], 1, 1, 10, 0));
@@ -54,6 +56,8 @@
         mSeta = JM.mesh(b => b.mat(...claro).ext([[-.008, .011], [.008, .011], [0, .022]], .002));
         mPt = JM.mesh(b => b.mat(...claro).cyl([0, 0, -.001], [0, 0, .001], .006, .006, 16));
         mRay = JM.mesh(b => b.mat(...ouro).cyl([0, 0, 0], [0, 0, -1], .0016, .0006, 6));
+        /* microfone que aparece sobre a mão esquerda enquanto ele está ligado */
+        mMic = JM.mesh(b => { b.mat(0xe01b24, .5, 0, 0, .9).cyl([0, 0, 0], [0, .02, 0], .009, .009, 16).ball([0, 0, 0], .009, 12).ball([0, .02, 0], .009, 12); b.mat(...claro).cyl([0, -.024, 0], [0, -.009, 0], .002, .002, 8).cyl([0, -.026, 0], [0, -.024, 0], .009, .009, 16); });
         /* luva para quem usa os controles */
         mHand = JM.mesh(b => { b.mat(0x7a2238, .8, 0, 0, .04).tube([[0, 0, .055], [0, .004, .02], [0, 0, -.02], [0, -.006, -.045]], [.016, .021, .02, .014], 14); b.mat(0xc9a24a, .5, 0, 0, .1).tube([[0, 0, .05], [0, .001, .042]], .0205, 14); });
     }
@@ -109,8 +113,16 @@
     /* BLOCO 4: MICROGESTOS (polegar sobre a lateral do indicador) */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* Ajuste fino aqui, em metros e segundos (mesmos valores do Arsenal): */
-    const G = { toca: .0035, solta: .0095, desliza: .012, toque: .009, tempo: .45, punho: 1.3, abre: 1.55, rolar: PI / 4 };
+    const G = { toca: .0035, solta: .0095, desliza: .012, toque: .009, tempo: .45, punho: 1.3, abre: 1.55, rolar: PI / 4, mic: .006, micSolta: .02, micTempo: .15 };
     const DEDOS = ["index-finger", "middle-finger", "ring-finger", "pinky-finger"];
+    /* polegar encostado no dedo médio (mão esquerda), com indicador, anelar e mínimo fora da pinça: liga ou desliga o microfone */
+    function atalhoMic(h, t, m, cv, dt) {
+        const d = m ? len(sub(t.p, m.p)) - t.r - m.r : 9, livre = !h.loc && !h.leva && !h.peca && !h.arr && !(h.pertoP && h.ponto);
+        if (d > G.micSolta) { h.mic = 0; return; }
+        if (h.mic < 0 || d > G.mic) return;   /* já disparou: só vale de novo depois de afastar os dedos */
+        if (!livre || h.pin < .03 || cv[0] < 1.4 || cv[2] < 1.4 || cv[3] < 1.3) { h.mic = 0; return; }
+        h.mic = (h.mic || 0) + dt; if (h.mic >= G.micTempo) { h.mic = -1; JM.aula.atalho(); }
+    }
     function gestos(fr, s, h, dt, cab, W, WQ) {
         const J = n => { const j = s.hand.get(n), p = j && fr.getJointPose(j, ref); return p && { p: W(p.transform.position), q: WQ(p.transform.orientation), r: p.radius || .008 }; };
         const w = J("wrist"), t = J("thumb-tip"), A = J("index-finger-phalanx-proximal"), B = J("index-finger-phalanx-intermediate"), C = J("index-finger-phalanx-distal"), I = J("index-finger-tip"), K = J("pinky-finger-phalanx-proximal");
@@ -118,6 +130,10 @@
         const cv = DEDOS.map(d => { const a = J(d + "-phalanx-proximal"), b = J(d + "-tip"); return a && b ? len(sub(b.p, w.p)) / len(sub(a.p, w.p)) : 9; });
         h.dedo = I.p; h.pol = t.p; h.ponta = cv[0] > 1.55;   /* ponta do indicador e se ele está esticado (para tocar na telinha) */
         const lim = h.fech ? G.abre : G.punho, fechou = cv[1] < lim && cv[2] < lim && cv[3] < lim && cv[0] < 1.75; h.pin = len(sub(t.p, I.p));
+        if (s.handedness === "left") {
+            atalhoMic(h, t, J("middle-finger-tip"), cv, dt);
+            if (JM.ia.gravando) { const e = 1.2 + 1.3 * JM.aula.volume; JM.extras.push([mMic, trs(add(I.p, [0, .075, 0]), Q0, [e, e, e])]); }
+        }
         h.fech = fechou ? (h.fech || 0) + dt : 0; h.aberta = fechou ? 0 : (h.aberta || 0) + dt;
         const right = s.handedness !== "left", F = norm(sub(A.p, w.p)), n = norm(sub(A.p, K.p)), La = mul(norm(cross(n, F)), right ? 1 : -1), u = norm(add(mul(norm(sub(C.p, B.p)), .6), La)), f = mul(norm(cross(u, n)), right ? 1 : -1);
         const sd = (p, a, b) => { const ab = sub(b, a), k = clamp(dot(sub(p, a), ab) / dot(ab, ab), 0, 1); return len(sub(p, add(a, mul(ab, k)))); };

@@ -32,7 +32,8 @@
     const SEM_IA = "Crie uma conexão de IA na tela Config para conversar com a professora.";
     const modo = m => { if (JM.prof) JM.prof.modo = m; };
     const dizer = t => { JM.aviso(t); gid("prof-estado").textContent = t; };
-    const nivel = n => { gid("nivel").firstElementChild.style.width = Math.round(n * 100) + "%"; };
+    let volume = 0, peloGesto = false;
+    const nivel = n => { volume = n; gid("nivel").firstElementChild.style.width = Math.round(n * 100) + "%"; };
     function acabar() { ocupada = false; modo("parada"); dizer(JM.ia.pronta ? "Pode perguntar." : SEM_IA); botoes(); }
     function parar() {
         vez++; JM.ia.parar(); JM.quadro.parar(); const v = gid("ia-voz-stop"); if (v) v.click(); if (enviando()) gid("ia-chat-enviar").click();
@@ -83,20 +84,35 @@
         t = String(t || "").trim(); if (!t) return; JM.tela.aba("chat"); const c = gid("ia-chat-input"); if (!c) return; if (enviando()) return mostrarAlerta("Espere a resposta terminar ou toque em Parar.", "erro");
         c.value = t; gid("ia-chat-enviar").click();
     }
+    /* sinais curtos: sobe = pode falar; desce = enviado; grave = não deu */
+    function sinal(de, ate) { const a = JM.ia.som(); if (!a) return; const t = a.currentTime, o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(de, t); o.frequency.exponentialRampToValueAtTime(ate, t + .1); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.0001, t + .13); o.connect(g).connect(a.destination); o.start(t); o.stop(t + .14); }
+    /* quem usou o gesto pode estar com a telinha escondida: o motivo também é dito em voz alta */
+    async function explicar(t) { dizer(t); if (!peloGesto) return; sinal(260, 160); JM.ia.comecar(); const id = vez; const v = await JM.ia.preparar(t); if (id !== vez) return; modo("falar"); await v.tocar(); if (id === vez) modo("parada"); }
+    /* atalho da mão esquerda no VR (mod_08): liga o microfone; de novo = terminei de falar */
+    async function atalho() {
+        if (JM.ia.gravando) return JM.ia.terminarFala(); if (ligando) return; peloGesto = true;
+        try {
+            if (!JM.banco.aberto) return await explicar("Primeiro entre com a sua senha na telinha."); if (!JM.ia.pronta) return await explicar(SEM_IA);
+            if (enviando()) return await explicar("Espere, ainda estou pensando na resposta.");
+            if ((await JM.ia.micLiberado()) === false) return await explicar("O microfone não está permitido. Saia do VR, toque em Falar na página para permitir e entre de novo.");
+            await falar();
+        } finally { peloGesto = false; }
+    }
+    let ligando = false;
     async function falar() {
         if (JM.ia.gravando) return JM.ia.terminarFala();
         if (!JM.ia.pronta) { dizer(SEM_IA); return mostrarAlerta(SEM_IA, "erro"); } if (enviando()) return mostrarAlerta("Espere a resposta terminar ou toque em Parar.", "erro");
         if (JM.emVR && (await JM.ia.micLiberado()) === false) return dizer("Microfone não permitido. Saia do VR, toque em Falar na página para permitir e entre de novo.");
-        parar(); const id = ++vez; ocupada = true; JM.ia.comecar(); modo("ouvir"); dizer("Ouvindo… pode falar."); let ult = 0;
+        parar(); const id = ++vez; ocupada = ligando = true; JM.ia.comecar(); modo("ouvir"); dizer("Ouvindo… pode falar."); if (peloGesto) sinal(520, 880); let ult = 0;
         try {
-            const wav = await JM.ia.ouvir(n => { const a = performance.now(); if (a - ult > 160) { if (!ult) botoes(); ult = a; nivel(n); } }); nivel(0); if (id !== vez) return;
-            if (!wav) { acabar(); return dizer("Não ouvi nada. Tente de novo."); }
+            const wav = await JM.ia.ouvir(n => { const a = performance.now(); if (a - ult > 160) { ligando = false; if (!ult) botoes(); ult = a; nivel(n); } }); nivel(0); ligando = false; if (id !== vez) return;
+            if (!wav) { acabar(); return await explicar("Não ouvi nada. Tente de novo."); } if (peloGesto) sinal(880, 520);
             modo("pensar"); dizer("A professora está pensando…"); const t = await JM.ia.transcrever(wav); if (id !== vez) return; acabar(); if (t) return perguntar(t);
             /* com Gemini, o próprio áudio vai anexado ao chat */
             JM.tela.aba("chat"); const d = new DataTransfer(), c = gid("ia-chat-arquivo"), n = gid("ia-chat-anexos").childElementCount; d.items.add(new File([wav], "pergunta_" + carimbo() + ".wav", { type: "audio/wav" })); c.files = d.files; c.dispatchEvent(new Event("change"));
             for (let i = 0; i < 40 && gid("ia-chat-anexos").childElementCount <= n; i++) await new Promise(ok => setTimeout(ok, 100));
             if (gid("ia-chat-anexos").childElementCount > n) gid("ia-chat-enviar").click();
-        } catch (e) { if (id !== vez) return; console.warn(e); acabar(); dizer("⚠️ " + e.message); mostrarAlerta(e.message, "erro"); } finally { nivel(0); botoes(); }
+        } catch (e) { if (id !== vez) return; console.warn(e); ligando = false; acabar(); mostrarAlerta(e.message, "erro"); await explicar("⚠️ " + e.message); } finally { ligando = false; nivel(0); botoes(); }
     }
     async function aula() {
         if (ocupada || comentando || chatOcupado()) parar(); const id = ++vez; ocupada = true; JM.ia.som(); JM.ia.comecar(); botoes(); dizer("Primeira aula: o feitiço da sala.");
@@ -113,16 +129,18 @@
         if (!JM.emVR && !JM.ia.gravando) { try { if (!await JM.ia.micLiberado()) await JM.ia.liberarMic(); } catch (e) { return dizer("O microfone não foi permitido neste navegador."); } }
         return falar();
     }
+    /* dentro do VR o navegador não consegue pedir a permissão do microfone: pede uma vez na página, depois do login */
+    async function pedirMic() { if (JM.emVR || !JM.ia.pronta || !navigator.xr || !(await navigator.xr.isSessionSupported("immersive-vr").catch(() => false))) return; try { if ((await navigator.permissions.query({ name: "microphone" })).state === "prompt") await JM.ia.liberarMic(); } catch (e) { console.warn("Microfone:", e.message); } }
     async function atualizarIA() { await JM.ia.carregar(); if (!ocupada && !chatOcupado()) dizer(JM.ia.pronta ? "IA conectada: " + JM.ia.nome + ". Pode perguntar no Chat." : JM.banco.aberto ? SEM_IA : "Entre com a sua senha na telinha."); botoes(); }
     function ligarTela() {
         gid("falar").onclick = botaoFalar; gid("aula").onclick = aula; gid("parar").onclick = parar; gid("limpar").onclick = () => { parar(); JM.quadro.limpar(); };
         for (const t of SUGESTOES) { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => perguntar(t); gid("sugestoes").appendChild(b); }
         const seguro = p => p.catch(e => { console.error(e); dizer("⚠️ " + e.message); });
-        document.addEventListener("erp:liberado", () => seguro(JM.ia.trazerChaveAntiga().catch(e => console.warn(e)).then(atualizarIA)));
+        document.addEventListener("erp:liberado", () => seguro(JM.ia.trazerChaveAntiga().catch(e => console.warn(e)).then(atualizarIA).then(pedirMic)));
         document.addEventListener("jogo:conexoes", () => seguro(atualizarIA()));
         document.addEventListener("erp:bloqueado", () => { lendo = eraEnvio = false; clearTimeout(fimLeitura); if (calar) calar(); calar = null; modo("parada"); seguro(atualizarIA()); });
     }
-    JM.aula = { persona, olharChat, perguntar, falar: botaoFalar, aula, parar, comentar };
+    JM.aula = { persona, olharChat, perguntar, falar: botaoFalar, atalho, aula, parar, comentar, get volume() { return volume; } };
 
     JM.registrar("aula", 60, async function () {
         ligarTela(); botoes();
