@@ -1,10 +1,10 @@
 /* =====================================================================
    salamagia — mod_18_cenarios.js
-   Os três cenários padrão do jogo: Sala de aula, Sala de jogos (xadrez) e Cinema. O castelo é o mesmo; mudam os móveis,
+   Os quatro cenários padrão do jogo: Sala de aula, Sala de jogos (xadrez), Cinema e Arena (duelo, mod_19). O castelo é o mesmo; mudam os móveis,
    as luzes, onde se pode pisar e o lugar da professora. Cada mod pertence ao cenário em que foi ligado (mod_16).
    - Só um cenário é desenhado por vez. Um objeto da cena com  cen: "aula jogos"  só aparece nesses cenários (mod_03_cena).
    - Restaurar: desliga os mods do cenário e constrói os móveis de novo a partir deste código, que nenhum mod alcança.
-   Uso: JM.cenarios.ir("aula" | "jogos" | "cinema")   .restaurar(id)   .nome(id)   .descricao()   JM.cenario = o atual
+   Uso: JM.cenarios.ir("aula" | "jogos" | "cinema" | "arena")   .restaurar(id)   .nome(id)   .descricao()   JM.cenario = o atual
    Cenário novo: acrescentar em LISTA, no menu da página (data-cenario) e, se tiver tela própria, em #tela.
    ===================================================================== */
 (function () {
@@ -54,7 +54,7 @@
     }
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* BLOCO 2: OS TRÊS CENÁRIOS PADRÃO                */
+    /* BLOCO 2: OS QUATRO CENÁRIOS PADRÃO              */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* aba = tela que abre junto; chega = onde o jogador aparece no VR; cam = câmera fora do VR; prof = lugar da professora;
        luzes = velas (com as do castelo, no máximo 8); chao = móveis que não deixam pisar: [x mín, z mín, x máx, z máx], com folga para o corpo */
@@ -90,6 +90,19 @@
                 b.mat(0x6a1024, 1, 0, T.veludo).box(0, .004, .2, 1.05, .006, 7.2, .001); b.mat(0xc9a24a, 1, 0, T.veludo); for (const s of [-1, 1]) b.box(s * .49, .006, .2, .03, .006, 7.2, .001);
                 JM.moveis.planta(b, 3.2, 0, 3.6, 1.4); JM.moveis.planta(b, -3.2, 0, 3.6, 1.4);
             }
+        },
+        arena: {
+            nome: "Arena", aba: "arena", chega: [0, 2.6], cam: { p: [0, 1.62, 3.4], pit: .06 }, prof: [0, 0, -3.1],
+            sobre: "arena de duelos de feitiços, com dois círculos mágicos no chão, tochas, estandartes e um placar na parede", livre: "O jogador fica em z de 0 a 4 e a professora em z=-3.1. O espaço entre os dois é livre.",
+            chao: [[-2.7, -4.4, 2.7, -.2]],   /* a metade dela */
+            luzes: s => [s.aula[0], s.aula[3], s.aula[4], s.aula[5], { p: [-2.95, 1.75, -.7], c: [2.6, 1.1, .3], fl: 1.7 }, { p: [2.95, 1.75, -.7], c: [2.6, 1.1, .3], fl: 1.9 }, { p: [0, 2.6, -2.2], c: [1.1, .6, 1.5], fl: .6 }],
+            montar(b) {
+                const m = JM.moveis; for (const [z, cor] of [[2.6, 0x58b6ff], [-3.1, 0xc060e0]]) b.at([0, .004, z], qAxis(X, -PI / 2), b => { b.mat(cor, .6, 0, 0, .55).ring([0, 0, 0], .86, .89, .004, 48).ring([0, 0, 0], .66, .672, .004, 40); for (let i = 0; i < 6; i++) { const a = i * PI / 3 + .52, c = a + PI * 2 / 3; b.cyl([Math.cos(a) * .66, sin(a) * .66, 0], [Math.cos(c) * .66, sin(c) * .66, 0], .005, .005, 6); } });
+                b.mat(0xc9a24a, .5, .4, 0, .1).box(0, .004, -.2, 5.2, .005, .05, .001);
+                for (const x of [-2.95, 2.95]) for (const z of [-.7]) { b.mat(0x3a3b3e, .4, .9, T.ferro).lathe([x, 0, z], Y, [[0, .2], [.05, .18], [.09, .04], [1.25, .035], [1.3, .13], [1.46, .2], [1.48, .2]], 16); for (const [dx, h, r] of [[0, 1.6, .1], [.07, 1.55, .07], [-.07, 1.54, .07], [.02, 1.72, .055]]) b.mat(0xff9a30, .5, 0, T.chama, 1).ball([x + dx, h, z + dx * .5], r, 10); }
+                for (const x of [-2.55, 2.55]) { b.mat(x < 0 ? 0x27407a : 0x5a1f6a, 1, 0, T.veludo).box(x, 2.45, -4.9, .7, 1.7, .02, .004); b.mat(0xc9a24a, 1, 0, T.veludo).box(x, 1.62, -4.885, .7, .04, .012, .002).box(x, 3.28, -4.885, .7, .04, .012, .002); b.at([x, 2.5, -4.88], Q0, b => { b.mat(0xe8c860, .6, 0, 0, .15).ring([0, 0, 0], .17, .19, .01, 30); for (let i = 0; i < 5; i++) { const a = PI / 2 + i * PI * 4 / 5, c = a + PI * 4 / 5; b.cyl([Math.cos(a) * .17, sin(a) * .17, 0], [Math.cos(c) * .17, sin(c) * .17, 0], .006, .006, 6); } }); }
+                tapecaria(b, -2.1); tapecaria(b, .7); m.planta(b, 3.2, 0, 3.6, 1.4); m.planta(b, -3.2, 0, 3.6, 1.4);
+            }
         }
     };
 
@@ -117,7 +130,7 @@
     async function restaurar(id) {
         const c = LISTA[id]; if (!c) return; const n = JM.mods ? [...JM.mods.vivos.values()].filter(m => m.cen === id).length : 0;
         if (!await JM.tela.perguntar({ texto: "Voltar “" + c.nome + "” ao original?\n\n" + (n ? n + (n > 1 ? " mods ligados neste cenário serão desligados. " : " mod ligado neste cenário será desligado. ") : "") + "Móveis, luzes e telinha voltam ao lugar.\n\nNada do que você guardou é apagado.", ok: "Restaurar" })) return;
-        if (JM.mods) JM.mods.pararDe(id); if (id === "aula") { JM.aula.parar(); JM.quadro.limpar(); } if (id === "jogos") JM.xadrez.arrumar(); if (id === "cinema") JM.cinema.original();
+        if (JM.mods) JM.mods.pararDe(id); if (id === "aula") { JM.aula.parar(); JM.quadro.limpar(); } if (id === "jogos") JM.xadrez.arrumar(); if (id === "cinema") JM.cinema.original(); if (id === "arena") JM.arena.parar();
         JM.tela.lugarPadrao(); ir(id, { refazer: true }); JM.tela.aba(c.aba); mostrarAlerta(c.nome + ": de volta ao original.");
     }
 

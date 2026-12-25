@@ -60,7 +60,7 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 @media(max-width:420px){#ui{padding-left:10px;padding-right:10px}#entrada button{min-width:0}}
 [hidden]{display:none!important}
 </style>
-<link rel="stylesheet" href="tela.css?v=2512261615">
+<link rel="stylesheet" href="tela.css?v=2512261917">
 </head>
 <body class="carregando">
 <div id="carrega"><p id="carrega-t" role="status">Acendendo as velas…</p><div class="trilho" role="progressbar" aria-label="Carregando a sala" aria-valuemin="0" aria-valuemax="100"><i id="carrega-b"></i></div><a href="">Recarregar a página</a></div>
@@ -122,6 +122,21 @@ button.pr:disabled{background:#26232b;color:#8d8794}
       <p class="rot">Nível da professora</p>
       <div class="niveis"><button type="button" data-nivel="facil">Fácil</button><button type="button" data-nivel="medio">Médio</button><button type="button" data-nivel="dificil">Difícil</button></div>
       <p class="aj">Pegue a peça com a pinça dos dedos e solte na casa. De longe, aponte para a peça e arraste. As luzes verdes mostram onde ela pode ir.</p>
+    </div>
+    <div id="tela-arena" class="tela-pag" hidden>
+      <p id="ar-estado" role="status"></p>
+      <div class="grade">
+        <button id="ar-duelo" type="button" class="ok">⚔️ Começar o duelo</button>
+        <button id="ar-treino" type="button">🎯 Treinar feitiços</button>
+        <button id="ar-parar" type="button">⏹ Parar</button>
+        <button id="ar-zerar" type="button">Recomeçar do nível 1</button>
+      </div>
+      <p class="rot">Nível da professora</p>
+      <div class="niveis"><button type="button" data-ar-nivel="1">1. Aprendiz</button><button type="button" data-ar-nivel="2">2. Feiticeira</button><button type="button" data-ar-nivel="3">3. Grã-mestra</button></div>
+      <p class="rot">Feitiços</p>
+      <div id="ar-feiticos"></div>
+      <p class="aj">Junte o polegar e o indicador, desenhe no ar na frente do rosto e solte. Com o controle, segure o gatilho. Fora do VR, desenhe com o dedo na tela. O feitiço vai para onde você olha.</p>
+      <p class="aj">Ela também desenha antes de atacar: quando vir o traço, faça o círculo do Escudo ou saia da frente.</p>
     </div>
     <div id="tela-cinema" class="tela-pag" hidden>
       <p id="cine-estado" role="status"></p>
@@ -199,11 +214,12 @@ button.pr:disabled{background:#26232b;color:#8d8794}
     <button id="tela-esconder" type="button" class="cinza">🙈 Esconder telinha</button>
     <button id="tela-lugar" type="button" class="cinza so-vr">📍 Telinha no lugar de sempre</button>
     <button id="menu-falar" type="button">🎤 Falar com a professora</button>
-    <!-- os três cenários padrão (mod_18_cenarios.js); ↺ = voltar ao original -->
+    <!-- os quatro cenários padrão (mod_18_cenarios.js); ↺ = voltar ao original -->
     <p>CENÁRIOS (↺ volta ao original)</p>
     <div class="cen"><button type="button" data-cenario="aula">🎓 Sala de aula</button><button type="button" data-restaurar="aula" aria-label="Restaurar Sala de aula para o original" title="Restaurar o original">↺</button></div>
     <div class="cen"><button type="button" data-cenario="jogos">♟️ Sala de jogos</button><button type="button" data-restaurar="jogos" aria-label="Restaurar Sala de jogos para o original" title="Restaurar o original">↺</button></div>
     <div class="cen"><button type="button" data-cenario="cinema">🎬 Cinema</button><button type="button" data-restaurar="cinema" aria-label="Restaurar Cinema para o original" title="Restaurar o original">↺</button></div>
+    <div class="cen"><button type="button" data-cenario="arena">⚔️ Arena</button><button type="button" data-restaurar="arena" aria-label="Restaurar Arena para o original" title="Restaurar o original">↺</button></div>
     <p>PERSONALIZADOS</p>
     <div id="menu-mods"></div>
     <button type="button" data-aba="projetos">🧩 Meus projetos</button>
@@ -233,23 +249,24 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 <!-- MÓDULOS (cada um é independente; o último inicia tudo) -->
 <!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
 <script src="mod_01_nucleo.js?v=2512261545"></script>
-<script src="mod_10_banco.js?v=2512261615"></script>
+<script src="mod_10_banco.js?v=2512261917"></script>
 <script src="mod_14_voz.js?v=2412261418"></script>
-<script src="mod_03_agente.js?v=2512261615"></script>
+<script src="mod_03_agente.js?v=2512261917"></script>
 <script src="mod_02_sala.js?v=2512261615"></script>
 <script src="mod_03_cena.js?v=2512261615"></script>
 <script src="mod_04_professora.js?v=2512261615"></script>
 <script src="mod_05_quadro.js?v=2512261615"></script>
 <script src="mod_06_ia.js?v=2412261418"></script>
-<script src="mod_07_aula.js?v=2512261615"></script>
-<script src="mod_08_maos.js?v=2512261615"></script>
-<script src="mod_11_tela.js?v=2512261615"></script>
+<script src="mod_07_aula.js?v=2512261917"></script>
+<script src="mod_08_maos.js?v=2512261917"></script>
+<script src="mod_11_tela.js?v=2512261917"></script>
 <script src="mod_12_xadrez_regras.js?v=2412261029"></script>
 <script src="mod_13_xadrez_mesa.js?v=2512261615"></script>
 <script src="mod_15_cinema.js?v=2512261615"></script>
 <script src="mod_16_mods.js?v=2512261615"></script>
 <script src="mod_17_projetos.js?v=2512261615"></script>
-<script src="mod_18_cenarios.js?v=2512261615"></script>
+<script src="mod_18_cenarios.js?v=2512261917"></script>
+<script src="mod_19_arena.js?v=2512261917"></script>
 <script src="mod_09_inicio.js?v=2512261545"></script>
 </body>
 </html>

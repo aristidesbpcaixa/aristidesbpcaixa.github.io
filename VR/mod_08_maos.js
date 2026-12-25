@@ -9,7 +9,8 @@
    ATALHO DO MICROFONE (mão esquerda): encostar o polegar na ponta do dedo médio, com os outros dedos abertos, liga o
      microfone para falar com a professora; encostar de novo = terminei de falar.
    COM OS CONTROLES: alavanca esquerda = andar; direita para os lados = girar; para a frente = mirar e
-     soltar para ir; para trás = passo para trás.
+     soltar para ir; para trás = passo para trás. Botão B ou Y = abre ou esconde a telinha.
+   Quem segura o controle vê a própria mão, com os dedos dobrando conforme os botões (maoDoControle).
    Usa só window.JM. O mod_03_cena.js chama JM.loco a cada quadro do VR e desenha JM.extras.
    ===================================================================== */
 (function () {
@@ -48,7 +49,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 2: MALHAS (mãos, mira, arco e setas) E SOM */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    let mMic, mBone, mBall, mDash, mAlvo, mSeta, mPt, mHand, mRay;
+    let mMic, mBone, mBall, mDash, mAlvo, mSeta, mPt, mCabo, mRay;
     function malhas() {
         const pele = [0xd9b48f, .7, 0, 0, .035], ouro = [0xf5c518, .5, 0, 0, .7], claro = [0xe9e6d8, .5, 0, 0, .25];
         mBone = JM.mesh(b => b.mat(...pele).cyl([0, 0, 0], [0, 0, -1], 1, 1, 10, 0));
@@ -60,8 +61,8 @@
         mRay = JM.mesh(b => b.mat(...ouro).cyl([0, 0, 0], [0, 0, -1], .0016, .0006, 6));
         /* microfone que aparece sobre a mão esquerda enquanto ele está ligado */
         mMic = JM.mesh(b => { b.mat(0xe01b24, .5, 0, 0, .9).cyl([0, 0, 0], [0, .02, 0], .009, .009, 16).ball([0, 0, 0], .009, 12).ball([0, .02, 0], .009, 12); b.mat(...claro).cyl([0, -.024, 0], [0, -.009, 0], .002, .002, 8).cyl([0, -.026, 0], [0, -.024, 0], .009, .009, 16); });
-        /* luva para quem usa os controles */
-        mHand = JM.mesh(b => { b.mat(0x7a2238, .8, 0, 0, .04).tube([[0, 0, .055], [0, .004, .02], [0, 0, -.02], [0, -.006, -.045]], [.016, .021, .02, .014], 14); b.mat(0xc9a24a, .5, 0, 0, .1).tube([[0, 0, .05], [0, .001, .042]], .0205, 14); });
+        /* cabo do controle, dentro da mão fechada */
+        mCabo = JM.mesh(b => { b.mat(0x4a4e5a, .45, .1, 0, .03).tube([[0, 0, .045], [0, 0, .02], [0, 0, -.02], [0, 0, -.045]], [.009, .0115, .012, .012], 14); b.mat(0x6a6f7c, .4, .1, 0, .04).cyl([0, 0, -.045], [0, 0, -.054], .017, .019, 20).cyl([0, 0, -.058], [0, 0, -.068], .006, .008, 12); });
     }
     let ac = null;
     const audio = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) { } };
@@ -119,7 +120,7 @@
     const DEDOS = ["index-finger", "middle-finger", "ring-finger", "pinky-finger"];
     /* polegar encostado no dedo médio (mão esquerda), com indicador, anelar e mínimo fora da pinça: liga ou desliga o microfone */
     function atalhoMic(h, t, m, cv, dt) {
-        const d = m ? len(sub(t.p, m.p)) - t.r - m.r : 9, livre = !h.loc && !h.leva && !h.peca && !h.arr && !(h.pertoP && h.ponto);
+        const d = m ? len(sub(t.p, m.p)) - t.r - m.r : 9, livre = !h.loc && !h.leva && !h.peca && !h.traco && !h.arr && !(h.pertoP && h.ponto);
         if (d > G.micSolta) { h.mic = 0; return; }
         if (h.mic < 0 || d > G.mic) return;   /* já disparou: só vale de novo depois de afastar os dedos */
         if (!livre || h.pin < .03 || cv[0] < 1.4 || cv[2] < 1.4 || cv[3] < 1.3) { h.mic = 0; return; }
@@ -128,7 +129,7 @@
     /* palma esquerda para o rosto + pinça com o indicador (os outros dedos abertos): abre ou esconde a telinha */
     function atalhoMenu(h, t, I, w, A, K, cv, dt, cab) {
         const palma = norm(cross(norm(sub(A.p, w.p)), norm(sub(A.p, K.p)))), aberta = cv[1] > 1.35 && cv[2] > 1.35 && cv[3] > 1.25, d = h.pin - t.r - I.r;
-        const vira = dot(palma, norm(sub(cab.p, A.p))); h.palma = aberta && vira > (h.palma ? .45 : .6) && !h.leva && !h.peca && !h.arr;   /* com a palma virada, a pinça não clica na telinha nem pega peça */
+        const vira = dot(palma, norm(sub(cab.p, A.p))); h.palma = aberta && vira > (h.palma ? .45 : .6) && !h.leva && !h.peca && !h.arr && !h.traco;   /* com a palma virada, a pinça não clica na telinha nem pega peça */
         if (d > G.menuSolta) h.menu = 0; else if (h.palma && d < G.menu && h.menu >= 0) { h.menu = (h.menu || 0) + dt; if (h.menu >= G.menuTempo) { h.menu = -1; som(480, .07); JM.tela.alternar(mul(add(t.p, I.p), .5)); } } else if (h.menu > 0) h.menu = 0; else if (!h.palma && d < G.menu) h.menu = -1;   /* pinça que começou fora do gesto não conta */
         if (h.palma && d < .06) JM.extras.push([mPt, trs(mul(add(t.p, I.p), .5), qFromTo([0, 0, 1], norm(sub(cab.p, t.p))), [1.3, 1.3, 1.3]), h.menu < 0 ? 2.5 : .6]);
     }
@@ -153,7 +154,7 @@
         if (!h.tq) h.dir = h.dir ? norm(mix3(h.dir, alvo, 1 - Math.exp(-dt * 12))) : alvo;
         const rol = Math.asin(clamp(qRot(w.q, X)[1], -1, 1));
         if (h.loc && (h.aberta > .3 || abs(rol - h.rol0) > G.rolar)) { h.loc = false; h.tq = null; som(200, .04); }
-        let ev = null; const pode = fechou && h.fech > .18 && !h.peca && !h.leva && !h.mod;   /* segurando uma peça de xadrez ou a telinha não é gesto de andar */
+        let ev = null; const pode = fechou && h.fech > .18 && !h.peca && !h.leva && !h.mod && !h.traco;   /* segurando uma peça de xadrez ou a telinha não é gesto de andar */
         const rel = sub(t.p, B.p), x = dot(rel, u), y = dot(rel, f);
         if (!pode) h.tq = null;
         else if (h.tq) {
@@ -197,9 +198,26 @@
             }
         }
     }
+    /* Mão de quem segura o controle. O navegador não diz onde estão os dedos: a posição vem do controle e os dedos dobram com os botões
+       (gatilho = indicador; botão lateral = médio, anelar e mínimo; botões e alavanca de cima = polegar).
+       a = para a frente (raio do controle), b = costas da mão, c = para o lado do polegar. Medidas em metros. */
+    const DEDOC = [[.034, .024, .042, .0082], [.04, .008, .046, .0085], [.036, -.009, .043, .008], [.026, -.025, .034, .0072]];   /* nó do dedo: a, c; tamanho; grossura */
+    function maoDoControle(s, h, dt) {
+        if (!h.q || !h.rd) return; const lado = s.handedness === "left" ? -1 : 1, A = norm(h.rd), bx = qRot(h.q, [lado, 0, 0]), B = norm(sub(bx, mul(A, dot(bx, A)))); let C = norm(cross(A, B)); if (dot(C, qRot(h.q, [0, 0, -1])) < 0) C = mul(C, -1);
+        const gp = s.gamepad, bt = i => gp && gp.buttons[i] || {}, ax = gp ? gp.axes : [], k = min(1, dt * 18), d = h.dobra || (h.dobra = [.2, .5, 0]);
+        const quer = [.18 + .82 * (bt(0).value || 0), .55 + .45 * (bt(1).value || 0), bt(3).touched || bt(4).touched || bt(5).touched || bt(3).pressed || bt(4).pressed || bt(5).pressed || hypot(ax[2] || 0, ax[3] || 0) > .1 ? 1 : 0]; quer.forEach((v, i) => { d[i] += (v - d[i]) * k; });
+        const W = (a, b, c) => add(h.p, add(add(mul(A, a), mul(B, b)), mul(C, c))), junta = (p, r) => JM.extras.push([mBall, trs(p, Q0, [r, r, r])]), osso = (p, q, r) => { const v = sub(q, p), L = len(v); if (L > .002) JM.extras.push([mBone, trs(p, qFromTo([0, 0, -1], mul(v, 1 / L)), [r, r, L])]); };
+        const punho = W(-.062, .016, -.006); junta(punho, .024); osso(W(-.105, .016, -.01), punho, .022);
+        DEDOC.forEach(([a, c, L, r], i) => {
+            const f = i ? d[1] : d[0], no = W(a, .026, c); junta(no, r * 1.12); osso(W(-.05, .018, c * .55), no, .0125); let ang = f * (i ? 1.25 : 1.05), p = [a, .026];   /* dobra no plano frente x palma */
+            [1, .62, .48].forEach((m, j) => { const q = [p[0] + cos(ang) * L * m, p[1] - sin(ang) * L * m], P1 = W(p[0], p[1], c), P2 = W(q[0], q[1], c * (1 - .05 * j)); osso(P1, P2, r * (1 - .08 * j)); junta(P2, r * (.98 - .1 * j)); p = q; ang += f * (i ? 1.45 : 1.15); if (!i && j === 2) h.pontaDedo = P2; });
+        });
+        const t = d[2], P = [W(-.045, .012, .018), W(-.012, .002, .037 - .003 * t), W(.016, -.006, .046 - .008 * t), W(.038, -.012 - .004 * t, .047 - .016 * t)]; for (let i = 0; i < 3; i++) { osso(P[i], P[i + 1], [.0135, .0105, .0095][i]); junta(P[i + 1], [.0112, .0098, .0088][i]); }
+        JM.extras.push([mCabo, trs(h.p, h.q)]);
+    }
     function controle(s, h, dt, cab) {
         const gp = s.gamepad; if (!gp) return;
-        const x = gp.axes[2] || 0, y = gp.axes[3] || 0;
+        const x = gp.axes[2] || 0, y = gp.axes[3] || 0, by = !!(gp.buttons[5] && gp.buttons[5].pressed); if (by && !h.by) { som(480, .07); JM.tela.alternar(); } h.by = by;   /* B ou Y: abre ou esconde a telinha */
         if (s.handedness === "left") {
             if (hypot(x, y) > .15) { const f = cab.f, d = mul(add(mul(f, -y), mul([-f[2], 0, f[0]], x)), dt * 1.8); anda = [d[0], d[2]]; }
         } else {
@@ -228,7 +246,7 @@
             if (r) { h.rp = W(r.transform.position); h.rd = qRot(WQ(r.transform.orientation), [0, 0, -1]); }
             if (s.hand && fr.getJointPose) { gestos(fr, s, h, dt, cab, W, WQ); desenharMao(fr, s, h, W); apontar(h); continue; }
             h.fech = 0; h.loc = h.palma = false; h.dedo = null;   /* trocou a mão pelo controle: esquece os gestos */
-            const T0 = (g || r) && (g || r).transform; if (T0) { h.p = W(T0.position); h.q = WQ(T0.orientation); JM.extras.push([mHand, trs(h.p, h.q)]); }
+            const T0 = (g || r) && (g || r).transform; if (T0) { h.p = W(T0.position); h.q = WQ(T0.orientation); maoDoControle(s, h, dt); }
             controle(s, h, dt, cab); if (!h.tp) apontar(h);
         }
     }
@@ -241,8 +259,8 @@
         iniciar(s, r) {
             ses = s; ref = r; zerar();
             /* pinça (mãos) ou gatilho (controles) = arrastar a telinha pela alça, pegar uma peça de xadrez ou apertar na telinha; segurar e arrastar = mover a peça ou rolar */
-            s.addEventListener("selectstart", e => { const h = maos.get(e.inputSource); if (!h || h.loc || h.tp || h.palma || h.fech > 0 && h.pin > .03) return; if (JM.painelVR && JM.painelVR.agarrar(h)) return; if (JM.mods && JM.mods.vivos.size && JM.mods.pegar(h)) return; if (JM.xadrez && JM.xadrez.pegar(h)) return; if (JM.painelVR) JM.painelVR.apertar(h); });
-            for (const ev of ["select", "selectend"]) s.addEventListener(ev, e => { const h = maos.get(e.inputSource); if (!h) return; if (h.mod) JM.mods.soltar(h); else if (h.peca) JM.xadrez.soltar(h); else if (JM.painelVR) JM.painelVR.soltar(h); });
+            s.addEventListener("selectstart", e => { const h = maos.get(e.inputSource); if (!h || h.loc || h.tp || h.palma || h.fech > 0 && h.pin > .03) return; if (JM.painelVR && JM.painelVR.agarrar(h)) return; if (JM.mods && JM.mods.vivos.size && JM.mods.pegar(h)) return; if (JM.xadrez && JM.xadrez.pegar(h)) return; if (JM.arena && !h.ponto && JM.arena.pegar(h)) return; if (JM.painelVR) JM.painelVR.apertar(h); });
+            for (const ev of ["select", "selectend"]) s.addEventListener(ev, e => { const h = maos.get(e.inputSource); if (!h) return; if (h.mod) JM.mods.soltar(h); else if (h.peca) JM.xadrez.soltar(h); else if (h.traco) JM.arena.soltar(h); else if (JM.painelVR) JM.painelVR.soltar(h); });
         },
         fim() { ses = ref = null; zerar(); },
         mover, ler, dentro,

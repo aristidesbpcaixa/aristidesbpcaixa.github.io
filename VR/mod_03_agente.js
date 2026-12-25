@@ -3436,6 +3436,7 @@
                         '<div class="space-y-2 text-sm">' +
                             '<select id="ia-papel-tipo" title="Personagem da IA" class="w-full border rounded p-2 text-sm bg-white">' +
                                 '<option value="professora">Professora Flora</option>' +
+                                '<option value="duelista">Flora duelista (rival na arena)</option>' +
                                 '<option value="normal">IA normal (sem personagem)</option>' +
                                 '<option value="outro">Outro papel, escrito por mim</option>' +
                             '</select>' +

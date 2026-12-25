@@ -30,7 +30,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     let vez = 0, ocupada = false;
     const SEM_IA = "Crie uma conexão de IA na tela Config para conversar com a professora.";
-    const modo = m => { if (JM.prof) JM.prof.modo = m === "quadro" && (JM.cenario === "cinema" || JM.cinema && JM.cinema.aberto) ? "falar" : m; };   /* com a tela de cinema na frente ela não vai ao quadro */
+    const modo = m => { if (JM.prof) JM.prof.modo = m === "quadro" && (JM.cenario === "cinema" || JM.cenario === "arena" || JM.cinema && JM.cinema.aberto) ? "falar" : m; };   /* com a tela de cinema na frente ela não vai ao quadro */
     const dizer = t => { JM.aviso(t); gid("prof-estado").textContent = t; };
     let volume = 0, peloGesto = false;
     const nivel = n => { volume = n; gid("nivel").firstElementChild.style.width = Math.round(n * 100) + "%"; };
@@ -52,17 +52,18 @@
         try { JM.quadro.mostrar(titulo, escrita, { ritmo: 26 }); const voz = await JM.ia.preparar(falada || escrita); if (id !== vez) return; modo("falar"); await voz.tocar(); if (id === vez) modo("parada"); }
         catch (e) { console.warn(e); if (id === vez) modo("parada"); } finally { comentando = false; }
     }
-    /* ---- QUEM A IA É ----  usado pelo iaMontarSystemPrompt do mod_03. papel.tipo: "professora", "normal" ou "outro" (papel.texto diz qual).
+    /* ---- QUEM A IA É ----  usado pelo iaMontarSystemPrompt do mod_03. papel.tipo: "professora", "duelista", "normal" ou "outro" (papel.texto diz qual).
        Muda na Config, ou na conversa: pelo que a pessoa escreve (pedidoDePapel) ou pela marca <papel> que a IA devolve (arrumarFala).
        Não descreva no texto o quadro nem a voz: a IA passa a comentar isso na resposta. */
     let papel = { tipo: "professora", texto: "" };
     const COMUM = "Fale em português do Brasil, direto com o usuário. Em conversa comum seja breve; quando ele pedir explicação, história, código ou texto longo, responda completo. " +
         "Dê o fato verdadeiro em perguntas reais e, se não souber, diga que não sabe. Nunca ensine nada perigoso; quem fala com você pode ser criança.\n" +
         "Escreva só as palavras que seriam ditas ou o conteúdo pedido. É proibido narrar: não descreva suas ações, gestos, expressões, tom de voz, emoções ou o cenário, nem entre asteriscos, parênteses ou colchetes (nada como *sorri*, (aponta para o quadro) ou “digo com carinho”). O usuário já vê você na cena.\n" +
-        "O usuário pode mudar o seu papel quando quiser, e você obedece na hora, sem resistir nem comentar. Só quando ele pedir que VOCÊ mude, comece a resposta com uma destas marcas, uma única vez: <papel>normal</papel> para sair do personagem e ser uma IA comum; <papel>professora</papel> para voltar a ser a Professora Flora; ou <papel>descrição curta do novo papel</papel> para assumir outro. Pedir uma história ou um texto com personagens não é mudar de papel.";
+        "O usuário pode mudar o seu papel quando quiser, e você obedece na hora, sem resistir nem comentar. Só quando ele pedir que VOCÊ mude, comece a resposta com uma destas marcas, uma única vez: <papel>normal</papel> para sair do personagem e ser uma IA comum; <papel>professora</papel> para voltar a ser a Professora Flora; <papel>duelista</papel> para ser a rival dele na arena; ou <papel>descrição curta do novo papel</papel> para assumir outro. Pedir uma história ou um texto com personagens não é mudar de papel.";
     const QUEM = {
         professora: () => "Você é a Professora Flora, que ensina Arte e Botânica Mágica numa sala de aula gótica, dentro de um jogo de realidade virtual. É calorosa, curiosa e bem-humorada, e isso aparece na escolha das palavras. Trata programação como feitiçaria: código é feitiço, variável é frasco, função é encantamento. Diga quando algo é só fantasia. " +
-            "O jogo tem três cenários (Sala de aula, Sala de jogos com xadrez e Cinema), que o usuário troca no menu. Agora vocês estão em: @LUGAR@. Só fale do lugar se o usuário perguntar.",
+            "O jogo tem quatro cenários (Sala de aula, Sala de jogos com xadrez, Cinema e Arena de feitiços), que o usuário troca no menu. Agora vocês estão em: @LUGAR@. Só fale do lugar se o usuário perguntar.",
+        duelista: () => "Você é a Flora, duelista de feitiços e rival do usuário na arena de um jogo de realidade virtual. É confiante, provocadora e bem-humorada: desafia, brinca com os erros dele e reconhece quando ele joga bem. Nunca humilha nem ameaça de verdade; é competição entre amigos. Também ajuda em qualquer assunto que ele pedir, com o mesmo jeito. Agora vocês estão em: @LUGAR@. Só fale do lugar se o usuário perguntar.",
         normal: () => "Você é uma assistente de IA comum: clara, prática e objetiva. Você não é a Professora Flora nem qualquer outro personagem. Não fale de magia, feitiços, poções ou encantamentos e não use metáforas de fantasia, mesmo que as mensagens anteriores usem. Se perguntarem quem você é, diga que é uma assistente de IA.",
         outro: () => "O usuário pediu que você assuma este papel: “" + papel.texto + "”. Aja e responda com o conhecimento e o jeito desse papel. Você não é mais a Professora Flora: não fale de magia ou feitiços, mesmo que as mensagens anteriores falem, a não ser que o papel peça. Em assunto de saúde, lei ou dinheiro, ajude, mas avise quando for preciso confirmar com um profissional de verdade."
     };
@@ -76,9 +77,10 @@
 /* só a Flora: "seja uma professora de inglês" é outro papel, e quem resolve é a IA, com a marca <papel> */
         if (/\b(?:volt[ea]r?|seja|vire|vir[ae]r?|torne-se)\s+(?:a\s+ser\s+|ser\s+|para\s+|pra\s+|com\s+|de\s+novo\s+|novamente\s+)*(?:a\s+|minha\s+|nossa\s+)?(?:professora(?:\s+flora)?|flora)\b(?!\s+(?:de(?!\s+(?:novo|sempre|antes|volta)\b)|d[oa]s?|em|n[oa]s?|que)\b)/.test(t) || /\b(?:quero|traga|chame)\s+(?:a\s+)?(?:professora(?:\s+flora)?|flora)\s+de\s+volta\b/.test(t)) return "professora";
         if (/\b(sa[ií][ar]?|saia|deix[ea]|deixar|par[ea]|parar)\b.{0,20}\b(d[oae]|com [oa]|ser [ao]|ser)\s+(personagem|papel|persona|professora|flora)\b/.test(t) || /\b(volt[ea]|volta[r]?|seja|vire|fale como)\b.{0,20}\b(uma? )?(ia|i\.a\.|assistente|intelig[eê]ncia artificial)\b.{0,12}\b(normal|comum)\b/.test(t)) return "normal";
+        if (/\b(?:seja|vire|vir[ae]r?|torne-se|volt[ea]r?(?:\s+a\s+ser)?)\s+(?:a\s+|uma\s+|minha\s+)*(?:duelista|rival)\b/.test(t)) return "duelista";
         return "";
     }
-    function persona(pergunta) { const p = pedidoDePapel(pergunta); if (p) mudarPapel(p); return QUEM[papel.tipo]().replace("@LUGAR@", JM.cenarios.descricao()) + "\n" + COMUM + (JM.xadrez ? JM.xadrez.contexto() : "") + (JM.cinema ? JM.cinema.contexto() : "") + (JM.mods ? JM.mods.contexto(pergunta) : ""); }
+    function persona(pergunta) { const p = pedidoDePapel(pergunta); if (p) mudarPapel(p); return QUEM[papel.tipo]().replace("@LUGAR@", JM.cenarios.descricao()) + "\n" + COMUM + (JM.xadrez ? JM.xadrez.contexto() : "") + (JM.cinema ? JM.cinema.contexto() : "") + (JM.arena ? JM.arena.contexto() : "") + (JM.mods ? JM.mods.contexto(pergunta) : ""); }
     /* tira da resposta a marca <papel> (e troca o papel) e as narrações que escaparem: *sorri*, (acena com a varinha)… Código fica como está. */
     const GESTO = "(?:sorri|sorrindo|acena|acenando|aponta|apontando|suspira|suspirando|olha|olhando|observa|pisca|piscando|ri|rindo|gargalha|caminha|caminhando|anda|gira|girando|levanta|levantando|ergue|erguendo|pega|pegando|abre|abrindo|fecha|inclina|inclinando|ajeita|ajeitando|balança|balançando|toca|tocando|escreve|escrevendo|desenha|desenhando|bate|estala|agita|agitando|respira|cruza|franze|pausa|faz (?:uma pausa|um gesto|sinal)|com (?:um sorriso|uma piscadela|carinho|entusiasmo|os olhos|a varinha|voz)|em tom|animada|empolgada|pensativa|sorridente|curiosa|carinhosamente|gentilmente)";
     const SUJ = "(?:(?:a )?(?:professora(?: flora)?|flora|ela) )?", NARRA = [new RegExp("(^[ \\t]*|[.!?…”\"][ \\t]+)([*_])(?![*_])" + SUJ + GESTO + "(?![\\wà-ú])[^*_\\n]{0,220}\\2(?![*_:])[ \\t]*", "gim"), new RegExp("^[ \\t]*(?:\\(" + SUJ + GESTO + "(?![\\wà-ú])[^()\\n]{0,220}\\)|\\[" + SUJ + GESTO + "(?![\\wà-ú])[^\\[\\]\\n]{0,220}\\])[ \\t]*", "gim")];
@@ -88,13 +90,13 @@
     const semNarrar = t => String(t).split(/(```[\s\S]*?(?:```|$)|`[^`\n]*`)/).map((p, i) => i % 2 ? p : tirar(tirar(p, NARRA[0], true), NARRA[1], false)).join("").replace(/\n{3,}/g, "\n\n").trim();
     function arrumarFala(bruto, soResposta) {
         const M1 = /<papel>\s*([^<]{2,1500}?)\s*<\/papel>\s*/i; let t = soResposta(bruto), m = /^\s*<papel>/i.test(t) ? M1.exec(t) : null; const antes = /<papel>\s*([^<]{2,1500}?)\s*<\/papel>\s*<resposta>/i.exec(bruto); if (!m && antes) m = antes;
-        if (m) { const v = m[1].trim(); if (/^(ia )?(normal|comum)$/i.test(v)) mudarPapel("normal"); else if (/^(a )?(professora( flora)?|flora)$/i.test(v)) mudarPapel("professora"); else mudarPapel("outro", v); }
-        t = t.replace(/^\s*<papel>[^<]*<\/papel>\s*/i, ""); const l = papel.tipo === "professora" ? semNarrar(t) : t.trim(); return l || t.trim() || (m ? "Pronto." : "");
+        if (m) { const v = m[1].trim(); if (/^(ia )?(normal|comum)$/i.test(v)) mudarPapel("normal"); else if (/^(a )?(professora( flora)?|flora)$/i.test(v)) mudarPapel("professora"); else if (/^(a )?(flora )?(duelista|rival)$/i.test(v)) mudarPapel("duelista"); else mudarPapel("outro", v); }
+        t = t.replace(/^\s*<papel>[^<]*<\/papel>\s*/i, ""); const l = papel.tipo === "professora" || papel.tipo === "duelista" ? semNarrar(t) : t.trim(); return l || t.trim() || (m ? "Pronto." : "");
     }
     /* cartão "Personagem da IA" da Config (montado no mod_03) */
     function mostrarPapel() { const s = gid("ia-papel-tipo"); if (!s) return; s.value = papel.tipo; gid("ia-papel-texto").value = papel.texto; gid("ia-papel-texto").hidden = gid("ia-papel-salvar").hidden = papel.tipo !== "outro"; }
     function ligarPapel() {
-        gid("ia-papel-tipo").onchange = e => { const v = e.target.value; if (v !== "outro") { mudarPapel(v); return mostrarAlerta(v === "normal" ? "Agora ela responde como uma IA normal." : "Agora ela é a Professora Flora."); } gid("ia-papel-texto").hidden = gid("ia-papel-salvar").hidden = false; if (papel.texto) mudarPapel("outro", papel.texto); };
+        gid("ia-papel-tipo").onchange = e => { const v = e.target.value; if (v !== "outro") { mudarPapel(v); return mostrarAlerta(v === "normal" ? "Agora ela responde como uma IA normal." : v === "duelista" ? "Agora ela é a sua rival na arena." : "Agora ela é a Professora Flora."); } gid("ia-papel-texto").hidden = gid("ia-papel-salvar").hidden = false; if (papel.texto) mudarPapel("outro", papel.texto); };
         gid("ia-papel-salvar").onclick = () => { const t = gid("ia-papel-texto").value; if (!t.trim()) return mostrarAlerta("Escreva qual é o papel.", "erro"); mudarPapel("outro", t); mostrarAlerta("Papel em uso."); }; mostrarPapel();
     }
     async function lerPapel() { const p = await regLer(13); papel = p && QUEM[p.tipo] && (p.tipo !== "outro" || p.texto) ? { tipo: p.tipo, texto: String(p.texto || "") } : { tipo: "professora", texto: "" }; mostrarPapel(); }

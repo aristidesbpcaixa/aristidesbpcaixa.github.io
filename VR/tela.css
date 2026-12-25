@@ -59,6 +59,11 @@
 #tela .grade button{min-height:66px;font-size:20px}
 #tela-xadrez #xq-estado{min-height:2.7em}
 #tela .rot{margin:14px 0 6px;color:#f5d27a}
+#tela-arena .niveis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#tela-arena .niveis button{min-height:54px}
+#tela-arena .aj{margin:12px 0 0;font-weight:400;font-size:15px}
+#tela-arena #ar-feiticos p{margin:0 0 6px}
+#tela-arena #ar-estado{min-height:2.7em}
 #tela-xadrez .niveis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 #tela-xadrez .niveis button{min-height:54px}
 #tela-aula .aj,#tela-xadrez .aj,#tela-cinema .aj{margin:12px 0 0;font-weight:400;font-size:15px}
