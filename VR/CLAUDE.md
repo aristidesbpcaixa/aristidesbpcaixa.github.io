@@ -23,6 +23,7 @@ Jogos WebXR para o Meta Quest 3, na pasta `VR/` do repositório `aristidesbpcaix
 - Backup (`BackupLocal`, mod_10): Fontes, configurações, personagem, xadrez e texto da conversa. Sem chaves de IA, vídeos, fotos e áudios.
 - Falhas: gancho com erro descansa e volta (`preparaQuadro`); se a placa de vídeo cair (`webglcontextlost`, mod_01), o jogo avisa em `#queda`, sai do VR e recarrega.
 - Na telinha, só mexer no HTML quando o valor mudar: cada mexida redesenha tudo no VR.
+- Abertura (`#carrega` + `JM.carga`, mod_01): nada aparece antes de tudo carregar, só “Acendendo as velas…” e a barra. Fora do VR, tudo o que não é a telinha fica na faixa de baixo (`#ui`): aviso, permissão do microfone (só enquanto falta) e os botões da telinha e do VR.
 - Entrada no VR (`mod_03_cena.js`, BLOCO 6): o botão só liga depois de marcar a caixa do microfone (`#liberar`), porque dentro do VR o navegador não mostra pedidos de permissão. Se já estava permitido, a caixa vem marcada.
 - `mod_08_maos.js`: mãos e locomoção no VR (mesma mecânica do Arsenal). Apertar e soltar na telinha também saem daqui. Menu: palma esquerda para o rosto e pinça com o indicador (`atalhoMenu`) chama `JM.tela.alternar`, que abre a telinha logo acima da mão (`naMao`); com as mãos, a telinha escondida some de vez. Atalho do microfone: polegar na ponta do dedo médio da mão esquerda (`atalhoMic`, ajuste fino em `G`) chama `JM.aula.atalho`, com a telinha aberta ou escondida. Móvel novo no meio da sala: acrescentar em `JM.obstaculos`.
 - `arsenal_v*.html`: Arsenal de ferramentas, um arquivo único por versão.

@@ -51,7 +51,7 @@
         if (!await perguntar({ texto: "Sem a senha, a única saída é apagar os dados do jogo neste aparelho (conexões de IA e configuração) e começar de novo.\nO Caixa e a Escola não são afetados.\n\nApagar agora?", ok: "Apagar tudo" })) return;
         await JM.banco.apagarTudo(); modoLogin(true);
     }
-    const esconder = v => { fecharTeclado(); tela.classList.toggle("mini", v); gid("tela-abrir").hidden = !v; };
+    const esconder = v => { fecharTeclado(); tela.classList.toggle("mini", v); gid("tela-abrir").textContent = v ? "Abrir telinha" : "Esconder telinha"; };
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 2: JANELA DE PERGUNTA, CONFIRMAÇÃO E LINK */
@@ -362,7 +362,7 @@
         const focar = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function (o) { if (JM.emVR && !deixaFoco && tela.contains(this)) return; return focar.call(this, o); };
         gid("menu-falar").onclick = () => { aba("aula"); JM.aula.falar(); };
         gid("tela-sair-vr").onclick = () => { menu(false); if (JM.sessao) JM.sessao.end(); };
-        gid("tela-esconder").onclick = () => { menu(false); esconder(true); }; gid("tela-abrir").onclick = gid("mini-abrir").onclick = () => esconder(false);
+        gid("tela-esconder").onclick = () => { menu(false); esconder(true); }; gid("tela-abrir").onclick = () => esconder(!ehMini()); gid("mini-abrir").onclick = () => esconder(false);
         gid("tela-sair").onclick = () => { JM.aula.parar(); JM.banco.sair(); gid("palco").textContent = ""; configPronta = false; modoLogin(false); aba("login"); };
         gid("f-login").onsubmit = enviarLogin; gid("login-esq").onclick = () => esqueci().catch(e => { gid("login-erro").textContent = e.message; });
         gid("login-ok").disabled = true; aba("login");

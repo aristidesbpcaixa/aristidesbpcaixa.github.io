@@ -120,16 +120,28 @@
     const msg = () => document.getElementById("msg");
     JM.aviso = t => { const el = msg(); if (el) el.textContent = t; };
     JM.erro = t => { console.error(t); JM.aviso("⚠️ " + t); };
-    JM.registrar = (nome, ordem, fn) => { JM.modulos.push({ nome, ordem, fn }); };
+    /* Abertura: a página só aparece quando tudo estiver pronto. A barra anda com o que já terminou de verdade:
+       arquivos que chegaram (até 40%), módulos montados (até 95%) e o primeiro desenho da sala. */
+    const cg = document.getElementById("carrega"), respiro = () => new Promise(ok => { requestAnimationFrame(() => setTimeout(ok, 0)); setTimeout(ok, 80); });
+    let falhou = false;
+    JM.carga = {
+        andar(k) { if (!cg) return; document.getElementById("carrega-b").style.transform = "scaleX(" + min(1, k) + ")"; cg.querySelector(".trilho").setAttribute("aria-valuenow", Math.round(k * 100)); },
+        falha(t) { falhou = true; if (!cg) return; cg.classList.add("falhou"); document.getElementById("carrega-t").textContent = t; },
+        async fim() { if (falhou) return; JM.carga.andar(1); await respiro(); document.body.classList.remove("carregando"); if (cg) { cg.classList.add("fim"); setTimeout(() => cg.remove(), 500); } }
+    };
+    addEventListener("error", e => { const a = e.target; if (a && a.tagName === "SCRIPT" && document.body.classList.contains("carregando")) JM.carga.falha("Não consegui carregar uma parte do jogo (" + a.src.split("/").pop().split("?")[0] + "). Confira a internet e recarregue."); }, true);
+    JM.registrar = (nome, ordem, fn) => { JM.modulos.push({ nome, ordem, fn }); JM.carga.andar(.4 * (1 - .85 ** JM.modulos.length)); };
     JM.iniciar = async () => {
         JM.modulos.sort((a, b) => a.ordem - b.ordem);
-        for (const m of JM.modulos) { try { await m.fn(JM); } catch (e) { JM.erro("módulo " + m.nome + ": " + (e && e.message)); } }
+        let n = 0; for (const m of JM.modulos) { JM.carga.andar(.4 + .55 * n++ / JM.modulos.length); await respiro(); try { await m.fn(JM); } catch (e) { JM.erro("módulo " + m.nome + ": " + (e && e.message)); } }
+        JM.carga.andar(.95); await respiro(); try { JM.desenharAgora(); } catch (e) { console.error(e); }   /* o primeiro desenho é o mais demorado: fica escondido pela abertura */
+        await JM.carga.fim();
     };
 
     /* Cria o contexto WebGL2 (necessário para o shader e para o modo VR) */
     JM.cv = document.getElementById("c");
     JM.gl = JM.cv.getContext("webgl2", { antialias: true, xrCompatible: true, alpha: false, powerPreference: "high-performance" });
-    if (!JM.gl) { JM.aviso("Este navegador não oferece WebGL 2. Abra no navegador do Quest ou em um Chrome atualizado."); return; }
+    if (!JM.gl) { JM.carga.falha("Este navegador não oferece WebGL 2. Abra no navegador do Quest ou em um Chrome atualizado."); return; }
     const gl = JM.gl;
 
     /* O navegador pode tirar a placa de vídeo da página (falta de memória, óculos em repouso). Tudo o que foi desenhado se perde:

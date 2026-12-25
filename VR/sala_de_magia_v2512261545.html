@@ -18,10 +18,25 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#0b0a0f;color:var(--ink);font:16px/1.5 Georgia,"Times New Roman",serif}
 #c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
-#ui{position:fixed;left:0;right:0;bottom:0;padding:72px 20px 22px;background:linear-gradient(transparent,#08070bcc 45%,#08070bf2);pointer-events:none;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end}
-#titulo{max-width:max(300px,calc(100vw - 690px))}
+/* abertura: cobre tudo até a sala estar pronta (JM.carga, no mod_01_nucleo.js) */
+#carrega{position:fixed;inset:0;z-index:9998;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;background:#0b0a0f;text-align:center;transition:opacity .45s}
+#carrega.fim{opacity:0;pointer-events:none}
+#carrega p{margin:0;font-size:22px;color:var(--ouro)}
+#carrega .trilho{width:min(320px,72vw);height:8px;border-radius:4px;background:#2a2028;overflow:hidden}
+#carrega .trilho i{display:block;width:100%;height:100%;border-radius:4px;background:linear-gradient(90deg,#a8641c,#f5c84c);transform:scaleX(.03);transform-origin:left;transition:transform .25s}
+#carrega.falhou .trilho{display:none}
+#carrega.falhou p{font-size:18px;color:var(--ink);max-width:44ch}
+/* o link aparece se der errado ou se passar de 25 s; não depende de nenhum script */
+#carrega a{color:#f0c86a;font-size:18px;padding:10px;visibility:hidden;animation:demora 0s 25s forwards}
+#carrega.falhou a{visibility:visible}
+@keyframes demora{to{visibility:visible}}
+body.carregando>:not(#carrega,#queda){visibility:hidden!important}
+/* faixa de baixo: aviso curto, permissão do microfone (só enquanto falta) e os dois botões */
+#ui{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:10px 16px max(10px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#08070bd9 24%,#08070bf2);pointer-events:none;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:flex-end}
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#msg{flex:1 1 240px;margin:0;max-width:none;font-size:15px;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#msg:empty{display:none}
 #ui>*{pointer-events:auto}
-h1{margin:0;font:400 clamp(26px,5vw,44px)/1.05 Georgia,serif;letter-spacing:.02em;color:var(--ouro)}
 p{margin:6px 0 0;max-width:60ch}
 .b{display:flex;gap:10px;flex-wrap:wrap}
 button{font:600 17px/1 Georgia,serif;min-height:52px;padding:0 24px;border:1px solid var(--ouro);border-radius:4px;background:var(--vinho);color:var(--ink);cursor:pointer}
@@ -32,36 +47,37 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 #queda{position:fixed;inset:0 0 auto;z-index:9999;padding:18px 20px;background:var(--vinho);border-bottom:2px solid var(--ouro);display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center}
 #queda[hidden]{display:none}
 #queda p{margin:0;font-size:18px}
-#entrada{display:flex;gap:12px;align-items:stretch;justify-content:flex-end;width:100%}
-#vr{flex:none;min-width:200px;min-height:64px;font-size:20px}
-#liberar{flex:1;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;padding:10px 16px;border:1px solid var(--ouro);border-radius:4px;background:#1a1218}
-#liberar label{display:flex;gap:14px;align-items:center;min-height:44px;font-size:18px;cursor:pointer}
-#lib-mic{flex:none;width:32px;height:32px;margin:0;accent-color:var(--ouro);cursor:pointer}
+#entrada{display:flex;gap:8px}
+#entrada button{flex:1 1 0;min-width:176px;min-height:50px;padding:0 10px;font-size:17px}
+#liberar{flex:0 1 auto;display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;padding:4px 12px;border:1px solid var(--ouro);border-radius:4px;background:#1a1218}
+#liberar label{display:flex;gap:10px;align-items:center;min-height:40px;font-size:16px;cursor:pointer}
+#lib-mic{flex:none;width:28px;height:28px;margin:0;accent-color:var(--ouro);cursor:pointer}
 #lib-mic:focus-visible{outline:3px solid #fff;outline-offset:3px}
-#lib-aviso{margin:0;flex:1 1 240px}
-#lib-sem{flex:none}
-@media(max-width:900px){#titulo{max-width:none}#titulo h1{display:none}}
-@media(max-width:700px){#ui{padding-left:10px;padding-right:10px}#entrada{flex-direction:column}}
+#lib-aviso{margin:0;font-size:14px;line-height:1.3}
+#lib-sem{flex:none;min-height:40px;padding:0 14px;font-size:15px}
+@media(max-width:900px){#msg,#liberar,#entrada{flex:1 1 100%}}
+@media(max-height:480px) and (min-width:600px){#msg{flex:1 1 200px}#entrada{flex:0 1 auto}}
+@media(max-width:420px){#ui{padding-left:10px;padding-right:10px}#entrada button{min-width:0}}
 [hidden]{display:none!important}
 </style>
-<link rel="stylesheet" href="tela.css?v=2512261500">
+<link rel="stylesheet" href="tela.css?v=2512261545">
 </head>
-<body>
+<body class="carregando">
+<div id="carrega"><p id="carrega-t" role="status">Acendendo as velas…</p><div class="trilho" role="progressbar" aria-label="Carregando a sala" aria-valuemin="0" aria-valuemax="100"><i id="carrega-b"></i></div><a href="">Recarregar a página</a></div>
 <canvas id="c" aria-label="Sala de aula gótica em 3D"></canvas>
 <!-- aviso de imagem parada (mod_01_nucleo.js) -->
 <section id="queda" role="alert" hidden><p id="queda-texto"></p><button id="queda-bt" type="button">Recarregar</button></section>
 <div id="ui">
-  <div id="titulo">
-    <h1>Sala de Arte e Botânica Mágica</h1>
-    <p id="msg">Acendendo as velas…</p>
+  <h1 class="so-leitor">Sala de Arte e Botânica Mágica</h1>
+  <p id="msg" role="status"></p>
+  <div id="liberar" hidden>
+    <label><input id="lib-mic" type="checkbox" aria-describedby="lib-aviso"> Permito usar o microfone</label>
+    <p id="lib-aviso" role="status">Marque para ativar o botão do VR.</p>
+    <button id="lib-sem" type="button" hidden>Entrar sem microfone</button>
   </div>
   <div id="entrada">
-    <div id="liberar" hidden>
-      <label><input id="lib-mic" type="checkbox" aria-describedby="lib-aviso"> Permito usar o microfone para falar com a professora</label>
-      <p id="lib-aviso" role="status">Marque para ativar o botão do VR.</p>
-      <button id="lib-sem" type="button" hidden>Entrar sem microfone</button>
-    </div>
-    <button id="vr" type="button" class="pr" disabled>Entrar em VR</button>
+    <button id="tela-abrir" type="button" aria-controls="tela">Esconder telinha</button>
+    <button id="vr" type="button" class="pr" disabled hidden>Entrar em VR</button>
   </div>
 </div>
 
@@ -195,28 +211,27 @@ button.pr:disabled{background:#26232b;color:#8d8794}
   <div><strong id="cine-nome"></strong><a id="cine-fora" target="_blank" rel="noopener">Abrir em outra aba</a><button id="cine-site-x" type="button">Fechar</button></div>
   <iframe id="cine-quadro" title="Site" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </section>
-<button id="tela-abrir" type="button" hidden>Abrir telinha</button>
 
 <!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
 <!-- MÓDULOS (cada um é independente; o último inicia tudo) -->
 <!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
-<script src="mod_01_nucleo.js?v=2512261500"></script>
+<script src="mod_01_nucleo.js?v=2512261545"></script>
 <script src="mod_10_banco.js?v=2512261330"></script>
 <script src="mod_14_voz.js?v=2412261418"></script>
 <script src="mod_03_agente.js?v=2512261500"></script>
 <script src="mod_02_sala.js?v=2412260056"></script>
-<script src="mod_03_cena.js?v=2512261330"></script>
+<script src="mod_03_cena.js?v=2512261545"></script>
 <script src="mod_04_professora.js?v=2412261912"></script>
 <script src="mod_05_quadro.js?v=2512261330"></script>
 <script src="mod_06_ia.js?v=2412261418"></script>
 <script src="mod_07_aula.js?v=2512261500"></script>
 <script src="mod_08_maos.js?v=2512261500"></script>
-<script src="mod_11_tela.js?v=2512261500"></script>
+<script src="mod_11_tela.js?v=2512261545"></script>
 <script src="mod_12_xadrez_regras.js?v=2412261029"></script>
 <script src="mod_13_xadrez_mesa.js?v=2512261330"></script>
 <script src="mod_15_cinema.js?v=2512261330"></script>
 <script src="mod_16_mods.js?v=2512261500"></script>
 <script src="mod_17_projetos.js?v=2512261500"></script>
-<script src="mod_09_inicio.js?v=2312262241"></script>
+<script src="mod_09_inicio.js?v=2512261545"></script>
 </body>
 </html>

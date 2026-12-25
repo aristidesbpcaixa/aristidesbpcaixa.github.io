@@ -3,7 +3,7 @@
    A parte 1 é do jogo. A parte 2 são as classes que o mod_03_agente.js usa na Configuração
    (copiadas do visual do Caixa), valendo só dentro de #palco.
    ===================================================================== */
-#tela{--fundo:#14251f;--carta:#23423a;--giz:#f7f2e0;--linha:#c9a24a;--botao:#7a2238;position:fixed;z-index:20;right:20px;top:20px;width:min(620px,calc(100vw - 40px));height:min(700px,calc(100dvh - var(--base,110px) - 40px));min-height:240px;display:flex;flex-direction:column;transform:translateZ(0);background:var(--fundo);color:var(--giz);border:2px solid #6a4426;border-radius:10px;overflow:hidden;font:600 17px/1.35 Georgia,"Times New Roman",serif}
+#tela{--fundo:#14251f;--carta:#23423a;--giz:#f7f2e0;--linha:#c9a24a;--botao:#7a2238;position:fixed;z-index:20;right:20px;top:14px;width:min(620px,calc(100vw - 40px));height:min(700px,calc(100dvh - var(--base,70px) - 20px));min-height:180px;display:flex;flex-direction:column;transform:translateZ(0);background:var(--fundo);color:var(--giz);border:2px solid #6a4426;border-radius:10px;overflow:hidden;font:600 17px/1.35 Georgia,"Times New Roman",serif}
 /* no VR a página não aparece: a telinha fica com tamanho fixo e o mod_11 a desenha no quadro flutuante */
 #tela.emvr{left:0;top:0;right:auto;width:620px;height:660px;border:0;border-radius:0;transition:none}
 #tela.emvr *{transition:none!important;animation:none!important}
@@ -71,11 +71,10 @@
 .bt-arq{display:flex;align-items:center;justify-content:center;padding:0 14px;border:1.5px solid var(--linha);border-radius:8px;background:var(--carta);cursor:pointer}
 .bt-arq input{position:absolute;width:1px;height:1px;opacity:0}
 .bt-arq:focus-within{outline:3px solid #fff}
-#cine-site{position:fixed;inset:0;z-index:19;display:flex;flex-direction:column;background:#08070b}
+#cine-site{position:fixed;inset:0 0 var(--base,70px);z-index:19;display:flex;flex-direction:column;background:#08070b}
 #cine-site>div{flex:none;display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:8px 14px;color:#efe6d2}
 #cine-site a{color:#f0c86a}
 #cine-site iframe{flex:1;width:100%;border:0;background:#fff}
-#cine-site:not([hidden])~#tela-abrir{top:auto;bottom:20px}
 /* Meus projetos (mod_17) */
 #tela-projetos #proj-estado{min-height:1.35em;overflow-wrap:anywhere}
 #tela-projetos .partes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
@@ -108,13 +107,12 @@
 #tela-teclado button{flex:1 1 0;min-width:0;min-height:42px;padding:0;font-size:21px;border-width:1px}
 #tela-teclado button.g{flex-grow:2;font-size:15px}
 #tela-teclado button.e{flex-grow:4;font-size:15px}
-#tela-abrir{position:fixed;z-index:20;right:20px;top:20px}
 /* escondida: sobra só o botão, na mesma posição que o mod_11 recorta para o VR */
 #tela.mini:not(.emvr){display:none}
 #tela.emvr.mini>*{display:none!important}
 #tela.emvr.mini>#mini-abrir{display:block!important;position:absolute;left:180px;top:430px;width:260px;height:76px;font-size:24px}
 #tela #mini-abrir{display:none}
-@media(max-width:700px){#tela{right:10px;top:10px;width:calc(100vw - 20px)}}
+@media(max-width:700px){#tela{right:8px;top:8px;width:calc(100vw - 16px);height:calc(100dvh - var(--base,70px) - 12px)}}
 /* ---- PARTE 2: classes da Configuração (mod_03_agente.js) ---- */
 #palco,#palco *,#palco ::before,#palco ::after{box-sizing:border-box;border:0 solid #e5e7eb}
 #palco,#palco *{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }

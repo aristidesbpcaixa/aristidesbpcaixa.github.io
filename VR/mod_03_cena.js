@@ -230,10 +230,10 @@ void main(){
         const bVR = document.getElementById("vr"), lib = document.getElementById("liberar"), cxMic = document.getElementById("lib-mic"), avMic = document.getElementById("lib-aviso"), semMic = document.getElementById("lib-sem");
         /* O botão do VR só liga depois de marcar a caixa do microfone: dentro do VR o navegador não mostra o pedido de permissão. */
         /* a telinha da página termina acima da área do botão (--base, usado no tela.css) */
-        const faixa = document.getElementById("entrada"), tit = document.getElementById("titulo"), medir = () => document.documentElement.style.setProperty("--base", Math.ceil(innerHeight - (innerWidth > 900 ? faixa : tit).getBoundingClientRect().top) + "px");
-        if (faixa && tit) { const ro = new ResizeObserver(medir); ro.observe(faixa); ro.observe(tit); addEventListener("resize", medir); }
+        const faixa = document.getElementById("ui"), medir = () => document.documentElement.style.setProperty("--base", Math.ceil(faixa.getBoundingClientRect().height) + "px");
+        if (faixa) { new ResizeObserver(medir).observe(faixa, { box: "border-box" }); medir(); }
         let oculos = false, liberado = !lib, pedindo = false;
-        const botaoVR = () => { if (bVR) bVR.disabled = !ses && !(oculos && liberado); if (lib) lib.hidden = !oculos; };
+        const botaoVR = () => { if (bVR) { bVR.disabled = !ses && !(oculos && liberado); bVR.hidden = !ses && !oculos; } if (lib) lib.hidden = !oculos || liberado; };   /* sem óculos não há botão; com o microfone já liberado, a pergunta some */
         const micro = ok => { cxMic.checked = ok; cxMic.disabled = false; liberado = ok; if (ok) { avMic.textContent = "Microfone liberado."; semMic.hidden = true; } botaoVR(); };
         async function liberarMicrofone() {
             if (!cxMic.checked) { avMic.textContent = "Marque para ativar o botão do VR."; return micro(false); }
