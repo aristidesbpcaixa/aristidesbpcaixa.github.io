@@ -112,14 +112,35 @@ async function ctxGravar(rec) {
 }
 async function salvarNoIndexedDB(dados) { catalogoAtual = dados; await regGravar(1, { config: dados.config }); }
 /* Usado pelo cartão "Backup na nuvem" da Configuração. As chaves de IA não vão no backup. */
+/* diminui a foto antes de mandar para a IA (WebP; JPEG onde não houver) */
+function comprimirImagem(arq, maxW, maxH, qualidade) {
+    return new Promise((ok, no) => {
+        const url = URL.createObjectURL(arq), img = new Image();
+        img.onerror = () => { URL.revokeObjectURL(url); no(new Error("Não consegui abrir a imagem " + arq.name + ".")); };
+        img.onload = () => {
+            const k = Math.min(1, maxW / img.naturalWidth, maxH / img.naturalHeight), cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(img.naturalWidth * k)); cv.height = Math.max(1, Math.round(img.naturalHeight * k));
+            const g = cv.getContext("2d"); g.drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); let s = cv.toDataURL("image/webp", qualidade);
+            if (!s.startsWith("data:image/webp")) { g.globalCompositeOperation = "destination-over"; g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); s = cv.toDataURL("image/jpeg", qualidade); }
+            ok(s);
+        };
+        img.src = url;
+    });
+}
+/* Vai no backup: Fontes, configurações, personagem (reg. 13), xadrez (reg. 12) e o texto da conversa atual. Não vai: chaves de IA, vídeos, fotos e áudios. */
 window.BackupLocal = {
-    async montar() { return { jogo: "salamagia", versao: 1, config: catalogoAtual.config, fontes: await lerTabela("contexto") }; },
+    async montar() { return { jogo: "salamagia", versao: 2, config: catalogoAtual.config, fontes: await lerTabela("contexto"), personagem: await regLer(13) || null, xadrez: await regLer(12) || null, conversa: window.agenteConversa ? await window.agenteConversa.exportar() : [] }; },
     async mesclar(texto) {
         const j = JSON.parse(texto); if (!j || j.jogo !== "salamagia") throw new Error("Este backup não é da Sala de Magia.");
         const ja = new Set((await lerTabela("contexto")).map(f => f.titulo + "|" + f.conteudo)); let n = 0;
         for (const f of j.fontes || []) if (!ja.has(f.titulo + "|" + f.conteudo)) { const o = Object.assign({}, f); delete o.id; await ctxGravar(o); n++; }
         catalogoAtual.config = Object.assign({}, j.config || {}, Object.fromEntries(Object.entries(catalogoAtual.config).filter(([, v]) => v))); await salvarNoIndexedDB(catalogoAtual);
-        mostrarAlerta("Backup mesclado: " + n + " Fonte(s) nova(s).");
+        /* o que já existe neste aparelho vale mais que o do backup */
+        const mais = []; const xz = await regLer(12);
+        if (j.personagem && !(await regLer(13))) { await regGravar(13, j.personagem); mais.push("personagem"); }
+        if (j.xadrez && !(xz && (xz.lances || []).length)) { await regGravar(12, j.xadrez); mais.push("partida de xadrez"); }
+        document.dispatchEvent(new CustomEvent("jogo:restaurado"));
+        const c = Array.isArray(j.conversa) && j.conversa.length && window.agenteConversa ? await window.agenteConversa.importar(j.conversa) : ""; if (c) mais.push(c);
+        mostrarAlerta("Backup mesclado: " + n + " Fonte(s) nova(s)" + (mais.length ? ", " + mais.join(", ") : "") + ".");
     }
 };
 

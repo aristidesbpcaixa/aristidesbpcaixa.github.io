@@ -229,6 +229,7 @@
         montar(); JM.ganchos.push(animar); ligarMouse(); mudarNivel(nivel, true);
         gid("xq-ir").onclick = irParaMesa; gid("xq-nova").onclick = nova; gid("xq-voltar").onclick = voltar; gid("xq-dica").onclick = dica; for (const b of document.querySelectorAll("[data-nivel]")) b.onclick = () => mudarNivel(b.dataset.nivel);
         document.addEventListener("erp:liberado", () => carregar().catch(e => console.warn("Partida guardada ilegível:", e.message)));
+        document.addEventListener("jogo:restaurado", () => { if (!feitos.length) carregar().catch(e => console.warn(e)); });
         document.addEventListener("erp:bloqueado", () => { zerar(); ativa = false; });
     });
 })();

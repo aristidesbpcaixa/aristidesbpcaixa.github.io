@@ -145,6 +145,14 @@
         const pinta = (a, b) => { faixaTxt.setStart(no, a); faixaTxt.setEnd(no, b); const rs = faixaTxt.getClientRects(); if (!rs.length) return; if (rs.length > 1 && b - a > 1) { const l = [...s.slice(a, b)]; let i = a; for (const c of l) { pinta(i, i += c.length); } return; } const r = rs[0], y = r.top - oy; if (y > clip[3] || y + r.height < clip[1]) return; const t = s.slice(a, b); cx.fillText(cx1 ? t.toUpperCase() : t, r.left - ox, y + r.height / 2 + 1); if (sub1) cx.fillRect(r.left - ox, y + r.height * .86, r.width, 1); };
         for (const m of s.matchAll(/\S+/g)) pinta(m.index, m.index + m[0].length);
     }
+    /* quebra o texto do campo em linhas; guarda o resultado, porque uma Fonte pode ter milhares de linhas */
+    const quebras = new WeakMap(), larguras = new Map();
+    function linhas(el, t, larg, f) {
+        const g = quebras.get(el); if (g && g.t === t && g.larg === larg && g.f === f) return g.ls;
+        let L = larguras.get(f); if (!L) larguras.set(f, L = new Map()); const w = c => { let n = L.get(c); if (n === undefined) L.set(c, n = cx.measureText(c).width); return n; };
+        const ls = []; for (const p of t.split("\n")) { let l = "", n = 0; for (const c of p) { const d = w(c); if (n + d > larg && l) { const k = l.lastIndexOf(" "); if (k > 0) { ls.push(l.slice(0, k)); l = l.slice(k + 1); n = 0; for (const x of l) n += w(x); } else { ls.push(l); l = ""; n = 0; } } l += c; n += d; } ls.push(l); }
+        quebras.set(el, { t, larg, f, ls }); return ls;
+    }
     function campoEm(el, cs, x, y, w, h) {
         if (el.type === "checkbox" || el.type === "radio") { cx.fillStyle = el.checked ? "#1d4ed8" : "#fff"; cx.strokeStyle = el.checked ? "#1d4ed8" : "#6b7280"; cx.lineWidth = 1.5; cx.beginPath(); cx.roundRect(x, y, w, h, el.type === "radio" ? w / 2 : 3); cx.fill(); cx.stroke(); if (el.checked) { cx.strokeStyle = "#fff"; cx.lineWidth = 2.2; cx.beginPath(); cx.moveTo(x + w * .22, y + h * .52); cx.lineTo(x + w * .42, y + h * .72); cx.lineTo(x + w * .78, y + h * .28); cx.stroke(); } return; }
         if (el.type === "range") { const k = (el.value - el.min) / (el.max - el.min || 1), m = y + h / 2; cx.fillStyle = "#c7d2fe"; cx.beginPath(); cx.roundRect(x + 8, m - 3, w - 16, 6, 3); cx.fill(); cx.fillStyle = "#4338ca"; cx.beginPath(); cx.roundRect(x + 8, m - 3, (w - 16) * k, 6, 3); cx.fill(); cx.beginPath(); cx.arc(x + 8 + (w - 16) * k, m, 9, 0, 7); cx.fill(); return; }
@@ -152,8 +160,10 @@
         const pl = max(6, px(cs.paddingLeft)), larg = w - pl * 2 - (lista ? 18 : 0); cx.save(); cx.beginPath(); cx.rect(x + 2, y + 2, w - 4, h - 4); cx.clip();
         cx.font = fonte(cs); cx.textBaseline = "middle"; cx.textAlign = "left"; cx.fillStyle = cs.color; if (dica) cx.globalAlpha *= .65; const t = dica || val, lh = px(cs.lineHeight) || px(cs.fontSize) * 1.35;
         if (el.tagName === "TEXTAREA") {
-            const ls = []; for (const p of t.slice(-4000).split("\n")) { let l = ""; for (const c of p) { if (cx.measureText(l + c).width > larg) { const k = l.lastIndexOf(" "); if (k > 0) { ls.push(l.slice(0, k)); l = l.slice(k + 1) + c; } else { ls.push(l); l = c; } } else l += c; } ls.push(l); }
-            const cabe = max(1, Math.floor((h - 10) / lh)), v = dig ? ls.slice(-cabe) : ls.slice(0, cabe); v.forEach((l, i) => cx.fillText(l, x + pl, y + 5 + lh * (i + .5))); if (dig) cx.fillRect(x + pl + 1 + cx.measureText(v[v.length - 1] || "").width, y + 7 + lh * (v.length - 1), 2, lh - 4);
+            /* quem digita vê o fim do texto; quem lê vê desde o começo e rola com o dedo ou com ▲ ▼ */
+            const ls = linhas(el, t, larg, cx.font), cabe = max(1, Math.floor((h - 10) / lh)), curso = el.scrollHeight - el.clientHeight, k = !dig && curso > 2 ? clamp(el.scrollTop / curso, 0, 1) : 0, ini = dig ? max(0, ls.length - cabe) : Math.round(k * max(0, ls.length - cabe)), v = ls.slice(ini, ini + cabe);
+            v.forEach((l, i) => cx.fillText(l, x + pl, y + 5 + lh * (i + .5))); if (dig) cx.fillRect(x + pl + 1 + cx.measureText(v[v.length - 1] || "").width, y + 7 + lh * (v.length - 1), 2, lh - 4);
+            if (!dig && ls.length > cabe) { const b = max(24, h * cabe / ls.length); cx.fillStyle = "rgba(201,162,74,.95)"; cx.beginPath(); cx.roundRect(x + w - 9, y + (h - b) * k, 6, b, 3); cx.fill(); }
         } else { const tw = cx.measureText(t).width, x0 = x + pl - (dig ? max(0, tw + 4 - larg) : 0); cx.fillText(t, x0, y + h / 2 + 1); if (dig) cx.fillRect(x0 + tw + 1, y + h / 2 - lh * .4, 2, lh * .8); }
         cx.restore(); if (lista) { cx.fillStyle = cs.color; cx.beginPath(); cx.moveTo(x + w - 18, y + h / 2 - 3); cx.lineTo(x + w - 8, y + h / 2 - 3); cx.lineTo(x + w - 13, y + h / 2 + 4); cx.fill(); }
     }
@@ -208,7 +218,7 @@
         if (campo && !gid("tela-teclado").contains(b)) fecharTeclado();
         if (!b.closest("#tela-modal")) ultimo = b; b.click();
     }
-    function rolar(el, dy) { for (let e = el; e && e !== tela.parentNode; e = e.parentElement) if (rolavel(e)) { e.scrollTop += dy; mudou(); return; } }
+    function rolar(el, dy) { for (let e = el; e && e !== tela.parentNode; e = e.parentElement) if (rolavel(e)) { const a = e.scrollTop; e.scrollTop += dy; if (e.scrollTop !== a) { mudou(); return; } } }
     function apertarEm(h) { const p = h.ponto; if (!p) return; const el = em(...p), b = botao(el); if (b && b.dataset.tecla) return acionar(b); h.arr = { el, y: p[1], x: p[0], y0: p[1], andou: false }; apertado = b; repinta = true; }
     function soltar(h) { const a = h.arr; if (!a) return; h.arr = null; apertado = null; repinta = true; if (!a.andou) acionar(a.el, a.x); }
     function mirar(h, p) {
@@ -320,7 +330,7 @@
         alca.M = trs(add(pos, qRot(q, [0, alcaY(), 0])), q); alca.hi = levando ? 1.2 : maos.some(h => h.alca) ? .6 : 0;
         const s = []; for (const h of maos) if (h.painel) s.push(h.painel); if (s.length !== sobre.length || s.some((e, i) => e !== sobre[i])) { sobre = s; repinta = true; }
         const st = gid("tela-config").scrollTop + (gid("ia-chat-mensagens") ? gid("ia-chat-mensagens").scrollTop : 0) * 1e4; if (st !== rolou) { rolou = st; mudou(); }   /* no VR a página não avisa quando rola */
-        espera -= dt; if (refaz && espera <= 0) { refaz = false; espera = .07; repinta = true; desenhar(); }
+        espera -= dt; if (refaz && espera <= 0 && !m) { refaz = false; espera = .07; repinta = true; try { desenhar(); } catch (e) { limpo.width = limpo.width; refaz = true; throw e; } }   /* escondida não se redesenha; com erro, tenta de novo */
         if (repinta) { repinta = false; compor(); }
     }
 

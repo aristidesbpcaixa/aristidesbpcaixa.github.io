@@ -73,7 +73,8 @@
     /* pedidos claros, para já valerem na resposta que vem */
     function pedidoDePapel(t) {
         t = String(t || "").toLowerCase(); if (t.length > 400 || /\b(não|nao|nunca)\s+(saia|sai|deixe|pare|volte)\b/.test(t)) return "";
-        if (/\b(volt[ea]|volta[r]?|torne|seja|vire)\b.{0,25}\b(professora|flora)\b/.test(t)) return "professora";
+/* só a Flora: "seja uma professora de inglês" é outro papel, e quem resolve é a IA, com a marca <papel> */
+        if (/\b(?:volt[ea]r?|seja|vire|vir[ae]r?|torne-se)\s+(?:a\s+ser\s+|ser\s+|para\s+|pra\s+|com\s+|de\s+novo\s+|novamente\s+)*(?:a\s+|minha\s+|nossa\s+)?(?:professora(?:\s+flora)?|flora)\b(?!\s+(?:de(?!\s+(?:novo|sempre|antes|volta)\b)|d[oa]s?|em|n[oa]s?|que)\b)/.test(t) || /\b(?:quero|traga|chame)\s+(?:a\s+)?(?:professora(?:\s+flora)?|flora)\s+de\s+volta\b/.test(t)) return "professora";
         if (/\b(sa[ií][ar]?|saia|deix[ea]|deixar|par[ea]|parar)\b.{0,20}\b(d[oae]|com [oa]|ser [ao]|ser)\s+(personagem|papel|persona|professora|flora)\b/.test(t) || /\b(volt[ea]|volta[r]?|seja|vire|fale como)\b.{0,20}\b(uma? )?(ia|i\.a\.|assistente|intelig[eê]ncia artificial)\b.{0,12}\b(normal|comum)\b/.test(t)) return "normal";
         return "";
     }
@@ -81,7 +82,10 @@
     /* tira da resposta a marca <papel> (e troca o papel) e as narrações que escaparem: *sorri*, (acena com a varinha)… Código fica como está. */
     const GESTO = "(?:sorri|sorrindo|acena|acenando|aponta|apontando|suspira|suspirando|olha|olhando|observa|pisca|piscando|ri|rindo|gargalha|caminha|caminhando|anda|gira|girando|levanta|levantando|ergue|erguendo|pega|pegando|abre|abrindo|fecha|inclina|inclinando|ajeita|ajeitando|balança|balançando|toca|tocando|escreve|escrevendo|desenha|desenhando|bate|estala|agita|agitando|respira|cruza|franze|pausa|faz (?:uma pausa|um gesto|sinal)|com (?:um sorriso|uma piscadela|carinho|entusiasmo|os olhos|a varinha|voz)|em tom|animada|empolgada|pensativa|sorridente|curiosa|carinhosamente|gentilmente)";
     const SUJ = "(?:(?:a )?(?:professora(?: flora)?|flora|ela) )?", NARRA = [new RegExp("(^[ \\t]*|[.!?…”\"][ \\t]+)([*_])(?![*_])" + SUJ + GESTO + "(?![\\wà-ú])[^*_\\n]{0,220}\\2(?![*_:])[ \\t]*", "gim"), new RegExp("^[ \\t]*(?:\\(" + SUJ + GESTO + "(?![\\wà-ú])[^()\\n]{0,220}\\)|\\[" + SUJ + GESTO + "(?![\\wà-ú])[^\\[\\]\\n]{0,220}\\])[ \\t]*", "gim")];
-    const semNarrar = t => String(t).split(/(```[\s\S]*?(?:```|$)|`[^`\n]*`)/).map((p, i) => i % 2 ? p : p.replace(NARRA[0], "$1").replace(NARRA[1], "")).join("").replace(/\n{3,}/g, "\n\n").trim();
+    /* "*Pausa* é o nome do sinal" ou "*Toca* do coelho" falam da palavra, não narram: o que vem depois ou dentro entrega. Na dúvida, o texto fica. */
+    const nomeia = (x, dep) => /(?:^|\s)(?:é|são|era|eram|foi|significa|quer dizer)(?:\s|$)/i.test(x) || /^(?:toca|pausa)\s+d[eoa]s?\s/i.test(x) || /^[\wà-ú]+-/i.test(x) || /^(?:[,;:)=]|[-–—]\s*[a-zà-ú]|(?:é|são|era|eram|foi|foram|significa|quer|vem|tem|e|ou|d[eoa]s?|em|n[oa]s?|indica|representa|serve|aparece|mostra|pode|deve|fica|está|como|que)(?![\wà-ú]))/.test(dep);
+    const tirar = (p, re, com) => p.replace(re, (m, ...r) => { const s = r.at(-1), o = r.at(-2), pre = com ? r[0] : "", x = m.slice(pre.length).trim().slice(1, -1); return nomeia(x, s.slice(o + m.length)) ? m : pre; });
+    const semNarrar = t => String(t).split(/(```[\s\S]*?(?:```|$)|`[^`\n]*`)/).map((p, i) => i % 2 ? p : tirar(tirar(p, NARRA[0], true), NARRA[1], false)).join("").replace(/\n{3,}/g, "\n\n").trim();
     function arrumarFala(bruto, soResposta) {
         const M1 = /<papel>\s*([^<]{2,1500}?)\s*<\/papel>\s*/i; let t = soResposta(bruto), m = /^\s*<papel>/i.test(t) ? M1.exec(t) : null; const antes = /<papel>\s*([^<]{2,1500}?)\s*<\/papel>\s*<resposta>/i.exec(bruto); if (!m && antes) m = antes;
         if (m) { const v = m[1].trim(); if (/^(ia )?(normal|comum)$/i.test(v)) mudarPapel("normal"); else if (/^(a )?(professora( flora)?|flora)$/i.test(v)) mudarPapel("professora"); else mudarPapel("outro", v); }
@@ -172,7 +176,7 @@
         gid("falar").onclick = botaoFalar; gid("aula").onclick = aula; gid("parar").onclick = parar; gid("limpar").onclick = () => { parar(); JM.quadro.limpar(); };
         for (const t of SUGESTOES) { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => perguntar(t); gid("sugestoes").appendChild(b); }
         const seguro = p => p.catch(e => { console.error(e); dizer("⚠️ " + e.message); });
-        document.addEventListener("erp:liberado", () => { lerPapel().catch(e => console.warn(e)); }); document.addEventListener("erp:bloqueado", () => { papel = { tipo: "professora", texto: "" }; });
+        document.addEventListener("erp:liberado", () => { lerPapel().catch(e => console.warn(e)); }); document.addEventListener("jogo:restaurado", () => { lerPapel().catch(e => console.warn(e)); }); document.addEventListener("erp:bloqueado", () => { papel = { tipo: "professora", texto: "" }; });
         document.addEventListener("erp:liberado", () => seguro(JM.ia.trazerChaveAntiga().catch(e => console.warn(e)).then(atualizarIA)));
         document.addEventListener("jogo:conexoes", () => seguro(atualizarIA()));
         document.addEventListener("erp:bloqueado", () => { lendo = eraEnvio = false; clearTimeout(fimLeitura); if (calar) calar(); calar = null; modo("parada"); seguro(atualizarIA()); });

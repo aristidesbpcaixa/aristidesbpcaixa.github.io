@@ -21,13 +21,15 @@
         for (const par of String(texto || "").split(/\n+/)) {
             let l = "";
             for (let w of par.trim().split(/\s+/)) {
-                while (c.measureText(w).width > largura) { let k = w.length - 1; while (k > 1 && c.measureText(w.slice(0, k)).width > largura) k--; if (l) { out.push(l); l = ""; } out.push(w.slice(0, k)); w = w.slice(k); }   /* palavra gigante */
+                while (c.measureText(w).width > largura) { const g = letras(w); if (g.length < 2) break; let k = g.length - 1; while (k > 1 && c.measureText(g.slice(0, k).join("")).width > largura) k--; if (l) { out.push(l); l = ""; } out.push(g.slice(0, k).join("")); w = g.slice(k).join(""); }   /* palavra gigante */
                 const t = l ? l + " " + w : w; if (c.measureText(t).width > largura) { out.push(l); l = w; } else l = t;
             }
             if (l) out.push(l);
         }
         return out;
     }
+    /* separa em letras de verdade: um emoji ocupa duas ou mais posições no texto e não pode ser cortado */
+    const corta = window.Intl && Intl.Segmenter ? new Intl.Segmenter("pt", { granularity: "grapheme" }) : null, letras = l => corta ? Array.from(corta.segment(l), x => x.segment) : Array.from(l);
     function sujar(y, h) { sujo = sujo ? [min(sujo[0], y), max(sujo[1], y + h)] : [y, y + h]; }
     function base(titulo) {
         c.drawImage(fundo, 0, 0);
@@ -53,7 +55,7 @@
             const ls = quebrar(texto, LX - MARG * 2), pags = []; for (let i = 0; i < ls.length; i += MAXL) pags.push(ls.slice(i, i + MAXL));
             if (o.instantaneo) { (pags[0] || []).forEach((l, i) => c.fillText(l, MARG, TOPO + 40 + i * LINHA)); return Promise.resolve(); }
             if (!pags.length) return Promise.resolve();
-            return new Promise(ok => { tar = { titulo, pags, pg: 0, li: 0, ch: 0, ac: 0, pausa: .25, ritmo: o.ritmo || 17, fim: ok }; });
+            return new Promise(ok => { tar = { titulo, pags: pags.map(p => p.map(letras)), pg: 0, li: 0, ch: 0, ac: 0, pausa: .25, ritmo: o.ritmo || 17, fim: ok }; });
         }
     };
     function avancar(dt) {
@@ -63,8 +65,8 @@
         t.ac += dt * t.ritmo;
         while (t.ac >= 1 && tar === t) {
             t.ac--; const pag = t.pags[t.pg], l = pag[t.li], y = TOPO + 40 + t.li * LINHA;
-            const x0 = MARG + c.measureText(l.slice(0, t.ch)).width; c.fillText(l[t.ch], x0, y + sin(t.ch * 1.7 + t.li) * 1.6); sujar(y - 70, 100);
-            t.ch++; quadro.ponto = mundo(MARG + c.measureText(l.slice(0, t.ch)).width, y - 18);
+            const x0 = MARG + c.measureText(l.slice(0, t.ch).join("")).width; c.fillText(l[t.ch], x0, y + sin(t.ch * 1.7 + t.li) * 1.6); sujar(y - 70, 100);
+            t.ch++; quadro.ponto = mundo(MARG + c.measureText(l.slice(0, t.ch).join("")).width, y - 18);
             if (/[.!?:]/.test(l[t.ch - 1]) && t.ch === l.length) t.pausa = .25;
             if (t.ch >= l.length) { t.ch = 0; t.li++; if (t.li >= pag.length) { t.li = 0; t.pg++; if (t.pg >= t.pags.length) { tar = null; quadro.ponto = null; t.fim(); } else { t.virar = true; t.pausa = 3.5; } } }
         }

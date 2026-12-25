@@ -141,7 +141,9 @@ void main(){
     }
     function preparaQuadro(dt, t) {
         tempo = t;
-        for (const g of JM.ganchos) { try { g(dt, t); } catch (e) { console.error(e); JM.ganchos.splice(JM.ganchos.indexOf(g), 1); } }
+        /* um gancho com erro descansa um pouco (cada vez mais, até 5 s) e volta: um tropeço não pode desligar a telinha até recarregar */
+        const ja = performance.now();
+        for (const g of JM.ganchos) { if (g.volta > ja) continue; try { g(dt, t); g.falhas = 0; } catch (e) { g.falhas = (g.falhas || 0) + 1; g.volta = ja + min(5000, 100 * 2 ** g.falhas); if (g.falhas < 4) console.error(e); } }
         gl.useProgram(main.P);
         usarLuzes(t); gl.uniform3fv(main.u.uAmb, amb); gl.uniform1f(main.u.uT, t); gl.uniform1f(main.u.uBr, JM.ajustes.brilhoQuadro); gl.uniform1f(main.u.uFa, JM.fade == null ? 1 : JM.fade);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tN); gl.uniform1i(main.u.uN, 0);
@@ -174,33 +176,43 @@ void main(){
         gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         desenhaCena(mm(persp(fov, w / h, .03, 30), viewOf(cam.p, camQ())), cam.p);
     }
-    function tela(t) { if (ses) return; requestAnimationFrame(tela); if (pausa) return; const dt = ant ? min(.05, (t - ant) / 1000) : .016; ant = t; telaQuadro(dt, t / 1000); }
+    let laco = 0; const pedirTela = () => { cancelAnimationFrame(laco); laco = requestAnimationFrame(tela); };   /* sempre um laço só */
+    function tela(t) { if (ses) return; pedirTela(); if (pausa || JM.semVideo) return; const dt = ant ? min(.05, (t - ant) / 1000) : .016; ant = t; telaQuadro(dt, t / 1000); }
     JM.desenharAgora = (dt) => telaQuadro(dt || .016, performance.now() / 1000);   /* usado nos testes */
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 5: VR (Meta Quest): sessão e desenho (mãos e locomoção: mod_08) */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     const rig = JM.rig = { p: [0, 0, 3.9], yaw: 0 };
+    let abrindo = false, avisouMao = 0;
     async function entrarVR() {
-        if (JM.loco) JM.loco.audio();
+        if (abrindo || ses) return; abrindo = true; let s = null;
         try {
-            const s = await navigator.xr.requestSession("immersive-vr", { requiredFeatures: ["local-floor"], optionalFeatures: ["hand-tracking", "bounded-floor"] }); ses = JM.sessao = s;
+            if (JM.loco) JM.loco.audio();
+            s = await navigator.xr.requestSession("immersive-vr", { requiredFeatures: ["local-floor"], optionalFeatures: ["hand-tracking", "bounded-floor"] }); ses = JM.sessao = s;
+            const bt = document.getElementById("vr");
+            s.addEventListener("end", () => { if (ses !== s) return; ses = JM.sessao = null; JM.emVR = false; if (JM.loco) JM.loco.fim(); if (bt) bt.textContent = "Entrar em VR"; ant = 0; pedirTela(); });
             try { await gl.makeXRCompatible(); } catch (e) { }
             const ly = new XRWebGLLayer(s, gl, { antialias: true, framebufferScaleFactor: 1.0 }); try { ly.fixedFoveation = .5; } catch (e) { }
             await s.updateRenderState({ baseLayer: ly, depthNear: .03, depthFar: 30 }); ref = await s.requestReferenceSpace("local-floor");
             rig.p = [cam.p[0], 0, cam.p[2]]; rig.yaw = cam.yaw; ant = 0; JM.emVR = true;
             if (JM.loco) JM.loco.iniciar(s, ref);
-            const bt = document.getElementById("vr"); if (bt) bt.textContent = "Sair do VR";
-            s.addEventListener("end", () => { ses = JM.sessao = null; JM.emVR = false; if (JM.loco) JM.loco.fim(); if (bt) bt.textContent = "Entrar em VR"; ant = 0; requestAnimationFrame(tela); });
+            if (bt) bt.textContent = "Sair do VR";
             s.requestAnimationFrame(quadroVR);
-        } catch (e) { ses = JM.sessao = null; JM.erro("O VR não abriu (" + (e.name || "erro") + "). Abra este arquivo por um endereço https, direto no navegador do Quest."); requestAnimationFrame(tela); }
+        } catch (e) {   /* falhou no meio: encerra a sessão que ficou aberta, para o óculos não ficar preso numa tela vazia */
+            if (s) { try { Promise.resolve(s.end()).catch(() => { }); } catch (x) { } }
+            if (JM.emVR && JM.loco) { try { JM.loco.fim(); } catch (x) { } }
+            ses = JM.sessao = null; JM.emVR = false; ant = 0; const bt = document.getElementById("vr"); if (bt) bt.textContent = "Entrar em VR"; pedirTela();
+            JM.erro("O VR não abriu (" + (e.name || "erro") + "). " + (e.name === "NotAllowedError" ? "Toque em Entrar em VR de novo e aceite o pedido do navegador." : "Toque em Entrar em VR de novo. Se continuar, feche e abra o navegador do Quest."));
+        }
+        abrindo = false;
     }
     function quadroVR(t, fr) {
         if (!ses) return; ses.requestAnimationFrame(quadroVR);
         const dt = ant ? min(.05, (t - ant) / 1000) : .011; ant = t; const po = fr.getViewerPose(ref); if (!po) return;
         const hp = po.transform.position, ho = po.transform.orientation;
         const olhar = () => { const q = qAxis(M.Y, rig.yaw), f = qRot(qMul(q, [ho.x, ho.y, ho.z, ho.w]), [0, 0, -1]), fh = norm([f[0], 0, f[2]]); return JM.cabeca = { p: add(rig.p, qRot(q, [hp.x, hp.y, hp.z])), olhar: f, f: fh, fh }; };
-        if (JM.loco) { JM.loco.mover(dt, olhar()); JM.loco.ler(fr, dt, olhar()); } else olhar();
+        try { if (JM.loco) { JM.loco.mover(dt, olhar()); JM.loco.ler(fr, dt, olhar()); } else olhar(); } catch (e) { if (avisouMao++ < 3) console.error(e); olhar(); }   /* erro nas mãos não pode apagar a imagem */
         const RQ = qAxis(M.Y, rig.yaw);
         preparaQuadro(dt, t / 1000);
         const ly = ses.renderState.baseLayer; gl.bindFramebuffer(gl.FRAMEBUFFER, ly.framebuffer); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -244,6 +256,6 @@ void main(){
         };
         if (bVR) bVR.addEventListener("click", () => ses ? ses.end() : entrarVR());
         checar(); if (navigator.xr && navigator.xr.addEventListener) navigator.xr.addEventListener("devicechange", checar);
-        requestAnimationFrame(tela);
+        pedirTela();
     });
 })();

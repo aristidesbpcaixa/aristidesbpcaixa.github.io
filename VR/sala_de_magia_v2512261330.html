@@ -29,6 +29,9 @@ button:disabled{background:#26232b;border-color:#4a4550;color:#8d8794;cursor:def
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 button.pr{background:var(--ouro);color:#1a1206}
 button.pr:disabled{background:#26232b;color:#8d8794}
+#queda{position:fixed;inset:0 0 auto;z-index:9999;padding:18px 20px;background:var(--vinho);border-bottom:2px solid var(--ouro);display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center}
+#queda[hidden]{display:none}
+#queda p{margin:0;font-size:18px}
 #entrada{display:flex;gap:12px;align-items:stretch;justify-content:flex-end;width:100%}
 #vr{flex:none;min-width:200px;min-height:64px;font-size:20px}
 #liberar{flex:1;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;padding:10px 16px;border:1px solid var(--ouro);border-radius:4px;background:#1a1218}
@@ -45,6 +48,8 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 </head>
 <body>
 <canvas id="c" aria-label="Sala de aula gótica em 3D"></canvas>
+<!-- aviso de imagem parada (mod_01_nucleo.js) -->
+<section id="queda" role="alert" hidden><p id="queda-texto"></p><button id="queda-bt" type="button">Recarregar</button></section>
 <div id="ui">
   <div id="titulo">
     <h1>Sala de Arte e Botânica Mágica</h1>
@@ -166,21 +171,21 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 <!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
 <!-- MÓDULOS (cada um é independente; o último inicia tudo) -->
 <!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
-<script src="mod_01_nucleo.js?v=2412261912"></script>
-<script src="mod_10_banco.js?v=2412261912"></script>
+<script src="mod_01_nucleo.js?v=2512261330"></script>
+<script src="mod_10_banco.js?v=2512261330"></script>
 <script src="mod_14_voz.js?v=2412261418"></script>
-<script src="mod_03_agente.js?v=2412261912"></script>
+<script src="mod_03_agente.js?v=2512261330"></script>
 <script src="mod_02_sala.js?v=2412260056"></script>
-<script src="mod_03_cena.js?v=2412261912"></script>
+<script src="mod_03_cena.js?v=2512261330"></script>
 <script src="mod_04_professora.js?v=2412261912"></script>
-<script src="mod_05_quadro.js?v=2412260000"></script>
+<script src="mod_05_quadro.js?v=2512261330"></script>
 <script src="mod_06_ia.js?v=2412261418"></script>
-<script src="mod_07_aula.js?v=2412261912"></script>
+<script src="mod_07_aula.js?v=2512261330"></script>
 <script src="mod_08_maos.js?v=2412261516"></script>
-<script src="mod_11_tela.js?v=2412261941"></script>
+<script src="mod_11_tela.js?v=2512261330"></script>
 <script src="mod_12_xadrez_regras.js?v=2412261029"></script>
-<script src="mod_13_xadrez_mesa.js?v=2412261029"></script>
-<script src="mod_15_cinema.js?v=2412261941"></script>
+<script src="mod_13_xadrez_mesa.js?v=2512261330"></script>
+<script src="mod_15_cinema.js?v=2512261330"></script>
 <script src="mod_09_inicio.js?v=2312262241"></script>
 </body>
 </html>

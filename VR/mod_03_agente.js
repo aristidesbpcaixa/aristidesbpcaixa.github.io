@@ -50,6 +50,10 @@
 
     /* Parâmetros de controle de anexos, fontes em partes, fallback e continuação */
     const IA_MAX_TENTATIVAS = 12;
+    const IA_ESPERA_TOTAL = 120000;   /* depois disso (ms) não tenta mais um modelo */
+    const IA_MSGS_RECENTES = 12;      /* sempre vão para a IA, com imagens e PDFs */
+    const IA_MSGS_MAX = 40;           /* com as mais antigas, só texto, enquanto couberem em IA_MSGS_CARS */
+    const IA_MSGS_CARS = 24000;
     const IA_MAX_ANEXOS = 6;
     const IA_MAX_BYTES = 10 * 1024 * 1024;
     const IA_ANEXO_INLINE = 600000;   /* anexo de texto entra INTEIRO até este tamanho (como colar na mensagem) */
@@ -140,10 +144,6 @@
         if (/embed|rerank/.test(s)) return "embedding";
         if (/guard|moderation/.test(s)) return "moderacao";
         return "texto";
-    }
-
-    function iaRotuloCategoria(cat) {
-        return { texto: "Texto/Chat", imagem: "Imagem", audio: "Áudio/Voz", video: "Vídeo", musica: "Música", embedding: "Embeddings", moderacao: "Moderação", outros: "Outros" }[cat] || cat;
     }
 
     function iaTipoDe(c) { return (c && (c.tipo || iaCategoriaModelo(c.modelo))) || "texto"; }
@@ -601,7 +601,7 @@
         const titEl = gid("ia-fonte-titulo");
         const txtEl = gid("ia-fonte-texto");
         if (titEl) titEl.value = item.titulo || "";
-        if (txtEl) txtEl.value = item.conteudo || "";
+        if (txtEl) { txtEl.value = item.conteudo || ""; txtEl.scrollTop = 0; }
         const insEd = gid("ia-fonte-instrucao");
         if (insEd) insEd.checked = !!item.instrucao;
         iaEdtResetar();
@@ -1410,7 +1410,9 @@
             if (!fila.length) throw new Error("Para enviar áudio é preciso uma conexão Gemini. Selecione uma (ou ative a troca automática de modelo) na aba 🤖 Agente de IA.");
         }
         let ultErro = null, mudouEstado = false;
+        const t0 = Date.now();
         for (let k = 0; k < fila.length; k++) {
+            if (k && Date.now() - t0 > IA_ESPERA_TOTAL) break;   /* já esperou demais: melhor avisar */
             const c = fila[k];
             if (signal && signal.aborted) {
                 const ab = new Error("Aborted");
@@ -1419,10 +1421,10 @@
             }
             try {
                 iaStatus((rotuloExtra || "⏳ Consultando") + (grande ? " (contexto grande)" : "") + " " + c.nome + " (" + c.modelo + ")" + (k ? " [" + (k + 1) + "/" + fila.length + "]" : "") + "...");
-                const r = await iaChamarProvedor(c, sys, msgs, signal, 90000);
+                const r = await iaChamarProvedor(c, sys, msgs, signal, k ? 45000 : 90000);
                 if (!r.texto || r.texto === "Sem resposta textual.") throw new Error("Modelo respondeu vazio.");
                 if (c.bloqueadoAte) { delete c.bloqueadoAte; mudouEstado = true; }
-                if (c.id !== iaHubState.ativaId) { iaHubState.ativaId = c.id; mudouEstado = true; }
+                /* outro modelo só cobre a falha: o escolhido na Config continua escolhido e volta a ser usado quando se recuperar */
                 if (mudouEstado) await iaSalvarHub();
                 return { texto: r.texto, conn: c, truncada: !!r.truncada };
             } catch (e) {
@@ -2216,7 +2218,7 @@
             const ehTextoArq = !/^image\//i.test(f.type) && !(f.type === "application/pdf" || /\.pdf$/i.test(f.name)) && (/^text\//.test(f.type) || IA_EXT_TEXTO.test(f.name));
             if (!ehTextoArq && iaAnexosPend.length >= IA_MAX_ANEXOS) { mostrarAlerta("Máximo de " + IA_MAX_ANEXOS + " anexos.", "erro"); break; }
             try {
-                if (/^image\//i.test(f.type) && typeof window.comprimirImagem === "function") {
+                if (/^image\//i.test(f.type)) {
                     const dataUrl = await window.comprimirImagem(f, 1280, 1280, 0.85);
                     iaAnexosPend.push({ nome: f.name, tipo: "imagem", mime: (String(dataUrl).match(/^data:([^;,]+)/) || [])[1] || "image/jpeg", dataUrl: dataUrl });
                 } else if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) {
@@ -2483,11 +2485,6 @@
         }
     }
 
-    function iaDataHoraPadrao() {
-        const d = new Date();
-        const pad = function (n) { return String(n).padStart(2, "0"); };
-        return pad(d.getDate()) + "-" + pad(d.getMonth() + 1) + "-" + String(d.getFullYear() % 100) + "  " + pad(d.getHours()) + ":" + pad(d.getMinutes());
-    }
 
     function iaCercaSegura(texto) {
         const s = String(texto || "").replace(/\r\n?/g, "\n");
@@ -2823,8 +2820,8 @@
     };
 
     /* Markdown da conversa atual (usado por 💾 Salvar Conversa e por ⬇️ Baixar .md) */
-    function iaConversaMarkdown() {
-        return iaHistoricoChat.map(function (m) {
+    function iaConversaMarkdown(lista) {
+        return (lista || iaHistoricoChat).map(function (m) {
             const cab = m.role === "user" ? "# USUARIO:" : "# AGENTE:";
             let corpo = String(m.content || "");
             if (m.anexos && m.anexos.length) {
@@ -2833,6 +2830,30 @@
             return cab + "\n" + iaCercaSegura(corpo);
         }).join("\n\n");
     }
+
+    /* Conversa atual dentro do backup (mod_10): só o texto, com o nome dos anexos */
+    window.agenteConversa = {
+        exportar: async function () {
+            await iaConvRestaurar();
+            return iaHistoricoChat.filter(function (m) { return !iaEhErro(m); }).map(function (m) {
+                const an = (m.anexos || []).map(function (a) { return a.nome; });
+                return { role: m.role, content: String(m.content || "") + (an.length ? "\n\n[Anexos: " + an.join(", ") + "]" : ""), modeloLabel: m.modeloLabel || "" };
+            });
+        },
+        /* chat vazio: volta para o chat; senão vira uma Fonte, sem repetir */
+        importar: async function (lista) {
+            await iaConvRestaurar();
+            const l = lista.filter(function (m) { return m && typeof m.content === "string"; }).map(function (m) { return m.role === "assistant" ? { role: "assistant", content: m.content, modeloLabel: String(m.modeloLabel || "") } : { role: "user", content: m.content, anexos: [] }; });
+            if (!l.length) return "";
+            const md = iaConversaMarkdown(l);
+            if (!iaHistoricoChat.length) { iaHistoricoChat = l; if (gid("ia-chat-mensagens")) iaRenderizarChat(); iaConvAgendar(); return "conversa no Chat"; }
+            await iaCarregarFontes();
+            if (md === iaConversaMarkdown(await this.exportar()) || iaFontesCache.some(function (x) { return x.conteudo === md; })) return "";
+            await iaGravarFonteRegistro({ titulo: iaNomePadrao("conversa_do_backup", false), conteudo: md, imagens: [], ativo: false, atualizadoEm: Date.now() });
+            await iaCarregarFontes(); iaRenderizarFontesLista();
+            return "conversa guardada nas Fontes";
+        }
+    };
 
     /* ⬇️ Baixa a conversa em .md direto (sem perguntar título e sem gravar nas Fontes); nome no padrão conversa_DDMMAAHHMM.md */
     function iaBaixarConversaMd() {
@@ -3041,6 +3062,33 @@
         }
     }
 
+    /* ---- O que da conversa vai para a IA ---- */
+    let iaAvisouMemoria = false;
+    /* Avisos de erro são do sistema, não da IA: ficam na tela e fora do pedido */
+    function iaEhErro(m) { return m.role === "assistant" && m.modeloLabel === "Sistema" && /^⚠️ Erro:/.test(String(m.content || "")); }
+    function iaRecortarConversa(hist) {
+        const l = hist.filter(function (m) { return !iaEhErro(m); }), tam = function (m) { return String(m.content || "").length; };
+        let ini = Math.max(0, l.length - IA_MSGS_RECENTES), soma = 0;
+        for (let i = ini; i < l.length; i++) soma += tam(l[i]);
+        while (ini > 0 && l.length - ini < IA_MSGS_MAX && soma + tam(l[ini - 1]) <= IA_MSGS_CARS) soma += tam(l[--ini]);
+        return { recorte: l.slice(ini), fora: l.slice(0, ini) };
+    }
+    /* Das mensagens que não cabem mais, vai só o começo de cada pergunta */
+    function iaLembreteAntigas(fora) {
+        const l = fora.filter(function (m) { return m.role === "user" && String(m.content || "").trim(); }).slice(-25).map(function (m) { return "- " + String(m.content).replace(/\s+/g, " ").trim().slice(0, 140); });
+        return l.length ? "\n\n=== MAIS CEDO NESTA CONVERSA ===\nPerguntas antigas do usuário (as respostas não cabem mais aqui; se precisar de um detalhe, peça a ele):\n" + l.join("\n") : "";
+    }
+    /* Duas falas seguidas do mesmo lado viram uma (acontece quando a resposta anterior falhou) */
+    function iaJuntarSeguidas(msgs) {
+        const out = [];
+        msgs.forEach(function (m) {
+            const u = out[out.length - 1];
+            if (!u || u.role !== m.role) return out.push(m);
+            u.content += "\n\n" + m.content; ["imagens", "pdfs", "audios"].forEach(function (k) { u[k] = u[k].concat(m[k]); });
+        });
+        return out;
+    }
+
     async function iaEnviarMensagem() {
         if (iaEnviando) return;
         if (iaEditandoIdx >= 0) return mostrarAlerta("Salve ou cancele a edição da mensagem antes de enviar.", "erro");
@@ -3088,16 +3136,20 @@
         if (typeof window.iaAtividadeIniciar === "function") window.iaAtividadeIniciar();
 
         try {
-            const sys = await iaMontarSystemPrompt(texto, anexos);
-            const recorte = iaHistoricoChat.slice(-12);
-            const msgs = recorte.map(function (m, ix) {
-                const ehUltima = ix === recorte.length - 1;
+            const partes = iaRecortarConversa(iaHistoricoChat), recorte = partes.recorte;
+            const sys = await iaMontarSystemPrompt(texto, anexos) + iaLembreteAntigas(partes.fora);
+            if (partes.fora.length && !iaAvisouMemoria) mostrarAlerta("A conversa ficou longa: a IA lê as últimas " + recorte.length + " mensagens e só um resumo das suas perguntas antigas.");
+            iaAvisouMemoria = partes.fora.length > 0;
+            const msgs = iaJuntarSeguidas(recorte.map(function (m, ix) {
+                const ehUltima = ix === recorte.length - 1, recente = ix >= recorte.length - IA_MSGS_RECENTES;
                 let c = m.role === "assistant" ? iaSoResposta(m.content || "") : (m.content || "");
                 const imagens = [], pdfs = [], audios = [];
                 (m.anexos || []).forEach(function (a) {
                     if (a.tipo === "texto") {
                         const limite = a.texto.length > IA_ANEXO_INLINE ? IA_ANEXO_INLINE : a.texto.length;
                         c += "\n\n[Arquivo: " + a.nome + (a.texto.length > IA_ANEXO_INLINE ? " — salvo em Fontes, trecho inicial" : "") + "]\n" + a.texto.slice(0, limite);
+                    } else if (!recente && a.tipo !== "audio") {
+                        c += "\n\n[" + (a.tipo === "pdf" ? "PDF" : "Imagem") + " enviado(a) antes: " + a.nome + "]";
                     } else if (a.tipo === "imagem") {
                         imagens.push({ mime: a.mime, b64: a.dataUrl.split(",")[1], dataUrl: a.dataUrl });
                     } else if (a.tipo === "pdf") {
@@ -3109,7 +3161,7 @@
                     }
                 });
                 return { role: m.role, content: c || (audios.length ? "Ouça o áudio em anexo e responda." : "Analise o anexo."), imagens: imagens, pdfs: pdfs, audios: audios };
-            });
+            }));
 
             const primeira = await iaChamarComFallback(conn, sys, msgs, ctrl.signal);
             if (ctrl.signal.aborted) return;
@@ -3117,7 +3169,7 @@
             if (ctrl.signal.aborted) return;
 
             iaHistoricoChat.push({ role: "assistant", content: JM.aula.arrumarFala(finalRes.texto, iaSoResposta), modeloLabel: finalRes.conn.nome + " (" + finalRes.conn.modelo + ")" });
-            iaStatus("🟢 " + finalRes.conn.nome + " (" + finalRes.conn.modelo + ") • ~" + Math.max(1, Math.round(iaTamanhoPayload(sys, msgs) / 3500)) + "k tokens enviados");
+            iaStatus("🟢 " + finalRes.conn.nome + " (" + finalRes.conn.modelo + ") • ~" + Math.max(1, Math.round(iaTamanhoPayload(sys, msgs) / 3500)) + "k tokens enviados" + (finalRes.conn.id !== conn.id ? " • " + conn.nome + " não respondeu; volta a ser usado depois" : "") + (partes.fora.length ? " • 🧠 últimas " + recorte.length + " mensagens" : ""));
             if (iaOpts.vozAuto) iaLerMensagem(iaHistoricoChat.length - 1);
         } catch (err) {
             if (err && (err.name === "AbortError" || ctrl.signal.aborted)) {
@@ -3806,6 +3858,7 @@
                     '<div class="bg-white rounded shadow p-4">' +
                         '<h3 class="font-bold text-gray-800 mb-1">☁️ Backup Criptografado na Nuvem (Supabase)</h3>' +
                         '<p class="text-xs text-gray-500 mb-3">Compactado (gzip) e criptografado (AES-GCM 256 / CBK1) no aparelho antes do envio.</p>' +
+                        '<p class="text-xs text-gray-500 mb-3"><b>Vai no backup:</b> Fontes, configurações, personagem, partida de xadrez e o texto da conversa atual. <b>Não vai:</b> chaves de IA, vídeos, fotos e áudios.</p>' +
                         '<div class="grid sm:grid-cols-3 gap-3">' +
                             '<input id="nv-email" type="email" placeholder="E-mail Supabase" autocomplete="off" class="border rounded p-2 text-sm">' +
                             '<input id="nv-senha" type="password" placeholder="Senha Supabase" autocomplete="off" class="border rounded p-2 text-sm">' +

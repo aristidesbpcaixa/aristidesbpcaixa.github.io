@@ -55,10 +55,13 @@
     function fechar() { vez++; soltarFonte(); aberto = false; fecharSite(); dizer("Escolha o que passar na tela."); controles(); }
     function falhou(t) { const nome = atual ? atual.nome : ""; soltarFonte(); dizer("⚠️ " + t); cartaz("Não deu para mostrar", nome || t); controles(); }
     const tempo = s => { s = max(0, s | 0); const h = s / 3600 | 0, m = (s / 60 | 0) % 60, p = n => String(n).padStart(2, "0"); return (h ? h + ":" + p(m) : m) + ":" + p(s % 60); };
+    /* só mexe na página quando muda de verdade: cada mexida faz a telinha se redesenhar no VR */
+    const por = (id, k, v) => { const e = gid(id); if (e[k] !== v) e[k] = v; };
+    const legivel = s => { try { return decodeURIComponent(s); } catch (e) { return s; } };   /* "%" solto no endereço não é erro */
     function controles() {
-        const v = !!atual && atual.tipo !== "imagem", fim = isFinite(video.duration) ? video.duration : 0; gid("cine-controles").hidden = gid("cine-extra").hidden = !aberto; gid("cine-titulo").textContent = atual ? atual.nome : "Cinema"; gid("cine-guardar").hidden = !(atual && atual.arquivo && !atual.guardado); gid("cine-ponto").hidden = !v || !fim;
-        for (const i of ["cine-tocar", "cine-antes", "cine-depois"]) gid(i).disabled = !v; const tocando = v && !video.paused; gid("cine-tocar").textContent = tocando ? "⏸" : "▶️"; gid("cine-tocar").setAttribute("aria-label", tocando ? "Pausar" : "Tocar"); gid("cine-ant").disabled = !(v || fila.n > 0); gid("cine-prox").disabled = fila.n >= fila.itens.length - 1;
-        if (v && fim && Date.now() > arrastando) gid("cine-ponto").value = Math.round(video.currentTime / fim * 1000); gid("cine-tempo").textContent = v && fim ? tempo(video.currentTime) + " / " + tempo(fim) : ""; gid("cine-vol").textContent = Math.round(volume * 100) + "%";
+        const v = !!atual && atual.tipo !== "imagem", fim = isFinite(video.duration) ? video.duration : 0; por("cine-controles", "hidden", !aberto); por("cine-extra", "hidden", !aberto); por("cine-titulo", "textContent", atual ? String(atual.nome) : "Cinema"); por("cine-guardar", "hidden", !(atual && atual.arquivo && !atual.guardado)); por("cine-ponto", "hidden", !v || !fim);
+        for (const i of ["cine-tocar", "cine-antes", "cine-depois"]) por(i, "disabled", !v); const tocando = v && !video.paused; por("cine-tocar", "textContent", tocando ? "⏸" : "▶️"); por("cine-tocar", "ariaLabel", tocando ? "Pausar" : "Tocar"); por("cine-ant", "disabled", !(v || fila.n > 0)); por("cine-prox", "disabled", fila.n >= fila.itens.length - 1);
+        if (v && fim && Date.now() > arrastando) gid("cine-ponto").value = Math.round(video.currentTime / fim * 1000); por("cine-tempo", "textContent", v && fim ? tempo(video.currentTime) + " / " + tempo(fim) : ""); por("cine-vol", "textContent", Math.round(volume * 100) + "%");
     }
     /* o = { nome, tipo, endereco | arquivo | fluxo, guardado } */
     async function passar(o) {
@@ -161,7 +164,7 @@
     /* o que foi escrito no campo: palavras = busca; endereço = arquivo ou site */
     function abrir(t) {
         t = String(t || "").trim(); if (/\.\w/.test(t)) fila = { itens: [], n: 0 }; if (!t) return dizer("Escreva o que procurar ou cole um endereço."); let u = null; if (!/\s/.test(t) && (/^https?:\/\//i.test(t) || /^[\w-]+(\.[\w-]+)+([/?#:].*)?$/.test(t))) try { u = new URL(/^https?:/i.test(t) ? t : "https://" + t); } catch (e) { }
-        if (!u) return buscar(t); if (u.protocol === "http:") u.protocol = "https:"; const nome = decodeURIComponent(u.pathname.split("/").pop() || u.hostname), ia = /(^|\.)archive\.org$/.test(u.hostname) && /^\/(details|embed)\/([^/]+)/.exec(u.pathname); if (ia) return filme(decodeURIComponent(ia[2])); if (/(^|\.)archive\.org$/.test(u.hostname)) u.pathname = u.pathname.replace(/^\/download\//, "/cors/");
+        if (!u) return buscar(t); if (u.protocol === "http:") u.protocol = "https:"; const nome = legivel(u.pathname.split("/").pop() || u.hostname), ia = /(^|\.)archive\.org$/.test(u.hostname) && /^\/(details|embed)\/([^/]+)/.exec(u.pathname); if (ia) return filme(legivel(ia[2])); if (/(^|\.)archive\.org$/.test(u.hostname)) u.pathname = u.pathname.replace(/^\/download\//, "/cors/");
         const tipo = tipoDe("", u.pathname); return tipo ? passar({ nome, tipo, endereco: u.href }) : site(u);
     }
     /* mostra outra aba ou janela do aparelho na tela (só onde o navegador permite; escolher tem de ser fora do VR) */

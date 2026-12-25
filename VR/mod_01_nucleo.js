@@ -132,6 +132,19 @@
     if (!JM.gl) { JM.aviso("Este navegador não oferece WebGL 2. Abra no navegador do Quest ou em um Chrome atualizado."); return; }
     const gl = JM.gl;
 
+    /* O navegador pode tirar a placa de vídeo da página (falta de memória, óculos em repouso). Tudo o que foi desenhado se perde:
+       avisa, sai do VR e recarrega. Se acontecer duas vezes em um minuto, não insiste sozinho: deixa o botão. */
+    const queda = document.getElementById("queda"), QK = "salamagia_queda", mostrarQueda = (t, bt) => { if (!queda) return; queda.hidden = false; document.getElementById("queda-texto").textContent = t; document.getElementById("queda-bt").textContent = bt; };
+    let antes = 0; try { antes = +sessionStorage.getItem(QK) || 0; } catch (e) { }
+    if (queda) document.getElementById("queda-bt").addEventListener("click", () => { if (JM.semVideo) location.reload(); else queda.hidden = true; });
+    if (antes && Date.now() - antes < 20000) { mostrarQueda("A imagem do jogo parou e a página foi recarregada. Digite a senha para continuar: a conversa e a partida de xadrez estão guardadas.", "Entendi"); }
+    JM.cv.addEventListener("webglcontextlost", e => {
+        e.preventDefault(); if (JM.semVideo) return; JM.semVideo = true; const insiste = Date.now() - antes < 60000; try { sessionStorage.setItem(QK, Date.now()); } catch (x) { }
+        if (JM.sessao) { try { Promise.resolve(JM.sessao.end()).catch(() => { }); } catch (x) { } }
+        mostrarQueda(insiste ? "A imagem do jogo parou de novo. Feche outras abas do navegador e toque em Recarregar." : "A imagem do jogo parou. Recarregando…", "Recarregar");
+        if (!insiste) { const ir = () => location.reload(); JM.cv.addEventListener("webglcontextrestored", () => setTimeout(ir, 600)); setTimeout(ir, 4000); }
+    });
+
     /* Transforma uma construção de geometria em buffers na GPU. f recebe um B. */
     JM.mesh = f => {
         const b = new B(); f(b);
