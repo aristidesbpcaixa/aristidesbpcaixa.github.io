@@ -76,6 +76,20 @@
 #cine-site a{color:#f0c86a}
 #cine-site iframe{flex:1;width:100%;border:0;background:#fff}
 #cine-site:not([hidden])~#tela-abrir{top:auto;bottom:20px}
+/* Meus projetos (mod_17) */
+#tela-projetos #proj-estado{min-height:1.35em;overflow-wrap:anywhere}
+#tela-projetos .partes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+#tela-projetos .partes button{min-height:54px;padding:0 6px}
+#tela-projetos .fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#tela-projetos .fila button,#tela-projetos .bt-arq{flex:1 1 auto;min-height:50px}
+#tela-projetos .aj{margin:0 0 8px;font-weight:400;font-size:15px;overflow-wrap:anywhere}
+#tela-projetos .cartao{padding:10px 12px;margin-bottom:8px;border:1.5px solid #4c6a60;border-radius:8px;background:#1a312a}
+#tela-projetos .cartao .nome{margin:0 0 4px;font-size:18px;overflow-wrap:anywhere}
+#tela-projetos .lista{display:grid;gap:6px;margin-top:8px}
+#tela-projetos .lista button{text-align:left;padding:8px 12px;font-size:16px;overflow-wrap:anywhere}
+#proj-repo{flex:2 1 220px}
+#proj-caminho,#proj-arq-nome{margin:10px 0 0!important;color:#f5d27a;overflow-wrap:anywhere}
+#proj-texto{display:block;margin:8px 0;height:400px;padding:8px 10px!important;font:400 14px/1.45 ui-monospace,Menlo,Consolas,monospace!important;resize:none}
 #nivel{height:6px;margin:0 0 10px}
 #nivel i{display:block;height:6px;width:0;background:#e0b34f;border-radius:3px}
 #tela-config{background:#e5e7eb;color:#1f2937;font:400 16px/1.5 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif}

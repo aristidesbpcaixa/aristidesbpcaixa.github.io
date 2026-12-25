@@ -580,6 +580,7 @@
             atualizadoEm: Date.now()
         };
         if (iaFonteEditId != null) reg.id = iaFonteEditId;
+        if (anterior && anterior.origem) reg.origem = Object.assign({}, anterior.origem, { editado: true });   /* veio do GitHub e foi mudada aqui */
 
         await iaGravarFonteRegistro(reg);
         iaFonteEditId = null;
@@ -1031,6 +1032,7 @@
         const cod = bloco ? bloco.querySelector("pre code") : null;
         const txt = cod ? cod.textContent : "";
         if (!txt) return;
+        if (btn.getAttribute("data-cod") === "mod") return void JM.mods.testar(txt);
         if (btn.getAttribute("data-cod") === "copiar") return iaCopiarTexto(txt, "Código copiado.");
         const lang = bloco.querySelector(".iac-code-h span");
         iaBaixarTexto("codigo_" + carimbo() + "." + iaExtDeLang(lang ? lang.textContent : ""), txt);
@@ -1989,7 +1991,7 @@
                 const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(b.cod);
                 return '<div class="iac-svg"><img alt="SVG" src="' + url + '"></div>';
             }
-            return '<div class="iac-code"><div class="iac-code-h"><span>' + esc(b.lang || "código") + '</span><button type="button" data-cod="copiar">📋 Copiar</button><button type="button" data-cod="baixar">⬇️ Baixar</button></div><pre><code>' + esc(b.cod) + '</code></pre></div>';
+            return '<div class="iac-code"><div class="iac-code-h"><span>' + esc(b.lang || "código") + '</span><button type="button" data-cod="copiar">📋 Copiar</button><button type="button" data-cod="baixar">⬇️ Baixar</button>' + (JM.mods && JM.mods.ehMod(b.cod) ? '<button type="button" data-cod="mod">▶ Testar mod</button>' : "") + '</div><pre><code>' + esc(b.cod) + '</code></pre></div>';
         });
         return t;
     }
@@ -2830,6 +2832,22 @@
             return cab + "\n" + iaCercaSegura(corpo);
         }).join("\n\n");
     }
+
+    /* Fontes para os outros módulos (mod_17: Meus projetos) */
+    window.agenteFontes = {
+        listar: iaCarregarFontes,
+        importar: iaImportarArquivosFontes,
+        /* { id?, titulo, conteudo, origem?, versao? }: o mesmo endereço de origem troca o registro que já existe; versao = põe data e hora no nome */
+        gravar: async function (o) {
+            const l = await iaCarregarFontes(), g = o.origem, ant = l.find(function (x) { return o.id != null ? x.id === o.id : g && x.origem && x.origem.dono === g.dono && x.origem.repo === g.repo && x.origem.caminho === g.caminho; });
+            const reg = Object.assign({ imagens: [], ativo: false }, ant || {}, { titulo: o.versao ? iaNomePadrao(o.titulo, false) : o.titulo, conteudo: o.conteudo, atualizadoEm: Date.now() });
+            if (g) reg.origem = g;
+            await iaGravarFonteRegistro(reg); await iaCarregarFontes(); iaRenderizarFontesLista();
+        },
+        editar: async function (id) { JM.tela.aba("fontes"); for (let i = 0; i < 40 && !gid("ia-fonte-texto"); i++) await new Promise(function (r) { setTimeout(r, 50); }); await iaCarregarFontes(); iaCarregarFonteParaEdicao(id); },
+        /* põe um arquivo de texto como anexo da próxima pergunta */
+        anexar: function (nome, texto) { iaAnexosPend.push({ nome: nome, tipo: "texto", mime: "text/plain", texto: String(texto) }); iaRenderizarAnexos(); }
+    };
 
     /* Conversa atual dentro do backup (mod_10): só o texto, com o nome dos anexos */
     window.agenteConversa = {

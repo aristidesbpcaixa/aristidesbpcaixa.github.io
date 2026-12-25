@@ -149,12 +149,14 @@
     JM.mesh = f => {
         const b = new B(); f(b);
         const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(b.v), gl.STATIC_DRAW);
+        const bv = gl.createBuffer(), bi = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bv); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(b.v), gl.STATIC_DRAW);
         let o = 0; [3, 3, 3, 4, 2].forEach((s, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, s, gl.FLOAT, false, 60, o); o += s * 4; });
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(b.i), gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bi); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(b.i), gl.STATIC_DRAW);
         gl.bindVertexArray(null);
-        return { vao, n: b.i.length };
+        return { vao, n: b.i.length, bufs: [bv, bi] };
     };
+    /* devolve a memória de uma malha que não vai mais ser usada (mods criam e apagam objetos o tempo todo) */
+    JM.soltarMalha = m => { gl.deleteVertexArray(m.vao); for (const b of m.bufs || []) gl.deleteBuffer(b); };
     /* Põe uma malha na cena. M = matriz do objeto (padrão: parada na origem). */
     JM.adicionar = (mesh, Mx, extra) => { const it = Object.assign({ mesh, M: Mx || trs([0, 0, 0]), hi: 0 }, extra || {}); JM.cena.push(it); return it; };
 })();
