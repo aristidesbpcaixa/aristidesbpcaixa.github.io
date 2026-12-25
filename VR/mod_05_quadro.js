@@ -91,7 +91,7 @@
         const cnv = JM.quadroCanvas; c = cnv.getContext("2d");
         fundo = document.createElement("canvas"); fundo.width = LX; fundo.height = LY; fundo.getContext("2d").drawImage(cnv, 0, 0);
         const m = JM.mesh(b => b.mat(0xffd97a, .5, 0, 0, 1.4).ball([0, 0, 0], 1, 6));
-        for (let i = 0; i < 14; i++) faiscas.push({ it: JM.adicionar(m, null, { nome: "faisca", oculto: true }), t: 0, d: 1, p: [0, 0, 0], v: [0, 0, 0] });
+        for (let i = 0; i < 14; i++) faiscas.push({ it: JM.adicionar(m, null, { nome: "faisca", oculto: true, cen: "aula jogos" }), t: 0, d: 1, p: [0, 0, 0], v: [0, 0, 0] });
         JM.ganchos.push(quadroAQuadro); quadro.limpar();
     });
 })();

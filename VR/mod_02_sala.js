@@ -193,13 +193,15 @@
     JM.registrar("sala", 20, async function () {
         /* quadro-negro: canvas em que o mod_05_quadro.js escreve com giz */
         const cnv = desenharQuadroInicial(); JM.quadroCanvas = cnv; JM.quadroTex = JM.canvasTex(cnv);
+        const semente = sd;
+        /* o castelo, igual em todos os cenários; os móveis de cada um ficam no mod_18_cenarios.js, que usa estas peças */
+        JM.moveis = {
+            quadro, porta, arandela, vela, planta, frasco, recomecar() { sd = semente; },   /* mesmo sorteio = os móveis saem sempre iguais */
+            aula(b) { quadro(b); porta(b); arandela(b, -2.45, 2.45, -D, 0); arandela(b, 2.4, 2.45, -D, 0); bancada(b, -3.3, -3.4, 1.7, 0); bancada(b, -3.3, 0, 1.7, 2); estante(b); ervasEPlantas(b); candelabro(b); }
+        };
         const estatica = JM.mesh(b => {
-            casca(b); quadro(b); porta(b);
-            janela(b, -2.1, 0x4a0e1f); janela(b, 2.1, 0x2a1238);
-            lustre(b);
-            arandela(b, -2.45, 2.45, -D, 0); arandela(b, 2.4, 2.45, -D, 0); arandela(b, -(W - .43), 2.3, 0, PI / 2); arandela(b, W - .43, 2.3, 0, -PI / 2); arandela(b, W - .33, 2.3, 4.2, -PI / 2);
-            bancada(b, -3.3, -3.4, 1.7, 0); bancada(b, -3.3, 0, 1.7, 2);
-            estante(b); ervasEPlantas(b); candelabro(b);
+            casca(b); janela(b, -2.1, 0x4a0e1f); janela(b, 2.1, 0x2a1238); lustre(b);
+            arandela(b, -(W - .43), 2.3, 0, PI / 2); arandela(b, W - .43, 2.3, 0, -PI / 2); arandela(b, W - .33, 2.3, 4.2, -PI / 2);
             for (const f of JM.salaExtras) f(b);
         });
         JM.adicionar(estatica, null, { nome: "sala" });

@@ -22,7 +22,7 @@
     /* BLOCO 1: ONDE PODE PISAR (área livre e móveis) */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     const AREA = { x: [-2.6, 2.6], z: [-4.3, 4.35] };
-    /* móveis no meio da sala, já com folga para o corpo: [x mín, z mín, x máx, z máx] */
+    /* móveis no meio da sala, já com folga para o corpo: [x mín, z mín, x máx, z máx]. O mod_18_cenarios.js troca a lista a cada cenário. */
     JM.obstaculos = [
         [-3.6, 3.7, -1.0, 4.9],       /* canteiro */
         [-3.2, -2.5, -2.25, -1.8],    /* candelabro */
@@ -74,7 +74,7 @@
     let ses = null, ref = null, viagem = null, passoA = null, giro = 0, anda = null;
     const maos = JM.maos = new Map();
     JM.extras = []; JM.fade = 1;
-    const zerar = () => { viagem = passoA = anda = null; giro = 0; JM.fade = 1; JM.extras = []; maos.clear(); };
+    const zerar = () => { if (viagem && viagem.meio && !viagem.foi) viagem.meio(); viagem = passoA = anda = null; giro = 0; JM.fade = 1; JM.extras = []; maos.clear(); };
     const teleportar = a => { if (!viagem) { viagem = { a, t: 0, foi: false }; som(520, .09); } };
     const girar = da => { giro += da; som(330, .05); };
     const passo = (d, cab) => {
@@ -96,7 +96,7 @@
             viagem.t += dt;
             if (viagem.t < .09) JM.fade = 1 - viagem.t / .09;
             else {
-                if (!viagem.foi) { viagem.foi = true; rig.p[0] += viagem.a[0] - cab.p[0]; rig.p[2] += viagem.a[1] - cab.p[2]; JM.fade = 0; if (viagem.g !== undefined) giro = viagem.g - Math.atan2(-cab.f[0], -cab.f[2]); }
+                if (!viagem.foi) { viagem.foi = true; if (viagem.meio) viagem.meio(); rig.p[0] += viagem.a[0] - cab.p[0]; rig.p[2] += viagem.a[1] - cab.p[2]; JM.fade = 0; if (viagem.g !== undefined) giro = viagem.g - Math.atan2(-cab.f[0], -cab.f[2]); }
                 else JM.fade = min(1, (viagem.t - .09) / .14);
                 if (JM.fade >= 1) viagem = null;
             }
@@ -246,8 +246,8 @@
         },
         fim() { ses = ref = null; zerar(); },
         mover, ler, dentro,
-        /* leva o jogador até (x, z), olhando para o rumo dado (0 = quadro-negro) */
-        ir(x, z, rumo) { teleportar([x, z]); if (viagem) viagem.g = rumo; }
+        /* leva o jogador até (x, z), olhando para o rumo dado (0 = quadro-negro). meio = o que fazer no escuro (trocar o cenário) */
+        ir(x, z, rumo, meio) { if (viagem && viagem.meio && !viagem.foi) viagem.meio(); viagem = null; teleportar([x, z]); viagem.g = rumo; viagem.meio = meio; }
     };
     JM.registrar("maos", 80, async function () { malhas(); });
 })();

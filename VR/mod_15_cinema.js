@@ -1,6 +1,6 @@
 /* =====================================================================
    salamagia — mod_15_cinema.js
-   Cinema: uma tela desce na frente do quadro-negro, as velas baixam, e ela mostra vídeos e imagens.
+   Cinema: no cenário Cinema a tela é grande e fixa; nos outros, uma tela desce na frente do quadro-negro, as velas baixam, e ela mostra vídeos e imagens.
    - O que passa DENTRO do VR: arquivos do aparelho, vídeos, músicas e imagens guardados nas Fontes, links diretos (.mp4, .webm,
      .jpg…) e a busca de vídeos livres (Internet Archive e Wikimedia Commons).
    - Sites (iframe): o WebXR não consegue desenhar um site dentro do VR. Fora do VR eles abrem por cima da página;
@@ -12,7 +12,8 @@
     "use strict";
     if (!window.JM || !JM.gl) return;
     const { gl, M, T } = JM, { min, max, trs, Q0, clamp } = M, gid = i => document.getElementById(i);
-    const TELA = { cx: 0, cy: 2.06, w: 4.4, h: 2.475 };   /* metros; 16:9, por cima da moldura do quadro */
+    const TELA_QUADRO = { cx: 0, cy: 2.06, w: 4.4, h: 2.475 };   /* metros; 16:9, por cima da moldura do quadro */
+    let TELA = TELA_QUADRO, fixa = false, luz = 0;   /* no cenário Cinema a tela é maior e fica sempre montada (fixa) */
     const EXT_VIDEO = /\.(mp4|m4v|webm|ogv|ogg|mov|mkv|m3u8)$/i, EXT_IMAGEM = /\.(png|jpe?g|webp|gif|avif|bmp|svg)$/i, EXT_SOM = /\.(mp3|wav|m4a|aac|flac|opus|oga)$/i;
     const tipoDe = (mime, nome) => /^image\//.test(mime) || !mime && EXT_IMAGEM.test(nome) ? "imagem" : /^audio\//.test(mime) || !mime && EXT_SOM.test(nome) ? "som" : /^video\//.test(mime) || !mime && EXT_VIDEO.test(nome) ? "video" : "";
     const ICONE = { video: "🎬", imagem: "🖼️", som: "🎵" };
@@ -31,7 +32,7 @@
         prop = 16 / 9; enviarImagem(c); pronta = true;
     }
     function quadroAQuadro(dt) {
-        if (!folha) return; const alvo = aberto ? 1 : 0; desce += clamp(alvo - desce, -dt / .8, dt / .8); const k = desce * desce * (3 - 2 * desce); JM.ajustes.penumbra = k;
+        if (!folha) return; const alvo = aberto || fixa ? 1 : 0, passo = dt / .8; desce += clamp(alvo - desce, -passo, passo); luz += clamp((aberto ? 1 : 0) - luz, -passo, passo); const k = desce * desce * (3 - 2 * desce); JM.ajustes.penumbra = luz * luz * (3 - 2 * luz);
         fundo.oculto = desce <= .001; folha.oculto = !pronta || desce < .999; if (fundo.oculto) return;
         const z = JM.QUADRO.z + .16; fundo.M = trs([TELA.cx, TELA.cy + TELA.h / 2 * (1 - k), z], Q0, [TELA.w, max(.001, TELA.h * k), 1]);
         const w = min(TELA.w, TELA.h * prop), h = w / prop; folha.M = trs([TELA.cx, TELA.cy, z + .004], Q0, [w, h, 1]);
@@ -52,7 +53,10 @@
     const dizer = t => { gid("cine-estado").textContent = t; };
     function soltarFonte() { video.pause(); video.removeAttribute("src"); video.srcObject = null; video.load(); if (url) URL.revokeObjectURL(url); url = null; if (fluxo) fluxo.getTracks().forEach(t => t.stop()); fluxo = null; atual = null; pronta = false; ultimoT = -1; }
     function abrirTela() { aberto = true; fecharSite(); }
-    function fechar() { vez++; soltarFonte(); aberto = false; fecharSite(); dizer("Escolha o que passar na tela."); controles(); }
+    function fechar() { vez++; soltarFonte(); aberto = false; fecharSite(); convite(); dizer("Escolha o que passar na tela."); controles(); }
+    const convite = () => { if (fixa && !atual) cartaz("Cinema", "Escolha o que assistir no menu ☰ > Cinema"); };
+    /* chamado na troca de cenário: t = medidas da tela grande, ou null para a que desce sobre o quadro */
+    function arrumar(t) { TELA = t || TELA_QUADRO; fixa = !!t; desce = aberto || fixa ? 1 : 0; if (!aberto) convite(); }
     function falhou(t) { const nome = atual ? atual.nome : ""; soltarFonte(); dizer("⚠️ " + t); cartaz("Não deu para mostrar", nome || t); controles(); }
     const tempo = s => { s = max(0, s | 0); const h = s / 3600 | 0, m = (s / 60 | 0) % 60, p = n => String(n).padStart(2, "0"); return (h ? h + ":" + p(m) : m) + ":" + p(s % 60); };
     /* só mexe na página quando muda de verdade: cada mexida faz a telinha se redesenhar no VR */
@@ -120,7 +124,7 @@
         const f = gid("ia-midias-lista"); if (!f) return; f.textContent = "";
         for (const it of l.filter(x => x.id)) {
             const d = document.createElement("div"), s = document.createElement("span"); d.className = "py-2 flex flex-wrap items-center gap-2"; s.className = "flex-1 min-w-0 text-xs font-bold text-gray-800 truncate"; s.textContent = ICONE[it.tipo] + " " + it.nome + " (" + max(.1, it.tam / 1048576).toFixed(1).replace(".", ",") + " MB)"; d.appendChild(s);
-            d.appendChild(botao("🎬 Ver no cinema", () => { JM.tela.aba("cinema"); escolher(fns, l.indexOf(it)); }, "bg-purple-700 text-white text-xs font-bold px-2 py-1 rounded"));
+            d.appendChild(botao("🎬 Ver no cinema", () => { JM.cenarios.ir("cinema"); JM.tela.aba("cinema"); escolher(fns, l.indexOf(it)); }, "bg-purple-700 text-white text-xs font-bold px-2 py-1 rounded"));
             d.appendChild(botao("✕", () => { if (confirm("Apagar \"" + it.nome + "\" das Fontes?")) apagarItem(it.id).then(listar).catch(e => mostrarAlerta(e.message, "erro")); }, "bg-red-700 text-white text-xs font-bold px-2 py-1 rounded")); f.appendChild(d);
         }
     }
@@ -198,7 +202,7 @@
         dizer("Escolha o que passar na tela."); controles();
     }
     JM.cinema = {
-        get aberto() { return aberto; }, abrir, fechar, guardar, tipoDe, listar: () => listar().catch(e => console.warn(e)), contexto() { return aberto && atual ? " Na tela de cinema da sala está: " + atual.nome.replace(/[\n<>"=]/g, " ").slice(0, 120) + "." : ""; },
+        get aberto() { return aberto; }, abrir, fechar, arrumar, original() { fechar(); volume = .9; controles(); }, guardar, tipoDe, listar: () => listar().catch(e => console.warn(e)), contexto() { return aberto && atual ? " Na tela de cinema da sala está: " + atual.nome.replace(/[\n<>"=]/g, " ").slice(0, 120) + "." : ""; },
         /* para os testes */ get video() { return video; }, get estado() { return { pronta, desce, prop }; }
     };
     JM.registrar("cinema", 62, async function () {

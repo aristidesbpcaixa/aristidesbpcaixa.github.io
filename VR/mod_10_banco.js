@@ -111,7 +111,7 @@ async function ctxGravar(rec) {
     return pedido("contexto", "readwrite", s => s.put(reg));
 }
 async function salvarNoIndexedDB(dados) { catalogoAtual = dados; await regGravar(1, { config: dados.config }); }
-/* Usado pelo cartão "Backup na nuvem" da Configuração. As chaves de IA não vão no backup. */
+/* Usado pelo cartão "Backup na nuvem" e pelo backup local (BLOCO 4: salvarBackup, abrirBackup). As chaves de IA só vão no backup local, e só se a pessoa marcar. */
 /* diminui a foto antes de mandar para a IA (WebP; JPEG onde não houver) */
 function comprimirImagem(arq, maxW, maxH, qualidade) {
     return new Promise((ok, no) => {
@@ -161,7 +161,27 @@ window.BackupLocal = {
         try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); } catch (e) { }
         document.dispatchEvent(new CustomEvent("erp:liberado"));
     }
+    /* base64 aos pedaços: o backup pode ter vários MB */
+    const b64Longo = u => { let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
     const banco = {
+        /* ---- BACKUP LOCAL ---- um arquivo cifrado com a chave do jogo; dentro vai a chave embrulhada pela senha, então ele abre em qualquer aparelho com a senha de quem salvou */
+        async salvarBackup(comChaves) {
+            const S = await regLer(4), j = await window.BackupLocal.montar(); if (comChaves) j.conexoes = await regLer(11);
+            const c = await cxCifrar(comChave(), j, "backup"); return JSON.stringify({ jogo: "salamagia", tipo: "backup-local", versao: 1, em: new Date().toISOString(), salt: S.salt, it: S.it, wrap: S.wrap, iv: b64(c.iv), ct: b64Longo(c.ct) });
+        },
+        /* pedirSenha só é chamada quando o arquivo é de outro aparelho ou de outra senha */
+        async abrirBackup(texto, pedirSenha) {
+            comChave(); let a; try { a = JSON.parse(texto); } catch (e) { } if (!a || a.jogo !== "salamagia" || a.tipo !== "backup-local" || a.versao !== 1 || !a.wrap || !(a.it >= 1e5 && a.it <= 5e6)) throw new Error("Este arquivo não é um backup da Sala de Magia.");
+            const S = await regLer(4); let dek = SESSAO.dek;
+            if (a.salt !== S.salt || a.wrap.ct !== S.wrap.ct) {
+                const senha = await pedirSenha(); if (!senha) return false; const d = await derivar(senha, unb64(a.salt), a.it);
+                try { dek = await crypto.subtle.importKey("raw", await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(a.wrap.iv), additionalData: enc.encode("dek") }, d.chave, unb64(a.wrap.ct)), "AES-GCM", false, ["decrypt"]); } catch (e) { throw new Error("Senha do backup incorreta."); }
+            }
+            let j; try { j = await cxDecifrar(dek, unb64(a.iv), unb64(a.ct), "backup"); } catch (e) { throw new Error("O arquivo de backup está corrompido."); }
+            const novas = j.conexoes && Array.isArray(j.conexoes.conexoes) ? j.conexoes.conexoes.filter(c => c && c.id) : [];
+            if (novas.length) { const h = (await regLer(11)) || { ativaId: "", conexoes: [] }, ja = new Set((h.conexoes || []).map(c => c.id)), mais = novas.filter(c => !ja.has(c.id)); if (mais.length) await regGravar(11, Object.assign({}, h, { ativaId: h.ativaId || j.conexoes.ativaId || "", conexoes: (h.conexoes || []).concat(mais) })); }
+            delete j.conexoes; await window.BackupLocal.mesclar(JSON.stringify(j)); return true;
+        },
         get aberto() { return !!SESSAO.dek; },
         abrir: abrirBanco,
         async novo() { return !(await regLer(4)); },

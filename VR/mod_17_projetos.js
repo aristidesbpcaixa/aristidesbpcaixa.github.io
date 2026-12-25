@@ -18,7 +18,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 1: MODS                                  */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    const nomeArq = n => "mod_" + (n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "novo") + ".js";
+    const nomeArq = n => "personalizados_" + (n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "novo") + ".js";
     async function guardar(m) { await window.agenteFontes.gravar({ titulo: nomeArq(m.nome), conteudo: m.codigo, versao: true }); mostrarAlerta("Mod guardado nas Fontes."); await listarMods(); }
     function corrigir(m) { JM.aula.perguntar("O mod “" + m.nome + "” deu este erro: " + m.erro + "\nCorrija e mande o código inteiro de novo.\n\n```js\n" + m.codigo + "\n```"); }
     async function criar() {
@@ -28,11 +28,19 @@
     let lendo = 0;
     async function listarMods() {
         const eu = ++lendo, a = gid("proj-vivos"), g = gid("proj-mods"); a.textContent = ""; const vivos = [...JM.mods.vivos.values()];
-        for (const m of vivos) a.append(cartao((m.erro ? "⚠️ " : m.vivo ? "🟢 " : "⏳ ") + m.nome, m.erro ? par(m.erro, "aj") : null, fila(m.erro ? botao("🩹 Pedir correção à IA", () => corrigir(m), "ok") : null, botao("🔁 Recomeçar", () => JM.mods.testar(m.codigo)), botao("💾 Guardar", () => guardar(m)), botao("⏹ Parar", () => JM.mods.parar(m.chave)))));
+        for (const m of vivos) a.append(cartao((m.erro ? "⚠️ " : m.vivo ? "🟢 " : "⏳ ") + JM.mods.rotulo(m.nome), par(m.erro || "Cenário: " + JM.cenarios.nome(m.cen), "aj"), fila(m.erro ? botao("🩹 Pedir correção à IA", () => corrigir(m), "ok") : null, botao("🔁 Recomeçar", () => JM.mods.testar(m.codigo)), botao("💾 Guardar", () => guardar(m)), botao("⏹ Parar", () => JM.mods.parar(m.chave)))));
         if (!vivos.length) a.append(par("Nenhum mod ligado.", "aj")); gid("proj-parar").disabled = !vivos.length; if (!JM.banco.aberto || !window.agenteFontes) return;
         const l = (await window.agenteFontes.listar()).filter(f => JM.mods.ehMod(f.conteudo)); if (eu !== lendo) return; g.textContent = "";
-        for (const f of l) g.append(cartao(JM.mods.ehMod(f.conteudo), par(f.titulo, "aj"), fila(botao("▶ Testar", () => JM.mods.testar(f.conteudo), "ok"), botao("✏️ Editar", () => window.agenteFontes.editar(f.id)), f.origem ? botao("↻ Atualizar", () => atualizar(f)) : null)));
+        for (const f of l) g.append(cartao(JM.mods.rotulo(JM.mods.ehMod(f.conteudo)), par(f.titulo, "aj"), fila(botao("▶ Testar", () => JM.mods.testar(f.conteudo), "ok"), botao("✏️ Editar", () => window.agenteFontes.editar(f.id)), f.origem ? botao("↻ Atualizar", () => atualizar(f)) : null)));
         if (!l.length) g.append(par("Nenhum mod guardado ainda. Crie com a IA, teste o exemplo ou carregue um arquivo.", "aj"));
+    }
+    /* menu ☰ > PERSONALIZADOS: liga e desliga os mods guardados, sem abrir a tela */
+    let noMenu = "", vezMenu = 0;
+    async function menuMods() {
+        const eu = ++vezMenu, cx = gid("menu-mods"), l = JM.banco.aberto && window.agenteFontes ? (await window.agenteFontes.listar()).filter(f => JM.mods.ehMod(f.conteudo)) : []; if (eu !== vezMenu) return;
+        const itens = new Map(); for (const f of l) { const n = JM.mods.ehMod(f.conteudo), k = n.toLowerCase(); if (!itens.has(k)) itens.set(k, { n, codigo: f.conteudo }); } for (const m of JM.mods.vivos.values()) itens.set(m.chave, { n: m.nome, codigo: m.codigo, on: !m.erro, aqui: m.cen === JM.cenario });
+        const v = [...itens].sort((a, b) => !!b[1].on - !!a[1].on).slice(0, 8), marca = JSON.stringify(v); if (marca === noMenu) return; noMenu = marca; cx.textContent = "";   /* só mexe na página quando muda */
+        for (const [k, x] of v) { const b = botao((x.on ? "🟢 " : "▶ ") + JM.mods.rotulo(x.n) + (x.on && !x.aqui ? " (em outro cenário)" : ""), () => { if (x.on) JM.mods.parar(k); else { JM.mods.testar(x.codigo); JM.tela.menu(false); } }); b.setAttribute("aria-pressed", !!x.on); cx.append(b); }
     }
     /* busca de novo o arquivo no endereço guardado; se o mod estava ligado, recomeça com o código novo */
     async function atualizar(f) {
@@ -113,6 +121,7 @@
         gid("proj-arquivo").onchange = async e => { try { await window.agenteFontes.importar(e.target.files); await listarMods(); } catch (x) { falha(x); } e.target.value = ""; };
         gid("proj-repo").onchange = e => { R.repo = e.target.value; abrirRepo().catch(falha); };
         liga("proj-dono", async () => { const d = await JM.tela.perguntar({ tipo: "texto", texto: "Usuário do GitHub:", valor: R.dono, ok: "Abrir" }); if (!d || !/^[\w-]{1,39}$/.test(d.trim())) return; R = { dono: d.trim(), repo: d.trim() === PADRAO.dono ? PADRAO.repo : "" }; arvore = []; gid("proj-dono").textContent = "👤 " + R.dono; await repos(); });
+        for (const ev of ["jogo:menu", "jogo:mods", "erp:bloqueado"]) document.addEventListener(ev, () => { menuMods().catch(e => console.warn(e)); });
         document.addEventListener("jogo:mods", () => { if (JM.tela.atual === "projetos") listarMods().catch(falha); });
         document.addEventListener("erp:liberado", async () => { try { const d = await regLer(14); if (d && d.dono && d.repo) { R = { dono: String(d.dono), repo: String(d.repo) }; gid("proj-dono").textContent = "👤 " + R.dono; } } catch (e) { console.warn(e); } });
         document.addEventListener("erp:bloqueado", () => { fecharArq(); arvore = []; R = Object.assign({}, PADRAO); for (const i of ["proj-mods", "proj-lista"]) gid(i).textContent = ""; });

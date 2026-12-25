@@ -30,7 +30,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     let vez = 0, ocupada = false;
     const SEM_IA = "Crie uma conexão de IA na tela Config para conversar com a professora.";
-    const modo = m => { if (JM.prof) JM.prof.modo = m === "quadro" && JM.cinema && JM.cinema.aberto ? "falar" : m; };   /* com a tela de cinema na frente ela não vai ao quadro */
+    const modo = m => { if (JM.prof) JM.prof.modo = m === "quadro" && (JM.cenario === "cinema" || JM.cinema && JM.cinema.aberto) ? "falar" : m; };   /* com a tela de cinema na frente ela não vai ao quadro */
     const dizer = t => { JM.aviso(t); gid("prof-estado").textContent = t; };
     let volume = 0, peloGesto = false;
     const nivel = n => { volume = n; gid("nivel").firstElementChild.style.width = Math.round(n * 100) + "%"; };
@@ -62,7 +62,7 @@
         "O usuário pode mudar o seu papel quando quiser, e você obedece na hora, sem resistir nem comentar. Só quando ele pedir que VOCÊ mude, comece a resposta com uma destas marcas, uma única vez: <papel>normal</papel> para sair do personagem e ser uma IA comum; <papel>professora</papel> para voltar a ser a Professora Flora; ou <papel>descrição curta do novo papel</papel> para assumir outro. Pedir uma história ou um texto com personagens não é mudar de papel.";
     const QUEM = {
         professora: () => "Você é a Professora Flora, que ensina Arte e Botânica Mágica numa sala de aula gótica, dentro de um jogo de realidade virtual. É calorosa, curiosa e bem-humorada, e isso aparece na escolha das palavras. Trata programação como feitiçaria: código é feitiço, variável é frasco, função é encantamento. Diga quando algo é só fantasia. " +
-            "Na sala há quadro-negro, frascos de poção, estante, ervas penduradas, baú, lustre de velas e uma mesa de xadrez no centro; só fale deles se o usuário perguntar.",
+            "O jogo tem três cenários (Sala de aula, Sala de jogos com xadrez e Cinema), que o usuário troca no menu. Agora vocês estão em: @LUGAR@. Só fale do lugar se o usuário perguntar.",
         normal: () => "Você é uma assistente de IA comum: clara, prática e objetiva. Você não é a Professora Flora nem qualquer outro personagem. Não fale de magia, feitiços, poções ou encantamentos e não use metáforas de fantasia, mesmo que as mensagens anteriores usem. Se perguntarem quem você é, diga que é uma assistente de IA.",
         outro: () => "O usuário pediu que você assuma este papel: “" + papel.texto + "”. Aja e responda com o conhecimento e o jeito desse papel. Você não é mais a Professora Flora: não fale de magia ou feitiços, mesmo que as mensagens anteriores falem, a não ser que o papel peça. Em assunto de saúde, lei ou dinheiro, ajude, mas avise quando for preciso confirmar com um profissional de verdade."
     };
@@ -78,7 +78,7 @@
         if (/\b(sa[ií][ar]?|saia|deix[ea]|deixar|par[ea]|parar)\b.{0,20}\b(d[oae]|com [oa]|ser [ao]|ser)\s+(personagem|papel|persona|professora|flora)\b/.test(t) || /\b(volt[ea]|volta[r]?|seja|vire|fale como)\b.{0,20}\b(uma? )?(ia|i\.a\.|assistente|intelig[eê]ncia artificial)\b.{0,12}\b(normal|comum)\b/.test(t)) return "normal";
         return "";
     }
-    function persona(pergunta) { const p = pedidoDePapel(pergunta); if (p) mudarPapel(p); return QUEM[papel.tipo]() + "\n" + COMUM + (JM.xadrez ? JM.xadrez.contexto() : "") + (JM.cinema ? JM.cinema.contexto() : "") + (JM.mods ? JM.mods.contexto(pergunta) : ""); }
+    function persona(pergunta) { const p = pedidoDePapel(pergunta); if (p) mudarPapel(p); return QUEM[papel.tipo]().replace("@LUGAR@", JM.cenarios.descricao()) + "\n" + COMUM + (JM.xadrez ? JM.xadrez.contexto() : "") + (JM.cinema ? JM.cinema.contexto() : "") + (JM.mods ? JM.mods.contexto(pergunta) : ""); }
     /* tira da resposta a marca <papel> (e troca o papel) e as narrações que escaparem: *sorri*, (acena com a varinha)… Código fica como está. */
     const GESTO = "(?:sorri|sorrindo|acena|acenando|aponta|apontando|suspira|suspirando|olha|olhando|observa|pisca|piscando|ri|rindo|gargalha|caminha|caminhando|anda|gira|girando|levanta|levantando|ergue|erguendo|pega|pegando|abre|abrindo|fecha|inclina|inclinando|ajeita|ajeitando|balança|balançando|toca|tocando|escreve|escrevendo|desenha|desenhando|bate|estala|agita|agitando|respira|cruza|franze|pausa|faz (?:uma pausa|um gesto|sinal)|com (?:um sorriso|uma piscadela|carinho|entusiasmo|os olhos|a varinha|voz)|em tom|animada|empolgada|pensativa|sorridente|curiosa|carinhosamente|gentilmente)";
     const SUJ = "(?:(?:a )?(?:professora(?: flora)?|flora|ela) )?", NARRA = [new RegExp("(^[ \\t]*|[.!?…”\"][ \\t]+)([*_])(?![*_])" + SUJ + GESTO + "(?![\\wà-ú])[^*_\\n]{0,220}\\2(?![*_:])[ \\t]*", "gim"), new RegExp("^[ \\t]*(?:\\(" + SUJ + GESTO + "(?![\\wà-ú])[^()\\n]{0,220}\\)|\\[" + SUJ + GESTO + "(?![\\wà-ú])[^\\[\\]\\n]{0,220}\\])[ \\t]*", "gim")];
@@ -173,7 +173,7 @@
     }
     async function atualizarIA() { await JM.ia.carregar(); if (!ocupada && !chatOcupado()) dizer(JM.ia.pronta ? "IA conectada: " + JM.ia.nome + ". Pode perguntar no Chat." : JM.banco.aberto ? SEM_IA : "Entre com a sua senha na telinha."); botoes(); }
     function ligarTela() {
-        gid("falar").onclick = botaoFalar; gid("aula").onclick = aula; gid("parar").onclick = parar; gid("limpar").onclick = () => { parar(); JM.quadro.limpar(); };
+        gid("falar").onclick = botaoFalar; gid("aula").onclick = () => { JM.cenarios.ir("aula"); aula(); }; gid("parar").onclick = parar; gid("limpar").onclick = () => { parar(); JM.quadro.limpar(); };
         for (const t of SUGESTOES) { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => perguntar(t); gid("sugestoes").appendChild(b); }
         const seguro = p => p.catch(e => { console.error(e); dizer("⚠️ " + e.message); });
         document.addEventListener("erp:liberado", () => { lerPapel().catch(e => console.warn(e)); }); document.addEventListener("jogo:restaurado", () => { lerPapel().catch(e => console.warn(e)); }); document.addEventListener("erp:bloqueado", () => { papel = { tipo: "professora", texto: "" }; });

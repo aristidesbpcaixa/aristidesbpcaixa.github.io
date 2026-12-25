@@ -127,7 +127,7 @@ void main(){
         const u = main.u;
         gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform3fv(u.uE, eye);
         for (const it of JM.cena) {
-            if (it.oculto) continue;
+            if (it.oculto || it.cen && !it.cen.includes(JM.cenario)) continue;
             gl.uniformMatrix4fv(u.uM, false, it.M); gl.uniform3fv(u.uHi, it.hi ? [.9 * it.hi, .55 * it.hi, .04 * it.hi] : [0, 0, 0]);
             if (it.tex) usarTex(it.tex, it.brilho || 0);
             gl.bindVertexArray(it.mesh.vao); gl.drawElements(gl.TRIANGLES, it.mesh.n, gl.UNSIGNED_INT, 0);

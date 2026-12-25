@@ -31,6 +31,20 @@
 #tela-menu button{flex:none;min-height:44px;padding:10px 12px;border:0;border-radius:4px;background:#d1d5db;color:#374151;font:inherit;font-size:15px;font-weight:700;text-align:left;cursor:pointer}
 #tela-menu button.cinza{background:#475569;color:#fff;font-weight:400}
 #tela-menu button.ativo{background:#ea1d2c;color:#fff}
+/* cenários: botão do lugar + botão de restaurar */
+#tela-menu .cen{flex:none;display:flex;gap:6px}
+#tela-menu .cen button:first-child{flex:1;min-width:0}
+#tela-menu .cen button:last-child{width:48px;padding:0;text-align:center;font-size:20px;background:#475569;color:#fff}
+#tela-menu button.aqui{background:#c9a24a;color:#1a1206}
+#menu-mods{flex:none;display:flex;flex-direction:column;gap:8px}
+#menu-mods:empty{display:none}
+#menu-mods button{overflow-wrap:anywhere}
+#tela-backup .aj{margin:0 0 12px;font-weight:400;font-size:16px}
+#tela-backup .fila{display:grid;gap:10px;margin:0 0 14px}
+#tela-backup .fila button,#tela-backup .bt-arq{min-height:56px}
+#tela-backup .marca{display:flex;gap:12px;align-items:center;min-height:44px;font-weight:400;font-size:16px;cursor:pointer}
+#tela-backup .marca input{flex:none;width:26px;height:26px;margin:0}
+#tela-backup #bkp-estado{min-height:2.7em;overflow-wrap:anywhere}
 #tela .so-vr{display:none}
 #tela.emvr .so-vr{display:inline-block}
 #tela-corpo{flex:1;min-height:0;position:relative}

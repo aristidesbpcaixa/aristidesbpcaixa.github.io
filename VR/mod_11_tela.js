@@ -2,7 +2,7 @@
    salamagia — mod_11_tela.js
    A telinha flutuante, com a mesma navegação do index do Caixa: barra embaixo (Config, Chat, Fontes e o menu ☰).
    Config, Chat e Fontes são as telas do mod_03_agente.js, sem modificar nada dele: é ele mesmo que põe os três botões
-   na barra. No menu ☰ ficam as telas do jogo (aula e xadrez), bloquear e esconder.
+   na barra. No menu ☰ ficam os cenários (mod_18), os mods personalizados (mod_17), o backup, bloquear e esconder.
    - Fora do VR ela é uma janela comum da página (#tela, no HTML do jogo).
    - No VR a página não aparece. Então este módulo DESENHA a mesma janela num quadro flutuante, a cada mudança, e
      devolve para ela os toques: indicador na tela, ou apontar e fazer a pinça / apertar o gatilho.
@@ -19,12 +19,12 @@
     /* BLOCO 1: LOGIN E ABAS                          */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     let novo = false, atual = "login", configPronta = false;
-    const PAGINAS = ["login", "aula", "xadrez", "cinema", "projetos", "config"], doAgente = n => n === "config" || n === "fontes";
+    const PAGINAS = ["login", "aula", "xadrez", "cinema", "projetos", "backup", "config"], doAgente = n => n === "config" || n === "fontes";
     /* deixa visível só a página pedida (Config e Fontes moram na mesma, a do mod_03) */
     function pagina(n) { atual = n; const p = doAgente(n) ? "config" : n; for (const k of PAGINAS) gid("tela-" + k).hidden = k !== p; }
-    function menu(abrir) { gid("tela-menu").hidden = gid("tela-menu-fundo").hidden = !abrir; }
+    function menu(abrir) { gid("tela-menu").hidden = gid("tela-menu-fundo").hidden = !abrir; if (abrir) document.dispatchEvent(new CustomEvent("jogo:menu")); }
     function aba(nome) {
-        if (!JM.banco.aberto) nome = "login"; else if (!["chat", "config", "fontes", "aula", "xadrez", "cinema", "projetos"].includes(nome)) nome = "chat";
+        if (!JM.banco.aberto) nome = "login"; else if (!["chat", "config", "fontes", "aula", "xadrez", "cinema", "projetos", "backup"].includes(nome)) nome = "chat";
         fecharTeclado(); menu(false); gid("tela-barra").hidden = nome === "login"; for (const b of gid("tela-menu").querySelectorAll("[data-aba]")) b.classList.toggle("ativo", b.dataset.aba === nome);
         abaAtual = doAgente(nome) ? "agente" : nome; const ir = window.agenteIr;
         if ((nome === "chat" || doAgente(nome)) && typeof ir !== "function") { pagina("config"); gid("palco").textContent = "⚠️ O arquivo mod_03_agente.js não foi carregado."; return; }
@@ -61,7 +61,7 @@
     function perguntar(o) {
         if (fecharModal) fecharModal(null); fecharTeclado(); if (JM.emVR && ehMini()) alternar();   /* a pergunta precisa aparecer */
         return new Promise(ok => {
-            const cx = gid("tela-modal"), cp = gid("modal-campo"), li = gid("modal-lista"); gid("modal-texto").textContent = o.texto; cp.hidden = o.tipo !== "texto"; cp.value = o.valor || ""; li.hidden = o.tipo !== "lista"; li.textContent = "";
+            const cx = gid("tela-modal"), cp = gid("modal-campo"), li = gid("modal-lista"); gid("modal-texto").textContent = o.texto; cp.hidden = o.tipo !== "texto"; cp.type = o.senha ? "password" : "text"; cp.value = o.valor || ""; li.hidden = o.tipo !== "lista"; li.textContent = "";
             gid("modal-ok").hidden = o.tipo === "lista"; gid("modal-ok").textContent = o.ok || "OK";
             (o.itens || []).forEach((t, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; if (i === o.valor) b.className = "on"; b.onclick = () => fecharModal(i); li.appendChild(b); });
             fecharModal = v => { fecharModal = null; cx.hidden = true; fecharTeclado(); ok(v); };
@@ -337,7 +337,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 7: LIGAÇÃO COM A PÁGINA                   */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    JM.tela = { aba, mostrar, esconder, alternar, abrirLink, perguntar, mudou, get atual() { return atual; }, /* para os testes */ get canvas() { return cnv; }, get lugar() { return { pos, q, W, H, PW, PH, alcaY: alcaY(), movida: !!guardado }; } };
+    JM.tela = { aba, menu, lugarPadrao, mostrar, esconder, alternar, abrirLink, perguntar, mudou, get atual() { return atual; }, /* para os testes */ get canvas() { return cnv; }, get lugar() { return { pos, q, W, H, PW, PH, alcaY: alcaY(), movida: !!guardado }; } };
     JM.registrar("tela", 55, async function () {
         cnv = document.createElement("canvas"); limpo = document.createElement("canvas"); cnv.width = limpo.width = PW * ESC; cnv.height = limpo.height = PH * ESC; tex = JM.canvasTex(cnv);
         moldura = JM.adicionar(JM.mesh(b => { b.mat(0x4a2c18, .6, 0, T.madeira); const e = .014; b.box(0, H / 2 + e / 2, -.004, W + e * 2, e, .02, .004).box(0, -H / 2 - e / 2, -.004, W + e * 2, e, .02, .004); for (const s of [-1, 1]) b.box(s * (W / 2 + e / 2), 0, -.004, e, H, .02, .004); b.box(0, 0, -.01, W, H, .008, .002); }), null, { nome: "telinha", oculto: true });
@@ -355,7 +355,7 @@
         tela.addEventListener("click", e => {
             const b = e.target.closest("[data-barra],[data-aba],[data-rolar],[data-clique]"); if (!b) return;
             if (b.dataset.barra) aba(b.dataset.barra); else if (b.dataset.aba) aba(b.dataset.aba); else if (b.dataset.clique === "alternarMenu") menu(gid("tela-menu").hidden);
-            else if (b.dataset.rolar) { const cxs = ["modal-lista", "tela-menu", "ia-chat-mensagens", "tela-login", "tela-aula", "tela-xadrez", "tela-cinema", "tela-projetos", "tela-config"].map(gid).filter(x => x && x.offsetParent && rolavel(x)); if (cxs[0]) { cxs[0].scrollTop += b.dataset.rolar * 260; mudou(); } }
+            else if (b.dataset.rolar) { const cxs = ["modal-lista", "tela-menu", "ia-chat-mensagens", "tela-login", "tela-aula", "tela-xadrez", "tela-cinema", "tela-projetos", "tela-backup", "tela-config"].map(gid).filter(x => x && x.offsetParent && rolavel(x)); if (cxs[0]) { cxs[0].scrollTop += b.dataset.rolar * 260; mudou(); } }
         });
         /* no VR: escolher arquivo ou câmera não abre, e pôr o cursor num campo chamaria o teclado do Quest por cima do nosso */
         tela.addEventListener("click", e => { if (JM.emVR && e.target.type === "file") { e.preventDefault(); mostrarAlerta("Para anexar foto ou arquivo, saia do VR. O anexo fica no chat quando você voltar.", "erro"); } }, true);
@@ -364,6 +364,20 @@
         gid("tela-sair-vr").onclick = () => { menu(false); if (JM.sessao) JM.sessao.end(); };
         gid("tela-esconder").onclick = () => { menu(false); esconder(true); }; gid("tela-abrir").onclick = () => esconder(!ehMini()); gid("mini-abrir").onclick = () => esconder(false);
         gid("tela-sair").onclick = () => { JM.aula.parar(); JM.banco.sair(); gid("palco").textContent = ""; configPronta = false; modoLogin(false); aba("login"); };
+        /* backup local: menu ☰ > Backup */
+        const diz = t => { gid("bkp-estado").textContent = t; };
+        gid("bkp-salvar").onclick = async () => {
+            const b = gid("bkp-salvar"); b.disabled = true;
+            try {
+                if (JM.emVR) { if (!await perguntar({ texto: "Para salvar o arquivo é preciso sair do VR.\n\nSair e salvar agora?", ok: "Sair e salvar" })) return; await JM.sessao.end(); }
+                diz("Preparando…"); const t = await JM.banco.salvarBackup(gid("bkp-chaves").checked), n = nomeVersao("salamagia_backup", "json"); baixar(n, t); diz("Salvo na pasta Download: " + n + " (" + max(1, Math.round(t.length / 1024)) + " KB). Para abrir, use a sua senha do jogo de hoje.");
+            } catch (e) { diz("⚠️ O backup não foi salvo: " + e.message); } finally { b.disabled = false; }
+        };
+        gid("bkp-arquivo").onchange = async e => {
+            const f = e.target.files[0]; e.target.value = ""; if (!f) return; diz("Abrindo " + f.name + "…");
+            try { const ok = await JM.banco.abrirBackup(await f.text(), () => perguntar({ tipo: "texto", senha: true, texto: "Este backup foi feito com outra senha ou em outro aparelho.\n\nDigite a senha que o jogo tinha quando ele foi salvo:", ok: "Abrir" })); diz(ok ? "Backup restaurado: " + f.name + ". O que já estava aqui foi mantido." : "Nada foi restaurado."); }
+            catch (x) { diz("⚠️ " + x.message); }
+        };
         gid("f-login").onsubmit = enviarLogin; gid("login-esq").onclick = () => esqueci().catch(e => { gid("login-erro").textContent = e.message; });
         gid("login-ok").disabled = true; aba("login");
         try { if (!temCripto()) throw new Error("O jogo precisa ser aberto por um endereço https."); await JM.banco.abrir(); modoLogin(await JM.banco.novo()); gid("login-ok").disabled = false; }

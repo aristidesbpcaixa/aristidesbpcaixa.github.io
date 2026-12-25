@@ -360,6 +360,7 @@
     /* Grava ou atualiza um registro na store "contexto" */
     async function iaGravarFonteRegistro(rec) {
         if (!db) throw new Error("Banco local indisponível.");
+        if (rec.id == null && JM.mods && JM.mods.ehMod(rec.conteudo)) rec.titulo = JM.mods.arquivo(rec.titulo);   /* mod novo: nome com o prefixo "personalizados_" */
         return ctxGravar(rec); /* já grava cifrado */
     }
 
@@ -771,7 +772,7 @@
                 if (/^(image|audio|video)\//i.test(f.type) || IA_FONTE_BINARIOS.test(f.name)) throw new Error("não é texto");
                 const txt = await f.text();
                 if (!iaEhTextoValido(txt)) throw new Error("vazio ou não é texto");
-                const atual = porTitulo[f.name];
+                const atual = JM.mods && JM.mods.ehMod(txt) && porTitulo[JM.mods.arquivo(f.name)] || porTitulo[f.name];
                 if (atual && String(atual.conteudo || "") === txt) { res.iguais++; continue; }
                 if (atual) {
                     atual.conteudo = txt;
@@ -2833,6 +2834,11 @@
         }).join("\n\n");
     }
 
+    /* backup restaurado (mod_10): lê de novo as conexões e as Fontes */
+    document.addEventListener("jogo:restaurado", function () {
+        iaCarregarHub().then(function () { iaRenderizarSeletorConexoes(); iaRenderizarRanking(); return iaCarregarFontes(); }).then(iaRenderizarFontesLista).catch(function (e) { console.warn(e); });
+    });
+
     /* Fontes para os outros módulos (mod_17: Meus projetos) */
     window.agenteFontes = {
         listar: iaCarregarFontes,
@@ -3872,6 +3878,8 @@
                         '<button id="btn-sb-salvar" type="button" class="mt-4 bg-adminRed text-white font-bold px-5 py-2 rounded shadow text-sm">💾 Salvar credenciais</button>' +
                     '</div>' +
 
+                    '<div class="bg-white rounded shadow p-4"><h3 class="font-bold text-gray-800 mb-1">💾 Backup neste aparelho</h3><p class="text-xs text-gray-500 mb-3">Salva o banco do jogo num arquivo, sem Supabase e sem internet.</p><button id="btn-bkp-local" type="button" class="bg-adminDark text-white font-bold rounded px-3 py-2 text-sm">💾 Abrir o backup local</button></div>' +
+
                     /* Backup na Nuvem (CBK1) */
                     '<div class="bg-white rounded shadow p-4">' +
                         '<h3 class="font-bold text-gray-800 mb-1">☁️ Backup Criptografado na Nuvem (Supabase)</h3>' +
@@ -3894,6 +3902,7 @@
             gid("cfg-sbUrl").value = c.sbUrl || "";
             gid("cfg-sbAnon").value = c.sbAnon || "";
             gid("btn-sb-salvar").onclick = function () { salvarCredenciais().catch(function (e) { mostrarAlerta(e.message, "erro"); }); };
+            gid("btn-bkp-local").onclick = function () { JM.tela.aba("backup"); };
             gid("btn-nv-env").onclick = nuvemEnviar;
             gid("btn-nv-lis").onclick = nuvemListar;
             gid("btn-nv-sql").onclick = function () { baixar(nomeVersao("supabase_backup", "sql"), SQL_BACKUP + "\n"); mostrarAlerta("SQL baixado!", "sucesso"); };

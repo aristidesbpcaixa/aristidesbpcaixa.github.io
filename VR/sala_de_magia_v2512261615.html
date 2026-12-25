@@ -60,7 +60,7 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 @media(max-width:420px){#ui{padding-left:10px;padding-right:10px}#entrada button{min-width:0}}
 [hidden]{display:none!important}
 </style>
-<link rel="stylesheet" href="tela.css?v=2512261545">
+<link rel="stylesheet" href="tela.css?v=2512261615">
 </head>
 <body class="carregando">
 <div id="carrega"><p id="carrega-t" role="status">Acendendo as velas…</p><div class="trilho" role="progressbar" aria-label="Carregando a sala" aria-valuemin="0" aria-valuemax="100"><i id="carrega-b"></i></div><a href="">Recarregar a página</a></div>
@@ -166,6 +166,18 @@ button.pr:disabled{background:#26232b;color:#8d8794}
       </div>
       <div id="proj-p-jogos" hidden><p class="aj">O Quest mostra um jogo em VR por vez: ao abrir outro, a Sala de Magia fecha.</p><div id="proj-jogos" class="lista"></div></div>
     </div>
+    <div id="tela-backup" class="tela-pag" hidden>
+      <h2>Backup neste aparelho</h2>
+      <p class="aj">Salva o banco do jogo num arquivo, sem Supabase e sem internet. O arquivo é cifrado: só abre com a senha do jogo.</p>
+      <div class="fila">
+        <label class="marca"><input id="bkp-chaves" type="checkbox"> Levar também as conexões de IA (com as chaves)</label>
+        <button id="bkp-salvar" type="button" class="ok">💾 Salvar backup</button>
+        <label class="bt-arq">📂 Restaurar de um arquivo<input id="bkp-arquivo" type="file" accept=".json,application/json"></label>
+      </div>
+      <p id="bkp-estado" role="status"></p>
+      <p class="aj">Vai no arquivo: Fontes, mods personalizados, configurações, personagem, partida de xadrez e o texto da conversa. Não vão: vídeos, músicas e fotos.</p>
+      <p class="aj">Restaurar soma: nada do que já está no jogo é apagado. Escolha o arquivo antes de entrar no VR.</p>
+    </div>
     <div id="tela-config" class="tela-pag" hidden><div id="palco"></div></div>
   </div>
   <div id="tela-alerta" role="status" hidden></div>
@@ -186,16 +198,21 @@ button.pr:disabled{background:#26232b;color:#8d8794}
     <button id="tela-sair" type="button" class="cinza">🔒 Bloquear agora</button>
     <button id="tela-esconder" type="button" class="cinza">🙈 Esconder telinha</button>
     <button id="tela-lugar" type="button" class="cinza so-vr">📍 Telinha no lugar de sempre</button>
-    <p>SALA DE MAGIA</p>
     <button id="menu-falar" type="button">🎤 Falar com a professora</button>
-    <button type="button" data-aba="aula">🎓 Aula com a professora</button>
-    <button type="button" data-aba="xadrez">♟️ Xadrez</button>
-    <button type="button" data-aba="cinema">🎬 Cinema</button>
+    <!-- os três cenários padrão (mod_18_cenarios.js); ↺ = voltar ao original -->
+    <p>CENÁRIOS (↺ volta ao original)</p>
+    <div class="cen"><button type="button" data-cenario="aula">🎓 Sala de aula</button><button type="button" data-restaurar="aula" aria-label="Restaurar Sala de aula para o original" title="Restaurar o original">↺</button></div>
+    <div class="cen"><button type="button" data-cenario="jogos">♟️ Sala de jogos</button><button type="button" data-restaurar="jogos" aria-label="Restaurar Sala de jogos para o original" title="Restaurar o original">↺</button></div>
+    <div class="cen"><button type="button" data-cenario="cinema">🎬 Cinema</button><button type="button" data-restaurar="cinema" aria-label="Restaurar Cinema para o original" title="Restaurar o original">↺</button></div>
+    <p>PERSONALIZADOS</p>
+    <div id="menu-mods"></div>
     <button type="button" data-aba="projetos">🧩 Meus projetos</button>
     <p>AGENTE DE IA</p>
     <button type="button" data-aba="chat">💬 Chat</button>
     <button type="button" data-aba="config">⚙️ Config</button>
     <button type="button" data-aba="fontes">📚 Fontes</button>
+    <p>SEUS DADOS</p>
+    <button type="button" data-aba="backup">💾 Backup neste aparelho</button>
   </aside>
   <div id="tela-teclado" hidden></div>
   <div id="tela-modal" hidden><div>
@@ -216,22 +233,23 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 <!-- MÓDULOS (cada um é independente; o último inicia tudo) -->
 <!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
 <script src="mod_01_nucleo.js?v=2512261545"></script>
-<script src="mod_10_banco.js?v=2512261330"></script>
+<script src="mod_10_banco.js?v=2512261615"></script>
 <script src="mod_14_voz.js?v=2412261418"></script>
-<script src="mod_03_agente.js?v=2512261500"></script>
-<script src="mod_02_sala.js?v=2412260056"></script>
-<script src="mod_03_cena.js?v=2512261545"></script>
-<script src="mod_04_professora.js?v=2412261912"></script>
-<script src="mod_05_quadro.js?v=2512261330"></script>
+<script src="mod_03_agente.js?v=2512261615"></script>
+<script src="mod_02_sala.js?v=2512261615"></script>
+<script src="mod_03_cena.js?v=2512261615"></script>
+<script src="mod_04_professora.js?v=2512261615"></script>
+<script src="mod_05_quadro.js?v=2512261615"></script>
 <script src="mod_06_ia.js?v=2412261418"></script>
-<script src="mod_07_aula.js?v=2512261500"></script>
-<script src="mod_08_maos.js?v=2512261500"></script>
-<script src="mod_11_tela.js?v=2512261545"></script>
+<script src="mod_07_aula.js?v=2512261615"></script>
+<script src="mod_08_maos.js?v=2512261615"></script>
+<script src="mod_11_tela.js?v=2512261615"></script>
 <script src="mod_12_xadrez_regras.js?v=2412261029"></script>
-<script src="mod_13_xadrez_mesa.js?v=2512261330"></script>
-<script src="mod_15_cinema.js?v=2512261330"></script>
-<script src="mod_16_mods.js?v=2512261500"></script>
-<script src="mod_17_projetos.js?v=2512261500"></script>
+<script src="mod_13_xadrez_mesa.js?v=2512261615"></script>
+<script src="mod_15_cinema.js?v=2512261615"></script>
+<script src="mod_16_mods.js?v=2512261615"></script>
+<script src="mod_17_projetos.js?v=2512261615"></script>
+<script src="mod_18_cenarios.js?v=2512261615"></script>
 <script src="mod_09_inicio.js?v=2512261545"></script>
 </body>
 </html>
