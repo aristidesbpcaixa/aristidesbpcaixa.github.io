@@ -7,7 +7,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; frame-src 'self' https:; connect-src 'self' https://*.supabase.co https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://api.x.ai https://api.groq.com https://openrouter.ai https://api.cerebras.ai https://api.sambanova.ai https://api.mistral.ai https://api.deepseek.com https://archive.org https://commons.wikimedia.org https://api.github.com https://raw.githubusercontent.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; frame-src 'self' https:; connect-src 'self' https://*.supabase.co wss://ungbosqmxycchpcehpbo.supabase.co https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://api.x.ai https://api.groq.com https://openrouter.ai https://api.cerebras.ai https://api.sambanova.ai https://api.mistral.ai https://api.deepseek.com https://archive.org https://commons.wikimedia.org https://api.github.com https://raw.githubusercontent.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <!-- Política de segurança (CSP): só scripts deste endereço; a IA só fala com os provedores listados.
      https: em img, media e frame é para o Cinema (mod_15), que mostra endereços escolhidos pela pessoa -->
 <meta name="referrer" content="no-referrer">
@@ -60,7 +60,7 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 @media(max-width:420px){#ui{padding-left:10px;padding-right:10px}#entrada button{min-width:0}}
 [hidden]{display:none!important}
 </style>
-<link rel="stylesheet" href="tela.css?v=2512261917">
+<link rel="stylesheet" href="tela.css?v=2512261952">
 </head>
 <body class="carregando">
 <div id="carrega"><p id="carrega-t" role="status">Acendendo as velas…</p><div class="trilho" role="progressbar" aria-label="Carregando a sala" aria-valuemin="0" aria-valuemax="100"><i id="carrega-b"></i></div><a href="">Recarregar a página</a></div>
@@ -122,6 +122,32 @@ button.pr:disabled{background:#26232b;color:#8d8794}
       <p class="rot">Nível da professora</p>
       <div class="niveis"><button type="button" data-nivel="facil">Fácil</button><button type="button" data-nivel="medio">Médio</button><button type="button" data-nivel="dificil">Difícil</button></div>
       <p class="aj">Pegue a peça com a pinça dos dedos e solte na casa. De longe, aponte para a peça e arraste. As luzes verdes mostram onde ela pode ir.</p>
+    </div>
+    <div id="tela-amigos" class="tela-pag" hidden>
+      <h2>Jogar com amigos</h2>
+      <p id="am-estado" role="status"></p>
+      <div id="am-fora">
+        <label class="rot" for="am-nome">Seu apelido</label>
+        <input id="am-nome" class="campo" maxlength="20" autocomplete="off" placeholder="Como os amigos vão ver você">
+        <button id="am-abrir" type="button" class="ok">🏰 Abrir a minha sala</button>
+        <p class="rot">Ou entre na sala de um amigo</p>
+        <form id="f-amigos"><input id="am-cod" class="campo" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Código, como ABC-234" aria-label="Código da sala"><button class="ok">Entrar</button></form>
+        <p class="aj">Até 4 pessoas, no Quest ou no celular. A voz e os movimentos vão direto de um aparelho para o outro, por isso convide só quem você conhece: a ligação direta mostra o endereço de internet (IP) de um para o outro.</p>
+      </div>
+      <div id="am-dentro" hidden>
+        <p class="rot">Código da sala</p>
+        <p id="am-codigo"></p>
+        <div class="grade">
+          <button id="am-copiar" type="button">📋 Copiar convite</button>
+          <button id="am-mic" type="button"></button>
+          <button id="am-duelo" type="button" class="ok">⚔️ Duelar</button>
+          <button id="am-xadrez" type="button" class="ok">♟️ Xadrez</button>
+        </div>
+        <p class="rot">Na sala</p>
+        <div id="am-gente"></div>
+        <button id="am-sair" type="button"></button>
+        <p class="aj">Cada um tem a própria professora e a própria telinha. Suas chaves, conversas e Fontes não são enviadas.</p>
+      </div>
     </div>
     <div id="tela-arena" class="tela-pag" hidden>
       <p id="ar-estado" role="status"></p>
@@ -214,6 +240,7 @@ button.pr:disabled{background:#26232b;color:#8d8794}
     <button id="tela-esconder" type="button" class="cinza">🙈 Esconder telinha</button>
     <button id="tela-lugar" type="button" class="cinza so-vr">📍 Telinha no lugar de sempre</button>
     <button id="menu-falar" type="button">🎤 Falar com a professora</button>
+    <button type="button" data-aba="amigos">👥 Jogar com amigos</button>
     <!-- os quatro cenários padrão (mod_18_cenarios.js); ↺ = voltar ao original -->
     <p>CENÁRIOS (↺ volta ao original)</p>
     <div class="cen"><button type="button" data-cenario="aula">🎓 Sala de aula</button><button type="button" data-restaurar="aula" aria-label="Restaurar Sala de aula para o original" title="Restaurar o original">↺</button></div>
@@ -253,20 +280,22 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 <script src="mod_14_voz.js?v=2412261418"></script>
 <script src="mod_03_agente.js?v=2512261917"></script>
 <script src="mod_02_sala.js?v=2512261615"></script>
-<script src="mod_03_cena.js?v=2512261615"></script>
+<script src="mod_03_cena.js?v=2512261952"></script>
 <script src="mod_04_professora.js?v=2512261615"></script>
 <script src="mod_05_quadro.js?v=2512261615"></script>
 <script src="mod_06_ia.js?v=2412261418"></script>
 <script src="mod_07_aula.js?v=2512261917"></script>
-<script src="mod_08_maos.js?v=2512261917"></script>
-<script src="mod_11_tela.js?v=2512261917"></script>
+<script src="mod_08_maos.js?v=2512261952"></script>
+<script src="mod_11_tela.js?v=2512261952"></script>
 <script src="mod_12_xadrez_regras.js?v=2412261029"></script>
-<script src="mod_13_xadrez_mesa.js?v=2512261615"></script>
+<script src="mod_13_xadrez_mesa.js?v=2512261952"></script>
 <script src="mod_15_cinema.js?v=2512261615"></script>
 <script src="mod_16_mods.js?v=2512261615"></script>
 <script src="mod_17_projetos.js?v=2512261615"></script>
-<script src="mod_18_cenarios.js?v=2512261917"></script>
-<script src="mod_19_arena.js?v=2512261917"></script>
+<script src="mod_18_cenarios.js?v=2512261952"></script>
+<script src="mod_19_arena.js?v=2512261952"></script>
+<script src="mod_20_rede.js?v=2512261952"></script>
+<script src="mod_21_amigos.js?v=2512261952"></script>
 <script src="mod_09_inicio.js?v=2512261545"></script>
 </body>
 </html>

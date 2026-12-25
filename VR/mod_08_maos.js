@@ -53,7 +53,7 @@
     function malhas() {
         const pele = [0xd9b48f, .7, 0, 0, .035], ouro = [0xf5c518, .5, 0, 0, .7], claro = [0xe9e6d8, .5, 0, 0, .25];
         mBone = JM.mesh(b => b.mat(...pele).cyl([0, 0, 0], [0, 0, -1], 1, 1, 10, 0));
-        mBall = JM.mesh(b => b.mat(...pele).ball([0, 0, 0], 1, 10));
+        mBall = JM.mesh(b => b.mat(...pele).ball([0, 0, 0], 1, 10)); JM.malhasMao = { osso: mBone, bola: mBall };
         mDash = JM.mesh(b => b.mat(...ouro).cyl([0, 0, 0], [0, 0, -1], .007, .007, 8));
         mAlvo = JM.mesh(b => { b.mat(...ouro); b.at([0, 0, 0], qAxis(X, -PI / 2), b => { b.ring([0, 0, .006], .2, .235, .008, 40); b.ring([0, 0, .006], .03, .05, .008, 20); b.ext([[-.07, .27], [.07, .27], [0, .36]], .008, .006); }); });
         mSeta = JM.mesh(b => b.mat(...claro).ext([[-.008, .011], [.008, .011], [0, .022]], .002));
@@ -234,6 +234,8 @@
         const L = JM.painelVR.apontar(h) || !h.alca && (!h.ponto && JM.mods && JM.mods.vivos.size && JM.mods.apontar(h) || JM.xadrez && JM.xadrez.apontar(h));
         if (L) JM.extras.push([mRay, trs(h.rp, qFromTo([0, 0, -1], h.rd), [1, 1, L])]);
     }
+    /* pontas de cada osso desenhado agora, para mandar aos amigos (mod_21) */
+    function guardarOssos(h, n) { h.ossos = JM.amigos && JM.amigos.quantos ? JM.extras.slice(n).filter(e => e[0] === mBone).map(([, m]) => [[m[12], m[13], m[14]], [m[12] - m[8], m[13] - m[9], m[14] - m[10]]]) : null; }
     function ler(fr, dt, cab) {
         JM.extras = [];
         const rig = JM.rig, RQ = qAxis(Y, rig.yaw), W = p => add(rig.p, qRot(RQ, [p.x, p.y, p.z])), WQ = q => qMul(RQ, [q.x, q.y, q.z, q.w]);
@@ -244,9 +246,9 @@
             let h = maos.get(s); if (!h) maos.set(s, h = { lado: s.handedness });
             const g = s.gripSpace && fr.getPose(s.gripSpace, ref), r = s.targetRaySpace && fr.getPose(s.targetRaySpace, ref);
             if (r) { h.rp = W(r.transform.position); h.rd = qRot(WQ(r.transform.orientation), [0, 0, -1]); }
-            if (s.hand && fr.getJointPose) { gestos(fr, s, h, dt, cab, W, WQ); desenharMao(fr, s, h, W); apontar(h); continue; }
+            if (s.hand && fr.getJointPose) { gestos(fr, s, h, dt, cab, W, WQ); const n = JM.extras.length; desenharMao(fr, s, h, W); guardarOssos(h, n); apontar(h); continue; }
             h.fech = 0; h.loc = h.palma = false; h.dedo = null;   /* trocou a mão pelo controle: esquece os gestos */
-            const T0 = (g || r) && (g || r).transform; if (T0) { h.p = W(T0.position); h.q = WQ(T0.orientation); maoDoControle(s, h, dt); }
+            const T0 = (g || r) && (g || r).transform; if (T0) { h.p = W(T0.position); h.q = WQ(T0.orientation); const n = JM.extras.length; maoDoControle(s, h, dt); guardarOssos(h, n); }
             controle(s, h, dt, cab); if (!h.tp) apontar(h);
         }
     }

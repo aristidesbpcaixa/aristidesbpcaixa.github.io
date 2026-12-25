@@ -59,6 +59,19 @@
 #tela .grade button{min-height:66px;font-size:20px}
 #tela-xadrez #xq-estado{min-height:2.7em}
 #tela .rot{margin:14px 0 6px;color:#f5d27a}
+#tela-amigos #am-estado{min-height:1.35em;overflow-wrap:anywhere}
+#tela-amigos label.rot{display:block}
+#tela-amigos #am-abrir{width:100%;min-height:58px;margin-top:10px;font-size:19px}
+#tela-amigos #am-sair{width:100%;margin-top:12px}
+#f-amigos{display:flex;gap:8px}
+#f-amigos .campo{text-transform:uppercase}
+#f-amigos button{min-width:92px}
+#tela-amigos .aj{margin:12px 0 0;font-weight:400;font-size:15px}
+#tela-amigos #am-codigo{margin:0 0 10px;font-size:44px;font-weight:700;letter-spacing:4px;color:#f5d27a}
+#tela-amigos .pessoa{margin:0 0 10px;padding:10px 12px;border:1px solid #4d6b60;border-radius:8px;background:#1a302a}
+#tela-amigos .pessoa p{margin:0 0 8px}
+#tela-amigos .pessoa .fila{display:flex;flex-wrap:wrap;gap:8px}
+#tela-amigos .pessoa .fila button{flex:1 1 auto}
 #tela-arena .niveis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 #tela-arena .niveis button{min-height:54px}
 #tela-arena .aj{margin:12px 0 0;font-weight:400;font-size:15px}

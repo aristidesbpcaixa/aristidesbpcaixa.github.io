@@ -134,7 +134,7 @@ void main(){
             if (it.tex) usarTex(JM.quadroTex, JM.ajustes.brilhoQuadro);
         }
         /* mãos, mira e arco (mod_08): [malha, matriz, brilho] */
-        for (const [m, Mx, hi] of JM.extras || []) {
+        for (const l of [JM.extras, JM.visitas]) for (const [m, Mx, hi] of l || []) {   /* visitas: mãos dos amigos (mod_21) */
             gl.uniformMatrix4fv(u.uM, false, Mx); gl.uniform3fv(u.uHi, hi ? [.9 * hi, .55 * hi, .04 * hi] : [0, 0, 0]);
             gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
         }
@@ -211,7 +211,7 @@ void main(){
         if (!ses) return; ses.requestAnimationFrame(quadroVR);
         const dt = ant ? min(.05, (t - ant) / 1000) : .011; ant = t; const po = fr.getViewerPose(ref); if (!po) return;
         const hp = po.transform.position, ho = po.transform.orientation;
-        const olhar = () => { const q = qAxis(M.Y, rig.yaw), f = qRot(qMul(q, [ho.x, ho.y, ho.z, ho.w]), [0, 0, -1]), fh = norm([f[0], 0, f[2]]); return JM.cabeca = { p: add(rig.p, qRot(q, [hp.x, hp.y, hp.z])), olhar: f, f: fh, fh }; };
+        const olhar = () => { const q = qAxis(M.Y, rig.yaw), f = qRot(qMul(q, [ho.x, ho.y, ho.z, ho.w]), [0, 0, -1]), fh = norm([f[0], 0, f[2]]); return JM.cabeca = { p: add(rig.p, qRot(q, [hp.x, hp.y, hp.z])), olhar: f, f: fh, fh, q: qMul(q, [ho.x, ho.y, ho.z, ho.w]) }; };
         try { if (JM.loco) { JM.loco.mover(dt, olhar()); JM.loco.ler(fr, dt, olhar()); } else olhar(); } catch (e) { if (avisouMao++ < 3) console.error(e); olhar(); }   /* erro nas mãos não pode apagar a imagem */
         const RQ = qAxis(M.Y, rig.yaw);
         preparaQuadro(dt, t / 1000);

@@ -121,11 +121,11 @@
         try { localStorage.setItem(CHAVE, id); } catch (e) { } document.dispatchEvent(new CustomEvent("jogo:mods"));   /* a lista de mods mostra em que cenário cada um está */
     }
     const camera = c => { JM.cam.p = c.cam.p.slice(); JM.cam.yaw = 0; JM.cam.pit = c.cam.pit; };
-    /* o = { lugar: [x, z] no VR, refazer: true = constrói os móveis de novo } */
+    /* o = { lugar: [x, z, rumo] no VR, refazer: true = constrói os móveis de novo } */
     function ir(id, o) {
-        const c = LISTA[id]; if (!c) return; o = o || {}; if (id === JM.cenario && !o.refazer) { if (o.lugar && JM.emVR && JM.loco) JM.loco.ir(...o.lugar, 0); return; }
+        const c = LISTA[id]; if (!c) return; o = o || {}; if (id === JM.cenario && !o.refazer) { if (o.lugar && JM.emVR && JM.loco) JM.loco.ir(o.lugar[0], o.lugar[1], o.lugar[2] || 0); return; }
         const troca = () => { if (o.refazer) desmontar(id); aplicar(id); };
-        if (JM.emVR && JM.loco) JM.loco.ir(...(o.lugar || c.chega), 0, troca); else { troca(); camera(c); JM.fade = 0; clarear = .25; }
+        if (JM.emVR && JM.loco) { const l = o.lugar || c.chega; JM.loco.ir(l[0], l[1], l[2] || 0, troca); } else { troca(); camera(c); JM.fade = 0; clarear = .25; }
     }
     async function restaurar(id) {
         const c = LISTA[id]; if (!c) return; const n = JM.mods ? [...JM.mods.vivos.values()].filter(m => m.cen === id).length : 0;
