@@ -58,7 +58,7 @@
     function jogar() {
         const primeira = titulo; titulo = false; JM.ia.som(); fechar();
         if (O.cheia && toque.matches && !JM.oculos && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => { });
-        if (primeira) recado(toque.matches ? (O.controle === "setas" ? "Ande pelas setas" : "Ande pela alavanca") + " e arraste o dedo para olhar." : "W A S D anda, o mouse arrastado olha, Espaço pula, E usa, M fala com a IA, Esc abre o menu.");
+        if (primeira) recado(toque.matches ? (O.controle === "setas" ? "Ande pelas setas" : "Ande pela alavanca") + " e arraste o dedo para olhar." : "W A S D anda, o mouse arrastado olha, Espaço pula, E usa, M fala com a Flora quando ela está perto, Esc abre o menu.");
     }
     /* abre uma tela do jogo por cima; ao fechar, volta para este menu */
     function ir(n) { titulo = titulo && n !== "mapa"; aberto = false; JM.tela.jogo(n, true); atualizar(); }

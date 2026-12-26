@@ -28,6 +28,8 @@
     /* lugares usados por mais de um módulo, nas medidas da sala */
     JM.TELA_CINEMA = { cx: -3.1, cy: 2.45, w: 6.4, h: 3.6, z: -10.78 };
     JM.MESA_XADREZ = [1.5, 2.6];
+    /* pista de boliche: x do meio, linha de falta, primeiro pino, distância entre pinos e fundo (z) */
+    JM.PISTA = { x: -8.8, falta: -.1, pino: -9.4, dx: .25, dz: .22, topo: .02, fundo: -10.85 };
     /* círculos de teletransporte: p = [x, z], r = raio, para = sala de destino */
     JM.CIRCULOS = { salao: { p: [8.85, -1.2], r: 1, para: "arena" }, arena: { p: [1.95, 3.65], r: .62, para: "salao" } };
     const MURO = .5, IDS = Object.keys(SALAS);   /* grossura da parede entre duas salas */

@@ -89,6 +89,19 @@ body:not(.jogando) #hud{display:none}
 #hud.canhoto #alavanca{left:auto;right:var(--la)}
 #hud.canhoto :is(#bt-pular,#hud-mic){right:auto;left:var(--la)}
 #hud.canhoto #bt-agachar,#hud.canhoto #bt-correr{right:auto;left:calc(var(--la) + var(--b)*1.18)}
+/* boliche (mod_29): o placar em cima; os botões de andar somem */
+#bol{position:fixed;z-index:17;left:max(8px,env(safe-area-inset-left));right:calc(max(12px,env(safe-area-inset-right)) + 62px);top:max(12px,env(safe-area-inset-top));display:grid;gap:8px;justify-items:start;pointer-events:none}
+#bol[hidden],body:not(.jogando) #bol{display:none}
+#bol table{width:100%;max-width:680px;border-collapse:collapse;table-layout:fixed;background:#14121ae6;border:2px solid #0d0c0f;font:600 14px/1.2 ui-sans-serif,system-ui,sans-serif;text-align:center}
+#bol th{width:17%;padding:0 4px;text-align:left;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bol td{height:42px;padding:0;border-left:1px solid #4a474e;border-bottom:1px solid #4a474e}
+#bol td i{display:block;font-style:normal;color:#d4ccd8;white-space:nowrap;letter-spacing:-.5px;min-height:1.2em}
+#bol td b{display:block;min-height:1.2em}
+#bol td.agora{background:#1f5f8680}#bol tr.vez th,#bol .tot{color:var(--dourado)}#bol .tot{font-size:18px}
+#bol tr:not(.vez) td.agora{background:none}
+#bol div{display:flex;gap:8px;pointer-events:auto}#bol .bl{min-height:46px;font-size:16px}
+body.bolando #hud>:not(#hud-menu){display:none!important}
+body.bolando #msg{top:auto;bottom:max(20px,env(safe-area-inset-bottom));font-size:18px;max-width:calc(100vw - 32px)}
 /* mudar os botões de lugar */
 #arrumar{position:fixed;z-index:22;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:min(440px,calc(100vw - 24px));padding:12px;border:2px solid #0d0c0f;border-radius:4px;background:#1a181df2}
 #arrumar p{margin:0 0 10px;text-align:center;font-size:17px}

@@ -35,7 +35,7 @@
         gid("hud").addEventListener("contextmenu", e => e.preventDefault()); marca();
         addEventListener("keydown", e => {
             if (JM.emVR || e.ctrlKey || e.metaKey || e.altKey || !document.body.classList.contains("jogando") || e.target.matches("input,textarea,select")) return;
-            if (e.code === "Space") { e.preventDefault(); if (!e.repeat) FAZ.pular(); } else if (e.repeat) return; else if (e.key === "Shift") { cam.agachado = true; marca(); } else if (e.code === "KeyR") FAZ.correr(); else if (e.code === "KeyM") JM.painel.mic(); else if (e.code === "KeyE") JM.painel.usar(); else if (e.code === "KeyV") JM.opcao("visao", O.visao % 3 + 1);
+            if (document.body.classList.contains("bolando")) return; if (e.code === "Space") { e.preventDefault(); if (!e.repeat) FAZ.pular(); } else if (e.repeat) return; else if (e.key === "Shift") { cam.agachado = true; marca(); } else if (e.code === "KeyR") FAZ.correr(); else if (e.code === "KeyM") JM.painel.mic(); else if (e.code === "KeyE") JM.painel.usar(); else if (e.code === "KeyV") JM.opcao("visao", O.visao % 3 + 1);
         });
         addEventListener("keyup", e => { if (e.key === "Shift" && cam.agachado) { cam.agachado = false; marca(); } });
     }

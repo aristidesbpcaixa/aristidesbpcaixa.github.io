@@ -47,11 +47,10 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 2: JOGOS E CINEMA                        */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* 1. pista de boliche: falta em z = 3,4, pinos no fundo */
+    /* 1. pista de boliche: falta em z = 3,4. Os pinos e o jogo são do mod_29_boliche.js */
     function boliche(b) {
         const x = -8.8; b.mat(0x9a6434, .3, 0, T.tabua); cx(b, x, .01, -1.9, 1.05, .02, 10.6); b.mat(0x14100e, .8); for (const s of [-1, 1]) cx(b, x + s * .63, .006, -1.9, .2, .012, 10.6); FER(b); for (const s of [-1, 1]) cx(b, x + s * .78, .09, -1.9, .1, .18, 10.6);
         b.mat(0xff4a18, .5, 0, 0, .9); cx(b, x, .021, 3.36, 1.05, .004, .06); for (let i = -2; i < 3; i++) b.mat(0xd08a30, .5, 0, 0, .25).at([x + i * .18, .021, 1 - .3 * (2 - Math.abs(i))], qAxis(X, -PI / 2), b => b.ext([[-.03, 0], [.03, 0], [0, .16]], .004));
-        for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++) { const px = x + (i - r / 2) * .25, pz = -5.9 - r * .22; b.mat(0xe8dcc0, .35).lathe([px, .02, pz], Y, [[0, .026], [.05, .042], [.12, .056], [.2, .04], [.26, .022], [.3, .028], [.345, .03], [.375, .012]], 12); b.mat(0xb02030, .4).cyl([px, .275, pz], [px, .29, pz], .0245, .025, 12, 0); }
         /* boca de pedra sobre os pinos */ b.mat(0x060506, 1); cx(b, x, .75, -7.42, 1.5, 1.5, .04); BLOCO(b).box(x, 1.75, -7.1, 1.9, .7, .7, .03); for (const s of [-1, 1]) b.box(x + s * .93, .7, -7.1, .2, 1.4, .7, .02); b.mat(0xff7a20, .5, 0, 0, .8); for (const s of [-1, 1]) b.ball([x + s * .3, 1.78, -6.74], .06, 8); b.mat(0x201010, .8); b.box(x, 1.55, -6.74, .5, .05, .02, .004);
         /* bolas */ ROCHA(b).box(x, .28, 4.95, .95, .56, .5, .03); [0xc02a38, 0x6a35c8, 0x2f8a50].forEach((c, i) => b.mat(c, .12, .1).ball([x - .28 + i * .28, .66, 4.95], .11, 18));
     }
@@ -129,14 +128,14 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 4: MONTAGEM, CHÃO E LUZES                 */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* tochas nas paredes: [x, z, para onde aponta] */
-    const TOCHAS = [[-7.2, -7.46, 0], [2.25, -7.46, 0], [9.96, -1.15, -PI / 2], [-9.96, 8.15, PI / 2], [9.96, 8.15, -PI / 2], [-5.2, 14.46, PI], [5.25, 14.46, PI]];
+    /* tochas nas paredes: [x, z, para onde aponta, altura]. A terceira fica em cima do painel (mod_28) */
+    const TOCHAS = [[-7.2, -7.46, 0], [2.25, -7.46, 0], [9.96, -.625, -PI / 2, 3.35], [-9.96, 8.15, PI / 2], [9.96, 8.15, -PI / 2], [-5.2, 14.46, PI], [5.25, 14.46, PI]];
     function salao(b) {
         b.at([0, 0, DZ], Q0, b => {
-            boliche(b); cinema(b); basquete(b); sinuca(b); dama(b); bau(b); forja(b); cozinha(b); horta(b); laboratorio(b); for (const [x, z, a] of TOCHAS) tocha(b, x, 2.35, z, a);
+            boliche(b); cinema(b); basquete(b); sinuca(b); dama(b); bau(b); forja(b); cozinha(b); horta(b); laboratorio(b); for (const [x, z, a, y] of TOCHAS) tocha(b, x, y || 2.35, z, a);
             /* 5. muro do quadro */ BLOCO(b).box(-3.8, 1.6, 7.42, 4.9, 3.2, .4, .03); ROCHA(b).box(-3.8, 3.26, 7.42, 5.1, .14, .52, .03); for (const s of [-1, 1]) { b.box(-3.8 + s * 2.5, 1.7, 7.42, .34, 3.4, .5, .03); b.lathe([-3.8 + s * 2.5, 3.4, 7.42], Y, [[0, .2], [.08, .22], [.14, .1], [.3, .13], [.42, .002]], 10); } for (let i = 0; i < 5; i++) JM.moveis.vela(b, -5.4 + i * .8, 3.33, 7.42, .1 + .05 * (i % 3), .03);
             estandarte(b, -4.9, 3, 7.63, 0, 0x3a1a4a, 1); estandarte(b, -2.7, 3, 7.63, 0, 0x5a1220, 3);
-            roda(b, -3.1, 3.9, 1.5, 7.4, 1.7); roda(b, 0, 3.9, 10.2, 7.5, 1.4); armadura(b, 1.35, -7, 0); armadura(b, 3.2, -7, 0); estandarte(b, 2.25, 4.3, -7.44, 0, 0x27304a, 0); for (const [z, c, n] of [[5.6, 0x5a1220, 3], [6.9, 0x27304a, 0]]) estandarte(b, -9.93, 3.7, z, PI / 2, c, n); estandarte(b, 9.93, 3.7, 4.4, -PI / 2, 0x3a1a4a, 1);
+            roda(b, -3.1, 3.9, 1.5, 7.4, 1.7); roda(b, 0, 3.9, 10.2, 7.5, 1.4); armadura(b, 1.35, -7, 0); armadura(b, 3.2, -7, 0); estandarte(b, 2.25, 4.3, -7.44, 0, 0x27304a, 0); for (const [z, c, n] of [[5.6, 0x5a1220, 3], [6.9, 0x27304a, 0]]) estandarte(b, -9.93, 3.7, z, PI / 2, c, n); estandarte(b, 9.93, 3.7, 4.4, -PI / 2, 0x3a1a4a, 1); estandarte(b, 9.93, 3.7, 2.125, -PI / 2, 0x27304a, 0);
         });
         JM.moveis.quadro(b);
     }
@@ -146,7 +145,7 @@
         ...[.52, 2.48, 4.32, 6.28].map(x => corpo(x - .1, 6, x + .1, 6.2)), corpo(-6.45, 7.2, -1.15, 7.65), corpo(9, 5.45, 10, 6.95), corpo(-10, 12.4, -8.1, 14.5), corpo(-8, 13.1, -7, 13.8), corpo(-7.95, 11.25, -7.2, 11.85), corpo(-9.9, 9.6, -9.6, 11.7), corpo(-6.95, 13.75, -5.95, 14.5), corpo(-6.65, 12.3, -6.05, 12.9), corpo(-4.65, 13.6, -.6, 14.5), corpo(-3.9, 11.2, -1.4, 12.2),
         corpo(.65, 11, 1.8, 14.5), corpo(2.05, 11, 3.2, 14.5), corpo(3.45, 11, 4.6, 14.5), corpo(.85, 10.15, 1.35, 10.45), corpo(9.1, 10.6, 10, 14.5), corpo(5.85, 13.6, 9.1, 14.5), corpo(7.05, 11.45, 7.95, 12.35), corpo(1.05, -7.5, 1.65, -6.75), corpo(2.9, -7.5, 3.5, -6.75)];
     /* até 22 luzes; as 4 mais perto do jogador também dão reflexo (mod_03_cena). r = metros a mais nessa escolha; cine = baixa durante o filme */
-    const LUZES = [...TOCHAS.map(([x, z, a], i) => luz(x + sin(a) * .4, 2.6, z + cos(a) * .4, TOCHA, 1.5 + i * .13, i ? null : { cine: true })), luz(-3.1, 4.1, 1.5, [9, 4.9, 1.9], 1, { r: 2, cine: true }), luz(0, 4.1, 10.2, [8, 4.4, 1.7], 1.1, { r: 1.5 }), luz(3.95, 1.75, 1.45, [2.6, 1.7, .7], .7, { r: .5 }), luz(1.5, 2.15, 6.1, [2.4, 1.6, .7], .8), luz(5.3, 2.15, 6.1, [2.4, 1.6, .7], .7), luz(-3.8, 3, 5.7, [4, 3.1, 1.8], .9, { r: 1 }),
+    const LUZES = [...TOCHAS.map(([x, z, a, y], i) => luz(x + sin(a) * .4, (y || 2.35) + .25, z + cos(a) * .4, TOCHA, 1.5 + i * .13, i ? null : { cine: true })), luz(-3.1, 4.1, 1.5, [9, 4.9, 1.9], 1, { r: 2, cine: true }), luz(0, 4.1, 10.2, [8, 4.4, 1.7], 1.1, { r: 1.5 }), luz(3.95, 1.75, 1.45, [2.6, 1.7, .7], .7, { r: .5 }), luz(1.5, 2.15, 6.1, [2.4, 1.6, .7], .8), luz(5.3, 2.15, 6.1, [2.4, 1.6, .7], .7), luz(-3.8, 3, 5.7, [4, 3.1, 1.8], .9, { r: 1 }),
         luz(-9, 1.35, 13, FOGO, 2, { r: 1 }), luz(-3.7, 1.1, 13.2, [2.8, 1.2, .35], 1.9), luz(7.5, 1.25, 11.9, [.7, 3.4, 1.4], .6, { r: .5 }), luz(4, 1.05, 12.6, [.5, 2, 2.2], .4), luz(8.85, .9, 2.3, [.7, 2.2, 3.8], .5, { r: 1 }), luz(-3.1, 2.4, -5.4, [2.2, 2.6, 4.6], .2, { r: 1 }), luz(-8.8, 1.9, -5.6, [2.6, 1, .3], 1.7), luz(8.2, 3.3, -4.65, [4.6, 2.5, 1], 1.2)];
 
     /* 5b. arena dos duelos, uma sala à parte: só se chega pelo círculo de teletransporte (ou por um convite) */

@@ -6,7 +6,7 @@
    Convite por link: endereço fixo do jogo + #sala=CHAVE.   Apelido: registro 16 do banco { nome }.
    A chave da minha sala é fixa (opção "chave"): escolhida pela pessoa ou sorteada na primeira vez. As salas dos amigos em que já se entrou ficam na opção "salas".
    Uso: JM.amigos.ligado   .cabecaDe(id)   .nomeDe(id)   .enviar(obj, id)   .convidar("xadrez"|"duelo")
-   Mensagens (canal certo): { t: "cen", c } cenário · "conv"/"sim"/"nao" convite · "xz" xadrez (mod_13) · "ar" arena (mod_19) · "cine" { nome, tipo } filme passando, nome vazio = parou · "site" { u } site aberto no cinema (mod_15)
+   Mensagens (canal certo): { t: "cen", c } cenário · "conv"/"sim"/"nao" convite · "xz" xadrez (mod_13) · "ar" arena (mod_19) · "cine" { nome, tipo } filme passando, nome vazio = parou · "bo" boliche (mod_29) · "site" { u } site aberto no cinema (mod_15)
    ===================================================================== */
 (function () {
     "use strict";
@@ -90,9 +90,9 @@
         if (rede) return; if (!window.RTCPeerConnection) return mostrarAlerta("Este navegador não liga aparelhos direto (WebRTC).", "erro"); if (!await lerNome()) return; JM.ia.som(); dono = souDono; codigo = cod; ultCen = ""; dizer("Ligando…");
         entrou = false; rede = SalaRede.abrir({
             codigo, dono, nome, info: () => ({ c: JM.cenario }), aoEstado(t, erro) { dizer(t, erro); if (erro) mostrarAlerta(t, "erro"); }, aoOla(i) { entrou = true; if (i && CENS.includes(i.c)) JM.cenarios.ir(i.c); },
-            aoEntrar(p) { chegou(p); if (p.dono && !dono) lembrar(codigo, p.nome); JM.cinema.sala(p.id); mostrarAlerta(p.nome + (p.dono ? " recebeu você na sala." : " entrou na sala.")); JM.ia.som(); mostrar(); }, aoSair(p) { saiu(p); JM.cinema.saiu(p.id); }, aoFilme(p) { JM.cinema.trilha(p.id); }, aoMsg: receber, aoDado: desempacotar,
+            aoEntrar(p) { chegou(p); if (p.dono && !dono) lembrar(codigo, p.nome); JM.cinema.sala(p.id); JM.boliche.entrou(p.id); mostrarAlerta(p.nome + (p.dono ? " recebeu você na sala." : " entrou na sala.")); JM.ia.som(); mostrar(); }, aoSair(p) { JM.boliche.saiu(p.id); saiu(p); JM.cinema.saiu(p.id); }, aoFilme(p) { JM.cinema.trilha(p.id); }, aoMsg: receber, aoDado: desempacotar,
             aoVoz(p, s) { const liga = () => { const g = gente.get(p.id); if (!g) return setTimeout(() => { if (rede && rede.pares.has(p.id)) liga(); }, 200); g.som = g.som || new Audio(); g.som.srcObject = s; g.som.play().catch(e => console.warn("voz:", e)); }; liga(); },
-            aoFim() { rede = null; JM.cinema.saiu(null); convite = null; codigo = ""; ligarMic(false); }
+            aoFim() { rede = null; JM.boliche.saiu(null); JM.cinema.saiu(null); convite = null; codigo = ""; ligarMic(false); }
         });
         mostrar(); await ligarMic(true);
     }
@@ -118,6 +118,7 @@
     async function receber(p, m) {
         const g = gente.get(p.id); if (!g) return;
         if (m.t === "cine") return JM.cinema.chegou(p.id, g.nome, g.dono, SalaRede.texto(m.nome, 120)); if (m.t === "site") return g.mudo ? null : JM.cinema.convidado(g.nome, m.u);
+        if (m.t === "bo") return JM.boliche.doAmigo(p.id, m);
         if (m.t === "xz") return JM.xadrez.doRival(p.id, m); if (m.t === "ar") return JM.arena.doRival(p.id, m);
         if (m.t === "conv" && JOGO[m.j]) {
             const n = String(m.n || "").slice(0, 12); if (!livre() || convite || g.mudo) return enviar({ t: "nao", n, o: 1 }, p.id); convite = { n, id: p.id };
@@ -144,7 +145,7 @@
     const doLink = () => { const m = /^#sala=([A-Za-z0-9-]{6,24})$/.exec(location.hash), c = m ? SalaRede.limpar(m[1]) : ""; return SalaRede.valido(c) ? c : ""; };
     /* abriu pelo link: já deixa o código escrito */
     function convidado() { const c = doLink(); if (!c || rede) return false; gid("am-cod").value = c; dizer(JM.opcoes.nome ? "Convite recebido. Toque em Entrar." : "Convite recebido. Escreva o seu apelido e toque em Entrar."); return true; }
-    JM.amigos = { convidado, corpo: () => [JM.mesh(b => cabeca(b, CORES[0])), JM.mesh(b => manto(b, CORES[0]))], get ligado() { return !!rede; }, get quantos() { return gente.size; }, get dono() { return dono; }, filme(s, alt) { if (rede) rede.cine(s, alt); }, filmeDe(id) { const p = rede && rede.pares.get(id); return p && p.filme || null; }, enviar, nomeDe, cabecaDe, convidar, mostrar, sair, /* para os testes */ get estado() { return { codigo, dono, mic: micLigado, gente: [...gente.values()].map(g => ({ id: g.id, nome: g.nome, cen: g.cen, p: g.p, ossos: g.ossos.map(o => o.length), voz: !!(g.som && g.som.srcObject) })) }; } };
+    JM.amigos = { convidado, corpo: () => [JM.mesh(b => cabeca(b, CORES[0])), JM.mesh(b => manto(b, CORES[0]))], get ligado() { return !!rede; }, get quantos() { return gente.size; }, get dono() { return dono; }, get eu() { return rede ? rede.eu : null; }, filme(s, alt) { if (rede) rede.cine(s, alt); }, filmeDe(id) { const p = rede && rede.pares.get(id); return p && p.filme || null; }, enviar, nomeDe, cabecaDe, convidar, mostrar, sair, /* para os testes */ get estado() { return { codigo, dono, mic: micLigado, gente: [...gente.values()].map(g => ({ id: g.id, nome: g.nome, cen: g.cen, p: g.p, ossos: g.ossos.map(o => o.length), voz: !!(g.som && g.som.srcObject) })) }; } };
     JM.registrar("amigos", 88, async function () {
         JM.ganchos.push(animar); gid("am-abrir").onclick = abrirMinha; gid("am-trocar").onclick = trocarChave; gid("f-chave").onsubmit = e => { e.preventDefault(); const c = guardarChave(gid("am-chave").value); if (c) { gid("am-chave").value = c; mostrarAlerta("Chave guardada: " + c + ". Ela vale até você trocar."); } }; gid("am-sair").onclick = sair; gid("am-mic").onclick = () => ligarMic(!micLigado); gid("am-duelo").onclick = () => convidar("duelo"); gid("am-xadrez").onclick = () => convidar("xadrez");
         gid("f-amigos").onsubmit = e => { e.preventDefault(); const c = SalaRede.limpar(gid("am-cod").value); if (!SalaRede.valido(c)) return mostrarAlerta("A chave tem de 6 a 20 letras e números.", "erro"); entrar(c, false); };

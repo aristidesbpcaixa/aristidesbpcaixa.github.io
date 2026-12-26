@@ -54,7 +54,7 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 [hidden]{display:none!important}
 </style>
 <link rel="stylesheet" href="tela.css?v=2612261120">
-<link rel="stylesheet" href="menu.css?v=2612261120">
+<link rel="stylesheet" href="menu.css?v=2612261207">
 </head>
 <body class="carregando">
 <div id="carrega"><p id="carrega-t" role="status">Acendendo as velas…</p><div class="trilho" role="progressbar" aria-label="Carregando a sala" aria-valuemin="0" aria-valuemax="100"><i id="carrega-b"></i></div><a href="">Recarregar a página</a></div>
@@ -64,7 +64,7 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 <h1 class="so-leitor">Sala de Magia: Salão das Sombras</h1>
 <!-- BOTÕES NA TELA (mod_24_celular.js e mod_28_painel.js) -->
 <div id="hud">
-  <button id="hud-mic" type="button" aria-label="Falar com a IA" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3ZM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  <button id="hud-mic" type="button" aria-label="Falar com a Flora" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3ZM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   <button id="hud-menu" type="button" aria-label="Abrir o menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
   <button id="bt-usar" type="button" hidden></button>
   <div id="alavanca" role="application" aria-label="Andar" data-dir="" hidden><i></i><b class="c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7-7 7 7"/></svg></b><b class="b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7-7 7 7"/></svg></b><b class="e"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7-7 7 7"/></svg></b><b class="d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7-7 7 7"/></svg></b></div>
@@ -73,6 +73,8 @@ button.pr:disabled{background:#26232b;color:#8d8794}
   <button id="bt-agachar" type="button" aria-label="Agachar" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 8 7-8M5 20h14"/></svg></button>
 </div>
 <div id="arrumar" role="group" aria-label="Mudar os botões de lugar" hidden><p>Arraste cada botão para onde quiser.</p><div><button id="arr-padrao" type="button" class="bl">Padrão</button><button id="arr-desfaz" type="button" class="bl">Cancelar</button><button id="arr-pronto" type="button" class="bl" aria-pressed="true">Pronto</button></div></div>
+<!-- BOLICHE (mod_29_boliche.js) -->
+<div id="bol" hidden><table aria-label="Placar do boliche"><tbody id="bol-placar"></tbody></table><div><button id="bol-sair" type="button" class="bl">Sair</button><button id="bol-mais" type="button" class="bl" hidden></button></div></div>
 <!-- MENU DO JOGO (mod_27_menu.js) -->
 <section id="menu" class="titulo" data-pag="inicio" aria-label="Menu do jogo">
   <div id="mn-inicio">
@@ -316,14 +318,14 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 <!-- MÓDULOS (cada um é independente; o último inicia tudo) -->
 <!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
 <script src="mod_01_nucleo.js?v=2612260935"></script>
-<script src="mod_26_opcoes.js?v=2612261120"></script>
+<script src="mod_26_opcoes.js?v=2612261207"></script>
 <script src="mod_10_banco.js?v=2512261917"></script>
 <script src="mod_14_voz.js?v=2412261418"></script>
 <script src="mod_03_agente.js?v=2512261917"></script>
 <script src="mod_02_sala.js?v=2612260935"></script>
-<script src="mod_22_castelo.js?v=2612260935"></script>
-<script src="mod_23_salao.js?v=2612260935"></script>
-<script src="mod_03_cena.js?v=2612261035"></script>
+<script src="mod_22_castelo.js?v=2612261207"></script>
+<script src="mod_23_salao.js?v=2612261207"></script>
+<script src="mod_03_cena.js?v=2612261207"></script>
 <script src="mod_04_professora.js?v=2612260935"></script>
 <script src="mod_05_quadro.js?v=2612260935"></script>
 <script src="mod_06_ia.js?v=2412261418"></script>
@@ -337,12 +339,13 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 <script src="mod_17_projetos.js?v=2612260935"></script>
 <script src="mod_18_cenarios.js?v=2612261035"></script>
 <script src="mod_19_arena.js?v=2612261035"></script>
+<script src="mod_29_boliche.js?v=2612261207"></script>
 <script src="mod_20_rede.js?v=2612261120"></script>
-<script src="mod_21_amigos.js?v=2612261120"></script>
+<script src="mod_21_amigos.js?v=2612261207"></script>
 <script src="mod_25_teleporte.js?v=2612261035"></script>
-<script src="mod_24_celular.js?v=2612261120"></script>
-<script src="mod_28_painel.js?v=2612261120"></script>
-<script src="mod_27_menu.js?v=2612261120"></script>
+<script src="mod_24_celular.js?v=2612261207"></script>
+<script src="mod_28_painel.js?v=2612261207"></script>
+<script src="mod_27_menu.js?v=2612261207"></script>
 <script src="mod_09_inicio.js?v=2512261545"></script>
 </body>
 </html>

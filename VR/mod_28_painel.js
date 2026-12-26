@@ -1,6 +1,6 @@
 /* =====================================================================
    salamagia — mod_28_painel.js
-   O painel fixo na parede atrás do círculo de teletransporte e o botão "usar" (o que dá para fazer perto de onde o jogador está).
+   O painel fixo na parede, à esquerda do círculo de teletransporte, embaixo da tocha, e o botão "usar" (o que dá para fazer perto de onde o jogador está).
    - Fora do VR a telinha mora no painel: tocar nele, ou no botão "Usar o painel", abre o chat, a IA, as Fontes, os mods e o backup (com a senha).
      Antes de entrar, ele mostra uma capa. Depois de usado, mostra a última tela (JM.tela.retrato, no mod_11).
    - No VR ele é um espelho da telinha flutuante; tocar nele com a mão ainda não faz nada.
@@ -10,7 +10,7 @@
     "use strict";
     if (!window.JM || !JM.gl) return;
     const { M, T } = JM, { PI, hypot, abs, qAxis, qInv, qRot, sub, trs, X, Y, Z } = M, gid = i => document.getElementById(i);
-    const LUGAR = { p: [9.86, 1.78, -1.375], q: qAxis(Y, -PI / 2), w: 1.6, h: 1.703 };   /* entre dois pilares; a proporção é a da telinha (620 x 660) */
+    const LUGAR = { p: [9.86, 1.78, -4.125], q: qAxis(Y, -PI / 2), w: 1.6, h: 1.703 };   /* entre dois pilares; a proporção é a da telinha (620 x 660) */
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 1: MOLDURA, CAPA E TOQUE                  */
@@ -38,25 +38,32 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* p = [x, z], r = de quantos metros; t = texto do botão (ou função); faz = ação */
     const COISAS = [
-        { p: [9.3, -1.3], r: 1.9, t: "Usar o painel", faz: () => JM.tela.painel() },
+        { p: [9.2, -4.125], r: 1.9, t: "Usar o painel", faz: () => JM.tela.painel() },
         { p: JM.MESA_XADREZ, r: 1.9, t: () => JM.cam.fixa ? "Opções do xadrez" : "Jogar xadrez", faz: () => JM.cam.fixa ? JM.tela.jogo("xadrez") : gid("xq-ir").click() },
         { p: [-3.1, -5.6], r: 3.2, t: () => gid("cine-controles").hidden ? "Escolher um filme" : "Controlar o filme", faz: () => JM.tela.jogo("cinema") },
-        { p: [-3.8, 1.8], r: 2.2, t: "Aula com a Flora", faz: () => JM.tela.jogo("aula") }
+        { p: [-3.8, 1.8], r: 2.2, t: "Aula com a Flora", faz: () => JM.tela.jogo("aula") },
+        { p: [JM.PISTA.x, .8], r: 2.4, t: () => JM.boliche.texto(), faz: () => JM.boliche.usar() },
+        /* ainda só com o aviso: trocar por { p, r, t, faz } quando ficar pronto */
+        ...[["Sinuca", 3.95, -2.05, 2.4], ["Basquete", 6.8, -8.15, 3], ["Dama", 5.3, 2.6, 1.9], ["Baú de itens", 9.2, 2.7, 1.9], ["Forja", -7.6, 8.4, 2.9], ["Cozinha", -2.65, 8.6, 2.7], ["Horta", 2.6, 8, 2.5], ["Laboratório", 7.6, 8.4, 2.6]].map(([n, x, z, r]) => ({ p: [x, z], r, t: n, faz: () => JM.aviso(n + ": em desenvolvimento.") }))
     ], ARENA = { t: "Começar um duelo", faz: () => JM.tela.jogo("arena") };
     let agora = null, texto = "";
     function perto() {
+        if (JM.boliche && JM.boliche.jogando) return null;
         if (JM.cenario === "arena") return JM.arena.lutando || JM.arena.rival ? null : ARENA; const p = JM.cam.p; let b = null, bd = 1; for (const c of COISAS) { const d = hypot(p[0] - c.p[0], p[2] - c.p[1]) / c.r; if (d < bd) { bd = d; b = c; } } return b;
     }
     function animar() {
         const t = JM.emVR ? JM.tela.tex : JM.tela.fotografada && JM.banco.aberto ? JM.tela.tex : capaT; if (vidro.tex !== t) vidro.tex = t; if (JM.emVR) return;
         agora = JM.celular.arrumando ? COISAS[0] : perto(); const x = agora ? typeof agora.t === "function" ? agora.t() : agora.t : ""; if (x !== texto) { texto = x; const b = gid("bt-usar"); b.hidden = !x; b.textContent = x; JM.celular.arrumar(); }
+        /* o microfone aparece ao chegar perto da Flora e fica até a gravação acabar */
+        const f = JM.PROF_LUGAR, junto = JM.cenario === "salao" && !JM.prof.ausente && !(JM.boliche && JM.boliche.jogando) && hypot(JM.cam.p[0] - f[0], JM.cam.p[2] - f[2]) < (pertoDela ? 3 : 2.6); if (junto !== pertoDela) pertoDela = junto;
+        const vm = !(junto || JM.ia.gravando || JM.celular.arrumando), hm = gid("hud-mic"); if (hm.hidden !== vm) { hm.hidden = vm; if (!vm) JM.celular.arrumar(); }
         const g = !!JM.ia.gravando; if (g !== fase) { fase = g; const b = gid("hud-mic"); b.classList.toggle("on", g); b.setAttribute("aria-pressed", g); }
         if (querFalar && document.body.classList.contains("jogando")) querFalar = 0;   /* desistiu: fechou a tela da senha */
     }
-    /* microfone na tela do jogo: um toque fala com a IA; a resposta sai em voz alta e no quadro, sem abrir a telinha */
-    let fase = false, querFalar = 0, toques = 0;   /* querFalar = número do toque que espera a senha */
+    /* microfone: só perto da Flora. Um toque fala com a IA; a resposta sai em voz alta e no quadro, sem abrir a telinha */
+    let fase = false, pertoDela = false, querFalar = 0, toques = 0;   /* querFalar = número do toque que espera a senha */
     function mic() {
-        if (JM.celular.arrumando) return; if (JM.ia.gravando) return JM.aula.falar();
+        if (JM.celular.arrumando || gid("hud-mic").hidden) return; if (JM.ia.gravando) return JM.aula.falar();
         if (!JM.banco.aberto) { querFalar = ++toques; JM.tela.painel(); return mostrarAlerta("Entre com a sua senha e já pode falar."); }
         if (!JM.ia.pronta) { JM.tela.painel(); JM.tela.aba("config"); return mostrarAlerta("Conecte uma IA aqui na Config para poder falar com ela.", "erro"); }
         JM.aula.falar();
