@@ -40,7 +40,7 @@
         }
         c.textAlign = "left"; c.fillStyle = GIZ; c.font = "74px " + FONTE;
     }
-    const mundo = (x, y) => { const q = JM.QUADRO; return [q.cx - q.w / 2 + x / LX * q.w, q.cy + q.h / 2 - y / LY * q.h, q.z + .02]; };
+    const mundo = (x, y) => { const q = JM.QUADRO; return [q.cx + q.w / 2 - x / LX * q.w, q.cy + q.h / 2 - y / LY * q.h, q.z - .02]; };   /* o quadro olha para -z */
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 2: API DO QUADRO                         */
@@ -82,7 +82,7 @@
         if (sujo && espera <= 0) { if (sujo[1] - sujo[0] >= LY * .9) JM.quadroTex.atualizar(); else JM.quadroTex.faixa(sujo[0], sujo[1] - sujo[0]); sujo = null; espera = .12; }   /* no máximo ~8 envios por segundo */
         for (const f of faiscas) {
             f.t -= dt;
-            if (f.t <= 0 && quadro.ponto) { const o = Math.random() < .3 && JM.prof ? JM.prof.ponta : quadro.ponto; f.p = [o[0], o[1], o[2]]; f.v = [(Math.random() - .5) * .35, .1 + Math.random() * .25, Math.random() * .25]; f.t = f.d = .5 + Math.random() * .5; }
+            if (f.t <= 0 && quadro.ponto) { const o = Math.random() < .3 && JM.prof ? JM.prof.ponta : quadro.ponto; f.p = [o[0], o[1], o[2]]; f.v = [(Math.random() - .5) * .35, .1 + Math.random() * .25, -Math.random() * .25]; f.t = f.d = .5 + Math.random() * .5; }
             f.it.oculto = f.t <= 0; if (f.it.oculto) continue;
             f.v[1] -= dt * .6; f.p = f.p.map((x, i) => x + f.v[i] * dt); const s = .009 * f.t / f.d; f.it.M = trs(f.p, Q0, [s, s, s]);
         }
@@ -91,7 +91,7 @@
         const cnv = JM.quadroCanvas; c = cnv.getContext("2d");
         fundo = document.createElement("canvas"); fundo.width = LX; fundo.height = LY; fundo.getContext("2d").drawImage(cnv, 0, 0);
         const m = JM.mesh(b => b.mat(0xffd97a, .5, 0, 0, 1.4).ball([0, 0, 0], 1, 6));
-        for (let i = 0; i < 14; i++) faiscas.push({ it: JM.adicionar(m, null, { nome: "faisca", oculto: true, cen: "aula jogos" }), t: 0, d: 1, p: [0, 0, 0], v: [0, 0, 0] });
+        for (let i = 0; i < 14; i++) faiscas.push({ it: JM.adicionar(m, null, { nome: "faisca", oculto: true, cen: "salao" }), t: 0, d: 1, p: [0, 0, 0], v: [0, 0, 0] });
         JM.ganchos.push(quadroAQuadro); quadro.limpar();
     });
 })();

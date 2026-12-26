@@ -1,6 +1,6 @@
 /* =====================================================================
    salamagia — mod_15_cinema.js
-   Cinema: no cenário Cinema a tela é grande e fixa; nos outros, uma tela desce na frente do quadro-negro, as velas baixam, e ela mostra vídeos e imagens.
+   Cinema: o telão fixo do salão (medidas em JM.TELA_CINEMA, mod_22). Durante o filme as luzes perto dele baixam.
    - O que passa DENTRO do VR: arquivos do aparelho, vídeos, músicas e imagens guardados nas Fontes, links diretos (.mp4, .webm,
      .jpg…) e a busca de vídeos livres (Internet Archive e Wikimedia Commons).
    - Sites (iframe): o WebXR não consegue desenhar um site dentro do VR. Fora do VR eles abrem por cima da página;
@@ -12,11 +12,7 @@
     "use strict";
     if (!window.JM || !JM.gl) return;
     const { gl, M, T } = JM, { min, max, trs, Q0, clamp } = M, gid = i => document.getElementById(i);
-    const TELA_QUADRO = { cx: 0, cy: 2.06, w: 4.4, h: 2.475 };   /* metros; 16:9, por cima da moldura do quadro */
-    let GRANDE = TELA_QUADRO, TELA = TELA_QUADRO, fixa = false, luz = 0;   /* na sala Cinema a tela é maior e fica sempre montada (fixa) */
-    /* sala = onde a tela está. Parada, fica no Cinema; na aula e nos jogos ela desce sobre o quadro só durante o filme. Saiu da sala: o filme pausa e continua na volta (música não para). */
-    let sala = "cinema", esperando = false;
-    function montar(id) { sala = id; TELA = id === "cinema" ? GRANDE : TELA_QUADRO; fixa = id === "cinema"; desce = fixa ? 1 : 0; for (const it of [fundo, folha]) if (it) it.cen = id; }
+    const TELA = JM.TELA_CINEMA, SALA = "salao"; let luz = 0, esperando = false;
     const EXT_VIDEO = /\.(mp4|m4v|webm|ogv|ogg|mov|mkv|m3u8)$/i, EXT_IMAGEM = /\.(png|jpe?g|webp|gif|avif|bmp|svg)$/i, EXT_SOM = /\.(mp3|wav|m4a|aac|flac|opus|oga)$/i;
     const tipoDe = (mime, nome) => /^image\//.test(mime) || !mime && EXT_IMAGEM.test(nome) ? "imagem" : /^audio\//.test(mime) || !mime && EXT_SOM.test(nome) ? "som" : /^video\//.test(mime) || !mime && EXT_VIDEO.test(nome) ? "video" : "";
     const ICONE = { video: "🎬", imagem: "🖼️", som: "🎵" };
@@ -24,7 +20,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 1: TELA NA SALA                          */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    let fundo = null, folha = null, tex = null, aberto = false, desce = 0, prop = 16 / 9, ultimoT = -1, pronta = false, volume = .9, arrastando = 0, relogio = 0;
+    let fundo = null, folha = null, tex = null, aberto = false, prop = 16 / 9, ultimoT = -1, pronta = false, volume = .9, arrastando = 0, relogio = 0;
     const video = document.createElement("video"); video.crossOrigin = "anonymous"; video.playsInline = true; video.preload = "auto";
     function enviarImagem(fonte) { gl.bindTexture(gl.TEXTURE_2D, tex.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, fonte); }
     function novaTex(px) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(px)); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return { tex: t }; }
@@ -35,10 +31,9 @@
         prop = 16 / 9; enviarImagem(c); pronta = true;
     }
     function quadroAQuadro(dt) {
-        if (!folha) return; const alvo = aberto || fixa ? 1 : 0, passo = dt / .8; desce += clamp(alvo - desce, -passo, passo); luz += clamp((aberto ? 1 : 0) - luz, -passo, passo); const k = desce * desce * (3 - 2 * desce); JM.ajustes.penumbra = luz * luz * (3 - 2 * luz); if (!aberto && !fixa && desce <= .001) { montar("cinema"); convite(); }
-        fundo.oculto = desce <= .001; folha.oculto = !pronta || desce < .999; if (fundo.oculto) return;
-        const z = JM.QUADRO.z + .16; fundo.M = trs([TELA.cx, TELA.cy + TELA.h / 2 * (1 - k), z], Q0, [TELA.w, max(.001, TELA.h * k), 1]);
-        const w = min(TELA.w, TELA.h * prop), h = w / prop; folha.M = trs([TELA.cx, TELA.cy, z + .004], Q0, [w, h, 1]);
+        if (!folha) return; const passo = dt / .8; luz += clamp((aberto ? 1 : 0) - luz, -passo, passo); JM.ajustes.penumbra = luz * luz * (3 - 2 * luz);
+        folha.oculto = !pronta;
+        const w = min(TELA.w, TELA.h * prop), h = w / prop; folha.M = trs([TELA.cx, TELA.cy, TELA.z + .004], Q0, [w, h, 1]);
         if (atual && atual.tipo === "video" && video.readyState >= 2 && video.videoWidth && video.currentTime !== ultimoT) {
             ultimoT = video.currentTime; prop = video.videoWidth / video.videoHeight; try { enviarImagem(video); pronta = true; } catch (e) { falhou("O navegador não deixou desenhar este vídeo."); }
         }
@@ -55,12 +50,12 @@
     let atual = null, url = null, fluxo = null, vez = 0;   /* atual = { nome, tipo, arquivo } */
     const dizer = t => { gid("cine-estado").textContent = t; };
     function soltarFonte() { video.pause(); video.removeAttribute("src"); video.srcObject = null; video.load(); if (url) URL.revokeObjectURL(url); url = null; if (fluxo) fluxo.getTracks().forEach(t => t.stop()); fluxo = null; atual = null; pronta = false; ultimoT = -1; }
-    function abrirTela() { const q = JM.cenarios.temQuadro() ? JM.cenario : "cinema"; if (q !== sala) montar(q); if (JM.cenario !== q) JM.cenarios.ir(q); aberto = true; esperando = false; fecharSite(); }
+    function abrirTela() { if (JM.cenario !== SALA) JM.cenarios.ir("cinema"); aberto = true; esperando = false; fecharSite(); }
     function fechar() { vez++; soltarFonte(); aberto = false; fecharSite(); convite(); dizer("Escolha o que passar na tela."); controles(); }
-    const convite = () => { if (fixa && !atual) cartaz("Cinema", "Escolha o que assistir no menu ☰ > Cinema"); };
-    /* o jogador mudou de sala (mod_18) */
+    const convite = () => { if (!atual) cartaz("Cinema", "Escolha o que assistir no menu ☰ > Cinema"); };
+    /* o jogador mudou de sala (mod_18): fora do salão o filme pausa e continua na volta; música não para */
     function mudouDeSala(id) {
-        if (!aberto) return; if (id !== sala) { if (atual && atual.tipo === "video" && !video.paused) { esperando = true; video.pause(); } }
+        if (!aberto) return; if (id !== SALA) { if (atual && atual.tipo === "video" && !video.paused) { esperando = true; video.pause(); } }
         else if (esperando) { esperando = false; video.play().catch(() => { }); }
     }
     function falhou(t) { const nome = atual ? atual.nome : ""; soltarFonte(); dizer("⚠️ " + t); cartaz("Não deu para mostrar", nome || t); controles(); }
@@ -208,11 +203,11 @@
         dizer("Escolha o que passar na tela."); controles();
     }
     JM.cinema = {
-        get aberto() { return aberto; }, abrir, fechar, mudouDeSala, get sala() { return sala; }, set grande(t) { GRANDE = t; montar("cinema"); convite(); }, original() { fechar(); volume = .9; controles(); }, guardar, tipoDe, listar: () => listar().catch(e => console.warn(e)), contexto() { return aberto && atual ? " Na tela de cinema da sala está: " + atual.nome.replace(/[\n<>"=]/g, " ").slice(0, 120) + "." : ""; },
-        /* para os testes */ get video() { return video; }, get estado() { return { pronta, desce, prop }; }
+        get aberto() { return aberto; }, abrir, fechar, mudouDeSala, original() { fechar(); volume = .9; controles(); }, guardar, tipoDe, listar: () => listar().catch(e => console.warn(e)), contexto() { return aberto && atual ? " Na tela de cinema da sala está: " + atual.nome.replace(/[\n<>"=]/g, " ").slice(0, 120) + "." : ""; },
+        /* para os testes */ get video() { return video; }, get estado() { return { pronta, prop }; }
     };
     JM.registrar("cinema", 62, async function () {
         const preto = novaTex([4, 3, 4, 255]); tex = novaTex([0, 0, 0, 255]); const m = JM.mesh(b => { b.mat(0xffffff, 1, 0, T.cinema); b.poly([[-.5, -.5, 0], [.5, -.5, 0], [.5, .5, 0], [-.5, .5, 0]], M.Z, [[0, 1], [1, 1], [1, 0], [0, 0]]); });
-        fundo = JM.adicionar(m, null, { nome: "cinema", cen: "cinema", oculto: true, tex: preto }); folha = JM.adicionar(m, null, { nome: "cinema", cen: "cinema", oculto: true, tex }); ligarTela(); JM.ganchos.push(quadroAQuadro);
+        fundo = JM.adicionar(m, null, { nome: "cinema", cen: SALA, tex: preto }); folha = JM.adicionar(m, null, { nome: "cinema", cen: SALA, oculto: true, tex }); fundo.M = trs([TELA.cx, TELA.cy, TELA.z], Q0, [TELA.w, TELA.h, 1]); convite(); ligarTela(); JM.ganchos.push(quadroAQuadro);
     });
 })();

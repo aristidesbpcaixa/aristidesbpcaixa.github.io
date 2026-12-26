@@ -15,7 +15,7 @@
     if (!window.JM || !JM.gl) return;
     const { M, T } = JM;
     const { sin, cos, PI, min, max, abs, sqrt, add, sub, mul, dot, cross, len, norm, mix3, clamp, qAxis, qMul, qInv, qRot, qLerp, qFromTo, trs, mm, lin, X, Y, Z, Q0 } = M;
-    const LAR = [-2.35, 0, -3.95], MESA = [0, 0, -.76], CASA = JM.PROF_LUGAR = [...LAR];   /* CASA = onde ela está agora */
+    const LAR = [-1.4, 0, 2.62], MESA = [JM.MESA_XADREZ[0], 0, JM.MESA_XADREZ[1] - .76], CASA = JM.PROF_LUGAR = [...LAR];   /* CASA = onde ela está agora */
     const COR = { pele: 0xc58e6a, labio: 0xa5484a, cabelo: 0x5a2f1c, sobr: 0x3a1d12, manto: 0x4a2352, manto2: 0x6d3a68, capa: 0x37502f, ouro: 0xc9a24a, folha: 0x4f8a3c, flor: 0xe9b7c4, madeira: 0x6a4426 };
     const suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, gau = (x, s) => Math.exp(-x * x / (2 * s * s));
     const mistura = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
@@ -159,7 +159,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 5: ANIMAÇÃO                              */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    const prof = JM.prof = { modo: "parada", ausente: false, chega: 1, boca: 0, apontar: null, nome: "Professora Flora", ponta: [0, 0, 0] };
+    const prof = JM.prof = { modo: "parada", ausente: false, rumo: 0, chega: 1, boca: 0, apontar: null, nome: "Professora Flora", ponta: [0, 0, 0] };
     const OMB = { d: [-.145, 1.325, 0], e: [.145, 1.325, 0] };   /* d = mão direita dela (-X); e = esquerda, com a varinha */
     let I = null, yaw = .3, hy = 0, hx = 0, hz = 0, piscar = 2, pis = 0, lugar = 0, boca = 0, ex = 0, ey = 0;
     const alvo = { d: [-.05, 1.0, .22], e: [.07, .99, .23] };
@@ -171,7 +171,7 @@
     /* gira -Y para "dir" mantendo a palma voltada para "palma" */
     const orienta = (dir, palma) => { const y = mul(dir, -1), z = norm(sub(palma, mul(y, dot(palma, y)))), x = cross(y, z); const m = [x, y, z], t = m[0][0] + m[1][1] + m[2][2]; let q; if (t > 0) { const s = sqrt(t + 1) * 2; q = [(m[1][2] - m[2][1]) / s, (m[2][0] - m[0][2]) / s, (m[0][1] - m[1][0]) / s, s / 4]; } else if (m[0][0] > m[1][1] && m[0][0] > m[2][2]) { const s = sqrt(1 + m[0][0] - m[1][1] - m[2][2]) * 2; q = [s / 4, (m[1][0] + m[0][1]) / s, (m[2][0] + m[0][2]) / s, (m[1][2] - m[2][1]) / s]; } else if (m[1][1] > m[2][2]) { const s = sqrt(1 + m[1][1] - m[0][0] - m[2][2]) * 2; q = [(m[1][0] + m[0][1]) / s, s / 4, (m[2][1] + m[1][2]) / s, (m[2][0] - m[0][2]) / s]; } else { const s = sqrt(1 + m[2][2] - m[0][0] - m[1][1]) * 2; q = [(m[2][0] + m[0][2]) / s, (m[2][1] + m[1][2]) / s, s / 4, (m[0][1] - m[1][0]) / s]; } return M.qNorm(q); };
 
-    /* ao trocar de sala ela some e aparece na outra, crescendo com faíscas; nos corredores não há lugar para ela (ausente) */
+    /* ao trocar de sala ela some e aparece na outra, crescendo com faíscas. rumo = para onde ela olha (0 = +z); ausente = não há lugar para ela */
     let todos = null, brilhos = [], some = false;
     function aparecer(dt) {
         if (!todos) todos = Object.values(I).flat().filter(x => x && x.mesh); prof.chega = min(1, prof.chega + dt / .7); const fora = prof.ausente || prof.chega < .12; if (fora !== some) { some = fora; for (const x of todos) x.oculto = fora; }
@@ -182,10 +182,10 @@
         if (!I) return; const tam = aparecer(dt);
         const k = v => 1 - Math.exp(-dt * v), aluno = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p;
         /* caminho entre o quadro e a mesa de xadrez: sai e chega devagar */
-        const quer = prof.naMesa && prof.modo !== "quadro" ? 1 : 0, passo = dt / 2.6; lugar += clamp(quer - lugar, -passo, passo); const onde = suave(0, 1, lugar); const L0 = prof.lar || LAR; for (const i of [0, 2]) CASA[i] = L0[i] + (MESA[i] - L0[i]) * onde; if (JM.cenario !== "cinema") CASA[0] -= .32 * (JM.ajustes.penumbra || 0) * (1 - onde);   /* no cinema ela chega para o lado, para não tapar a tela */
+        const quer = prof.naMesa && prof.modo !== "quadro" ? 1 : 0, passo = dt / 2.6; lugar += clamp(quer - lugar, -passo, passo); const onde = suave(0, 1, lugar); const L0 = prof.lar || LAR; for (const i of [0, 2]) CASA[i] = L0[i] + (MESA[i] - L0[i]) * onde;
         const m = prof.modo === "quadro" && onde > .15 ? "falar" : prof.modo, ap = m === "quadro" ? prof.apontar : prof.varinha;
         /* corpo vira devagar para o aluno; no modo quadro, um pouco para o quadro */
-        const v = sub(aluno, CASA); let ay = clamp(Math.atan2(v[0], v[2]), -.7, 1.9); if (m === "quadro") ay = min(1.75, ay + .55);
+        const v = sub(aluno, CASA); const base = (prof.rumo || 0) * (1 - onde), rel = Math.atan2(v[0], v[2]) - base; let ay = clamp(Math.atan2(sin(rel), cos(rel)), -.7, 1.9); if (m === "quadro") ay = min(1.75, ay + .55); ay += base;
         yaw += (ay - yaw) * k(2.2);
         const resp = sin(t * 1.5), bal = sin(t * .55) * .012, Qc = qMul(qAxis(Y, yaw), qAxis(Z, bal)), Mc = trs(CASA, Qc, [tam, tam * (1 + .0025 * resp), tam]);
         I.corpo.M = Mc; const mundo = (p, q, s) => mm(Mc, trs(p, q, s));

@@ -1,6 +1,6 @@
 /* =====================================================================
    salamagia — mod_13_xadrez_mesa.js
-   Mesa de xadrez no centro da Sala de jogos: o aluno joga com as brancas, a Professora Flora com as pretas.
+   Mesa de xadrez do salão (lugar em JM.MESA_XADREZ, mod_22): o aluno joga com as brancas, a Professora Flora com as pretas.
    COM AS MÃOS: pinça perto da peça = pegar; abrir os dedos = soltar na casa.
    DE LONGE (mão ou controle): apontar para a peça, pinça/gatilho e arrastar; ou tocar na peça e depois na casa.
    NA PÁGINA: arrastar a peça com o mouse ou o dedo, ou tocar na peça e depois na casa.
@@ -16,10 +16,10 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 1: MEDIDAS E DESENHO DA MESA             */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    const TOPO = .8, CASA = .06, MEIO = .29;   /* altura do tampo, lado da casa e meia largura do tabuleiro com a moldura (metros) */
+    const [OX, OZ] = JM.MESA_XADREZ, TOPO = .8, CASA = .06, MEIO = .29;   /* altura do tampo, lado da casa e meia largura do tabuleiro com a moldura (metros) */
     const ALT = [0, .052, .07, .08, .058, .092, .104], NOMES = ["", "peão", "cavalo", "bispo", "torre", "dama", "rei"];
-    const centro = s => [((s & 7) - 3.5) * CASA, TOPO + .002, (3.5 - (s >> 3)) * CASA];
-    const casaEm = (x, z) => { const f = Math.floor(x / CASA + 4), r = Math.floor(4 - z / CASA); return f >= 0 && f < 8 && r >= 0 && r < 8 ? r * 8 + f : -1; };
+    const centro = s => [OX + ((s & 7) - 3.5) * CASA, TOPO + .002, OZ + (3.5 - (s >> 3)) * CASA];
+    const casaEm = (x, z) => { const f = Math.floor((x - OX) / CASA + 4), r = Math.floor(4 - (z - OZ) / CASA); return f >= 0 && f < 8 && r >= 0 && r < 8 ? r * 8 + f : -1; };
     function mesa(b) {
         b.mat(0x5a3218, .5, 0, T.madeira); b.box(0, TOPO - .02, 0, .86, .035, .62, .008).box(0, TOPO - .055, 0, .74, .04, .5, .006);
         b.lathe([0, .1, 0], Y, [[0, .07], [.05, .09], [.1, .05], [.16, .038], [.3, .062], [.38, .04], [.46, .036], [.52, .07], [.63, .13]], 20);
@@ -63,17 +63,17 @@
     let EU = 1, rival = null, nomeRival = "", semGuardar = false;
     let pecas = [], malha = {}, sel = null, segura = null, dicaL = null, dicaAte = 0, marcas = null, refazMarcas = true;
     const RQ = { 1: Q0, [-1]: Q0 };
-    const viva = s => pecas.find(p => p.casa === s), naSala = () => JM.cenario === "jogos", dizer = t => { if (naSala()) JM.aviso(t); const e = gid("xq-estado"); if (e && e.textContent !== t) e.textContent = t; };
+    const viva = s => pecas.find(p => p.casa === s), naSala = () => JM.cenario === "salao", dizer = t => { if (naSala()) JM.aviso(t); const e = gid("xq-estado"); if (e && e.textContent !== t) e.textContent = t; };
     const conta = q => pecas.filter(p => p.casa < 0 && p.cor === q).length;
     /* lugar das capturadas: as da professora ao lado direito do aluno; as do aluno, do outro lado */
-    const fora = p => { const n = p.ordem, l = p.cor < 0 ? 1 : -1; return [l * (.325 + (n >> 3) * .05), TOPO, l * (.24 - (n & 7) * .062)]; };
+    const fora = p => { const n = p.ordem, l = p.cor < 0 ? 1 : -1; return [OX + l * (.325 + (n >> 3) * .05), TOPO, OZ + l * (.24 - (n & 7) * .062)]; };
     const casaDe = p => p.casa < 0 ? fora(p) : centro(p.casa);
     const voa = (p, seg, arco, espera) => { p.ini = p.pos; p.fim = casaDe(p); p.t = -(espera || 0) / seg; p.seg = seg; p.arco = arco; };
     function toc(f, g) { const a = JM.ia.som(); if (!a) return; const t = a.currentTime, o = a.createOscillator(), v = a.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .55, t + .06); v.gain.setValueAtTime(g || .16, t); v.gain.exponentialRampToValueAtTime(.0001, t + .09); o.connect(v).connect(a.destination); o.start(t); o.stop(t + .1); }
 
     function montar() {
         for (const p of pecas) JM.cena.splice(JM.cena.indexOf(p.it), 1); pecas = [];
-        const e = R.novo(); for (let s = 0; s < 64; s++) { const v = e.c[s]; if (!v) continue; const p = { casa: s, cor: Math.sign(v), tipo: abs(v), pos: centro(s), t: 1, ordem: 0 }; p.it = JM.adicionar(malha[v], trs(p.pos, RQ[p.cor]), { nome: "xadrez", cen: "jogos" }); pecas.push(p); }
+        const e = R.novo(); for (let s = 0; s < 64; s++) { const v = e.c[s]; if (!v) continue; const p = { casa: s, cor: Math.sign(v), tipo: abs(v), pos: centro(s), t: 1, ordem: 0 }; p.it = JM.adicionar(malha[v], trs(p.pos, RQ[p.cor]), { nome: "xadrez", cen: "salao" }); pecas.push(p); }
     }
     /* move as peças de madeira conforme o lance (já conferido) e atualiza a partida */
     function aplicar(l, jeito) {
@@ -145,7 +145,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* h = mão, controle (mod_08) ou o mouse: rp/rd = raio; dedo/pol = pontas do indicador e do polegar */
     const pontoMao = h => h.mouse ? null : h.dedo && h.pol ? mul(add(h.dedo, h.pol), .5) : h.dedo ? null : h.rp;
-    const perto = p => p && abs(p[0]) < .45 && abs(p[2]) < .34 && p[1] > TOPO - .04 && p[1] < TOPO + .17;
+    const perto = p => p && abs(p[0] - OX) < .45 && abs(p[2] - OZ) < .34 && p[1] > TOPO - .04 && p[1] < TOPO + .17;
     const destinos = s => legais.filter(l => R.de(l) === s), lance = (a, b) => destinos(a).find(l => R.para(l) === b);   /* a 1ª promoção da lista é a dama */
     function noTampo(h, y) { if (!h.rp || h.rd[1] > -.02) return null; const t = (y - h.rp[1]) / h.rd[1]; return t > 0 ? add(h.rp, mul(h.rd, t)) : null; }
     /* o que o raio acerta primeiro: uma peça ou uma casa vazia */
@@ -196,7 +196,7 @@
         if (segura) {
             const { p, h, mao } = segura; if (!h.mouse && !(JM.maos && [...JM.maos.values()].includes(h))) largar();
             else {
-                const q = mao ? pontoMao(h) : noTampo(h, TOPO + .03); let a = null; if (q) a = mao ? [q[0], max(TOPO + .003, q[1] - segura.y), q[2]] : [clamp(q[0], -.42, .42), TOPO + .03, clamp(q[2], -.3, .3)];
+                const q = mao ? pontoMao(h) : noTampo(h, TOPO + .03); let a = null; if (q) a = mao ? [q[0], max(TOPO + .003, q[1] - segura.y), q[2]] : [clamp(q[0], OX - .42, OX + .42), TOPO + .03, clamp(q[2], OZ - .3, OZ + .3)];
                 if (a) { segura.ponto = a; p.pos = mix3(p.pos, a, 1 - Math.exp(-dt * 32)); const s = !mao || a[1] < TOPO + .2 ? casaEm(a[0], a[2]) : -1; if (s !== segura.sobre) { segura.sobre = s; refazMarcas = true; } }
             }
         }
@@ -207,7 +207,7 @@
         }
         if (dicaL !== null && (dicaAte -= dt) < 0) { dicaL = null; refazMarcas = true; } if (refazMarcas) { refazMarcas = false; luzes(); }
         /* a professora fica à mesa enquanto o aluno está por perto e a partida segue */
-        const al = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p, d = hypot(al[0], al[2]); JM.prof.naMesa = ativa && !rival && naSala() && d < (JM.prof.naMesa ? 2.6 : 1.9); JM.prof.olhar = pensando ? [0, TOPO, 0] : null;
+        const al = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p, d = hypot(al[0] - OX, al[2] - OZ); JM.prof.naMesa = ativa && !rival && naSala() && d < (JM.prof.naMesa ? 2.6 : 1.9); JM.prof.olhar = pensando && d < 5 ? [OX, TOPO, OZ] : null;
         JM.xadrez.alunoNaMesa = naSala() && d < 1.15;
     }
 
@@ -221,23 +221,23 @@
         const solta = e => { if (e.pointerId !== id) return; id = null; e.stopImmediatePropagation(); if (e.type === "pointercancel") largar(); else soltar(h); }; cv.addEventListener("pointerup", solta, true); cv.addEventListener("pointercancel", solta, true);
     }
     function irParaMesa() {
-        JM.cenarios.ir("jogos", { lugar: [0, .64 * EU, EU > 0 ? 0 : PI] }); mudarBotoes(); comecar(); if (!JM.emVR) { Object.assign(JM.cam, { yaw: EU > 0 ? 0 : PI, pit: -.66 }); JM.cam.p = [0, 1.55, .8 * EU]; JM.tela.esconder(true); }
+        JM.cenarios.ir("jogos", { lugar: [OX, OZ + .64 * EU, EU > 0 ? 0 : PI] }); mudarBotoes(); comecar(); if (!JM.emVR) { Object.assign(JM.cam, { yaw: EU > 0 ? 0 : PI, pit: -.66 }); JM.cam.p = [OX, 1.55, OZ + .8 * EU]; JM.tela.esconder(true); }
         dizer(acabou ? "A partida acabou. Toque em Nova partida." : jogo.v * EU > 0 ? "Sua vez: pegue uma peça." : rival ? "Vez de " + nomeRival + "." : "A professora está pensando…");
     }
     JM.xadrez = {
         arquivo: "mod_12_xadrez_regras.js", pegar, soltar, apontar, irParaMesa, nova, voltar, dica, nivel: mudarNivel, peca, arrumar() { largar(); for (const p of pecas) { p.pos = casaDe(p); p.t = 1; } refazMarcas = true; }, alunoNaMesa: false, comRival, doRival, semRival, get rival() { return rival; },
         /* texto que vai junto com as perguntas para a IA, para ela poder comentar a partida */
-        contexto() { if (rival) return " O usuário está jogando xadrez com um amigo, não com você. Posição em FEN: " + R.paraFen(jogo) + ". Só fale da partida se ele perguntar."; if (!feitos.length) return ""; return " Você e o aluno têm uma partida de xadrez na Sala de jogos: ele joga com as brancas e você com as pretas. Posição em FEN: " + R.paraFen(jogo) + ". Último lance: " + descrever(feitos[feitos.length - 1]) + "." + (acabou ? " A partida acabou (" + acabou + ")." : "") + " Só fale da partida se ele perguntar."; },
+        contexto() { if (rival) return " O usuário está jogando xadrez com um amigo, não com você. Posição em FEN: " + R.paraFen(jogo) + ". Só fale da partida se ele perguntar."; if (!feitos.length) return ""; return " Você e o aluno têm uma partida de xadrez no salão: ele joga com as brancas e você com as pretas. Posição em FEN: " + R.paraFen(jogo) + ". Último lance: " + descrever(feitos[feitos.length - 1]) + "." + (acabou ? " A partida acabou (" + acabou + ")." : "") + " Só fale da partida se ele perguntar."; },
         /* para os testes */ get estado() { return { fen: R.paraFen(jogo), lances: feitos.length, acabou, sel, pensando, nivel, ativa }; }, centro, get pecas() { return pecas; }
     };
     JM.registrar("xadrez", 85, async function () {
         const s = document.currentScript || document.querySelector('script[src^="mod_12_xadrez"]'); if (s) JM.xadrez.arquivo = s.getAttribute("src");
         RQ[1] = qAxis(Y, PI / 2 - .6); RQ[-1] = qAxis(Y, -PI / 2 - .6);   /* cavalos olham para o adversário, um pouco de lado para mostrar o perfil */
-        JM.adicionar(JM.mesh(mesa), null, { nome: "mesa de xadrez", cen: "jogos" });
-        JM.adicionar(JM.mesh(b => { b.mat(0xffffff, .5, 0, T.quadro); b.poly([[-MEIO, TOPO + .002, MEIO], [MEIO, TOPO + .002, MEIO], [MEIO, TOPO + .002, -MEIO], [-MEIO, TOPO + .002, -MEIO]], Y, [[0, 1], [1, 1], [1, 0], [0, 0]]); }), null, { nome: "tabuleiro", cen: "jogos", tex: JM.canvasTex(pintura()), brilho: -.06 });
+        JM.adicionar(JM.mesh(mesa), trs([OX, 0, OZ]), { nome: "mesa de xadrez", cen: "salao" });
+        JM.adicionar(JM.mesh(b => { b.mat(0xffffff, .5, 0, T.quadro); b.poly([[-MEIO, TOPO + .002, MEIO], [MEIO, TOPO + .002, MEIO], [MEIO, TOPO + .002, -MEIO], [-MEIO, TOPO + .002, -MEIO]], Y, [[0, 1], [1, 1], [1, 0], [0, 0]]); }), trs([OX, 0, OZ]), { nome: "tabuleiro", cen: "salao", tex: JM.canvasTex(pintura()), brilho: -.06 });
         for (const q of [1, -1]) for (let t = 1; t <= 6; t++) malha[t * q] = JM.mesh(b => peca(b, t, q > 0));
         const quadro = (cor, e, w) => JM.mesh(b => { b.mat(cor, .6, 0, 0, e); const m = CASA / 2 - w / 2 - .001; for (const k of [-1, 1]) { b.box(k * m, 0, 0, w, .0008, CASA - .002, .0001); b.box(0, 0, k * m, CASA - .002, .0008, w, .0001); } }), disco = JM.mesh(b => b.mat(0x22c04a, .6, 0, 0, .3).cyl([0, -.0004, 0], [0, .0006, 0], .0125, .0125, 24));
-        const varias = (m, n) => Array.from({ length: n }, () => JM.adicionar(m, null, { nome: "xadrez luz", oculto: true, cen: "jogos" }));
+        const varias = (m, n) => Array.from({ length: n }, () => JM.adicionar(m, null, { nome: "xadrez luz", oculto: true, cen: "salao" }));
         marcas = { ultimo: varias(quadro(0xd98a2b, .22, .004), 2), sel: varias(quadro(0xffe08a, .7, .0045), 3), livre: varias(disco, 28), toma: varias(quadro(0x22c04a, .35, .0055), 16), xeque: varias(quadro(0xff3b2f, .8, .006), 1) };
         montar(); JM.ganchos.push(animar); ligarMouse(); mudarNivel(nivel, true);
         gid("xq-ir").onclick = irParaMesa; gid("xq-nova").onclick = nova; gid("xq-voltar").onclick = () => { if (!rival) return voltar(); JM.amigos.enviar({ t: "xz", sai: 1 }, rival); semRival("Você saiu da partida."); }; gid("xq-dica").onclick = dica; for (const b of document.querySelectorAll("[data-nivel]")) b.onclick = () => mudarNivel(b.dataset.nivel);

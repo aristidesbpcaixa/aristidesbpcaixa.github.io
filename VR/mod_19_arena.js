@@ -7,7 +7,7 @@
    Com a telinha aberta, ou com o menu do Quest na frente, o duelo fica em pausa.
    Contra um amigo (mod_21): comRival. Cada aparelho calcula só os golpes no próprio jogador e avisa o outro.
    Uso: JM.arena.comecar(nivel)  .treinar()  .parar()  .contexto()   JM.arena.pegar(h) / soltar(h) = começa e termina um traço (mod_08)
-   Progresso: registro 15 do banco { vencido: 0..3 }.   Móveis e luzes: mod_18_cenarios.js.
+   Progresso: registro 15 do banco { vencido: 0..3 }.   Móveis e luzes: mod_23_salao.js.
    ===================================================================== */
 (function () {
     "use strict";

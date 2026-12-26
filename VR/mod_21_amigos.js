@@ -51,7 +51,8 @@
     }
     function desempacotar(p, b) {
         const g = gente.get(p.id); if (!g || b.byteLength < 26 || b.byteLength % 2) return; const c = new Uint8Array(b, 0, 6), v = new Int16Array(b, 6); if (c[0] !== 1 || c[1] >= CENS.length || c[3] > 40 || c[4] > 40 || v.length !== 10 + (c[3] + c[4]) * 6) return;
-        const l3 = i => [v[i] / K, v[i + 1] / K, v[i + 2] / K], q = [v[3], v[4], v[5], v[6]].map(x => x / 32000); if (abs(Math.hypot(...q) - 1) > .1) return; const de = g.cen, muda = de !== CENS[c[1]];
+        const l3 = i => [v[i] / K, v[i + 1] / K, v[i + 2] / K], q = [v[3], v[4], v[5], v[6]].map(x => x / 32000); if (abs(Math.hypot(...q) - 1) > .1) return; if (!JM.castelo.SALAS[CENS[c[1]]]) { g.visto = 0; return; }   /* amigo em versão antiga, numa sala que não existe mais */
+        const de = g.cen, muda = de !== CENS[c[1]];
         g.cen = CENS[c[1]]; g.visto = performance.now(); g.alvoP = l3(0); g.alvoQ = qNorm(q); let i = 10; g.alvoO = [c[3], c[4]].map(n => Array.from({ length: n }, () => { const o = [l3(i), l3(i + 3)]; i += 6; return o; }));
         if (!g.p) { g.p = g.alvoP; g.q = g.alvoQ; }
         else if (muda) { const p = JM.castelo.converter(g.p, de, g.cen), perto = len(sub(p, g.alvoP)) < 2, k = JM.castelo.giro(de, g.cen); g.p = perto ? p : g.alvoP; g.q = perto ? qMul(qAxis(Y, k), g.q) : g.alvoQ; g.giro += k; g.ossos = [[], []]; }   /* passou por uma porta: continua de onde estava, nas medidas da sala nova */

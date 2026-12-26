@@ -20,7 +20,7 @@ void main(){vec4 w=uM*vec4(p,1.);vW=w.xyz;vN=mat3(uM)*n;vL=p;vK=n;vC=c;vM=m;vU=u
     const FS = `#version 300 es
 precision highp float;
 in vec3 vW,vN,vL,vC,vK;in vec2 vU;flat in vec4 vM;out vec4 o;
-uniform vec3 uE,uLP[8],uLC[8],uAmb;uniform float uT,uBr,uFa;uniform vec3 uHi;uniform vec2 uBox;uniform sampler2D uN,uX;
+uniform vec3 uE,uLP[22],uAmb;uniform vec4 uLC[22];uniform int uNL;uniform float uT,uBr,uFa;uniform vec3 uHi;uniform vec2 uBox;uniform sampler2D uN,uX;
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){
  if(vM.z>10.5&&vM.z<11.5){o=vec4(texture(uX,vU).rgb*uFa,1.);return;} /* tela de cinema: a imagem como ela é, sem luz da sala */
@@ -63,17 +63,17 @@ void main(){
   float st=smoothstep(.13*h,0.,length(f))*step(.8,h)*(.55+.45*sin(uT*(1.+3.*hs(g+1.))+h*40.));float nb=texture(uN,s*.035).r*texture(uN,s*.09+.3).r;
   o=vec4((mix(vec3(.012,.018,.05),vec3(.1,.09,.24),nb*1.6)+st*vec3(.95,.9,.75))*uFa,1.);return;}
  vec3 F0=mix(vec3(.04),C,Me),D=C*(1.-Me),L=vec3(0.);float nv=max(dot(N,V),.03);
- for(int i=0;i<8;i++){
-  vec3 l=uLP[i]-vW;float d2=dot(l,l);vec3 ln=l*inversesqrt(d2);float nl=max(dot(N,ln),0.);float at=1./(d2*.38+.45);
-  vec3 I=uLC[i]*at;L+=D*I*nl;
-  vec3 H=normalize(ln+V);float nh=max(dot(N,H),0.);L+=F0*I*pow(nh,max(2./(R*R+.02)-1.,1.))*nl*(1.-R*.6)*.7;
+ for(int i=0;i<uNL;i++){
+  vec3 l=uLP[i]-vW;float d2=dot(l,l);vec3 ln=l*inversesqrt(d2);float nl=dot(N,ln);if(nl<=0.)continue;vec3 I=uLC[i].rgb*(nl/(d2*.38+.45));
+  L+=D*I;if(uLC[i].w<=0.)continue; /* as luzes longe do jogador clareiam, mas não dão brilho: custa menos */
+  vec3 H=normalize(ln+V);float nh=max(dot(N,H),0.);L+=F0*I*uLC[i].w*pow(nh,max(2./(R*R+.02)-1.,1.))*(1.-R*.6)*.7;
  }
  /* oclusão aproximada da sala: cantos e junto ao chão ficam mais escuros */
  vec3 ed=min(vec3(vW.x+uBox.x,uBox.x-vW.x,vW.z+uBox.y),vec3(1.));float ed2=min(uBox.y-vW.z,1.);
  float ao=(.62+.38*smoothstep(0.,.5,min(ed.x,ed.y)))*(.62+.38*smoothstep(0.,.5,min(ed.z,ed2)))*(.6+.4*smoothstep(0.,.5,vW.y));
  vec3 up=mix(vec3(.5,.46,.5),vec3(1.05),N.y*.5+.5);
  L+=uAmb*ao*D*up;
- if(t==4)L+=C*pow(1.-nv,3.)*(uLC[0]*.12+uAmb*2.);
+ if(t==4)L+=C*pow(1.-nv,3.)*(uLC[0].rgb*.12+uAmb*2.);
  if(t==10){L=L*.3+C*E*(.7+.3*sin(uT*2.+vL.y*9.))+C*pow(1.-nv,2.)*1.1;E=0.;}
  L+=C*E*3.;L+=uHi*(.2+pow(1.-nv,2.)*1.1);
  if(t==7){vec4 a=texture(uX,vU);float lum=dot(L,vec3(.33));L=a.rgb*a.rgb*(.34+lum*.8+uBr);}
@@ -123,20 +123,19 @@ void main(){
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 3: LUZES (velas) E DESENHO               */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* luzes de cada sala: até 8 de { p:[x,y,z], c:[r,g,b], fl:velocidade do tremular }, no mod_18 e no mod_23. JM.luzes = as da sala atual. */
+    /* luzes de cada sala: até 22 de { p:[x,y,z], c:[r,g,b], fl:velocidade do tremular }, no mod_18 e no mod_23. JM.luzes = as da sala atual. */
     const amb = [.035, .04, .06];
     let tempo = 0, brilhoQuadro = 0;
     JM.ajustes = { brilhoQuadro: 0, penumbra: 0 };
 
+    /* todas as luzes da sala clareiam (até 22). Só as BRILHAM mais perto do jogador dão reflexo, que é a parte cara; a que está para sair da lista já chega sem reflexo, então nada pisca. */
+    const BRILHAM = 4;
     function usarLuzes(t, id) {
-        const P = [], C = [], l8 = id === JM.cenario ? JM.luzes : JM.cenarios.luzes(id), pen = .72 * (1 - .8 * (JM.cinema && JM.cinema.sala === id && JM.ajustes.penumbra || 0));   /* no cinema as velas baixam */
-        for (let i = 0; i < 8; i++) {
-            const l = l8[i];
-            if (!l) { P.push(0, -50, 0); C.push(0, 0, 0); continue; }
-            const f = l.fl ? 1 + .09 * sin(t * l.fl * 6 + i * 2.3) + .05 * sin(t * l.fl * 13.1 + i * 5.1) : 1;
-            P.push(...l.p); C.push(l.c[0] * f * pen, l.c[1] * f * pen, l.c[2] * f * pen);
-        }
-        gl.uniform3fv(main.u.uLP, P); gl.uniform3fv(main.u.uLC, C);
+        const P = [], C = [], filme = 1 - .85 * (JM.ajustes.penumbra || 0);   /* durante o filme baixam as luzes perto do telão (cine) */
+        let l = (id === JM.cenario ? JM.luzes : JM.cenarios.luzes(id)).slice(0, 22), fora = 1e9; const e = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p, longe = x => hypot(x.p[0] - e[0], x.p[2] - e[2]) - (x.r || 0);
+        if (l.length > 8) { const d = l.map(longe).sort((a, b) => a - b); fora = d[BRILHAM]; }
+        for (const x of l) { const k = .72 * (x.cine ? filme : 1) * (x.fl ? 1 + .09 * sin(t * x.fl * 6 + x.p[0] * 2.3) + .05 * sin(t * x.fl * 13.1 + x.p[2] * 5.1) : 1); P.push(...x.p); C.push(x.c[0] * k, x.c[1] * k, x.c[2] * k, min(1, max(0, (fora - longe(x)) / 1.5))); }
+        if (!l.length) { P.push(0, -50, 0); C.push(0, 0, 0, 0); } gl.uniform3fv(main.u.uLP, P); gl.uniform4fv(main.u.uLC, C); gl.uniform1i(main.u.uNL, P.length / 3);
     }
     /* textura usada pelo material T.quadro: a do quadro-negro ou a do próprio objeto (it.tex) */
     function usarTex(x, brilho) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, x ? x.tex : tN); gl.activeTexture(gl.TEXTURE0); gl.uniform1f(main.u.uBr, brilho); }
