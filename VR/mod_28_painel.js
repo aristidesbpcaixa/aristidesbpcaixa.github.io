@@ -50,21 +50,24 @@
         { p: [JM.PISTA.x, .8], r: 2.4, t: () => JM.boliche.texto(), faz: () => JM.boliche.usar() },
         { p: JM.MESA_DAMA, r: 1.9, t: () => JM.cam.fixa ? "Opções da dama" : "Jogar dama", faz: () => JM.cam.fixa ? JM.tela.jogo("dama") : gid("da-ir").click() },
         { p: [3.95, -2.05], r: 2.4, t: () => JM.sinuca.texto(), faz: () => JM.sinuca.usar() },
+        { p: [2.25, -9], r: 2.7, t: () => JM.batalha.texto(), faz: () => JM.batalha.convite ? JM.batalha.usar() : JM.tela.jogo("desafio") },
+        { p: [-8.6, 6.7], r: 2.3, t: () => JM.armas.texto(), faz: () => JM.armas.abrir() },
+        { p: [9.2, 2.7], r: 1.9, t: "Abrir o baú", faz: () => JM.armas.abrir() },
         { p: [6.8, -8.15], r: 3, t: () => JM.basquete.texto(), faz: () => JM.basquete.usar() },
         /* ainda só com o aviso: trocar por { p, r, t, faz } quando ficar pronto */
-        ...[["Baú de itens", 9.2, 2.7, 1.9], ["Forja", -7.6, 8.4, 2.9], ["Cozinha", -2.65, 8.6, 2.7], ["Horta", 2.6, 8, 2.5], ["Laboratório", 7.6, 8.4, 2.6]].map(([n, x, z, r]) => ({ p: [x, z], r, t: n, faz: () => JM.aviso(n + ": em desenvolvimento.") }))
-    ], ARENA = { t: "Começar um duelo", faz: () => JM.tela.jogo("arena") };
+        ...[["Forja", -7.4, 9.1, 1.9], ["Cozinha", -2.65, 8.6, 2.7], ["Horta", 2.6, 8, 2.5], ["Laboratório", 7.6, 8.4, 2.6]].map(([n, x, z, r]) => ({ p: [x, z], r, t: n, faz: () => JM.aviso(n + ": em desenvolvimento.") }))
+    ];
     let agora = null, texto = "";
     function perto() {
         if (JM.boliche.jogando || JM.sinuca.jogando || JM.basquete.jogando) return null;
-        if (JM.cenario === "arena") return JM.arena.lutando || JM.arena.rival ? null : ARENA; const p = JM.cam.p; let b = null, bd = 1; for (const c of COISAS) { const d = hypot(p[0] - c.p[0], p[2] - c.p[1]) / c.r; if (d < bd) { bd = d; b = c; } } return b;
+        if (JM.batalha.lutando) return null; const pr = JM.batalha.premio; if (pr) return pr; const p = JM.cam.p; let b = null, bd = 1; for (const c of COISAS) { const d = hypot(p[0] - c.p[0], p[2] - c.p[1]) / c.r; if (d < bd) { bd = d; b = c; } } return b;
     }
     function animar() {
         const t = JM.emVR ? JM.tela.tex : JM.tela.fotografada && JM.banco.aberto ? JM.tela.tex : capaT; if (vidro.tex !== t) vidro.tex = t; if (JM.emVR) return;
         agora = JM.celular.arrumando ? COISAS[0] : perto(); const x = agora ? typeof agora.t === "function" ? agora.t() : agora.t : ""; if (x !== texto) { texto = x; const b = gid("bt-usar"); b.hidden = !x; b.textContent = x; JM.celular.arrumar(); }
         const mj = JM.menu.jogoAtual(), bs = gid("bt-sair"), some = !mj || mj.proprio; if (bs.hidden !== some) bs.hidden = some;
         /* o microfone aparece ao chegar perto da Flora ou da mesinha e fica até a gravação acabar */
-        const f = JM.PROF_LUGAR, junto = JM.cenario === "salao" && !JM.prof.ausente && !JM.boliche.jogando && !JM.sinuca.jogando && !JM.basquete.jogando && (hypot(JM.cam.p[0] - f[0], JM.cam.p[2] - f[2]) < (pertoDela ? 3 : 2.6) || hypot(JM.cam.p[0] - MESA[0], JM.cam.p[2] - MESA[1]) < (pertoDela ? 2.6 : 2.2)); if (junto !== pertoDela) pertoDela = junto;
+        const f = JM.PROF_LUGAR, junto = JM.cenario === "salao" && !JM.prof.ausente && !JM.batalha.lutando && !JM.boliche.jogando && !JM.sinuca.jogando && !JM.basquete.jogando && (hypot(JM.cam.p[0] - f[0], JM.cam.p[2] - f[2]) < (pertoDela ? 3 : 2.6) || hypot(JM.cam.p[0] - MESA[0], JM.cam.p[2] - MESA[1]) < (pertoDela ? 2.6 : 2.2)); if (junto !== pertoDela) pertoDela = junto;
         const vm = !(junto || JM.ia.gravando || JM.celular.arrumando), hm = gid("hud-mic"); if (hm.hidden !== vm) { hm.hidden = vm; if (!vm) JM.celular.arrumar(); }
         const g = !!JM.ia.gravando; if (g !== fase) { fase = g; const b = gid("hud-mic"); b.classList.toggle("on", g); b.setAttribute("aria-pressed", g); }
         if (querFalar && document.body.classList.contains("jogando")) querFalar = 0;   /* desistiu: fechou a tela da senha */

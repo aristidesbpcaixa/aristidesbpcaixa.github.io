@@ -128,7 +128,7 @@ function comprimirImagem(arq, maxW, maxH, qualidade) {
 }
 /* Vai no backup: Fontes, configurações, personagem (reg. 13), xadrez (reg. 12) e o texto da conversa atual. Não vai: chaves de IA, vídeos, fotos e áudios. */
 window.BackupLocal = {
-    async montar() { return { jogo: "salamagia", versao: 2, config: catalogoAtual.config, fontes: await lerTabela("contexto"), personagem: await regLer(13) || null, xadrez: await regLer(12) || null, dama: await regLer(17) || null, arena: await regLer(15) || null, conversa: window.agenteConversa ? await window.agenteConversa.exportar() : [] }; },
+    async montar() { return { jogo: "salamagia", versao: 2, config: catalogoAtual.config, fontes: await lerTabela("contexto"), personagem: await regLer(13) || null, xadrez: await regLer(12) || null, dama: await regLer(17) || null, armas: JM.opcoes.armas.bau, flora: JM.opcoes.flora, conversa: window.agenteConversa ? await window.agenteConversa.exportar() : [] }; },
     async mesclar(texto) {
         const j = JSON.parse(texto); if (!j || j.jogo !== "salamagia") throw new Error("Este backup não é da Sala de Magia.");
         const ja = new Set((await lerTabela("contexto")).map(f => f.titulo + "|" + f.conteudo)); let n = 0;
@@ -139,7 +139,8 @@ window.BackupLocal = {
         if (j.personagem && !(await regLer(13))) { await regGravar(13, j.personagem); mais.push("personagem"); }
         if (j.xadrez && !(xz && (xz.lances || []).length)) { await regGravar(12, j.xadrez); mais.push("partida de xadrez"); }
         if (j.dama && !(((await regLer(17)) || {}).lances || []).length) { await regGravar(17, j.dama); mais.push("partida de dama"); }
-        if (j.arena && +j.arena.vencido > +((await regLer(15)) || { vencido: 0 }).vencido) { await regGravar(15, { vencido: Math.min(3, Math.floor(+j.arena.vencido)) }); mais.push("níveis da arena"); }
+        /* armas mágicas e nível do Desafio (mod_35 e mod_36): soma, sem repetir */
+        if (Array.isArray(j.armas) && j.armas.length) { const a = JM.opcoes.armas, tem = new Set(a.bau.map(x => x.id)), novas = j.armas.filter(x => x && !tem.has(x.id)); if (novas.length) { const n0 = a.bau.length; JM.opcao("armas", { mao: a.mao, bau: a.bau.concat(novas) }); const q = JM.opcoes.armas.bau.length - n0; if (q) mais.push(q + " arma(s) mágica(s)"); } } if (+j.flora > JM.opcoes.flora) { JM.opcao("flora", +j.flora); mais.push("níveis do Desafio"); }
         document.dispatchEvent(new CustomEvent("jogo:restaurado"));
         const c = Array.isArray(j.conversa) && j.conversa.length && window.agenteConversa ? await window.agenteConversa.importar(j.conversa) : ""; if (c) mais.push(c);
         mostrarAlerta("Backup mesclado: " + n + " Fonte(s) nova(s)" + (mais.length ? ", " + mais.join(", ") : "") + ".");

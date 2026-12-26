@@ -83,13 +83,16 @@
 #tela-amigos .pessoa p{margin:0 0 8px}
 #tela-amigos .pessoa .fila{display:flex;flex-wrap:wrap;gap:8px}
 #tela-amigos .pessoa .fila button{flex:1 1 auto}
-#tela-arena .niveis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-#tela-arena .niveis button{min-height:54px}
-#tela-arena .aj{margin:12px 0 0;font-weight:400;font-size:15px}
-#tela-arena #ar-feiticos p{margin:0 0 6px}
-#tela-arena #ar-estado{min-height:2.7em}
-#tela-dama .niveis,#tela-xadrez .niveis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-#tela-dama .niveis button,#tela-xadrez .niveis button{min-height:54px}
+#tela-desafio #de-estado,#tela-armas #arm-mao{min-height:1.35em}
+#tela-armas #arm-desafio,#tela-desafio #de-sair{width:100%;min-height:58px;margin-top:10px}
+#tela-desafio .aj,#tela-armas .aj{margin:12px 0 0;font-weight:400;font-size:15px}
+.armas{display:grid;gap:10px}
+.arma{padding:12px;border:2px solid #0d0c0f;border-left:6px solid #77737d;border-radius:4px;background:#232126;color:#f3ecd9}
+.arma.r1{border-left-color:#6ab8ff}.arma.r2{border-left-color:#c98aff}.arma.r3{border-left-color:#ffb84a}
+#tela .arma p{margin:0 0 4px}#tela .arma .arma-n{font-size:19px;font-weight:700}#tela .arma .arma-e{font-weight:400;font-size:15px}
+.arma .fila{display:flex;gap:8px;margin-top:8px}.arma .fila button{flex:1;min-width:0}
+#tela-dama .niveis,#tela-xadrez .niveis,#tela-desafio .niveis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#tela-dama .niveis button,#tela-xadrez .niveis button,#tela-desafio .niveis button{min-height:54px}
 #tela-aula .aj,#tela-dama .aj,#tela-xadrez .aj,#tela-cinema .aj{margin:12px 0 0;font-weight:400;font-size:15px}
 #tela-aula .sug{display:grid;gap:8px}
 #tela-cinema #cine-estado{min-height:1.35em;overflow-wrap:anywhere}

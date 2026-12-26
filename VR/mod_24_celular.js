@@ -9,7 +9,7 @@
     "use strict";
     if (!window.JM || !JM.gl) return;
     const gid = i => document.getElementById(i), { hypot, min, max, round, atan2, cos, sin, PI } = Math, O = JM.opcoes, cam = JM.cam;
-    const BOTOES = { andar: "alavanca", pular: "bt-pular", agachar: "bt-agachar", correr: "bt-correr", usar: "bt-usar", mic: "hud-mic" };
+    const BOTOES = { andar: "alavanca", pular: "bt-pular", agachar: "bt-agachar", correr: "bt-correr", usar: "bt-usar", mic: "hud-mic", atacar: "bt-atacar", defender: "bt-defender", trocar: "bt-trocar" };
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 1: ANDAR, PULAR, AGACHAR E CORRER         */
@@ -52,7 +52,7 @@
     function ver() { const v = document.body.classList.contains("jogando") && document.body.classList.contains("toque") || arrumando; const a = gid("alavanca"); if (a.hidden === v) { a.hidden = !v; for (const k of ["pular", "agachar", "correr"]) gid(BOTOES[k]).hidden = !v; if (!v) solta(); } if (v) arrumar(); }
     let antesDe = null;
     function personalizar(v, desfaz) {
-        if (v) antesDe = JSON.stringify(O.lugares); else if (desfaz) JM.opcao("lugares", JSON.parse(antesDe)); arrumando = v; document.body.classList.toggle("arrumando", v); gid("arrumar").hidden = !v; if (v) { JM.menu.fechar(); document.body.classList.add("jogando"); } else JM.menu.abrir("opcoes"); ver(); arrumar();
+        if (v) antesDe = JSON.stringify(O.lugares); else if (desfaz) JM.opcao("lugares", JSON.parse(antesDe)); arrumando = v; document.body.classList.toggle("arrumando", v); gid("arrumar").hidden = !v; if (JM.armas) JM.armas.mostrar(); if (v) { JM.menu.fechar(); document.body.classList.add("jogando"); } else JM.menu.abrir("opcoes"); ver(); arrumar();
     }
     function arrastar() {
         let g = null; const h = gid("hud");

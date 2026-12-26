@@ -1,7 +1,7 @@
 /* =====================================================================
    salamagia — mod_22_castelo.js
    Paredes, abóbada e pilares das salas, onde se pode pisar e o que é desenhado. Hoje são duas salas SEM portas entre elas: o Salão das Sombras
-   (20 m x 22 m) e a Arena. Vai-se de uma para outra pelo círculo de teletransporte (mod_25) ou pelo menu. Móveis e luzes: mod_23_salao.js.
+   (20 m x 22 m). Móveis e luzes: mod_23_salao.js.
    Cada sala tem as PRÓPRIAS medidas, com a origem no centro do chão. JM.cenario é a sala em que o jogador está.
    O motor também sabe ligar salas por portas abertas (LIGA), desenhando só o que aparece por elas; o castelo de 26/12/2026 usava isso.
    Uso: JM.castelo.converter(p, de, para)  .visiveis(VP, olho)  .invade(x, z)  .livre(x, z)  .solido(x, z)  .andar(p, dx, dz)
@@ -20,8 +20,7 @@
     const PEDRA = [0x454248, .94, 0, T.pedra], PAREDE = [0x4a474d, .94, 0, T.parede], LAJE = [0x5a575a, .85, 0, T.piso];
     const costelas = (D, n) => Array.from({ length: n }, (_, i) => -D + 2 * D * (i + 1) / (n + 1));
     const SALAS = {
-        salao: { W: 10, D: 11, H1: 4.7, H2: 7.8, r: 0, o: [0, 0, 0], nerv: costelas(11, 7), pisa: [9.55, -10.5, 10.5], misula: [["O", -8.25], ["O", -5.5], ["O", -2.75], ["O", 0], ["L", 8.25]] },
-        arena: { W: 3.75, D: 5, H1: 3.4, H2: 4.8, r: 0, o: [60, 0, 0], nerv: [-4.2, -2.8, -1.4, 0, 1.4, 2.8, 4.2], pisa: [2.6, -4.3, 4.35] }
+        salao: { W: 10, D: 11, H1: 4.7, H2: 7.8, r: 0, o: [0, 0, 0], nerv: costelas(11, 7), pisa: [9.55, -10.5, 10.5], misula: [["O", -8.25], ["O", -5.5], ["O", -2.75], ["O", 0], ["L", 8.25]] }
     };
     /* portas: [sala, parede, ponto na parede, sala, parede, ponto, largura, altura]. Paredes: N = z mín, S = z máx, O = x mín, L = x máx */
     const LIGA = [];
@@ -31,8 +30,8 @@
     JM.MESA_DAMA = [5.3, 2.6];
     /* pista de boliche: x do meio, linha de falta, primeiro pino, distância entre pinos e fundo (z) */
     JM.PISTA = { x: -8.8, falta: -.1, pino: -9.4, dx: .25, dz: .22, topo: .02, fundo: -10.85 };
-    /* círculos de teletransporte: p = [x, z], r = raio, para = sala de destino */
-    JM.CIRCULOS = { salao: { p: [8.85, -1.2], r: 1, para: "arena" }, arena: { p: [1.95, 3.65], r: .62, para: "salao" } };
+    /* círculos mágicos: p = [x, z], r = raio, para = sala de destino (sem ela, é só onde o jogador nasce) */
+    JM.CIRCULOS = { salao: { p: [8.85, -1.2], r: 1 } };
     const MURO = .5, IDS = Object.keys(SALAS);   /* grossura da parede entre duas salas */
     const vira = (r, [x, y, z]) => [[x, y, z], [z, y, -x], [-x, y, -z], [-z, y, x]][((r % 4) + 4) % 4];
     /* ponto da parede: u ao longo dela, y altura, f = metros para fora */

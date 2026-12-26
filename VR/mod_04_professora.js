@@ -8,6 +8,7 @@
      JM.prof.mesas = { xadrez, dama, sinuca }  (true = vai deslizando até a mesa; volta ao quadro para escrever)
      JM.prof.varinha = [x,y,z]  (ponto que a varinha aponta fora do modo "quadro": a peça que ela move)
      JM.prof.olhar = [x,y,z]    (ponto que ela observa quando está parada; null = olha para o aluno)
+     JM.prof.bruxa = true       (vira a bruxa do Desafio: vestido preto, chapéu e foice; JM.prof.luta = { est, k, bate, hi } dá o gesto e JM.prof.mira quem ela olha)
      JM.prof.apontar = [x,y,z]  (ponto do quadro para onde a varinha aponta no modo "quadro")
    ===================================================================== */
 (function () {
@@ -16,7 +17,8 @@
     const { M, T } = JM;
     const { sin, cos, PI, min, max, abs, sqrt, add, sub, mul, dot, cross, len, norm, mix3, clamp, qAxis, qMul, qInv, qRot, qLerp, qFromTo, trs, mm, lin, X, Y, Z, Q0 } = M;
     const LAR = [-1.4, 0, 2.62], MESAS = { xadrez: [JM.MESA_XADREZ[0], 0, JM.MESA_XADREZ[1] - .76], dama: [JM.MESA_DAMA[0], 0, JM.MESA_DAMA[1] - .9], sinuca: [3.6, 0, -.72] }, CASA = JM.PROF_LUGAR = [...LAR];   /* CASA = onde ela está agora */
-    const COR = { pele: 0xc58e6a, labio: 0xa5484a, cabelo: 0x5a2f1c, sobr: 0x3a1d12, manto: 0x4a2352, manto2: 0x6d3a68, capa: 0x37502f, ouro: 0xc9a24a, folha: 0x4f8a3c, flor: 0xe9b7c4, madeira: 0x6a4426 };
+    const COR = { pele: 0xc58e6a, labio: 0xa5484a, cabelo: 0x5a2f1c, sobr: 0x3a1d12, manto: 0x4a2352, manto2: 0x6d3a68, capa: 0x37502f, ouro: 0xc9a24a, folha: 0x4f8a3c, flor: 0xe9b7c4, madeira: 0x6a4426 },
+        BRUXA = { labio: 0x7a1030, cabelo: 0x2a1418, sobr: 0x1a0c0e, manto: 0x16131c, manto2: 0x3a1244, capa: 0x120f18, ouro: 0x9aa0ac, folha: 0x6a2a8a, madeira: 0x2a1c1a };   /* no Desafio (mod_36) */
     const suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, gau = (x, s) => Math.exp(-x * x / (2 * s * s));
     const mistura = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
 
@@ -94,7 +96,7 @@
         z += fr * .004 * gau(x, .02) * gau(y + .057, .012);                                                                                    /* base da boca */
         return [x, y, z];
     };
-    function cabeca(b) {
+    function cabeca(b, bruxa) {
         const cP = lin(COR.pele), cB = lin(0xc9705c);
         b.mat(COR.pele, .62, 0, 0, .025);
         b.at(C, Q0, b => {
@@ -119,14 +121,28 @@
             }, (u, v) => mistura(cb, cl, .5 + .5 * sin(u * 2 * PI * 26 + v * 9)));
             /* mechas soltas ao lado do rosto */
             for (const s of [-1, 1]) b.mat(COR.cabelo, .5).tube([[s * .062, .062, .052], [s * .078, .02, .046], [s * .078, -.03, .04], [s * .07, -.065, .044], [s * .061, -.085, .054]], [.004, .0062, .0055, .0038, .0008], 8);
+            if (bruxa) return chapeu(b);
             /* coroa de folhas e flores */
             b.mat(0x5a4326, .8, 0, 0); const cor = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * 2 * PI; cor.push([sin(a) * .083, .07 - .016 * cos(a) + .002 * sin(a * 9), cos(a) * .096 - .006]); } b.tube(cor, .0035, 6);
             for (let i = 0; i < 22; i++) { const a = i / 22 * 2 * PI, p = [sin(a) * .084, .072 - .016 * cos(a), cos(a) * .098 - .006]; b.at(p, qMul(qMul(qAxis(Y, a), qAxis(X, -.25 + .3 * sin(i * 5))), qAxis(Z, i % 2 ? .85 : -.85)), b => folha(b, .034 + .008 * sin(i * 3), [0x4f8a3c, 0x6aa84a, 0x3d7032][i % 3])); }
             for (const a of [-.95, -.5, .08, .6, 1.05]) { const p = [sin(a) * .088, .076 - .016 * cos(a), cos(a) * .102 - .006]; b.at(p, qAxis(Y, a), b => { b.mat(COR.flor, .7, 0, 0, .06); for (let k = 0; k < 5; k++) { const g = k * 2 * PI / 5; elip(b, [cos(g) * .0075, sin(g) * .0075, 0], [.0062, .0062, .0025], 8, 5); } elip(b.mat(0xf2c640, .6, 0, 0, .1), [0, 0, .002], [.004, .004, .003], 8, 5); }); }
         });
     }
+    /* chapéu de bruxa: aba larga e ponta caída para trás */
+    function chapeu(b) {
+        b.at([0, .072, -.006], qAxis(X, -.12), b => {
+            b.mat(0x15121a, 1, 0, T.veludo).lathe([0, 0, 0], Y, [[-.003, .195], [0, .212], [.006, .205], [.012, .108], [.05, .092], [.1, .074]], 40); b.tube([[0, .095, 0], [0, .15, -.006], [.004, .2, -.022], [.014, .24, -.05], [.03, .262, -.088], [.044, .256, -.12]], [.075, .058, .042, .028, .015, .003], 20);
+            b.mat(0x4a1458, .8, 0, T.veludo).lathe([0, .013, 0], Y, [[0, .1095], [.03, .1005]], 40); b.mat(COR.ouro, .3, .85); for (const s of [-1, 1]) { b.box(s * .021, .029, .106, .006, .034, .008, .002).box(0, .029 + s * .0165, .106, .046, .006, .008, .002); }
+        });
+    }
+    /* foice: cabo em Y com a mão na origem; a lâmina sai para +X, lá em cima */
+    function foice(b) {
+        b.mat(0x2a1c1a, .6, 0, T.madeira).tube([[0, -.8, 0], [.012, -.4, 0], [0, 0, 0], [-.012, .5, 0], [0, 1.02, 0]], [.015, .017, .018, .017, .02], 10); b.mat(0x6a7080, .3, .9); for (const y of [-.78, .86, 1]) b.cyl([0, y, 0], [0, y + .035, 0], .024, .024, 14);
+        const fora = [], den = [], fio = []; for (let i = 0; i <= 14; i++) { const t = i / 14, a = (100 - 88 * t) * PI / 180, w = .15 * (1 - t) ** .75, c = cos(a), s = sin(a); fora.push([.1 + .7 * c, .36 + .7 * s]); den.push([.1 + (.7 - w) * c, .36 + (.7 - w) * s]); fio.push([.1 + (.704 - w) * c, .36 + (.704 - w) * s, 0]); }
+        b.mat(0x8c93a2, .22, .95, T.ferro).ext([...fora, ...den.reverse().slice(1)], .014); b.mat(0xb040ff, .4, 0, 0, 1.1).tube(fio.slice(0, 14), .0045, 6);
+    }
     /* olho: íris e pupila pintadas; frente = +Z */
-    const olho = b => sup(b.mat(0xffffff, .12, 0, 0, .05), 24, 28, (u, v) => { const a = u * 2 * PI, h = v * PI; return [sin(h) * cos(a) * .0142, sin(h) * sin(a) * .0142, cos(h) * .0142]; }, (u, v) => { const h = v * PI; return h < .19 ? [.004, .004, .004] : h < .46 ? mistura(lin(0x7fae4a), lin(0x2f5a2a), suave(.25, .46, h)) : h < .52 ? lin(0x23361f) : lin(0xe6ded2); });
+    const olho = (b, i1 = 0x7fae4a, i2 = 0x2f5a2a) => sup(b.mat(0xffffff, .12, 0, 0, .05), 24, 28, (u, v) => { const a = u * 2 * PI, h = v * PI; return [sin(h) * cos(a) * .0142, sin(h) * sin(a) * .0142, cos(h) * .0142]; }, (u, v) => { const h = v * PI; return h < .19 ? [.004, .004, .004] : h < .46 ? mistura(lin(i1), lin(i2), suave(.25, .46, h)) : h < .52 ? lin(0x23361f) : lin(0xe6ded2); });
     /* pálpebra: casca de meia esfera; gira no eixo X */
     const palpebra = b => sup(b.mat(COR.pele, .6, 0, 0, .02), 20, 12, (u, v) => { const a = (u - .5) * PI, h = v * PI / 2; return [sin(a) * .0154, cos(a) * sin(h) * .0154, cos(a) * cos(h) * .0154]; }, (u, v) => v < .1 ? lin(0x1d0f0a) : lin(0xb47c5e));
 
@@ -145,12 +161,12 @@
         b.mat(COR.pele, .6, 0, 0, .02).cyl([0, -.08, 0], [0, -LA, 0], .03, .021, 16, 0);
     };
     /* mão: punho na origem, dedos para -Y, palma para +Z */
-    function mao(b, s, varinha) {
+    function mao(b, s, varinha, vazia) {
         b.mat(COR.pele, .6, 0, 0, .02); elip(b, [0, 0, 0], [.022, .022, .018], 12, 8); elip(b, [0, -.045, 0], [.034, .046, .0145], 18, 12);
         const f = varinha ? 1 : .32;
         [[-.024, .062, .0078], [-.008, .07, .0083], [.0085, .066, .008], [.024, .052, .007]].forEach(([x, L, r]) => { const p = [[x * s, -.075, 0]]; let a = f * .35, q = p[0]; for (let k = 0; k < 4; k++) { q = add(q, mul([0, -cos(a), sin(a)], L / 4)); p.push(q); a += f * (varinha ? .72 : .75); } b.tube(p, [r, r, r * .95, r * .9, r * .6], 8); });
         b.tube(varinha ? [[-.026 * s, -.03, .004], [-.036 * s, -.052, .018], [-.02 * s, -.072, .034], [-.004 * s, -.08, .036]] : [[-.026 * s, -.025, .003], [-.042 * s, -.05, .012], [-.043 * s, -.078, .02]], varinha ? [.011, .0095, .009, .006] : [.011, .0095, .006], 8);
-        if (varinha) { /* varinha de galho, presa entre os dedos, apontando para onde a mão aponta */
+        if (varinha && !vazia) { /* varinha de galho, presa entre os dedos, apontando para onde a mão aponta */
             b.at([0, -.078, .024], qAxis(X, .12), b => { b.mat(COR.madeira, .6, 0, T.madeira).tube([[0, .075, 0], [0, .02, 0], [.003, -.08, .002], [-.002, -.18, 0], [0, -.27, .001]], [.0085, .0078, .006, .0045, .0028], 10); for (const y of [.055, .04]) b.mat(COR.ouro, .35, .8).cyl([0, y, 0], [0, y - .005, 0], .0095, .0095, 12); });
         }
     }
@@ -159,7 +175,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 5: ANIMAÇÃO                              */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    const prof = JM.prof = { modo: "parada", mesas: {}, ausente: false, rumo: 0, chega: 1, boca: 0, apontar: null, nome: "Professora Flora", ponta: [0, 0, 0] };
+    const prof = JM.prof = { modo: "parada", mesas: {}, ausente: false, rumo: 0, chega: 1, alto: 0, bruxa: false, luta: null, mira: null, boca: 0, apontar: null, nome: "Professora Flora", ponta: [0, 0, 0] };
     const OMB = { d: [-.145, 1.325, 0], e: [.145, 1.325, 0] };   /* d = mão direita dela (-X); e = esquerda, com a varinha */
     let I = null, yaw = .3, hy = 0, hx = 0, hz = 0, piscar = 2, pis = 0, lugar = 0, mesa = "xadrez", boca = 0, ex = 0, ey = 0;
     const alvo = { d: [-.05, 1.0, .22], e: [.07, .99, .23] };
@@ -174,20 +190,35 @@
     /* ao trocar de sala ela some e aparece na outra, crescendo com faíscas. rumo = para onde ela olha (0 = +z); ausente = não há lugar para ela */
     let todos = null, brilhos = [], some = false;
     function aparecer(dt) {
-        if (!todos) todos = Object.values(I).flat().filter(x => x && x.mesh); prof.chega = min(1, prof.chega + dt / .7); const fora = prof.ausente || prof.chega < .12; if (fora !== some) { some = fora; for (const x of todos) x.oculto = fora; }
+        if (!todos) todos = Object.values(I).flat().filter(x => x && x.mesh && x !== I.foice); prof.chega = min(1, prof.chega + dt / .7); const fora = prof.ausente || prof.chega < .12; if (fora !== some) { some = fora; for (const x of todos) x.oculto = fora; }
         const k = prof.chega; for (const [i, b] of brilhos.entries()) { b.oculto = fora || k >= 1; if (b.oculto) continue; const a = i * 2.4 + k * 5, r = .55 * (1 - k * .5), s = .016 * sin(k * PI); b.M = trs([CASA[0] + cos(a) * r, .1 + 1.75 * ((i / brilhos.length + k) % 1), CASA[2] + sin(a) * r], Q0, [s, s, s]); }
         const s = suave(.1, .8, k); return max(.02, s);
     }
+    /* ---- a bruxa ---- */
+    let vestida = false; const roupas = { n: null, b: null };
+    /* as malhas da bruxa já estão prontas: trocar de roupa é só trocar as malhas */
+    function trocarRoupa(v) { vestida = v; const R = roupas[v ? "b" : "n"]; for (const [it, m] of R) it.mesh = m; hy = hx = 0; }
+    /* foice: S = lugar da mão no corpo dela, D = para onde vai o cabo, L = para onde aponta a lâmina. est: anda, conjura, chama, golpe, pisca */
+    let fS = [.3, 1.08, .24], fD = [0, 1, 0], fL = [1, 0, 0];
+    function gestoBruxa(t) {
+        const l = prof.luta || { est: "anda", k: 0, bate: .6 }, k = l.k; let S, D, L, td, pd = [.4, .9, .2], duas = false;
+        if (l.est === "golpe") { const a0 = suave(0, .5, k), a1 = suave(.5, l.bate + .1, k), a = 2 * a0 - 3.7 * a1, vo = suave(.85, 1, k); duas = true; S = [.06 * sin(a), 1.12 + .12 * a0 - .16 * a1, .27]; D = norm([sin(a), .55 * a0 * (1 - a1) + .02, cos(a)]); L = [-cos(a), 0, sin(a)]; if (vo) { S = mix3(S, [.3, 1.08, .24], vo); D = norm(mix3(D, [0, 1, 0], vo)); } }
+        else if (l.est === "chama") { const u = suave(0, .5, k); S = [.24, 1.08 + .4 * u, .24]; D = norm([.1, 1, .12 * u]); L = [1, 0, .2]; td = [-.3, 1.3 + .22 * u + .02 * sin(t * 9), .24]; pd = [.2, .9, .5]; }
+        else if (l.est === "conjura") { const u = suave(0, .4, k); S = [.3, 1.1 + .12 * u, .2]; D = norm([.35 * u, 1, -.25 * u]); L = [1, 0, 0]; td = [-.06, 1.3, .22 + .26 * u]; pd = [0, .1, 1]; }
+        else { S = [.3, 1.08 + .015 * sin(t * 1.7), .24]; D = norm([.1 + .03 * sin(t), 1, .04]); L = [1, 0, .25]; td = [-.2 + .03 * ruido(t, 2), 1.02 + .03 * ruido(t * 1.2, 3), .22]; }
+        fS = S; fD = D; fL = L; if (duas) td = add(S, mul(D, -.2)); return { te: S, td, pe: [-.3, .1, .9], pd };
+    }
     function animar(dt, t) {
         if (!I) return; const tam = aparecer(dt);
-        const k = v => 1 - Math.exp(-dt * v), aluno = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p;
+        const k = v => 1 - Math.exp(-dt * v), bx = prof.bruxa, aluno = bx && prof.mira || (JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p); if (bx !== vestida) trocarRoupa(bx);
         /* caminho entre o quadro e a mesa de xadrez: sai e chega devagar */
         const pede = prof.mesas.xadrez ? "xadrez" : prof.mesas.dama ? "dama" : prof.mesas.sinuca ? "sinuca" : ""; if (pede && lugar <= 0) mesa = pede;   /* só troca de mesa depois de passar pelo quadro */
-        const MESA = MESAS[mesa], quer = pede === mesa && prof.modo !== "quadro" ? 1 : 0, passo = dt / (mesa === "xadrez" ? 2.6 : 4.2); lugar += clamp(quer - lugar, -passo, passo); const onde = suave(0, 1, lugar); const L0 = prof.lar || LAR; for (const i of [0, 2]) CASA[i] = L0[i] + (MESA[i] - L0[i]) * onde; if (mesa === "dama") CASA[2] -= .9 * sin(PI * onde);   /* desvia da mesa de xadrez */
-        const m = prof.modo === "quadro" && onde > .15 ? "falar" : prof.modo, ap = m === "quadro" ? prof.apontar : prof.varinha;
+        const MESA = MESAS[mesa], quer = pede === mesa && prof.modo !== "quadro" ? 1 : 0, passo = dt / (mesa === "xadrez" ? 2.6 : 4.2); lugar += clamp(quer - lugar, -passo, passo); if (bx) lugar = 0; const onde = suave(0, 1, lugar); const L0 = prof.lar || LAR; for (const i of [0, 2]) CASA[i] = L0[i] + (MESA[i] - L0[i]) * onde; if (mesa === "dama") CASA[2] -= .9 * sin(PI * onde);   /* desvia da mesa de xadrez */
+        CASA[1] = bx ? prof.alto : 0;
+        const m = bx ? "parada" : prof.modo === "quadro" && onde > .15 ? "falar" : prof.modo, ap = bx ? null : m === "quadro" ? prof.apontar : prof.varinha;
         /* corpo vira devagar para o aluno; no modo quadro, um pouco para o quadro */
         const v = sub(aluno, CASA); const base = (prof.rumo || 0) * (1 - onde), rel = Math.atan2(v[0], v[2]) - base; let ay = clamp(Math.atan2(sin(rel), cos(rel)), -.7, 1.9); if (m === "quadro") ay = min(1.75, ay + .55); ay += base;
-        yaw += (ay - yaw) * k(2.2);
+        if (bx) yaw = prof.rumo; else { yaw -= 2 * PI * Math.round((yaw - ay) / (2 * PI)); yaw += (ay - yaw) * k(2.2); }
         const resp = sin(t * 1.5), bal = sin(t * .55) * .012, Qc = qMul(qAxis(Y, yaw), qAxis(Z, bal)), Mc = trs(CASA, Qc, [tam, tam * (1 + .0025 * resp), tam]);
         I.corpo.M = Mc; const mundo = (p, q, s) => mm(Mc, trs(p, q, s));
         /* cabeça */
@@ -197,6 +228,7 @@
         const fala = m === "falar" || m === "quadro";
         hy += (ty * .9 + (fala ? .05 * ruido(t, 1) : .02 * ruido(t * .5, 1)) - hy) * k(5); hx += (tx * .85 + (fala ? .06 * ruido(t * 1.6, 5) : 0) - hx) * k(5); hz += ((m === "ouvir" ? .13 : m === "pensar" ? -.1 : .02 * ruido(t * .4, 9)) - hz) * k(4);
         const Qh = qMul(qMul(qAxis(Y, hy), qAxis(X, hx)), qAxis(Z, hz)), Mh = mundo(pc, Qh, [ESC, ESC, ESC]); I.cabeca.M = Mh; const naCab = (p, q, s) => mm(Mh, trs(add(C, p), q, s));
+        I.foice.oculto = !bx || I.corpo.oculto; if (bx) { const q = orienta(mul(fD, -1), cross(fL, fD)); I.foice.M = mundo(alvo.e, q); const hi = prof.luta ? prof.luta.hi : 0; for (const x of todos) x.hi = hi; } else if (I.corpo.hi) for (const x of todos) x.hi = 0;
         /* olhos e pálpebras */
         const de = qRot(qInv(Qh), dl); ex += (clamp(Math.atan2(de[0], de[2]), -.4, .4) - ex) * k(18); ey += (clamp(-Math.asin(clamp(de[1], -1, 1)), -.3, .3) - ey) * k(18);
         piscar -= dt; if (piscar < 0) { pis = 1; piscar = 2 + Math.random() * 3.5; } pis = max(0, pis - dt * 5.5); const fecha = sin(min(1, pis) * PI);
@@ -210,13 +242,14 @@
         else if (m === "ouvir") { td = [-.05, 1.06, .23]; te = [.07, 1.04, .24]; pd = [.6, .6, -.4]; pe = [-.6, .5, -.4]; }
         else if (m === "falar") { td = [-.24 + .07 * ruido(t * 1.4, 2), 1.13 + .09 * ruido(t * 1.7, 3), .27 + .05 * ruido(t, 4)]; te = [.22 + .06 * ruido(t * 1.1, 7), 1.06 + .07 * ruido(t * 1.3, 8), .26 + .04 * ruido(t, 6)]; pd = [.4, .9, .2]; pe = [-.3, .4, .9]; }
         else if (ap) { const S = OMB.e, d = norm(sub(qRot(qInv(Qc), sub(ap, CASA)), S)); te = add(S, mul(norm(add(d, [0, .06, .12])), .485)); pe = [0, -1, .2]; td = [-.12 + .05 * ruido(t, 2), 1.05 + .04 * ruido(t * 1.3, 3), .24]; pd = [.4, .9, .2]; }
+        else if (bx) { const g = gestoBruxa(t); td = g.td; te = g.te; pd = g.pd; pe = g.pe; }
         else { td = [-.055, 1.0, .225]; te = [.075, .985, .235]; pd = [.8, .3, -.5]; pe = [-.8, .3, -.5]; }
-        alvo.d = mix3(alvo.d, td, k(4.5)); alvo.e = mix3(alvo.e, te, k(4.5)); I.pd = norm(mix3(I.pd, pd, k(4))); I.pe = norm(mix3(I.pe, pe, k(4)));
+        const kb = bx ? k(22) : k(4.5); alvo.d = mix3(alvo.d, td, kb); alvo.e = mix3(alvo.e, te, kb); I.pd = norm(mix3(I.pd, pd, k(4))); I.pe = norm(mix3(I.pe, pe, k(4)));
         for (const [c, lado, br, an, mo, pal] of [["d", -1, I.bd, I.ad, I.md, I.pd], ["e", 1, I.be, I.ae, I.me, I.pe]]) {
             const { E, H } = ik(OMB[c], alvo[c], lado), d1 = norm(sub(E, OMB[c])), d2 = norm(sub(H, E)), dm = c === "e" && ap ? norm(sub(qRot(qInv(Qc), sub(ap, CASA)), H)) : norm(add(d2, mul(c === "e" ? [-.25, -.1, .35] : [.15, m === "pensar" ? .5 : .05, 0], 1)));
             br.M = mundo(OMB[c], qFromTo([0, -1, 0], d1)); an.M = mundo(E, qFromTo([0, -1, 0], d2));
             const qa = orienta(dm, pal); mo.q = mo.q ? qLerp(mo.q, qa, k(9)) : qa; mo.M = mundo(H, mo.q);
-            if (c === "e") { prof.ponta = M.mp(mo.M, PONTA); I.luz.M = trs(prof.ponta, Q0, mul([1, 1, 1], (ap ? .011 : m === "pensar" ? .008 : .0045) * (1 + .25 * sin(t * 11)))); }
+            if (c === "e") { prof.ponta = M.mp(mo.M, PONTA); I.luz.M = trs(prof.ponta, Q0, mul([1, 1, 1], bx ? 1e-4 : (ap ? .011 : m === "pensar" ? .008 : .0045) * (1 + .25 * sin(t * 11)))); }
         }
     }
 
@@ -229,6 +262,9 @@
             labio: p(b => b.mat(COR.labio, .38, 0, 0, .02).tube([-1, -.7, -.35, 0, .35, .7, 1].map(k => [k * .0195, -.0578 + .0074 * k * k, .0918 - .0125 * k * k]), [.0008, .0026, .0039, .0043, .0039, .0026, .0008], 10)),
             interior: p(b => elip(b.mat(0x2a0808, .8), [0, 0, 0], [.0165, .0075, .006], 14, 8)),
             luz: p(b => elip(b.mat(0xffe28a, .5, 0, 0, 1.6), [0, 0, 0], [1, 1, 1], 10, 8)), pd: [0, 0, 1], pe: [0, 0, 1] };
+        /* a mesma Flora com a roupa do Desafio: constrói tudo de novo com as cores BRUXA */
+        const antes = Object.assign({}, COR); Object.assign(COR, BRUXA); const N = [], Bx = [], par = (its, f) => { const m = JM.mesh(f); for (const it of its) { N.push([it, it.mesh]); Bx.push([it, m]); } };
+        par([I.corpo], corpo); par([I.cabeca], b => cabeca(b, true)); par(I.olhos, b => olho(b, 0xd070ff, 0x5a1a8a)); par([I.bd, I.be], braco); par([I.ad, I.ae], antebraco); par([I.me], b => mao(b, 1, true, true)); par([I.md], b => mao(b, -1, true, true)); par([I.labio], b => b.mat(COR.labio, .38, 0, 0, .02).tube([-1, -.7, -.35, 0, .35, .7, 1].map(k => [k * .0195, -.0578 + .0074 * k * k, .0918 - .0125 * k * k]), [.0008, .0026, .0039, .0043, .0039, .0026, .0008], 10)); Object.assign(COR, antes); roupas.n = N; roupas.b = Bx; I.foice = p(foice, "foice"); I.foice.oculto = true;
         const mL = JM.mesh(b => elip(b.mat(0xffd27a, .5, 0, 0, 1.8), [0, 0, 0], [1, 1, 1], 8, 6)); brilhos = Array.from({ length: 14 }, () => JM.adicionar(mL, null, { nome: "professora brilho", oculto: true }));
         JM.ganchos.push(animar); prof.pronta = true;
     });

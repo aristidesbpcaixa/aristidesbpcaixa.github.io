@@ -1,7 +1,7 @@
 /* =====================================================================
    salamagia — mod_23_salao.js
-   O Salão das Sombras (um espaço só, 20 m x 22 m, sem portas) e a Arena de feitiços: móveis, luzes, textos e lugares.
-   Os jogos e aparelhos com vida própria ficam em outros módulos: xadrez (13), quadro (02 e 05), cinema (15), círculo de teletransporte (25), duelo (19).
+   O Salão das Sombras (um espaço só, 20 m x 22 m, sem portas): móveis, luzes, textos e lugares.
+   Os jogos e aparelhos com vida própria ficam em outros módulos: xadrez (13), quadro (02 e 05), cinema (15), círculo de teletransporte (25), armas (35), armaduras e Desafio (36).
    MEDIDAS DA PLANTA: neste arquivo os móveis usam as medidas do desenho aprovado: x de -10 a 10 e z de -7,5 (parede do cinema) a 14,5 (parede das
    oficinas). A função P passa para as medidas da sala, que têm a origem no centro do chão: z da sala = z da planta - 3,5.
    Mudou um móvel de lugar? Mudar junto: chao (onde não se pisa), luzes e LUGARES. O teste confere se dá para chegar a tudo.
@@ -28,7 +28,8 @@
             else if (sim === 2) b.ext([[0, -.4], [.12, -.55], [.1, -.7], [0, -.8], [-.1, -.7], [-.12, -.55]], .012, .066); else b.ext([[0, -.36], [.06, -.5], [.14, -.62], [.08, -.8], [-.08, -.8], [-.14, -.6], [-.05, -.52]], .012, .066);
         });
     }
-    const armadura = (b, x, z, ang) => b.at([x, 0, z], qAxis(Y, ang), b => { PED(b).box(0, .1, 0, .6, .2, .5, .02); b.mat(0x8c929a, .3, .9, T.ferro); for (const s of [-1, 1]) { b.lathe([s * .1, .2, 0], Y, [[0, .07], [.06, .06], [.4, .065], [.48, .08], [.85, .09]], 10).ball([s * .25, 1.52, 0], .085, 10).cyl([s * .27, 1.5, 0], [s * .29, 1.1, .05], .05, .045, 8).cyl([s * .29, 1.1, .05], [s * .16, 1.08, .24], .042, .04, 8); } b.lathe([0, 1.02, 0], Y, [[0, .17], [.12, .15], [.34, .2], [.5, .19], [.58, .08]], 16).lathe([0, 1.62, 0], Y, [[0, .07], [.05, .11], [.2, .12], [.3, .08], [.34, .01]], 14); b.mat(0x101014, .8).box(0, 1.76, .11, .15, .025, .03); FER(b).cyl([.16, .2, .27], [.16, 2.2, .27], .016, .016, 8).lathe([.16, 2.2, .27], Y, [[0, .02], [.05, .05], [.3, .002]], 8); b.mat(0x7a2238, 1, 0, T.veludo).lathe([0, 1.94, -.02], Y, [[0, .02], [.1, .045], [.2, .01]], 8); });
+    /* pedestal das armaduras; elas ganham vida no mod_36_batalha.js, que as desenha */
+    const pedestal = (b, x, z) => PED(b).box(x, .1, z, .6, .2, .5, .02);
     const ROCHA = b => b.mat(0x4b484c, .92, 0, T.pedra), BLOCO = b => b.mat(0x504d52, .92, 0, T.parede), COURO = b => b.mat(0x5e1220, 1, 0, T.veludo);
     /* mesa de pedra: tampo e dois pés */
     function mesaPedra(b, x, z, w, d, h) { ROCHA(b).box(x, h - .05, z, w, .1, d, .02); for (const s of [-1, 1]) b.box(x + s * (w / 2 - .16), (h - .1) / 2, z, .18, h - .1, d * .72, .02); }
@@ -87,14 +88,14 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 3: OFICINAS                              */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    const espada = (b, p, q, L = .95) => b.at(p, q, b => { b.mat(0xaab0ba, .25, .9, T.ferro).ext([[-.028, .2], [.028, .2], [.024, L - .08], [0, L], [-.024, L - .08]], .01); OURO(b).box(0, .19, 0, .2, .03, .035, .006).ball([0, 0, 0], .028, 8); b.mat(0x3a1a10, .9).cyl([0, .02, 0], [0, .18, 0], .016, .016, 8); });
     function forja(b) {
         /* fornalha com coifa */ BLOCO(b).box(-9, .42, 13.45, 1.8, .84, 1.9, .03); b.mat(0x0c0806, 1); cx(b, -9, .85, 13.45, 1.3, .02, 1.35); let s = 3; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 46; i++) { const c = [0xff5a10, 0xff9a20, 0xffc040, 0x3a1008][i % 4]; b.mat(c, .8, 0, 0, i % 4 === 3 ? 0 : .95).ball([-9.55 + r() * 1.1, .87 + r() * .06, 12.85 + r() * 1.2], .05 + r() * .05, 6); } chama(b, -9.1, .9, 13.5, 1.8); chama(b, -8.8, .9, 13.2, 1.1); chama(b, -9.2, .9, 13.1, 1);
         ROCHA(b); b.lathe([-9, 2.1, 13.45], Y, [[0, 1.22], [.1, 1.24], [.12, 1.16], [1.3, .55], [4, .5]], 4); FER(b); for (const [x, z] of [[-9.8, 12.6], [-8.2, 12.6], [-8.2, 14.3]]) b.cyl([x, .84, z], [x, 2.15, z], .03, .03, 6, 0);
         /* fole */ b.at([-7.5, .55, 13.45], qAxis(Y, -PI / 2), b => { MAD(b); for (const y of [-.14, .16]) b.at([0, y, 0], qAxis(X, y > 0 ? -.16 : .16), b => b.box(0, 0, 0, .62, .04, .85, .012)); b.mat(0x4a2018, .9, 0, T.veludo).box(0, .01, -.04, .54, .24, .72, .05); FER(b).cyl([0, 0, .4], [0, 0, .7], .05, .025, 8); MAD(b).cyl([0, .2, -.4], [0, .34, -.75], .02, .02, 6); }); cx(b, -7.5, .19, 13.45, .5, .38, .4);
         /* bigorna no toco, martelo */ b.mat(0x3a2616, .8, 0, T.madeira).cyl([-7.6, 0, 11.55], [-7.6, .52, 11.55], .33, .3, 14); b.at([-7.6, .52, 11.55], Q0, b => { b.mat(0x3c3f46, .35, .9, T.ferro).box(0, .05, 0, .42, .1, .26, .02).box(0, .15, 0, .22, .14, .16, .02).box(.06, .28, 0, .5, .14, .2, .02); b.lathe([-.19, .28, 0], [-1, 0, 0], [[0, .075], [.12, .055], [.3, .004]], 10); FER(b).box(.1, .39, .02, .16, .08, .08, .01); MAD(b).cyl([.1, .39, .06], [.16, .38, .36], .014, .014, 6); b.mat(0xff6a18, .5, 0, 0, .9).box(-.08, .36, -.04, .3, .02, .035, .004); });
         /* tina de água */ JM.moveis.tonel(b, -6.35, 12.6); b.mat(0x2a5a78, .1, .1, T.agua, .15).cyl([-6.35, .84, 12.6], [-6.35, .85, 12.6], .26, .26, 18, 2);
-        /* suporte de armas na parede oeste */ MAD(b); for (const y of [.55, 1.75]) b.box(-9.8, y, 10.65, .08, .12, 2.1, .01); for (let i = 0; i < 5; i++) espada(b, [-9.72, .62, 9.85 + i * .4], qMul(qAxis(Y, PI / 2), qAxis(X, -.03)), 1.05 + .1 * (i % 3)); b.at([-9.86, 2.55, 10.65], qAxis(Y, PI / 2), b => { b.mat(0x6a1422, .6, .2).lathe([0, 0, .02], Z, [[0, .4], [.05, .38], [.12, .12], [.16, .02]], 20); FER(b).ring([0, 0, .06], .36, .42, .05, 24); });
+        /* painel de armas na parede oeste; as armas são do mod_35_armas.js, com o meio em z = 10,38 (6,88 na sala) */
+        MAD(b).box(-9.87, 1.6, 10.38, .06, 2.35, 2.16, .01); MADC(b); for (const y of [.5, 2.7]) b.box(-9.85, y, 10.38, .12, .1, 2.26, .012); for (const s of [-1, 1]) b.box(-9.85, 1.6, 10.38 + s * 1.09, .12, 2.3, .09, .012); FER(b); for (const [u, y] of [[-.93, 1.75], [-.93, 1.1], [.93, 1.9], [.93, .85], [-.62, 2.2], [.62, 2.2], [-.22, 1.5], [.3, 1.38]]) for (const k of [-1, 1]) b.cyl([-9.85, y, 10.38 - u + k * .035], [-9.68, y + .02, 10.38 - u + k * .035], .008, .006, 6);
         /* bancada com ferramentas */ mesaPedra(b, -6.45, 14.05, 1, .6, .84); FER(b); for (let i = 0; i < 3; i++) b.cyl([-6.75 + i * .25, .86, 13.9], [-6.65 + i * .25, .86, 14.25], .014, .02, 6);
     }
     function cozinha(b) {
@@ -133,43 +134,33 @@
             boliche(b); cinema(b); basquete(b); sinuca(b); dama(b); bau(b); forja(b); cozinha(b); horta(b); laboratorio(b); for (const [x, z, a, y] of TOCHAS) tocha(b, x, y || 2.35, z, a);
             /* 5. muro do quadro */ BLOCO(b).box(-3.8, 1.6, 7.42, 4.9, 3.2, .4, .03); ROCHA(b).box(-3.8, 3.26, 7.42, 5.1, .14, .52, .03); for (const s of [-1, 1]) { b.box(-3.8 + s * 2.5, 1.7, 7.42, .34, 3.4, .5, .03); b.lathe([-3.8 + s * 2.5, 3.4, 7.42], Y, [[0, .2], [.08, .22], [.14, .1], [.3, .13], [.42, .002]], 10); } for (let i = 0; i < 5; i++) JM.moveis.vela(b, -5.4 + i * .8, 3.33, 7.42, .1 + .05 * (i % 3), .03);
             estandarte(b, -4.9, 3, 7.63, 0, 0x3a1a4a, 1); estandarte(b, -2.7, 3, 7.63, 0, 0x5a1220, 3);
-            roda(b, -3.1, 3.9, 1.5, 7.4, 1.7); roda(b, 0, 3.9, 10.2, 7.5, 1.4); armadura(b, 1.35, -7, 0); armadura(b, 3.2, -7, 0); estandarte(b, 2.25, 4.3, -7.44, 0, 0x27304a, 0); for (const [z, c, n] of [[5.6, 0x5a1220, 3], [6.9, 0x27304a, 0]]) estandarte(b, -9.93, 3.7, z, PI / 2, c, n); estandarte(b, 9.93, 3.7, 4.4, -PI / 2, 0x3a1a4a, 1); estandarte(b, 9.93, 3.7, 2.125, -PI / 2, 0x27304a, 0);
+            roda(b, -3.1, 3.9, 1.5, 7.4, 1.7); roda(b, 0, 3.9, 10.2, 7.5, 1.4); pedestal(b, 1.35, -7); pedestal(b, 3.2, -7); estandarte(b, 2.25, 4.3, -7.44, 0, 0x27304a, 0); for (const [z, c, n] of [[5.6, 0x5a1220, 3], [6.9, 0x27304a, 0]]) estandarte(b, -9.93, 3.7, z, PI / 2, c, n); estandarte(b, 9.93, 3.7, 4.4, -PI / 2, 0x3a1a4a, 1); estandarte(b, 9.93, 3.7, 2.125, -PI / 2, 0x27304a, 0);
         });
         JM.moveis.quadro(b);
     }
     /* móveis que não deixam pisar, em medidas da planta e já com folga para o corpo */
     const F = .2, corpo = (a, c, d, e) => [a - F, c - F + DZ, d + F, e + F + DZ];
     const CHAO = [corpo(-9.75, -7.5, -7.95, 3.2), corpo(-9.3, 4.7, -8.3, 5.2), ...FILAS.flatMap(z => [corpo(-5.35, z - .3, -3.8, z + .35), corpo(-2.42, z - .3, -.87, z + .35)]), corpo(4.25, -7.5, 4.35, -1.75), corpo(2.7, .7, 5.2, 2.2), corpo(1.06, 5.78, 1.94, 6.42), corpo(4.82, 5.62, 5.78, 6.58),
-        ...[.52, 2.48, 4.32, 6.28].map(x => corpo(x - .1, 6, x + .1, 6.2)), corpo(-6.45, 7.2, -1.15, 7.65), corpo(-5.6, 5.5, -4.2, 6.1), corpo(9, 5.45, 10, 6.95), corpo(-10, 12.4, -8.1, 14.5), corpo(-8, 13.1, -7, 13.8), corpo(-7.95, 11.25, -7.2, 11.85), corpo(-9.9, 9.6, -9.6, 11.7), corpo(-6.95, 13.75, -5.95, 14.5), corpo(-6.65, 12.3, -6.05, 12.9), corpo(-4.65, 13.6, -.6, 14.5), corpo(-3.9, 11.2, -1.4, 12.2),
+        ...[.52, 2.48, 4.32, 6.28].map(x => corpo(x - .1, 6, x + .1, 6.2)), corpo(-6.45, 7.2, -1.15, 7.65), corpo(-5.6, 5.5, -4.2, 6.1), corpo(9, 5.45, 10, 6.95), corpo(-10, 12.4, -8.1, 14.5), corpo(-8, 13.1, -7, 13.8), corpo(-7.95, 11.25, -7.2, 11.85), corpo(-9.9, 9.25, -9.6, 11.5), corpo(-6.95, 13.75, -5.95, 14.5), corpo(-6.65, 12.3, -6.05, 12.9), corpo(-4.65, 13.6, -.6, 14.5), corpo(-3.9, 11.2, -1.4, 12.2),
         corpo(.65, 11, 1.8, 14.5), corpo(2.05, 11, 3.2, 14.5), corpo(3.45, 11, 4.6, 14.5), corpo(.85, 10.15, 1.35, 10.45), corpo(9.1, 10.6, 10, 14.5), corpo(5.85, 13.6, 9.1, 14.5), corpo(7.05, 11.45, 7.95, 12.35), corpo(1.05, -7.5, 1.65, -6.75), corpo(2.9, -7.5, 3.5, -6.75)];
     /* até 22 luzes; as 4 mais perto do jogador também dão reflexo (mod_03_cena). r = metros a mais nessa escolha; cine = baixa durante o filme */
     const LUZES = [...TOCHAS.map(([x, z, a, y], i) => luz(x + sin(a) * .4, (y || 2.35) + .25, z + cos(a) * .4, TOCHA, 1.5 + i * .13, i ? null : { cine: true })), luz(-3.1, 4.1, 1.5, [9, 4.9, 1.9], 1, { r: 2, cine: true }), luz(0, 4.1, 10.2, [8, 4.4, 1.7], 1.1, { r: 1.5 }), luz(3.95, 1.75, 1.45, [2.6, 1.7, .7], .7, { r: .5 }), luz(1.5, 2.15, 6.1, [2.4, 1.6, .7], .8), luz(5.3, 2.15, 6.1, [2.4, 1.6, .7], .7), luz(-3.8, 3, 5.7, [4, 3.1, 1.8], .9, { r: 1 }),
         luz(-9, 1.35, 13, FOGO, 2, { r: 1 }), luz(-3.7, 1.1, 13.2, [2.8, 1.2, .35], 1.9), luz(7.5, 1.25, 11.9, [.7, 3.4, 1.4], .6, { r: .5 }), luz(4, 1.05, 12.6, [.5, 2, 2.2], .4), luz(8.85, .9, 2.3, [.7, 2.2, 3.8], .5, { r: 1 }), luz(-3.1, 2.4, -5.4, [2.2, 2.6, 4.6], .2, { r: 1 }), luz(-8.8, 1.9, -5.6, [2.6, 1, .3], 1.7), luz(8.2, 3.3, -4.65, [4.6, 2.5, 1], 1.2)];
 
-    /* 5b. arena dos duelos, uma sala à parte: só se chega pelo círculo de teletransporte (ou por um convite) */
-    function arena(b) {
-        for (const [z, cor] of [[2.6, 0x58b6ff], [-3.1, 0xc060e0]]) b.at([0, .004, z], qAxis(X, -PI / 2), b => { b.mat(cor, .6, 0, 0, .55).ring([0, 0, 0], .86, .89, .004, 48).ring([0, 0, 0], .66, .672, .004, 40); for (let i = 0; i < 6; i++) { const a = i * PI / 3 + .52, c = a + PI * 2 / 3; b.cyl([cos(a) * .66, sin(a) * .66, 0], [cos(c) * .66, sin(c) * .66, 0], .005, .005, 6); } });
-        b.mat(0xc9a24a, .5, .4, 0, .1).box(0, .004, -.2, 5.2, .005, .05, .001); JM.moveis.lustre(b, 0, 0, 3.4, 4.8, 1.2, 8);
-        for (const s of [-1, 1]) { FER(b).lathe([s * 2.95, 0, -.7], Y, [[0, .2], [.05, .18], [.09, .04], [1.25, .035], [1.3, .13], [1.46, .2], [1.48, .2]], 16); chama(b, s * 2.95, 1.48, -.7, 1.5); tocha(b, s * 3.7, 2.2, -2.1, -s * PI / 2); tocha(b, s * 3.7, 2.2, 2.1, -s * PI / 2); estandarte(b, s * 2.55, 3.3, -4.95, 0, s < 0 ? 0x27304a : 0x3a1a4a, s < 0 ? 0 : 1); armadura(b, s * 3.15, 4.35, -s * PI / 2); }
-    }
-
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* BLOCO 5: AS DUAS SALAS E OS LUGARES DO SALÃO     */
+    /* BLOCO 5: A SALA E OS LUGARES DO SALÃO            */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* chega = [x, z, rumo] onde o jogador nasce (medidas da sala; rumo 0 = olhando para -z); prof = [x, 0, z, rumo da professora]; quadro = tem quadro verde */
-    const C = JM.CIRCULOS.salao, FOGO2 = [3, 1.4, .42];
+    const C = JM.CIRCULOS.salao;
     JM.salas = {
         salao: { nome: "Salão das Sombras", quadro: true, chega: [C.p[0], C.p[1], PI / 2], pit: -.03, prof: [-1.4, 0, 2.62, PI], chao: CHAO, luzes: LUZES, montar: salao,
-            sobre: "um grande salão de pedra à luz de tochas, com telão de cinema, quadro verde, mesa de xadrez, mesa de dama, sinuca, pista de boliche, cesta de basquete, forja, cozinha, horta, laboratório de poções, baú de itens e um círculo de teletransporte que leva à arena",
-            livre: "O salão vai de x=-10 a 10 e de z=-11 a 11. A praça livre para mods fica em volta de (-3.1, 0, -2), com raio de 1,5 m." },
-        arena: { nome: "Arena de Feitiços", aba: "arena", chega: [0, 2.6, 0], pit: .06, prof: [0, 0, -3.1, 0], chao: [[-2.7, -4.4, 2.7, -.2], [2.75, 3.95, 3.75, 4.8], [-3.75, 3.95, -2.75, 4.8]],   /* o primeiro é a metade da professora; o mod_19 muda no duelo com amigo */
-            luzes: [[0, 3.4, 0, [3.4, 2, .8], 1], [-3.3, 2.45, -2.1, FOGO2, 1.6], [3.3, 2.45, -2.1, FOGO2, 1.7], [-3.3, 2.45, 2.1, FOGO2, 1.8], [3.3, 2.45, 2.1, FOGO2, 1.5], [-2.95, 1.75, -.7, [2.6, 1.1, .3], 1.7], [2.95, 1.75, -.7, [2.6, 1.1, .3], 1.9], [0, 2.6, -2.2, [1.1, .6, 1.5], .6]].map(([x, y, z, c, fl]) => ({ p: [x, y, z], c, fl })), montar: arena,
-            sobre: "arena de duelos de feitiços, com dois círculos mágicos no chão, tochas, estandartes e um placar na parede", livre: "O jogador fica em z de 0 a 4 e a professora em z=-3.1. O espaço entre os dois é livre." }
+            sobre: "um grande salão de pedra à luz de tochas, com telão de cinema, quadro verde, mesa de xadrez, mesa de dama, sinuca, pista de boliche, cesta de basquete, forja com uma parede de armas, cozinha, horta, laboratório de poções, baú de itens, duas armaduras e um círculo mágico no chão, onde os jogadores chegam",
+            livre: "O salão vai de x=-10 a 10 e de z=-11 a 11. A praça livre para mods fica em volta de (-3.1, 0, -2), com raio de 1,5 m." }
     };
     /* atalhos do mapa e do menu: lugar = [x, z, rumo] nas medidas da sala; aba = tela que abre junto */
     const L = (nome, x, z, rumo, pit, aba) => ({ nome, sala: "salao", lugar: [x, z + DZ, rumo], pit: pit || 0, aba });
     JM.lugares = {
-        circulo: L("Círculo de teletransporte", C.p[0], C.p[1] - DZ, PI / 2), aula: L("Quadro verde", -3.7, 3.2, PI, .04, "aula"), jogos: L("Xadrez", 1.5, 7.45, 0, -.42, "xadrez"), cinema: L("Telão de cinema", -3.1, -.6, 0, .1, "cinema"), dama: L("Dama", 5.3, 7.45, 0, -.42, "dama"), sinuca: L("Sinuca", 1.9, 1.45, -PI / 2, -.22), boliche: L("Boliche", -8.8, 4.1, 0, -.08),
-        basquete: L("Cesta de basquete", 5.6, -4.65, -PI / 2, .22), bau: L("Baú de itens", 8, 6.2, -PI / 2, -.35), forja: L("Forja", -6.6, 10.5, PI * .78, -.12), cozinha: L("Cozinha", -2.65, 10, PI, -.1), horta: L("Horta", 2.6, 9.9, PI, -.2), laboratorio: L("Laboratório", 7.2, 9.9, PI, -.1)
+        circulo: L("Círculo mágico", C.p[0], C.p[1] - DZ, PI / 2), aula: L("Quadro verde", -3.7, 3.2, PI, .04, "aula"), jogos: L("Xadrez", 1.5, 7.45, 0, -.42, "xadrez"), cinema: L("Telão de cinema", -3.1, -.6, 0, .1, "cinema"), dama: L("Dama", 5.3, 7.45, 0, -.42, "dama"), sinuca: L("Sinuca", 1.9, 1.45, -PI / 2, -.22), boliche: L("Boliche", -8.8, 4.1, 0, -.08),
+        basquete: L("Cesta de basquete", 5.6, -4.65, -PI / 2, .22), bau: L("Baú de itens", 8, 6.2, -PI / 2, -.35, "armas"), armas: L("Parede de armas", -7.4, 10.38, PI / 2, -.02), desafio: L("Armaduras", 2.25, -4.6, 0, -.05, "desafio"), forja: L("Forja", -6.6, 10.5, PI * .78, -.12), cozinha: L("Cozinha", -2.65, 10, PI, -.1), horta: L("Horta", 2.6, 9.9, PI, -.2), laboratorio: L("Laboratório", 7.2, 9.9, PI, -.1)
     };
 })();

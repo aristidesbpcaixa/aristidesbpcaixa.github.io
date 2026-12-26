@@ -53,8 +53,8 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 #lib-mic:focus-visible{outline:3px solid #fff;outline-offset:3px}
 [hidden]{display:none!important}
 </style>
-<link rel="stylesheet" href="tela.css?v=2612261251">
-<link rel="stylesheet" href="menu.css?v=2612261342">
+<link rel="stylesheet" href="tela.css?v=2612261526">
+<link rel="stylesheet" href="menu.css?v=2612261526">
 </head>
 <body class="carregando">
 <div id="carrega"><p id="carrega-t" role="status">Acendendo as velas…</p><div class="trilho" role="progressbar" aria-label="Carregando a sala" aria-valuemin="0" aria-valuemax="100"><i id="carrega-b"></i></div><a href="">Recarregar a página</a></div>
@@ -71,6 +71,9 @@ button.pr:disabled{background:#26232b;color:#8d8794}
   <div id="alavanca" role="application" aria-label="Andar" data-dir="" hidden><i></i><b class="c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7-7 7 7"/></svg></b><b class="b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7-7 7 7"/></svg></b><b class="e"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7-7 7 7"/></svg></b><b class="d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7-7 7 7"/></svg></b></div>
   <button id="bt-correr" type="button" aria-label="Correr" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg></button>
   <button id="bt-pular" type="button" aria-label="Pular" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l7-8 7 8M5 20h14"/></svg></button>
+  <button id="bt-atacar" type="button" aria-label="Atacar" hidden><span>Atacar</span></button>
+  <button id="bt-defender" type="button" aria-label="Defender: segure" hidden><i id="ar-guarda"></i><span>Defender</span></button>
+  <button id="bt-trocar" type="button" hidden></button>
   <button id="bt-agachar" type="button" aria-label="Agachar" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 8 7-8M5 20h14"/></svg></button>
 </div>
 <div id="arrumar" role="group" aria-label="Mudar os botões de lugar" hidden><p>Arraste cada botão para onde quiser.</p><div><button id="arr-padrao" type="button" class="bl">Padrão</button><button id="arr-desfaz" type="button" class="bl">Cancelar</button><button id="arr-pronto" type="button" class="bl" aria-pressed="true">Pronto</button></div></div>
@@ -87,6 +90,13 @@ button.pr:disabled{background:#26232b;color:#8d8794}
   <div id="ces-outros"></div>
   <div id="ces-bts"><button id="ces-sair" type="button" class="bl">Sair</button><button id="ces-mais" type="button" class="bl" hidden></button></div>
 </div>
+<!-- DESAFIO DA FLORA (mod_36_batalha.js) -->
+<div id="bat-dor" aria-hidden="true"></div>
+<div id="bat" hidden>
+  <div id="bat-topo"><b>Flora</b><div id="bat-dela" class="barra"><i></i></div><div id="bat-ferros"><div id="bat-a1" class="barra" hidden><i></i></div><div id="bat-a2" class="barra" hidden><i></i></div></div><div id="bat-minha"><div id="bat-eu" class="barra"><i></i></div><span id="bat-n" aria-label="Sua vida">100</span></div><div id="bat-amigos"></div></div>
+  <div id="bat-mira" aria-hidden="true"></div>
+  <p id="bat-conta" role="status"></p>
+</div>
 <!-- MENU DO JOGO (mod_27_menu.js) -->
 <section id="menu" class="titulo" data-pag="inicio" aria-label="Menu do jogo">
   <div id="mn-inicio">
@@ -94,7 +104,7 @@ button.pr:disabled{background:#26232b;color:#8d8794}
     <button id="mn-jogar" type="button" class="bl" aria-pressed="true">Jogar</button>
     <button id="mn-mini" type="button" class="bl" data-so="mini" hidden></button>
     <button type="button" class="bl" data-ir="amigos">Jogar com amigos</button>
-    <div class="par"><button type="button" class="bl" data-ir="mapa" data-so="jogo">Mapa</button><button type="button" class="bl" data-ir="arena" data-so="arena">Duelo</button></div>
+    <div class="par"><button type="button" class="bl" data-ir="mapa" data-so="jogo">Mapa</button><button type="button" class="bl" data-ir="armas" data-so="jogo">Armas</button><button type="button" class="bl" data-ir="desafio" data-so="jogo">Desafio</button></div>
     <button type="button" class="bl" data-ir="cinema" data-so="filme">Controlar o filme</button>
     <button id="mn-op" type="button" class="bl">Opções</button>
     <button id="menu-instalar" type="button" class="bl" hidden>Instalar o jogo</button>
@@ -191,7 +201,7 @@ button.pr:disabled{background:#26232b;color:#8d8794}
           <button id="am-copiar" type="button">📋 Copiar convite</button>
           <button id="am-mic" type="button"></button>
           <button id="am-trocar" type="button" hidden>🔑 Trocar a chave</button>
-          <button id="am-duelo" type="button" class="ok">⚔️ Duelar</button>
+          <button id="am-duelo" type="button" class="ok">⚔️ Desafiar a Flora</button>
           <button id="am-xadrez" type="button" class="ok">♟️ Xadrez</button>
           <button id="am-dama" type="button" class="ok">🔴 Dama</button>
           <button id="am-sinuca" type="button" class="ok">🎱 Sinuca</button>
@@ -206,27 +216,33 @@ button.pr:disabled{background:#26232b;color:#8d8794}
       <h2>Salão das Sombras</h2>
       <p id="mapa-aqui" role="status"></p>
       <div id="mapa">
-        <div><button type="button" data-cenario="boliche">🎳 Boliche</button><button type="button" data-cenario="aula">📗 Quadro verde</button><button type="button" data-cenario="forja">⚒️ Forja</button><button type="button" data-cenario="cozinha">🍞 Cozinha</button></div>
-        <div><button type="button" data-cenario="cinema">🎬 Telão</button><button type="button" data-cenario="jogos">♟️ Xadrez</button><button type="button" data-cenario="dama">🔴 Dama</button><button type="button" data-cenario="horta">🌿 Horta</button></div>
+        <div><button type="button" data-cenario="boliche">🎳 Boliche</button><button type="button" data-cenario="aula">📗 Quadro verde</button><button type="button" data-cenario="armas">🗡️ Armas</button><button type="button" data-cenario="forja">⚒️ Forja</button><button type="button" data-cenario="cozinha">🍞 Cozinha</button></div>
+        <div><button type="button" data-cenario="cinema">🎬 Telão</button><button type="button" data-cenario="desafio">⚔️ Armaduras</button><button type="button" data-cenario="jogos">♟️ Xadrez</button><button type="button" data-cenario="dama">🔴 Dama</button><button type="button" data-cenario="horta">🌿 Horta</button></div>
         <div><button type="button" data-cenario="basquete">🏀 Basquete</button><button type="button" data-cenario="sinuca">🎱 Sinuca</button><button type="button" data-cenario="circulo">🔵 Círculo mágico</button><button type="button" data-cenario="bau">🧰 Baú de itens</button><button type="button" data-cenario="laboratorio">⚗️ Laboratório</button></div>
       </div>
-      <p class="aj">Tudo fica no mesmo salão: dá para chegar andando. Tocar no mapa é só um atalho. O círculo azul no chão leva para a Arena: saia dele, pise de novo e espere.</p>
+      <p class="aj">Tudo fica no mesmo salão: dá para chegar andando. Tocar no mapa é só um atalho.</p>
       <button type="button" data-restaurar="aqui">↺ Voltar esta sala ao original</button>
     </div>
-    <div id="tela-arena" class="tela-pag" hidden>
-      <p id="ar-estado" role="status"></p>
-      <div class="grade">
-        <button id="ar-duelo" type="button" class="ok">⚔️ Começar o duelo</button>
-        <button id="ar-treino" type="button">🎯 Treinar feitiços</button>
-        <button id="ar-parar" type="button">⏹ Parar</button>
-        <button id="ar-zerar" type="button">Recomeçar do nível 1</button>
-      </div>
-      <p class="rot">Nível da professora</p>
-      <div class="niveis"><button type="button" data-ar-nivel="1">1. Aprendiz</button><button type="button" data-ar-nivel="2">2. Feiticeira</button><button type="button" data-ar-nivel="3">3. Grã-mestra</button></div>
-      <p class="rot">Feitiços</p>
-      <div id="ar-feiticos"></div>
-      <p class="aj">Junte o polegar e o indicador, desenhe no ar na frente do rosto e solte. Com o controle, segure o gatilho. Fora do VR, desenhe com o dedo na tela. O feitiço vai para onde você olha.</p>
-      <p class="aj">Ela também desenha antes de atacar: quando vir o traço, faça o círculo do Escudo ou saia da frente.</p>
+    <div id="tela-desafio" class="tela-pag" hidden>
+      <h2>Desafio da Flora</h2>
+      <p id="de-estado" role="status"></p>
+      <div class="grade"><button id="de-ir" type="button" class="ok">Desafiar a Flora</button><button id="de-armas" type="button">Escolher armas</button></div>
+      <button id="de-sair" type="button" hidden>Sair da luta</button>
+      <p class="rot">Nível</p>
+      <div class="niveis"><button type="button" data-de-nivel="1">1. Aprendiz</button><button type="button" data-de-nivel="2">2. Feiticeira</button><button type="button" data-de-nivel="3">3. Grã-mestra</button></div>
+      <p class="aj">A Flora vira bruxa, luta com uma foice, lança Faísca, Fogo e Gelo e dá vida às armaduras. Quem vence ganha uma arma mágica. Quanto maior o nível, mais encantamentos ela pode ter.</p>
+      <p class="aj">Quando a foice sobe ou a armadura levanta o braço, saia de perto. O desenho que brilha na frente dela mostra o feitiço que vem.</p>
+      <p class="aj">Com amigos na sala, todos podem entrar na mesma luta, e cada um ganha a sua arma. Quem cai volta depois de 12 segundos, se alguém ficar de pé.</p>
+      <p class="aj so-vr">No VR: golpeie de verdade com a espada e a lança. O cajado e a besta atiram com a pinça ou o gatilho. No arco, faça a pinça com a mão direita, puxe para trás e solte.</p>
+    </div>
+    <div id="tela-armas" class="tela-pag" hidden>
+      <h2>Armas</h2>
+      <p id="arm-mao" role="status"></p>
+      <button id="arm-desafio" type="button" class="ok">Desafiar a Flora</button>
+      <p class="rot">No baú: armas mágicas</p>
+      <div id="arm-bau" class="armas"></div>
+      <p class="rot">Na parede, ao lado da forja</p>
+      <div id="arm-parede" class="armas"></div>
     </div>
     <div id="tela-cinema" class="tela-pag" hidden>
       <p id="cine-estado" role="status"></p>
@@ -315,10 +331,11 @@ button.pr:disabled{background:#26232b;color:#8d8794}
     <button type="button" class="so-vr" data-aba="aula">🎓 Aula com a professora</button>
     <button type="button" class="so-vr" data-aba="xadrez">♟️ Xadrez</button>
     <button type="button" class="so-vr" data-aba="dama">🔴 Dama</button>
+    <button type="button" class="so-vr" data-aba="armas">🗡️ Armas</button>
+    <button type="button" class="so-vr" data-aba="desafio">⚔️ Desafio da Flora</button>
     <button type="button" class="so-vr" data-aba="cinema">🎬 Cinema</button>
     <p class="so-vr">SALAS (↺ volta ao original)</p>
     <div class="cen so-vr"><button type="button" data-cenario="salao">🏰 Salão das Sombras</button><button type="button" data-restaurar="salao" aria-label="Restaurar Salão das Sombras para o original" title="Restaurar o original">↺</button></div>
-    <div class="cen so-vr"><button type="button" data-cenario="arena">⚔️ Arena de Feitiços</button><button type="button" data-restaurar="arena" aria-label="Restaurar Arena para o original" title="Restaurar o original">↺</button></div>
     <p>PERSONALIZADOS</p>
     <div id="menu-mods"></div>
     <button type="button" data-aba="projetos">🧩 Meus projetos</button>
@@ -348,20 +365,20 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 <!-- MÓDULOS (cada um é independente; o último inicia tudo) -->
 <!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
 <script src="mod_01_nucleo.js?v=2612260935"></script>
-<script src="mod_26_opcoes.js?v=2612261342"></script>
-<script src="mod_10_banco.js?v=2612261251"></script>
+<script src="mod_26_opcoes.js?v=2612261526"></script>
+<script src="mod_10_banco.js?v=2612261526"></script>
 <script src="mod_14_voz.js?v=2412261418"></script>
-<script src="mod_03_agente.js?v=2512261917"></script>
+<script src="mod_03_agente.js?v=2612261526"></script>
 <script src="mod_02_sala.js?v=2612260935"></script>
-<script src="mod_22_castelo.js?v=2612261251"></script>
-<script src="mod_23_salao.js?v=2612261342"></script>
-<script src="mod_03_cena.js?v=2612261207"></script>
-<script src="mod_04_professora.js?v=2612261309"></script>
+<script src="mod_22_castelo.js?v=2612261526"></script>
+<script src="mod_23_salao.js?v=2612261526"></script>
+<script src="mod_03_cena.js?v=2612261526"></script>
+<script src="mod_04_professora.js?v=2612261526"></script>
 <script src="mod_05_quadro.js?v=2612260935"></script>
 <script src="mod_06_ia.js?v=2412261418"></script>
-<script src="mod_07_aula.js?v=2612261251"></script>
-<script src="mod_08_maos.js?v=2612261342"></script>
-<script src="mod_11_tela.js?v=2612261251"></script>
+<script src="mod_07_aula.js?v=2612261526"></script>
+<script src="mod_08_maos.js?v=2612261526"></script>
+<script src="mod_11_tela.js?v=2612261526"></script>
 <script src="mod_12_xadrez_regras.js?v=2412261029"></script>
 <script src="mod_13_xadrez_mesa.js?v=2612261309"></script>
 <script src="mod_30_dama_regras.js?v=2612261251"></script>
@@ -369,18 +386,19 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 <script src="mod_15_cinema.js?v=2612261120"></script>
 <script src="mod_16_mods.js?v=2612260935"></script>
 <script src="mod_17_projetos.js?v=2612260935"></script>
-<script src="mod_18_cenarios.js?v=2612261251"></script>
-<script src="mod_19_arena.js?v=2612261035"></script>
+<script src="mod_18_cenarios.js?v=2612261526"></script>
 <script src="mod_29_boliche.js?v=2612261309"></script>
 <script src="mod_32_sinuca.js?v=2612261309"></script>
 <script src="mod_33_basquete.js?v=2612261342"></script>
 <script src="mod_34_placares.js?v=2612261342"></script>
+<script src="mod_35_armas.js?v=2612261526"></script>
+<script src="mod_36_batalha.js?v=2612261526"></script>
 <script src="mod_20_rede.js?v=2612261120"></script>
-<script src="mod_21_amigos.js?v=2612261342"></script>
-<script src="mod_25_teleporte.js?v=2612261035"></script>
-<script src="mod_24_celular.js?v=2612261207"></script>
-<script src="mod_28_painel.js?v=2612261342"></script>
-<script src="mod_27_menu.js?v=2612261342"></script>
+<script src="mod_21_amigos.js?v=2612261526"></script>
+<script src="mod_25_teleporte.js?v=2612261526"></script>
+<script src="mod_24_celular.js?v=2612261526"></script>
+<script src="mod_28_painel.js?v=2612261526"></script>
+<script src="mod_27_menu.js?v=2612261526"></script>
 <script src="mod_09_inicio.js?v=2512261545"></script>
 </body>
 </html>

@@ -102,7 +102,7 @@ body:not(.jogando) #hud{display:none}
 #bol div{display:flex;gap:8px;pointer-events:auto}#bol .bl{min-height:46px;font-size:16px}
 body.bolando #hud>:not(#hud-menu){display:none!important}
 body.bolando #msg{top:auto;bottom:max(20px,env(safe-area-inset-bottom));font-size:18px;max-width:calc(100vw - 32px)}
-/* sair do minijogo (mesas e arena); boliche e sinuca têm o próprio */
+/* sair do minijogo (mesas e Desafio); boliche e sinuca têm o próprio */
 #hud #bt-sair{left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));width:62px;height:52px;font:700 17px/1 Georgia,serif;background:#7a1a24;box-shadow:inset 0 3px 0 #c8505a,inset 0 -4px 0 #3a0a10}
 body:has(#bt-sair:not([hidden])) #fps{top:72px}
 /* sinuca (mod_32) */
@@ -135,11 +135,35 @@ body.sinucando #msg{max-width:calc(100vw - 32px)}
 #ces-meus{font-size:38px;line-height:1;color:var(--dourado)}#ces-tempo.pouco{color:#ff8a7a}#ces-vale{font-size:17px;color:var(--portal)}
 #ces-outros{display:flex;flex-wrap:wrap;gap:6px}#ces-outros span{padding:4px 10px;border-radius:3px;background:#14121ae6;font:600 16px/1.3 Georgia,serif}
 #ces-bts{display:flex;gap:8px;pointer-events:auto}#ces .bl{min-height:46px;font-size:16px}
+/* armas na mão (mod_35) e Desafio (mod_36) */
+#hud>:is(#bt-atacar,#bt-defender){width:calc(var(--b)*1.35);height:calc(var(--b)*1.35);opacity:var(--opac,.85);overflow:hidden;font:700 calc(16px*var(--esc,1))/1 Georgia,serif}
+#hud>#bt-atacar{right:var(--la);bottom:var(--pe);border-radius:50%;background:conic-gradient(#b8323c var(--k,100%),#4a474e 0);box-shadow:inset 0 0 0 4px #0d0c0f80}
+#hud>#bt-atacar:active{box-shadow:inset 0 0 0 4px #ffd45a}
+#hud>#bt-defender{right:var(--la);bottom:calc(var(--pe) + var(--b)*2.72);height:calc(var(--b)*1.02)}
+#bt-defender i{position:absolute;left:0;right:0;bottom:0;height:var(--k,100%);background:#2a74a8}#bt-defender span,#bt-atacar span{position:relative;pointer-events:none}
+#hud>#bt-trocar{right:calc(var(--la) + var(--b)*1.5);bottom:calc(var(--pe) + var(--b)*2.72);width:calc(var(--b)*1.35);height:calc(var(--b)*1.02);opacity:var(--opac,.85);font:700 calc(15px*var(--esc,1))/1.1 Georgia,serif}
+body.armado #bt-pular{bottom:calc(var(--pe) + var(--b)*1.54)}body.armado #hud-mic{bottom:calc(var(--pe) + var(--b)*3.9)}
+body.armado :is(#bt-agachar,#bt-correr){right:calc(var(--la) + var(--b)*1.5)}body.armado #bt-correr{bottom:calc(var(--pe) + var(--b)*1.54)}
+#hud.canhoto :is(#bt-atacar,#bt-defender){right:auto;left:var(--la)}#hud.canhoto #bt-trocar,body.armado #hud.canhoto :is(#bt-agachar,#bt-correr){right:auto;left:calc(var(--la) + var(--b)*1.5)}
+body.armado #hud #bt-usar{bottom:calc(var(--pe) + var(--b)*4.1)}
+@media(max-height:480px){#hud>#bt-defender{right:calc(var(--la) + var(--b)*2.72);bottom:var(--pe)}#hud>#bt-trocar{right:calc(var(--la) + var(--b)*2.72);bottom:calc(var(--pe) + var(--b)*1.54)}#hud.canhoto #bt-defender,#hud.canhoto #bt-trocar{right:auto;left:calc(var(--la) + var(--b)*2.72)}body.armado #hud #bt-usar{bottom:var(--pe)}}
+body.lutando #hud-mic{display:none!important}
+#bat{position:fixed;inset:0;z-index:15;pointer-events:none}#bat[hidden],body:not(.jogando) #bat{display:none}
+#bat-topo{position:absolute;left:calc(max(12px,env(safe-area-inset-left)) + 70px);right:calc(max(12px,env(safe-area-inset-right)) + 60px);top:max(12px,env(safe-area-inset-top));max-width:520px;margin:0 auto;display:grid;gap:5px;font:700 16px/1.1 Georgia,serif;text-shadow:0 1px 3px #000}
+#bat .barra{height:16px;border:2px solid #0d0c0f;border-radius:3px;background:#2a2028;overflow:hidden}#bat .barra i{display:block;height:100%;width:var(--k,100%);background:#b050e0;transition:width .15s}
+#bat-ferros{display:grid;grid-template-columns:1fr 1fr;gap:5px}#bat-ferros .barra{height:10px}#bat-ferros .barra i{background:#aab0ba}#bat-ferros:not(:has(>:not([hidden]))){display:none}
+#bat-minha{display:grid;grid-template-columns:1fr 38px;gap:8px;align-items:center;margin-top:3px}#bat-minha .barra{height:20px}#bat-minha .barra i{background:#4fd07a}#bat-minha .gelo i{background:#9fe8ff}#bat-minha .egide{border-color:#58b6ff}#bat-n{font-size:20px}
+#bat-amigos{display:flex;flex-wrap:wrap;gap:6px}#bat-amigos span{padding:3px 8px;border-radius:3px;background:#14121ae6;font-size:14px}#bat-amigos .caido{color:#ff8a7a}
+#bat-mira{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #0008}#bat-mira.foi{animation:acertou .22s}@keyframes acertou{30%{transform:scale(2.6);background:#ffd45a}}
+#bat-conta{position:absolute;left:0;right:0;top:30%;max-width:none;margin:0;text-align:center;font:700 clamp(34px,11vw,64px)/1.1 Georgia,serif;color:var(--dourado);text-shadow:0 3px 0 #3a2208,0 0 14px #000}
+#bat-dor{position:fixed;inset:0;z-index:14;pointer-events:none;opacity:0;background:radial-gradient(#0000 45%,#c0101acc)}
+body.lutando #msg{top:auto;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 330px)}
+@media(max-height:480px){body.lutando #msg{bottom:auto;top:96px}}
 /* mudar os botões de lugar */
 #arrumar{position:fixed;z-index:22;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:min(440px,calc(100vw - 24px));padding:12px;border:2px solid #0d0c0f;border-radius:4px;background:#1a181df2}
 #arrumar p{margin:0 0 10px;text-align:center;font-size:17px}
 #arrumar div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#arrumar .bl{padding-left:4px;padding-right:4px;font-size:16px}
-body.arrumando #hud{background:#0a090e66}body.arrumando #hud>:is(#hud-mic,#alavanca,#bt-pular,#bt-agachar,#bt-correr,#bt-usar){outline:2px dashed var(--portal);outline-offset:4px;cursor:move}
+body.arrumando #hud{background:#0a090e66}body.arrumando #hud>:is(#hud-mic,#alavanca,#bt-pular,#bt-agachar,#bt-correr,#bt-usar,#bt-atacar,#bt-defender,#bt-trocar){outline:2px dashed var(--portal);outline-offset:4px;cursor:move}
 body.arrumando :is(#hud-menu,#bt-sair,#msg){display:none!important}
 /* telinha aberta fora do VR: cabeçalho com Fechar; nas telas de jogo, a cara do menu */
 #tela-topo{flex:none;display:flex;align-items:center;gap:12px;min-height:56px;padding:4px 6px 4px 16px;background:#1a181d;color:var(--dourado);font:700 21px/1.1 Georgia,serif}

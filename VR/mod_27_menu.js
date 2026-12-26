@@ -2,7 +2,7 @@
    salamagia — mod_27_menu.js
    Menu do jogo, fora do VR: tela inicial (Jogar), pausa (Continuar), opções e os avisos curtos no alto da tela.
    O jogo abre aqui e NÃO pede senha. A senha só aparece no painel da mesinha (mod_28), onde ficam a IA, o chat, as Fontes, os mods e o backup.
-   Telas de jogo que já existiam (amigos, mapa, xadrez, cinema, aula, arena) moram na telinha (#tela) e abrem com a cara do menu: JM.tela.jogo(nome, voltarAoMenu).
+   Telas de jogo que já existiam (amigos, mapa, xadrez, cinema, aula, desafio, armas) moram na telinha (#tela) e abrem com a cara do menu: JM.tela.jogo(nome, voltarAoMenu).
    No VR nada disto aparece: lá continua a telinha flutuante (mod_11).
    Opção nova: regra e valor padrão no mod_26_opcoes.js, linha em PAGINAS aqui.
    Uso: JM.menu.abrir()  .fechar()  .aberto  .titulo  .atualizar()  .recado(texto, erro)
@@ -56,7 +56,7 @@
     /* body.jogando = botões do jogo na tela; body.toque = tela de toque */
     function atualizar() {
         const jogando = !JM.emVR && !aberto && !naTelinha(); document.body.classList.toggle("jogando", jogando); document.body.classList.toggle("toque", toque.matches); menu.hidden = !aberto || !!JM.emVR; menu.classList.toggle("titulo", titulo); menu.dataset.pag = pag;
-        gid("mn-inicio").hidden = pag !== "inicio"; gid("mn-opcoes").hidden = pag !== "opcoes"; gid("mn-jogar").textContent = titulo ? "Jogar" : "Continuar"; for (const b of menu.querySelectorAll("[data-so]")) b.hidden = !(b.dataset.so === "arena" ? !titulo && JM.cenario === "arena" : b.dataset.so === "filme" ? !gid("cine-controles").hidden : b.dataset.so === "mini" ? !titulo && !!jogoAtual() : !titulo); { const j = titulo ? null : jogoAtual(); if (j) gid("mn-mini").textContent = "Sair " + j.nome; gid("mn-fim").textContent = titulo ? "Sair do jogo" : "Voltar à tela inicial"; } if (JM.celular) JM.celular.ver();
+        gid("mn-inicio").hidden = pag !== "inicio"; gid("mn-opcoes").hidden = pag !== "opcoes"; gid("mn-jogar").textContent = titulo ? "Jogar" : "Continuar"; for (const b of menu.querySelectorAll("[data-so]")) b.hidden = !(b.dataset.so === "filme" ? !gid("cine-controles").hidden : b.dataset.so === "mini" ? !titulo && !!jogoAtual() : !titulo); { const j = titulo ? null : jogoAtual(); if (j) gid("mn-mini").textContent = "Sair " + j.nome; gid("mn-fim").textContent = titulo ? "Sair do jogo" : "Voltar à tela inicial"; } if (JM.celular) JM.celular.ver();
     }
     function abrir(p) { if (JM.emVR) return; pag = p || "inicio"; aberto = true; if (pag === "opcoes") opcoes(aba); atualizar(); const b = pag === "inicio" ? gid("mn-jogar") : gid("mn-volta"); b.focus({ preventScroll: true }); }
     function fechar() { aberto = titulo = false; if (document.activeElement) document.activeElement.blur(); atualizar(); }
@@ -67,10 +67,10 @@
     }
     /* o minijogo em que a pessoa está: { nome, amigo, sair, proprio: tem o próprio botão Sair na tela }. Jogo novo: acrescentar aqui */
     function jogoAtual() {
-        if (JM.emVR) return null; if (JM.boliche.jogando) return { nome: "do boliche", amigo: JM.boliche.comAmigos, sair: JM.boliche.sair, proprio: true }; if (JM.sinuca.jogando) return { nome: "da sinuca", amigo: !!JM.sinuca.rival, sair: JM.sinuca.sair, proprio: true };
+        if (JM.emVR) return null; if (JM.batalha.lutando) return { nome: "da luta", amigo: JM.batalha.comAmigos, sair: JM.batalha.sair }; if (JM.boliche.jogando) return { nome: "do boliche", amigo: JM.boliche.comAmigos, sair: JM.boliche.sair, proprio: true }; if (JM.sinuca.jogando) return { nome: "da sinuca", amigo: !!JM.sinuca.rival, sair: JM.sinuca.sair, proprio: true };
         if (JM.basquete.jogando) return { nome: "do basquete", amigo: JM.basquete.comAmigos, sair: JM.basquete.sair, proprio: true };
         if (JM.xadrez.sentado) return { nome: "do xadrez", amigo: !!JM.xadrez.rival, sair: JM.xadrez.sair }; if (JM.dama.sentado) return { nome: "da dama", amigo: !!JM.dama.rival, sair: JM.dama.sair };
-        if (JM.cenario === "arena") return { nome: "da arena", amigo: !!JM.arena.rival, sair() { JM.arena.parar(); JM.cenarios.ir("circulo"); } }; return null;
+        return null;
     }
     async function sairDoJogo() { const j = jogoAtual(); if (!j) return false; if (j.amigo && !await JM.tela.perguntar({ texto: "Sair " + j.nome + "?\n\nA partida com o seu amigo acaba para você.", ok: "Sair" })) return false; const k = jogoAtual(); if (k && k.nome === j.nome) k.sair(); atualizar(); return true; }
     /* no jogo: volta para a tela inicial (sai do minijogo, da sala e do filme); na tela inicial: fecha o jogo */
