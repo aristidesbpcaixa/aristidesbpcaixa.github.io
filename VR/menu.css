@@ -50,7 +50,7 @@
 }
 @media(max-height:480px) and (min-aspect-ratio:1/1){
  #mn-inicio{width:min(720px,100%);grid-template-columns:1fr 1fr}
- #mn-inicio header,#mn-jogar,#mn-vr{grid-column:1/-1}#mn-inicio header{margin-bottom:2px}#mn-inicio h1{font-size:38px}#mn-inicio header p{margin-top:8px;font-size:16px}
+ #mn-inicio header,#mn-jogar,#mn-vr{grid-column:1/-1}#mn-inicio>.bl{min-height:46px}#mn-inicio header{margin-bottom:2px}#mn-inicio h1{font-size:38px}#mn-inicio header p{margin-top:8px;font-size:16px}
  #mn-jogar{min-height:56px}#mn-inicio .par{display:contents}#mn-inicio .par:not(:has(>:not([hidden]))){display:none}
  #mn-opcoes{gap:6px;padding:8px}#mn-abas .bl{min-height:44px}
 }
@@ -102,12 +102,31 @@ body:not(.jogando) #hud{display:none}
 #bol div{display:flex;gap:8px;pointer-events:auto}#bol .bl{min-height:46px;font-size:16px}
 body.bolando #hud>:not(#hud-menu){display:none!important}
 body.bolando #msg{top:auto;bottom:max(20px,env(safe-area-inset-bottom));font-size:18px;max-width:calc(100vw - 32px)}
+/* sair do minijogo (mesas e arena); boliche e sinuca têm o próprio */
+#hud #bt-sair{left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));width:62px;height:52px;font:700 17px/1 Georgia,serif;background:#7a1a24;box-shadow:inset 0 3px 0 #c8505a,inset 0 -4px 0 #3a0a10}
+body:has(#bt-sair:not([hidden])) #fps{top:72px}
+/* sinuca (mod_32) */
+#sin{position:fixed;z-index:17;inset:0;pointer-events:none}
+#sin[hidden],body:not(.jogando) #sin{display:none}
+#sin-topo{position:absolute;left:max(8px,env(safe-area-inset-left));right:calc(max(12px,env(safe-area-inset-right)) + 62px);top:max(12px,env(safe-area-inset-top));display:grid;gap:8px;justify-items:start}
+#sin-placar{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%;max-width:560px}
+#sin-placar div{min-height:52px;padding:6px 8px;background:#14121ae6;border:2px solid #0d0c0f;border-radius:3px}#sin-placar .vez{border-color:var(--portal)}
+#sin-placar b{display:block;font:700 15px/1.2 Georgia,serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sin-placar .vez b{color:var(--dourado)}
+#sin-placar span{display:flex;gap:3px;margin-top:4px}#sin-placar i{width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px #fff6}#sin-placar i.listra{background:linear-gradient(#f4f0e6 25%,var(--c) 25% 75%,#f4f0e6 75%)}
+#sin-bts{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto}#sin .bl{min-height:44px;padding:4px 10px;font-size:15px}
+#sin-forca{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:calc(max(20px,env(safe-area-inset-bottom)) + 82px);width:58px;height:min(46dvh,330px);pointer-events:auto;touch-action:none;cursor:grab;border:3px solid #0d0c0f;border-radius:8px;background:linear-gradient(#ffd45a,#ff8a28 45%,#d02020);box-shadow:inset 0 0 0 2px #fff3}
+#sin-forca[hidden]{display:none}
+#sin-forca::before{content:"";position:absolute;inset:var(--k,0%) 0 0;background:#14121ad9;border-radius:4px}
+#sin-forca i{position:absolute;left:-7px;right:-7px;top:calc(var(--k,0%)*.86);height:14%;min-height:36px;border:2px solid #0d0c0f;border-radius:4px;background:var(--pedra);box-shadow:inset 0 3px 0 var(--pedra-c),inset 0 -4px 0 var(--pedra-e);display:grid;place-items:center;font:700 13px/1 Georgia,serif;font-style:normal;color:var(--giz)}
+#sin-forca:focus-visible{outline:3px solid #fff}
+body.sinucando #msg{max-width:calc(100vw - 32px)}
+@media(max-height:480px){#sin-forca{height:46dvh;bottom:60px}#sin-topo{right:calc(max(12px,env(safe-area-inset-right)) + 70px)}#sin-placar div{min-height:0;display:flex;gap:8px;align-items:center}#sin-placar span{margin:0}}
 /* mudar os botões de lugar */
 #arrumar{position:fixed;z-index:22;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:min(440px,calc(100vw - 24px));padding:12px;border:2px solid #0d0c0f;border-radius:4px;background:#1a181df2}
 #arrumar p{margin:0 0 10px;text-align:center;font-size:17px}
 #arrumar div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#arrumar .bl{padding-left:4px;padding-right:4px;font-size:16px}
 body.arrumando #hud{background:#0a090e66}body.arrumando #hud>:is(#hud-mic,#alavanca,#bt-pular,#bt-agachar,#bt-correr,#bt-usar){outline:2px dashed var(--portal);outline-offset:4px;cursor:move}
-body.arrumando :is(#hud-menu,#msg){display:none!important}
+body.arrumando :is(#hud-menu,#bt-sair,#msg){display:none!important}
 /* telinha aberta fora do VR: cabeçalho com Fechar; nas telas de jogo, a cara do menu */
 #tela-topo{flex:none;display:flex;align-items:center;gap:12px;min-height:56px;padding:4px 6px 4px 16px;background:#1a181d;color:var(--dourado);font:700 21px/1.1 Georgia,serif}
 #tela-topo span{flex:1;min-width:0}

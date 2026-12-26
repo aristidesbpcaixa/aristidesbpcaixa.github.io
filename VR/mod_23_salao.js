@@ -68,12 +68,11 @@
         FER(b); for (let i = 0; i <= 30; i++) { const z = -7.4 + i * .18; b.cyl([4.3, 0, z], [4.3, 3.1, z], .013, .013, 5, 0); b.lathe([4.3, 3.1, z], Y, [[0, .013], [.03, .028], [.16, .001]], 5); } for (const y of [.15, 1.55, 2.95]) cx(b, 4.3, y, -4.7, .045, .06, 5.44); b.box(4.3, 1.6, -1.98, .12, 3.2, .12, .01);
         b.mat(0xd8702a, .7).ball([5.3, .125, z0], .12, 18); b.mat(0x1a100a, .8); for (const q of [Q0, qAxis(X, PI / 2), qAxis(Y, PI / 2)]) b.at([5.3, .125, z0], q, b => b.ring([0, 0, 0], .118, .122, .006, 28));
     }
-    /* 4. sinuca */
+    /* 4. sinuca: a mesa. Bolas, taco e jogo são do mod_32_sinuca.js; a luminária é um objeto à parte, para sumir na vista de cima */
+    JM.luzSinuca = b => { FER(b).cyl([0, 2.05, -.75], [0, 2.05, .75], .016, .016, 6); for (const k of [-.6, .6]) { FER(b).lathe([0, 1.82, k], Y, [[0, .2], [.1, .13], [.2, .03]], 12); b.mat(0xffc878, .5, 0, 0, 1).ball([0, 1.83, k], .055, 10); corrente(b, [0, 2.05, k], [0, 3, k], 16); FER(b).cyl([0, 3, k], [0, 7, k], .009, .009, 5, 0); } };
     function sinuca(b) {
         b.at([3.95, 0, 1.45], qAxis(Y, PI / 2), b => {
             ROCHA(b); for (const k of [-1, 1]) b.box(0, .33, k * .8, 1, .66, .36, .03); MAD(b); for (const i of [-1, 1]) b.box(i * .68, .8, 0, .14, .14, 2.5, .02).box(0, .8, i * 1.18, 1.5, .14, .14, .02); b.box(0, .68, 0, 1.3, .12, 2.3, .02); b.mat(0x1a7044, 1, 0, T.veludo); cx(b, 0, .8, 0, 1.24, .02, 2.24); b.mat(0x060505, .9); for (const i of [-1, 1]) for (const k of [-1, 0, 1]) b.cyl([i * .61, .8, k * 1.11], [i * .61, .875, k * 1.11], .055, .06, 12, 2); OURO(b); for (const i of [-1, 1]) for (const k of [-1, 1]) b.box(i * .69, .85, k * 1.19, .15, .06, .15, .01);
-            const C = [0xe8c020, 0x2050b0, 0xc02a28, 0x5a2a8a, 0xe07020, 0x1f7a3a, 0x7a1a24, 0x151518]; let n = 0; for (let r = 0; r < 5; r++) for (let i = 0; i <= r; i++) b.mat(C[n++ % 8], .12, .05).ball([(i - r / 2) * .062, .839, .5 + r * .054], .029, 12); b.mat(0xf4f0e6, .12).ball([0, .839, -.62], .029, 12); b.mat(0xc89a58, .4, 0, T.madeira).cyl([.12, .87, -.75], [.3, .9, -1.95], .006, .014, 8);
-            FER(b).cyl([0, 2.05, -.75], [0, 2.05, .75], .016, .016, 6); for (const k of [-.6, .6]) { FER(b).lathe([0, 1.82, k], Y, [[0, .2], [.1, .13], [.2, .03]], 12); b.mat(0xffc878, .5, 0, 0, 1).ball([0, 1.83, k], .055, 10); corrente(b, [0, 2.05, k], [0, 3, k], 16); FER(b).cyl([0, 3, k], [0, 7, k], .009, .009, 5, 0); }
         });
         /* suporte de tacos, na ponta da grade */ MAD(b).box(4.3, 1.15, -1.8, .5, .06, .1, .01).box(4.3, .1, -1.8, .5, .08, .2, .01); for (let i = 0; i < 4; i++) b.mat(0xc89a58, .4, 0, T.madeira).cyl([4.12 + i * .12, .12, -1.76], [4.12 + i * .12, 1.6, -1.8], .013, .006, 6);
     }

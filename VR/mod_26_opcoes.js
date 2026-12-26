@@ -14,7 +14,7 @@
         visao: { v: 1, lista: [1, 2, 3] }, fov: { v: 60, min: 45, max: 90 }, balanco: { v: false },
         nome: { v: "", texto: 20 }, chave: { v: "", texto: 20 }, salas: { v: {}, salas: true },   /* chave = a da minha sala; salas = as dos amigos: { CHAVE: nome do dono } */
         altura: { v: 174, min: 100, max: 210 },
-        qualidade: { v: "media", lista: ["baixa", "media", "alta"] }, brilho: { v: 100, min: 60, max: 180 }, cheia: { v: true }, fps: { v: false }, recorde: { v: 0, min: 0, max: 300 },   /* recorde = boliche */
+        qualidade: { v: "media", lista: ["baixa", "media", "alta"] }, brilho: { v: 100, min: 60, max: 180 }, cheia: { v: true }, fps: { v: false }, sinuca: { v: "medio", lista: ["facil", "medio", "dificil"] }, recorde: { v: 0, min: 0, max: 300 },   /* sinuca = nível da Flora; recorde = boliche */
         lugares: { v: {}, lugares: true }   /* botões que a pessoa arrastou: { retrato: { pular: [x, y] }, paisagem: {…} }, de 0 a 1 */
     };
     const novo = r => typeof r.v === "object" ? {} : r.v;

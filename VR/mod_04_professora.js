@@ -5,7 +5,7 @@
    Uso pelos outros módulos:
      JM.prof.modo = "parada" | "ouvir" | "pensar" | "falar" | "quadro"
      JM.prof.boca = 0..1        (abertura da boca; quem controla é o mod_06_ia.js)
-     JM.prof.mesas = { xadrez, dama }  (true = vai deslizando até a mesa; volta ao quadro para escrever)
+     JM.prof.mesas = { xadrez, dama, sinuca }  (true = vai deslizando até a mesa; volta ao quadro para escrever)
      JM.prof.varinha = [x,y,z]  (ponto que a varinha aponta fora do modo "quadro": a peça que ela move)
      JM.prof.olhar = [x,y,z]    (ponto que ela observa quando está parada; null = olha para o aluno)
      JM.prof.apontar = [x,y,z]  (ponto do quadro para onde a varinha aponta no modo "quadro")
@@ -15,7 +15,7 @@
     if (!window.JM || !JM.gl) return;
     const { M, T } = JM;
     const { sin, cos, PI, min, max, abs, sqrt, add, sub, mul, dot, cross, len, norm, mix3, clamp, qAxis, qMul, qInv, qRot, qLerp, qFromTo, trs, mm, lin, X, Y, Z, Q0 } = M;
-    const LAR = [-1.4, 0, 2.62], MESAS = { xadrez: [JM.MESA_XADREZ[0], 0, JM.MESA_XADREZ[1] - .76], dama: [JM.MESA_DAMA[0], 0, JM.MESA_DAMA[1] - .9] }, CASA = JM.PROF_LUGAR = [...LAR];   /* CASA = onde ela está agora */
+    const LAR = [-1.4, 0, 2.62], MESAS = { xadrez: [JM.MESA_XADREZ[0], 0, JM.MESA_XADREZ[1] - .76], dama: [JM.MESA_DAMA[0], 0, JM.MESA_DAMA[1] - .9], sinuca: [3.6, 0, -.72] }, CASA = JM.PROF_LUGAR = [...LAR];   /* CASA = onde ela está agora */
     const COR = { pele: 0xc58e6a, labio: 0xa5484a, cabelo: 0x5a2f1c, sobr: 0x3a1d12, manto: 0x4a2352, manto2: 0x6d3a68, capa: 0x37502f, ouro: 0xc9a24a, folha: 0x4f8a3c, flor: 0xe9b7c4, madeira: 0x6a4426 };
     const suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, gau = (x, s) => Math.exp(-x * x / (2 * s * s));
     const mistura = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
@@ -182,8 +182,8 @@
         if (!I) return; const tam = aparecer(dt);
         const k = v => 1 - Math.exp(-dt * v), aluno = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p;
         /* caminho entre o quadro e a mesa de xadrez: sai e chega devagar */
-        const pede = prof.mesas.xadrez ? "xadrez" : prof.mesas.dama ? "dama" : ""; if (pede && lugar <= 0) mesa = pede;   /* só troca de mesa depois de passar pelo quadro */
-        const MESA = MESAS[mesa], quer = pede === mesa && prof.modo !== "quadro" ? 1 : 0, passo = dt / (mesa === "dama" ? 4.2 : 2.6); lugar += clamp(quer - lugar, -passo, passo); const onde = suave(0, 1, lugar); const L0 = prof.lar || LAR; for (const i of [0, 2]) CASA[i] = L0[i] + (MESA[i] - L0[i]) * onde; if (mesa === "dama") CASA[2] -= .9 * sin(PI * onde);   /* desvia da mesa de xadrez */
+        const pede = prof.mesas.xadrez ? "xadrez" : prof.mesas.dama ? "dama" : prof.mesas.sinuca ? "sinuca" : ""; if (pede && lugar <= 0) mesa = pede;   /* só troca de mesa depois de passar pelo quadro */
+        const MESA = MESAS[mesa], quer = pede === mesa && prof.modo !== "quadro" ? 1 : 0, passo = dt / (mesa === "xadrez" ? 2.6 : 4.2); lugar += clamp(quer - lugar, -passo, passo); const onde = suave(0, 1, lugar); const L0 = prof.lar || LAR; for (const i of [0, 2]) CASA[i] = L0[i] + (MESA[i] - L0[i]) * onde; if (mesa === "dama") CASA[2] -= .9 * sin(PI * onde);   /* desvia da mesa de xadrez */
         const m = prof.modo === "quadro" && onde > .15 ? "falar" : prof.modo, ap = m === "quadro" ? prof.apontar : prof.varinha;
         /* corpo vira devagar para o aluno; no modo quadro, um pouco para o quadro */
         const v = sub(aluno, CASA); const base = (prof.rumo || 0) * (1 - onde), rel = Math.atan2(v[0], v[2]) - base; let ay = clamp(Math.atan2(sin(rel), cos(rel)), -.7, 1.9); if (m === "quadro") ay = min(1.75, ay + .55); ay += base;

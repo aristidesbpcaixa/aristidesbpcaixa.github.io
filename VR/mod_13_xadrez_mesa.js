@@ -224,7 +224,11 @@
         JM.cenarios.ir("jogos", { lugar: [OX, OZ + .64 * EU, EU > 0 ? 0 : PI] }); mudarBotoes(); comecar(); if (!JM.emVR) { Object.assign(JM.cam, { yaw: EU > 0 ? 0 : PI, pit: -.66, fixa: 1.55 }); JM.cam.p = [OX, 1.55, OZ + .8 * EU]; JM.tela.esconder(true); }
         dizer(acabou ? "A partida acabou. Toque em Nova partida." : jogo.v * EU > 0 ? "Sua vez: pegue uma peça." : rival ? "Vez de " + nomeRival + "." : "A professora está pensando…");
     }
+    /* levanta da mesa. Com amigo, a partida acaba; com a Flora ela fica guardada e continua ao voltar */
+    function sair() { largar(); if (rival) { JM.amigos.enviar({ t: "xz", sai: 1 }, rival); semRival("Você saiu da partida."); } ativa = false; const s = JM.cam.p[2] < OZ ? -1 : 1; if (!JM.emVR && sentado()) { JM.cam.fixa = null; JM.cam.p = [OX, JM.cam.p[1], OZ + 1.5 * s]; JM.cam.pit = -.12; } }
+    const sentado = () => !!JM.cam.fixa && naSala() && hypot(JM.cam.p[0] - OX, JM.cam.p[2] - OZ) < 1.1;
     JM.xadrez = {
+        sair, get sentado() { return sentado() || !!rival; },
         arquivo: "mod_12_xadrez_regras.js", pegar, soltar, apontar, irParaMesa, nova, voltar, dica, nivel: mudarNivel, peca, arrumar() { largar(); for (const p of pecas) { p.pos = casaDe(p); p.t = 1; } refazMarcas = true; }, alunoNaMesa: false, comRival, doRival, semRival, get rival() { return rival; },
         /* texto que vai junto com as perguntas para a IA, para ela poder comentar a partida */
         contexto() { if (rival) return " O usuário está jogando xadrez com um amigo, não com você. Posição em FEN: " + R.paraFen(jogo) + ". Só fale da partida se ele perguntar."; if (!feitos.length) return ""; return " Você e o aluno têm uma partida de xadrez no salão: ele joga com as brancas e você com as pretas. Posição em FEN: " + R.paraFen(jogo) + ". Último lance: " + descrever(feitos[feitos.length - 1]) + "." + (acabou ? " A partida acabou (" + acabou + ")." : "") + " Só fale da partida se ele perguntar."; },

@@ -214,13 +214,13 @@
         const b = gid("bol-mais"); b.hidden = !(fim ? sou() : sou() && outro); b.textContent = fim ? "Jogar de novo" : "Pular a vez"; b.onclick = fim ? deNovo : pular;
     }
     JM.boliche = {
-        usar, doAmigo, saiu, entrou(id) { difundir(id); }, get jogando() { return dentro; }, texto: () => jogo && jogo.dono ? "Entrar no boliche" : "Jogar boliche",
+        usar, doAmigo, saiu, entrou(id) { difundir(id); }, get jogando() { return dentro; }, get comAmigos() { return !!jogo && jogo.j.length > 1; }, texto: () => jogo && jogo.dono ? "Entrar no boliche" : "Jogar boliche",
         /* para os testes */ quadros, novaJogada, passo, sobrou, doDeslize, lancar, sair, limpo, get estado() { return { jogo, dentro, sim: !!sim, pronto: pronto(), some, volta }; }
     };
     JM.registrar("boliche", 91, async function () {
         const pino = JM.mesh(b => { b.mat(0xe8dcc0, .35).lathe([0, 0, 0], Y, [[0, .026], [.05, .042], [.12, .056], [.2, .04], [.26, .022], [.3, .028], [.345, .03], [.375, .012]], 16); b.mat(0xb02030, .4).cyl([0, .255, 0], [0, .27, 0], .0245, .025, 14, 0); }); pinos = LUGAR.map(l => JM.adicionar(pino, trs(mundo([l[0], P.topo, l[2]])), { nome: "boliche", cen: "salao", pe: true }));
         bola = JM.adicionar(JM.mesh(b => { b.mat(0x6a35c8, .12, .1).ball([0, 0, 0], RB, 24); b.mat(0x140a20, .8); for (const [x, z] of [[-.022, -.01], [.022, -.01], [0, .036]]) b.ball([x, RB * .93, z], .013, 8); }), FORA, { nome: "boliche", cen: "salao" });
         seta = JM.adicionar(JM.mesh(b => { b.mat(0x4ac0ff, .5, 0, 0, .9); for (let i = 0; i < 4; i++) b.at([0, 0, -i * .42], qAxis(X, -PI / 2), b => b.ext([[-.05, 0], [0, .05], [.05, 0], [.05, .05], [0, .1], [-.05, .05]], .003)); }), FORA, { nome: "boliche", cen: "salao", oculto: true });
-        ligarDedo(); gid("bol-sair").onclick = sair; JM.ganchos.push(animar);
+        ligarDedo(); gid("bol-sair").onclick = () => JM.menu.sairDoJogo(); JM.ganchos.push(animar);
     });
 })();
