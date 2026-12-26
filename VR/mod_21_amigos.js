@@ -53,19 +53,19 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 2: POSIÇÃO, 15 VEZES POR SEGUNDO          */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* pacote: [1, cenário, ato (0 parado, 1 atacando, 2 defendendo), ossos da mão 1, ossos da mão 2, 0] e depois números de 16 bits: cabeça (3), rumo (4), sem uso (3), ossos (2 pontos cada) */
+    /* pacote: [1, cenário, ato (0 parado, 1 atacando, 2 defendendo), ossos da mão 1, ossos da mão 2, armas do VR (1 = tem a da mão principal, 2 = tem a da outra)] e depois números de 16 bits: cabeça (3), rumo (4), sem uso (3), ossos (2 pontos cada) e, para cada arma, lugar (3) e giro (4) */
     const K = 4000, POSE = 13;
     const camQ = () => qMul(qAxis(Y, JM.cam.yaw), qAxis(X, JM.cam.pit));
     function empacotar() {
-        const vr = JM.emVR && JM.cabeca && JM.cabeca.q, p = vr ? JM.cabeca.p : JM.cam.p, q = vr ? JM.cabeca.q : camQ(), m = vr && JM.maos ? [...JM.maos.values()].filter(h => h.ossos && h.ossos.length).slice(0, 2).map(h => h.ossos.slice(0, 40)) : [], n = (m[0] || []).length + (m[1] || []).length;
-        const b = new ArrayBuffer(6 + 2 * (10 + n * 6)); new Uint8Array(b, 0, 6).set([1, max(0, CENS.indexOf(JM.cenario)), JM.armas.gestoAtual, (m[0] || []).length, (m[1] || []).length, 0]); const v = new Int16Array(b, 6); let i = 0; const poe = (l, k) => { for (const x of l) v[i++] = clamp(Math.round(x * k), -32767, 32767); };
-        poe(p, K); poe(q, 32000); poe([0, 0, 0], K); for (const o of m) for (const [a, c] of o) { poe(a, K); poe(c, K); } return b;
+        const vr = JM.emVR && JM.cabeca && JM.cabeca.q, p = vr ? JM.cabeca.p : JM.cam.p, q = vr ? JM.cabeca.q : camQ(), m = vr && JM.maos ? [...JM.maos.values()].filter(h => h.ossos && h.ossos.length).slice(0, 2).map(h => h.ossos.slice(0, 40)) : [], n = (m[0] || []).length + (m[1] || []).length, av = JM.armas.posesVR, as = av ? [av.d, av.e] : [null, null], na = as.filter(Boolean).length;
+        const b = new ArrayBuffer(6 + 2 * (10 + n * 6 + na * 7)); new Uint8Array(b, 0, 6).set([1, max(0, CENS.indexOf(JM.cenario)), JM.armas.gestoAtual, (m[0] || []).length, (m[1] || []).length, (as[0] ? 1 : 0) + (as[1] ? 2 : 0)]); const v = new Int16Array(b, 6); let i = 0; const poe = (l, k) => { for (const x of l) v[i++] = clamp(Math.round(x * k), -32767, 32767); };
+        poe(p, K); poe(q, 32000); poe([0, 0, 0], K); for (const o of m) for (const [a, c] of o) { poe(a, K); poe(c, K); } for (const a of as) if (a) { poe(a[0], K); poe(a[1], 32000); } return b;
     }
     function desempacotar(p, b) {
-        const g = gente.get(p.id); if (!g || b.byteLength < 26 || b.byteLength % 2) return; const c = new Uint8Array(b, 0, 6), v = new Int16Array(b, 6); if (c[0] !== 1 || c[1] >= CENS.length || c[3] > 40 || c[4] > 40 || v.length !== 10 + (c[3] + c[4]) * 6) return;
+        const g = gente.get(p.id); if (!g || b.byteLength < 26 || b.byteLength % 2) return; const c = new Uint8Array(b, 0, 6), v = new Int16Array(b, 6); if (c[0] !== 1 || c[1] >= CENS.length || c[3] > 40 || c[4] > 40 || c[5] > 3 || v.length !== 10 + (c[3] + c[4]) * 6 + ((c[5] & 1) + (c[5] >> 1)) * 7) return;
         const l3 = i => [v[i] / K, v[i + 1] / K, v[i + 2] / K], q = [v[3], v[4], v[5], v[6]].map(x => x / 32000); if (abs(Math.hypot(...q) - 1) > .1) return; if (!JM.castelo.SALAS[CENS[c[1]]]) { g.visto = 0; return; }   /* amigo em versão antiga, numa sala que não existe mais */
         const de = g.cen, muda = de !== CENS[c[1]];
-        g.cen = CENS[c[1]]; g.visto = performance.now(); g.alvoP = l3(0); g.alvoQ = qNorm(q); let i = 10; g.alvoO = [c[3], c[4]].map(n => Array.from({ length: n }, () => { const o = [l3(i), l3(i + 3)]; i += 6; return o; }));
+        g.cen = CENS[c[1]]; g.visto = performance.now(); g.alvoP = l3(0); g.alvoQ = qNorm(q); let i = 10; g.alvoO = [c[3], c[4]].map(n => Array.from({ length: n }, () => { const o = [l3(i), l3(i + 3)]; i += 6; return o; })); { const w = [1, 2].map(b => { if (!(c[5] & b)) return null; const o = [l3(i), qNorm([v[i + 3], v[i + 4], v[i + 5], v[i + 6]].map(x => x / 32000))]; i += 7; return o[1].every(Number.isFinite) ? o : null; }); g.alvoA = c[5] ? w : null; }
         if (!g.p) { g.p = g.alvoP; g.q = g.alvoQ; }
         else if (muda) { const p = JM.castelo.converter(g.p, de, g.cen), perto = len(sub(p, g.alvoP)) < 2, k = JM.castelo.giro(de, g.cen); g.p = perto ? p : g.alvoP; g.q = perto ? qMul(qAxis(Y, k), g.q) : g.alvoQ; g.giro += k; g.ossos = [[], []]; }   /* passou por uma porta: continua de onde estava, nas medidas da sala nova */
         if (muda) { for (const it of g.itens) it.cen = g.cen; mostrar(); } g.ato = c[2] < 3 ? c[2] : 0;
@@ -81,7 +81,7 @@
         for (const g of gente.values()) {
             const ve = !!g.p && ja - g.visto < 6000, olho = g.cen ? JM.castelo.converter(eu, JM.cenario, g.cen) : eu; for (const it of g.itens) it.oculto = !ve; if (g.alvoO[0].length || g.alvoO[1].length) g.itens[3].oculto = true;   /* quem usa o Quest já mostra as próprias mãos */
             if (g.som) g.som.volume = g.mudo ? 0 : ve ? clamp(1.25 - len(sub(g.p, olho)) * .06, .3, 1) : .8; if (!ve) continue;
-            g.p = mix3(g.p, g.alvoP, k); g.q = qLerp(g.q, g.alvoQ, k); g.alvoO.forEach((o, h) => { const v = g.ossos[h]; g.ossos[h] = v && v.length === o.length ? o.map(([a, c], i) => [mix3(v[i][0], a, k), mix3(v[i][1], c, k)]) : o; });
+            g.p = mix3(g.p, g.alvoP, k); g.q = qLerp(g.q, g.alvoQ, k); { const n = g.alvoA, a = g.armasVR; g.armasVR = n && n.map((w, i) => w && a && a[i] ? [mix3(a[i][0], w[0], k), qLerp(a[i][1], w[1], k)] : w); } g.alvoO.forEach((o, h) => { const v = g.ossos[h]; g.ossos[h] = v && v.length === o.length ? o.map(([a, c], i) => [mix3(v[i][0], a, k), mix3(v[i][1], c, k)]) : o; });
             const f = qRot(g.q, [0, 0, -1]), rumo = Math.atan2(-f[0], -f[2]); let d = rumo - g.giro; d -= 2 * PI * Math.round(d / (2 * PI)); g.giro += d * (1 - Math.exp(-dt * 4)); const alto = max(.5, g.p[1] - .13), tras = qRot(qAxis(Y, g.giro), [0, 0, .04]);
             g.itens[0].M = trs(add(g.p, qRot(g.q, [0, 0, .06])), g.q); g.itens[1].M = trs([g.p[0] + tras[0], 0, g.p[2] + tras[2]], qAxis(Y, g.giro), [1, alto / 1.4, 1]); g.itens[3].M = g.itens[1].M;
             const n = add(g.p, [0, .5, 0]), v = sub(olho, n), e = clamp(len(v) * .45, 1, 2.2); g.itens[2].M = trs(n, qAxis(Y, Math.atan2(v[0], v[2])), [e, e, e]); desenharMaos(g, L); if (g.armas) JM.armas.noAmigo(L, g.armas, g, alto / 1.4, dt);

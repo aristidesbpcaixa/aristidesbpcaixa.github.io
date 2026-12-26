@@ -202,7 +202,7 @@ void main(){
     /* de onde se vê: pelos olhos, de costas ou de frente (a câmera para na parede). O menu (mod_27) pode pedir outra vista. */
     function olhar(t) {
         const jogo = JM.camera && !(JM.menu && JM.menu.aberto) && JM.camera(t); if (jogo) return jogo;   /* um jogo do salão (mod_29) escolhe a vista */
-        const m = JM.menu && JM.menu.vista(t); if (m && m.p) return m; const n = m && m.visao || (cam.fixa || JM.batalha && JM.batalha.lutando ? 1 : JM.opcoes.visao), q = camQ(), desvio = m && m.desvio; if (n === 1) return { p: cam.p, q, desvio };
+        const m = JM.menu && JM.menu.vista(t); if (m && m.p) return m; const n = m && m.visao || (cam.fixa || JM.batalha && JM.batalha.lutando || JM.armas && JM.armas.mirando ? 1 : JM.opcoes.visao), q = camQ(), desvio = m && m.desvio; if (n === 1) return { p: cam.p, q, desvio };
         const g = n === 3 ? qMul(qAxis(M.Y, cam.yaw + PI), qAxis(M.X, -cam.pit)) : q, tras = qRot(g, [0, 0, 1]), S = JM.castelo.SALAS[JM.cenario], ini = add(cam.p, [0, n === 3 ? 0 : .15, 0]); let d = 0; for (; d < 2.3; d += .1) { const x = add(ini, mul(tras, d + .1)); if (abs(x[0]) > S.W - .3 || abs(x[2]) > S.D - .3 || x[1] < .2 || x[1] > S.H1) break; } return { p: add(ini, mul(tras, d)), q: g, fora: d > .5, desvio };
     }
     function telaQuadro(dt, t) {

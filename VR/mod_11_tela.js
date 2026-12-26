@@ -4,7 +4,7 @@
    Config, Chat e Fontes são as telas do mod_03_agente.js, sem modificar nada dele: é ele mesmo que põe os três botões
    na barra. No menu ☰ ficam os cenários (mod_18), os mods personalizados (mod_17), o backup, bloquear e esconder.
    - Fora do VR ela é uma janela da página (#tela), aberta pelo painel da parede (mod_28: IA, chat, Fontes, mods, backup) ou pelo menu do jogo
-     (mod_27: amigos, mapa, xadrez, cinema, aula, desafio, armas, sem senha).
+     (mod_27: amigos, mapa, xadrez, cinema, aula, desafio, armas, sem senha; no VR também "inicio" e "opcoes").
    - No VR a página não aparece. Então este módulo DESENHA a mesma janela num quadro flutuante, a cada mudança, e
      devolve para ela os toques: indicador na tela, ou apontar e fazer a pinça / apertar o gatilho.
      Segurar e arrastar = rolar. Pegar a alça dourada (embaixo) ou a moldura e arrastar = mover a telinha. Campo de texto = abre o teclado. Lista, confirmação e link = janela própria.
@@ -21,14 +21,14 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     let novo = false, atual = "login", configPronta = false;
     /* telas de jogo: não precisam de senha e, fora do VR, abrem com a cara do menu */
-    const DE_JOGO = { amigos: "Jogar com amigos", mapa: "Mapa", xadrez: "Xadrez", dama: "Dama", desafio: "Desafio da Flora", armas: "Armas", cinema: "Cinema", aula: "Aula com a Flora" };
-    const PAGINAS = ["login", "aula", "xadrez", "dama", "cinema", "desafio", "armas", "mapa", "amigos", "projetos", "backup", "config"], doAgente = n => n === "config" || n === "fontes";
+    const DE_JOGO = { inicio: "Início", opcoes: "Opções", amigos: "Jogar com amigos", mapa: "Mapa", xadrez: "Xadrez", dama: "Dama", desafio: "Desafio da Flora", armas: "Armas", cinema: "Cinema", aula: "Aula com a Flora" };
+    const PAGINAS = ["login", "inicio", "opcoes", "aula", "xadrez", "dama", "cinema", "desafio", "armas", "mapa", "amigos", "projetos", "backup", "config"], doAgente = n => n === "config" || n === "fontes";
     /* deixa visível só a página pedida (Config e Fontes moram na mesma, a do mod_03) */
     function pagina(n) { atual = n; const p = doAgente(n) ? "config" : n; for (const k of PAGINAS) gid("tela-" + k).hidden = k !== p; }
     function menu(abrir) { gid("tela-menu").hidden = gid("tela-menu-fundo").hidden = !abrir; if (abrir) document.dispatchEvent(new CustomEvent("jogo:menu")); }
     function aba(nome) {
-        if (!JM.banco.aberto && !DE_JOGO[nome]) nome = "login"; else if (!["chat", "config", "fontes", "aula", "xadrez", "dama", "cinema", "desafio", "armas", "mapa", "amigos", "projetos", "backup"].includes(nome)) nome = "chat";
-        fecharTeclado(); menu(false); gid("tela-barra").hidden = nome === "login"; tela.classList.toggle("jogo", !!DE_JOGO[nome] && !JM.emVR); gid("tela-nome").textContent = DE_JOGO[nome] || "Painel mágico"; for (const b of gid("tela-menu").querySelectorAll("[data-aba]")) b.classList.toggle("ativo", b.dataset.aba === nome);
+        if (!JM.banco.aberto && !DE_JOGO[nome]) nome = "login"; else if (!["inicio", "opcoes", "chat", "config", "fontes", "aula", "xadrez", "dama", "cinema", "desafio", "armas", "mapa", "amigos", "projetos", "backup"].includes(nome)) nome = "chat";
+        fecharTeclado(); menu(false); gid("tela-barra").hidden = nome === "login" && !JM.emVR; if (nome === "opcoes") JM.menu.opcoesVR(gid("opc-vr")); tela.classList.toggle("jogo", !!DE_JOGO[nome] && !JM.emVR); gid("tela-nome").textContent = DE_JOGO[nome] || "Painel mágico"; for (const b of gid("tela-menu").querySelectorAll("[data-aba]")) b.classList.toggle("ativo", b.dataset.aba === nome);
         abaAtual = doAgente(nome) ? "agente" : nome; const ir = window.agenteIr;
         if ((nome === "chat" || doAgente(nome)) && typeof ir !== "function") { pagina("config"); gid("palco").textContent = "⚠️ O arquivo mod_03_agente.js não foi carregado."; return; }
         if (nome !== atual) gid("tela-config").scrollTop = 0; pagina(nome); if (nome === "cinema" && JM.cinema) JM.cinema.listar(); if (nome === "projetos" && JM.projetos) JM.projetos.abrir(); if (nome === "chat" || doAgente(nome)) ir(nome); else if (typeof window.agenteAoTrocarAba === "function") window.agenteAoTrocarAba();
@@ -60,7 +60,8 @@
     function jogo(n, menuDepois) { voltarAoMenu = !!menuDepois; aba(n); esconder(false); }
     function painel() { voltarAoMenu = false; if (atual === "login" || DE_JOGO[atual] || !JM.banco.aberto) aba("chat"); esconder(false); }
     function fechar() { const v = voltarAoMenu; voltarAoMenu = false; menu(false); esconder(true); if (v) JM.menu.abrir("inicio"); }
-    function paraVR() { tela.classList.remove("jogo", "pergunta"); voltarAoMenu = false; if (atual === "login") aba("login"); esconder(false); }
+    function paraVR() { tela.classList.remove("jogo", "pergunta"); voltarAoMenu = false; if (!JM.banco.aberto || DE_JOGO[atual] || atual === "login") aba("inicio"); else gid("tela-barra").hidden = false; esconder(false); }   /* no VR ela abre no Início: os jogos não pedem senha */
+    function deVR() { if (DE_JOGO[atual] || atual === "login") esconder(true); if (atual === "login") gid("tela-barra").hidden = true; }
     /* pinta a tela aberta na textura, para o painel da parede mostrar a última coisa que a pessoa viu */
     let fotografada = false;
     function retrato() { if (!tex || !JM.banco.aberto || DE_JOGO[atual] || atual === "login") return; const c = tela.className; tela.className = "emvr"; try { desenhar(); compor(); fotografada = true; } catch (e) { console.warn(e); } tela.className = c; }
@@ -351,7 +352,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 7: LIGAÇÃO COM A PÁGINA                   */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    JM.tela = { aba, menu, jogo, painel, fechar, paraVR, get tex() { return tex; }, get fotografada() { return fotografada; }, lugarPadrao, mostrar, esconder, alternar, abrirLink, perguntar, mudou, get atual() { return atual; }, /* para os testes */ get canvas() { return cnv; }, get lugar() { return { pos, q, W, H, PW, PH, alcaY: alcaY(), movida: !!guardado }; } };
+    JM.tela = { aba, menu, jogo, painel, fechar, paraVR, deVR, get tex() { return tex; }, get fotografada() { return fotografada; }, lugarPadrao, mostrar, esconder, alternar, abrirLink, perguntar, mudou, get atual() { return atual; }, /* para os testes */ get canvas() { return cnv; }, get lugar() { return { pos, q, W, H, PW, PH, alcaY: alcaY(), movida: !!guardado }; } };
     JM.registrar("tela", 55, async function () {
         cnv = document.createElement("canvas"); limpo = document.createElement("canvas"); cnv.width = limpo.width = PW * ESC; cnv.height = limpo.height = PH * ESC; tex = JM.canvasTex(cnv);
         moldura = JM.adicionar(JM.mesh(b => { b.mat(0x4a2c18, .6, 0, T.madeira); const e = .014; b.box(0, H / 2 + e / 2, -.004, W + e * 2, e, .02, .004).box(0, -H / 2 - e / 2, -.004, W + e * 2, e, .02, .004); for (const s of [-1, 1]) b.box(s * (W / 2 + e / 2), 0, -.004, e, H, .02, .004); b.box(0, 0, -.01, W, H, .008, .002); }), null, { nome: "telinha", oculto: true });
@@ -369,7 +370,7 @@
         tela.addEventListener("click", e => {
             const b = e.target.closest("[data-barra],[data-aba],[data-rolar],[data-clique]"); if (!b) return;
             if (b.dataset.barra) aba(b.dataset.barra); else if (b.dataset.aba) aba(b.dataset.aba); else if (b.dataset.clique === "alternarMenu") menu(gid("tela-menu").hidden);
-            else if (b.dataset.rolar) { const cxs = ["modal-lista", "tela-menu", "ia-chat-mensagens", "tela-login", "tela-aula", "tela-xadrez", "tela-dama", "tela-cinema", "tela-projetos", "tela-desafio", "tela-armas", "tela-mapa", "tela-amigos", "tela-backup", "tela-config"].map(gid).filter(x => x && x.offsetParent && rolavel(x)); if (cxs[0]) { cxs[0].scrollTop += b.dataset.rolar * 260; mudou(); } }
+            else if (b.dataset.rolar) { const cxs = ["modal-lista", "tela-menu", "ia-chat-mensagens", "tela-login", "tela-inicio", "tela-opcoes", "tela-aula", "tela-xadrez", "tela-dama", "tela-cinema", "tela-projetos", "tela-desafio", "tela-armas", "tela-mapa", "tela-amigos", "tela-backup", "tela-config"].map(gid).filter(x => x && x.offsetParent && rolavel(x)); if (cxs[0]) { cxs[0].scrollTop += b.dataset.rolar * 260; mudou(); } }
         });
         /* no VR: escolher arquivo ou câmera não abre, e pôr o cursor num campo chamaria o teclado do Quest por cima do nosso */
         tela.addEventListener("click", e => { if (JM.emVR && e.target.type === "file") { e.preventDefault(); mostrarAlerta("Para anexar foto ou arquivo, saia do VR. O anexo fica no chat quando você voltar.", "erro"); } }, true);

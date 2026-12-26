@@ -1,6 +1,7 @@
 /* =====================================================================
    salamagia — mod_33_basquete.js
-   Basquete na cesta do salão: 60 segundos para fazer o máximo de pontos, sozinho ou com amigos ao mesmo tempo. Por enquanto só fora do VR.
+   Basquete na cesta do salão: 60 segundos para fazer o máximo de pontos, sozinho ou com amigos ao mesmo tempo, no celular ou no VR.
+   - No VR: pinça ou gatilho pega a bola; arremessar com a mão e soltar (vr, BLOCO 5). A pessoa fica onde quiser: de perto vale 2, de longe vale 3.
    - Arremesso: deslizar o dedo para cima. A velocidade dá a força, a inclinação dá a direção; perto do certo, o jogo ajuda (AJUDA).
    - Depois de cada cesta a pessoa muda de lugar (PONTOS). De perto vale 2, de longe vale 3; sem encostar no aro nem na tabela, +1.
    - Amigos (mod_21, mensagens t: "bk"): "abre" { s } começou, faltam s segundos · "entra" · "estou" · "ja" começar logo · "arr" { p, v } arremesso
@@ -21,8 +22,9 @@
     const TEMPO = 60, AJUDA = { ideal: 1.9, forca: .16, lado: .22 };   /* ideal = alturas de tela por segundo */
     const frente = s => { const d = longe(s); return [(ARO[0] - s[0]) / d, 0, (ARO[2] - s[1]) / d]; }, naMao = s => add([s[0], OLHO - .27, s[1]], mul(frente(s), .95));
     /* f = força (1 = certa); a = desvio para o lado, em radianos */
-    function arremesso(s, f, a) {
-        const p = naMao(s), d = hypot(ARO[0] - p[0], ARO[2] - p[2]), h = ARO[1] - p[1], sobe = Math.atan(2 * h / d + DESCE), v = Math.sqrt(G * d * d / (2 * cos(sobe) ** 2 * (d * Math.tan(sobe) - h))) * f, u = frente(s), c = cos(a), n = sin(a), w = [u[0] * c - u[2] * n, 0, u[0] * n + u[2] * c]; return { p, v: [w[0] * v * cos(sobe), v * sin(sobe), w[2] * v * cos(sobe)] };
+    const arremesso = (s, f, a) => arremessoDe(naMao(s), frente(s), f, a);
+    function arremessoDe(p, u, f, a) {
+        const d = hypot(ARO[0] - p[0], ARO[2] - p[2]), h = ARO[1] - p[1], sobe = Math.atan(2 * h / d + DESCE), v = Math.sqrt(G * d * d / (2 * cos(sobe) ** 2 * (d * Math.tan(sobe) - h))) * f, c = cos(a), n = sin(a), w = [u[0] * c - u[2] * n, 0, u[0] * n + u[2] * c]; return { p, v: [w[0] * v * cos(sobe), v * sin(sobe), w[2] * v * cos(sobe)] };
     }
     const novaBola = l => ({ p: l.p.slice(), v: l.v.slice(), q: Q0, t: 0, tocou: false, fez: false, sons: [] });
     function passo(b) {
@@ -44,14 +46,14 @@
     /* BLOCO 2: A PARTIDA                              */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* fase: "fora", "espera" (contagem até t0), "vale" (até t0 + 60 s), "fim". outros = amigos jogando: id -> { n, p } */
-    let fase = "fora", t0 = 0, meus = 0, lugar = 0, seguidas = 0, convite = null, sou = false, contou = 0; const outros = new Map(), agora = () => performance.now(), manda = (m, id) => { if (JM.amigos.quantos) JM.amigos.enviar(Object.assign({ t: "bk" }, m), id); }, diz = t => JM.aviso(t), dentro = () => fase !== "fora";
+    let noVR = false, fase = "fora", t0 = 0, meus = 0, lugar = 0, seguidas = 0, convite = null, sou = false, contou = 0; const outros = new Map(), agora = () => performance.now(), manda = (m, id) => { if (JM.amigos.quantos) JM.amigos.enviar(Object.assign({ t: "bk" }, m), id); }, diz = t => JM.aviso(t), dentro = () => fase !== "fora";
     const faltam = () => max(0, Math.ceil((fase === "espera" ? t0 - agora() : t0 + TEMPO * 1000 - agora()) / 1000));
     function comecar(s) { fase = "espera"; t0 = agora() + s * 1000; meus = seguidas = contou = 0; lugar = 0; bolas.forEach(b => { if (b.meu) b.b = null; }); prontoEm = 0; mostrar(); }
-    function entrar() { olho = null; JM.preso = true; JM.camera = camera; document.body.classList.add("bolando", "cestando"); JM.cam.fixa = null; irPonto(); JM.tela.esconder(true); }
-    function irPonto() { const s = PONTOS[lugar], f = frente(s); JM.cam.p = [s[0], JM.cam.p[1], s[1]]; JM.cam.yaw = Math.atan2(-f[0], -f[2]); JM.cam.pit = 0; }
+    function entrar() { olho = null; noVR = !!JM.emVR; if (noVR) { JM.vr.entrar(vr, [6.7, -8.15], -PI / 2); return; } JM.preso = true; JM.camera = camera; document.body.classList.add("bolando", "cestando"); JM.cam.fixa = null; irPonto(); JM.tela.esconder(true); }
+    function irPonto() { if (noVR) return; const s = PONTOS[lugar], f = frente(s); JM.cam.p = [s[0], JM.cam.p[1], s[1]]; JM.cam.yaw = Math.atan2(-f[0], -f[2]); JM.cam.pit = 0; }
     function usar() {
-        if (JM.emVR || dentro() && fase !== "fim") return; JM.ia.som(); if (convite && convite.ate > agora() + 500) { const s = (convite.ate - agora()) / 1000; outros.clear(); outros.set(convite.id, { n: JM.amigos.nomeDe(convite.id), p: 0 }); sou = false; comecar(s); entrar(); manda({ a: "entra" }); return diz("Você entrou. Prepare-se!"); }
-        if (convite && convite.ate + TEMPO * 1000 > agora()) return diz("Seus amigos já estão jogando. Entre na próxima."); const n = JM.amigos.quantos; outros.clear(); sou = true; comecar(n ? 12 : 3.4); entrar(); if (n) { manda({ a: "abre", s: 12 }); diz("Esperando os amigos entrarem. Toque em “Começar já” se não quiser esperar."); } else diz("Deslize o dedo para cima para arremessar.");
+        if (dentro() && fase !== "fim") return; JM.ia.som(); if (convite && convite.ate > agora() + 500) { const s = (convite.ate - agora()) / 1000; outros.clear(); outros.set(convite.id, { n: JM.amigos.nomeDe(convite.id), p: 0 }); sou = false; comecar(s); entrar(); manda({ a: "entra" }); return diz("Você entrou. Prepare-se!"); }
+        if (convite && convite.ate + TEMPO * 1000 > agora()) return diz("Seus amigos já estão jogando. Entre na próxima."); const n = JM.amigos.quantos; outros.clear(); sou = true; comecar(n ? 12 : 3.4); entrar(); if (n) { manda({ a: "abre", s: 12 }); diz("Esperando os amigos entrarem. Toque em “Começar já” se não quiser esperar."); } else diz(noVR ? "Pegue a bola, arremesse com a mão e solte." : "Deslize o dedo para cima para arremessar.");
     }
     function comecarJa() { if (fase !== "espera" || !sou) return; t0 = min(t0, agora() + 3400); manda({ a: "ja" }); mostrar(); }
     function pontuar(b) {
@@ -61,7 +63,7 @@
         fase = "fim"; const l = [{ n: "Você", eu: true, p: meus }, ...[...outros.values()].map(o => ({ n: o.n, p: o.p }))].sort((a, b) => b.p - a.p); let t = l.length > 1 ? l[0].p === l[1].p ? "Empate com " + l[0].p + " pontos!" : (l[0].eu ? "Você venceu" : l[0].n + " venceu") + " com " + l[0].p + " pontos!" : "Fim! Você fez " + meus + " pontos.";
         if (meus > JM.opcoes.cesta) { JM.opcao("cesta", meus); t += " É o seu recorde!"; } diz(t); apito(); mostrar();
     }
-    function sair() { if (!dentro()) return; manda({ a: "sai" }); fase = "fora"; outros.clear(); sou = false; JM.preso = false; JM.camera = null; olho = null; document.body.classList.remove("bolando", "cestando"); mostrar(); }
+    function sair() { if (!dentro()) return; manda({ a: "sai" }); fase = "fora"; outros.clear(); sou = false; JM.vr.sair(vr); JM.preso = false; JM.camera = null; olho = null; document.body.classList.remove("bolando", "cestando"); mostrar(); }
     /* ---- amigos: tudo conferido ---- */
     const trio = (p, m) => Array.isArray(p) && p.length === 3 && p.every(n => Number.isFinite(n) && abs(n) < m), poe = id => { if (!outros.has(id)) outros.set(id, { n: JM.amigos.nomeDe(id), p: 0 }); mostrar(); };
     function doAmigo(id, m) {
@@ -92,8 +94,8 @@
     function apito() { const a = JM.ia.som(); if (!a) return; const T = a.currentTime, o = a.createOscillator(), g = a.createGain(); o.type = "square"; o.frequency.value = 310; g.gain.setValueAtTime(.09, T); g.gain.setValueAtTime(.09, T + .6); g.gain.exponentialRampToValueAtTime(.0001, T + .75); o.connect(g).connect(a.destination); o.start(T); o.stop(T + .8); }
     function animar(dt) {
         if (dentro()) {
-            const s = PONTOS[lugar]; if (JM.emVR || JM.cenario !== "salao" || hypot(JM.cam.p[0] - s[0], JM.cam.p[2] - s[1]) > .6) sair(); else { const c = camera(), k = 1 - Math.exp(-dt * 7); olho.p = mix3(olho.p, c.quer.p, k); const v = M.qRot(M.qLerp(olho.q, c.quer.q, k), [0, 0, -1]); olho.q = qMul(qAxis(Y, Math.atan2(-v[0], -v[2])), qAxis(X, Math.asin(clamp(v[1], -1, 1)))); }   /* refaz sem inclinar para o lado */
-            if (fase === "espera" && agora() >= t0) { fase = "vale"; convite = null; diz("Valendo! Deslize o dedo para cima."); som(2, 3); } else if (fase === "vale" && agora() >= t0 + TEMPO * 1000 && (!bolas.some(b => b.meu && b.b && !b.b.fez && b.b.t < 1.6 && b.b.v[1] > -7) || agora() > t0 + TEMPO * 1000 + 1800)) acabou();
+            const s = PONTOS[lugar]; if (noVR ? JM.vr.fora(vr) : JM.emVR || JM.cenario !== "salao" || hypot(JM.cam.p[0] - s[0], JM.cam.p[2] - s[1]) > .6) sair(); else if (!noVR) { const c = camera(), k = 1 - Math.exp(-dt * 7); olho.p = mix3(olho.p, c.quer.p, k); const v = M.qRot(M.qLerp(olho.q, c.quer.q, k), [0, 0, -1]); olho.q = qMul(qAxis(Y, Math.atan2(-v[0], -v[2])), qAxis(X, Math.asin(clamp(v[1], -1, 1)))); }   /* refaz sem inclinar para o lado */
+            if (fase === "espera" && agora() >= t0) { fase = "vale"; convite = null; diz(noVR ? "Valendo!" : "Valendo! Deslize o dedo para cima."); som(2, 3); } else if (fase === "vale" && agora() >= t0 + TEMPO * 1000 && (!bolas.some(b => b.meu && b.b && !b.b.fez && b.b.t < 1.6 && b.b.v[1] > -7) || agora() > t0 + TEMPO * 1000 + 1800)) acabou();
             const f = faltam(); if (f !== contou) { contou = f; mostrar(); }
         }
         resto = min(.05, resto + dt); let n = 0; while (resto >= H) { resto -= H; n++; }
@@ -102,7 +104,7 @@
             if (b.meu && !b.feito) { if (o.fez) { b.feito = true; if (fase === "vale") pontuar(o); } else if (o.p[1] < 1 && o.v[1] < 0 || o.t > 3) { b.feito = true; seguidas = 0; if (fase === "vale" && dica) diz(dica); } }
             if (o.t > 4.5) { b.b = null; continue; } const s = o.t > 4 ? (4.5 - o.t) * 2 : 1; b.it.M = trs(o.p, o.q, [s, s, s]);
         }
-        parada.M = !dentro() ? PARADA : fase === "fim" || fase === "vale" && !pronto() ? FORA : trs(naMao(PONTOS[lugar]), qAxis(Y, .6));
+        parada.M = !dentro() ? PARADA : fase === "fim" || fase === "vale" && !pronto() ? FORA : noVR ? trs(add(JM.cabeca.p, add(mul(JM.cabeca.fh, .48), [0, -.5, 0]))) : trs(naMao(PONTOS[lugar]), qAxis(Y, .6));
     }
     let parada = null;
 
@@ -121,7 +123,22 @@
         gid("ces-meus").textContent = meus; gid("ces-vale").textContent = fase === "vale" ? "Vale " + vale(PONTOS[lugar]) : ""; const l = gid("ces-outros"); l.textContent = ""; for (const o of [...outros.values()].sort((a, b) => b.p - a.p)) { const s = document.createElement("span"); s.textContent = o.n + ": " + o.p; l.append(s); }
         const b = gid("ces-mais"), ja = fase === "espera" && sou && JM.amigos.quantos && f > 3; b.hidden = !(ja || fase === "fim"); b.textContent = ja ? "Começar já" : "Jogar de novo"; b.onclick = ja ? comecarJa : usar;
     }
-    JM.basquete = { usar, sair, doAmigo, saiu, get jogando() { return dentro(); }, get comAmigos() { return outros.size > 0; }, texto: () => convite && convite.ate > agora() ? "Entrar no basquete" : "Jogar basquete", /* para os testes */ PONTOS, arremesso, novaBola, passo, doDeslize, lancar, comecarJa, get estado() { return { fase, faltam: faltam(), meus, lugar, outros: [...outros.values()], pronto: pronto() }; }, adiantar(s) { t0 -= s * 1000; } };
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 5: NO VR (mod_37 cuida das mãos)          */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* a mão dá a direção e a força; perto do certo, o jogo ajuda. Sem mirar na cesta, a bola vai mesmo para onde foi jogada */
+    const MAO = { ganho: 1.75, forca: .22, lado: .2, mira: .75 };
+    function daMao(p, v) {
+        const h = hypot(v[0], v[2]), k = len(v); if (k < 1) return null; const d = hypot(ARO[0] - p[0], ARO[2] - p[2]), livre = { p, v: mul(v, MAO.ganho) }; if (d < .35 || v[1] < -.2) return livre; const u = [(ARO[0] - p[0]) / d, 0, (ARO[2] - p[2]) / d], a = Math.atan2(u[0] * v[2] - u[2] * v[0], u[0] * v[0] + u[2] * v[2]); if (h > .3 && abs(a) > MAO.mira) return livre;
+        const certo = len(arremessoDe(p, u, 1, 0).v), q = k * MAO.ganho / certo; dica = q > 1.6 ? "Forte demais." : q < .55 ? "Mais força!" : abs(a) > .25 ? "Mire reto para a cesta." : ""; return arremessoDe(p, u, clamp(1 + (q - 1) * MAO.forca, .8, 1.25), h > .3 ? a * MAO.lado : 0);
+    }
+    const vr = {
+        centro: [7, -8.15], raio: 4.2, avisoY: -.42, pegar: () => pronto(), mexer(h, p) { parada.M = trs(p); },
+        soltar(h, v, p) { if (!pronto()) return; const l = daMao(p, v); if (!l) return; lancarBola(l, true, vale([p[0], p[2]])); manda({ a: "arr", p: l.p, v: l.v }); prontoEm = agora() + 600; },
+        placar() { if (!dentro()) return null; const f = faltam(); return { p: [9.4, 2.9, -6.35], giro: -PI / 2, t: fase === "fim" ? "Fim" : fase === "espera" ? "Começa em " + f : f + " s", l: ["Você: " + meus, ...[...outros.values()].map(o => o.n + ": " + o.p)] }; },
+        botoes: () => gid("ces-mais").hidden ? [] : [{ t: gid("ces-mais").textContent, faz: () => gid("ces-mais").click() }]
+    };
+    JM.basquete = { usar, sair, doAmigo, saiu, get jogando() { return dentro(); }, get comAmigos() { return outros.size > 0; }, texto: () => convite && convite.ate > agora() ? "Entrar no basquete" : "Jogar basquete", /* para os testes */ daMao, vr, PONTOS, arremesso, novaBola, passo, doDeslize, lancar, comecarJa, get estado() { return { fase, faltam: faltam(), meus, lugar, outros: [...outros.values()], pronto: pronto() }; }, adiantar(s) { t0 -= s * 1000; } };
     JM.registrar("basquete", 91, async function () {
         const m = JM.mesh(b => { b.mat(0xd8702a, .7).ball([0, 0, 0], R, 22); b.mat(0x1a100a, .8); for (const q of [Q0, qAxis(X, PI / 2), qAxis(Y, PI / 2)]) b.at([0, 0, 0], q, b => b.ring([0, 0, 0], R - .002, R + .0015, .005, 30)); }); parada = JM.adicionar(m, PARADA, { nome: "basquete", cen: "salao" });
         for (let i = 0; i < 7; i++) bolas.push({ meu: i < 3, b: null, it: JM.adicionar(m, FORA, { nome: "basquete", cen: "salao" }) }); ligarDedo(); gid("ces-sair").onclick = () => JM.menu.sairDoJogo(); JM.ganchos.push(animar);

@@ -143,7 +143,7 @@
     function acertei(e, dano, a, p, repete) {
         const P = k => A.poder(a, k); if (P("olho") && Math.random() < .25) { dano *= 2; JM.batalha.critico = performance.now(); } if (P("ferro") && e.i) dano *= 1.5; if (e.i === 0 && e.esc > 0 && !P("ferro")) { dano *= .25; explodir(p, 0x58b6ff, 5); }
         const m = { a: "h", i: e.i, d: Math.round(dano * 10) / 10 }; if (P("brasa")) m.f = 1; if (P("geada")) m.g = 1; if (sou()) ferir(m, null); else { manda(m, dono); e.brilho = .16; }
-        explodir(p, A.corDe(a) || (e.i ? 0xffd8a0 : 0xc060e0), a.r ? 9 : 6); if (e.i) SONS.ferro(); else SONS.bate(); if (!JM.emVR) { const x = gid("bat-mira"); x.classList.remove("foi"); void x.offsetWidth; x.classList.add("foi"); }
+        explodir(p, A.corDe(a) || (e.i ? 0xffd8a0 : 0xc060e0), a.r ? 9 : 6); if (e.i) SONS.ferro(); else SONS.bate(); if (!JM.emVR) { const x = gid("mira"); x.classList.remove("foi"); void x.offsetWidth; x.classList.add("foi"); }
         if (P("sede")) { vida = min(VIDA, vida + dano * .12); } if (P("egide") && ++acertos >= 6) { acertos = 0; protege = 25; som(320, 640, .3, "sine", .12); } if (repete) return;
         if (P("trovao") && Math.random() < .3) { const o = I.find(o => o !== e && bativel(o) && len(sub(alvoDe(o), p)) < 6) || e; relampago(o === e ? add(p, [0, 1.6, 0]) : p, alvoDe(o)); som(1800, 120, .25, "sawtooth", .07); acertei(o, dano * .6, a, alvoDe(o), true); }
         if (P("eco") && Math.random() < .25) setTimeout(() => { if (fase === "luta" && bativel(e)) { explodir(alvoDe(e), 0xb48cff, 8); acertei(e, dano * .7, a, alvoDe(e), true); } }, 220);
@@ -152,9 +152,11 @@
     function cortar(a) { if (fase !== "luta" || caido > 0) return; const p = olho(), f = frente(), t = A.TIPOS[a.t], g = norm([f[0], 0, f[2]]); let n = 0; for (const e of I) { if (!bativel(e)) continue; const d = [e.x - p[0], 0, e.z - p[2]], l = len(d); if (l > t.alc + .3 || l > .5 && Math.acos(clamp(dot(norm(d), g), -1, 1)) > t.cone + .3 / l || !ve(p, alvoDe(e))) continue; acertei(e, A.danoDe(a), a, add(alvoDe(e), mul(norm(d), -.25))); n++; } }
     /* VR: a lâmina, de base a ponta, encostou em alguém? */
     function lamina(a, base, ponta) { if (fase !== "luta") return false; for (const e of I) { if (!bativel(e)) continue; for (let k = 1; k >= .3; k -= .175) { const p = mix3(base, ponta, k); if (hypot(p[0] - e.x, p[2] - e.z) < .38 && p[1] > .1 && p[1] < 2) { acertei(e, A.danoDe(a), a, p); const h = [...JM.maos.values()].length; return !!h; } } } return false; }
-    /* tiro: mira = direção no VR; fora dele, o centro da tela, com ajuda quando quase acerta */
+    /* quem está na mira de quem olha de o para f, com tiro de velocidade v? Vale também quando quase acerta. { e, q: onde ele vai estar } ou null */
+    function apontado(o, f, v) { let r = null, b = .17; for (const e of fase === "luta" ? I : []) { if (!bativel(e)) continue; const l0 = len(sub(alvoDe(e), o)), q = add(alvoDe(e), mul([e.vx || 0, 0, e.vz || 0], l0 / v)), w = norm(sub(q, o)), an = Math.acos(clamp(dot(w, f), -1, 1)) - .25 / l0; if (an < b && ve(o, q)) { b = an; r = { e, q }; } } return r; }
+    /* tiro: mira = { o, d } no VR (de onde e para onde); fora dele, o centro da tela */
     function atirar(a, k, de, mira) {
-        const t = A.TIPOS[a.t], v = t.v * (a.t === "arco" ? .55 + .45 * k : 1), o = mira ? de : olho(), f = mira || frente(); let d = f, b = .17; for (const e of fase === "luta" ? I : []) { if (!bativel(e)) continue; const l0 = len(sub(alvoDe(e), o)), q = add(alvoDe(e), mul([e.vx || 0, 0, e.vz || 0], l0 / v)), w = norm(sub(q, o)), an = Math.acos(clamp(dot(w, f), -1, 1)) - .25 / l0; if (an < b && ve(o, q)) { b = an; d = norm(sub(q, de)); } } if (d === f && !mira) d = norm(sub(add(o, mul(f, 12)), de));
+        const t = A.TIPOS[a.t], v = t.v * (a.t === "arco" ? .55 + .45 * k : 1), o = mira ? mira.o : olho(), f = mira ? mira.d : frente(), x = apontado(o, f, v), d = norm(sub(x ? x.q : add(o, mul(f, 12)), de));
         const dano = A.danoDe(a) * (a.t === "arco" ? .25 + .75 * k : 1), cor = A.corDe(a) || 0x6ad0ff; voar({ meu: true, a, dano, p: de, d, v, tipo: a.t, cor }); if (outros.size) manda({ a: "s", k: a.t, p: de.map(n => +n.toFixed(2)), d: d.map(n => +n.toFixed(3)), c: A.corDe(a) });
     }
     function voar(o) { const v = voos.find(v => !v.vivo); if (!v) return; Object.assign(v, { a: null, dano: 0, meu: false, dela: null, volta: false }, o, { vivo: true, t: 0, p: o.p.slice(), d: norm(o.d) }); v.it.mesh = o.tipo === "arco" || o.tipo === "besta" ? A.flecha() : bola(o.cor); v.raio = o.dela ? FEITICOS[o.dela].raio : .05; }
@@ -164,7 +166,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* de = de onde veio; e = quem bateu de perto (ou null); devolve "escudo" se o escudo segurou */
     function levar(dano, de, tipo, e) {
-        if (fase !== "luta" || caido > 0) return ""; dano *= NIVEIS[nivel].forca; const p = olho(), f = frente(), w = norm([de[0] - p[0], 0, de[2] - p[2]]);
+        if (fase !== "luta" || caido > 0) return ""; for (const s of ["left", "right"]) JM.pulso(s, .8, 90); dano *= NIVEIS[nivel].forca; const p = olho(), f = frente(), w = norm([de[0] - p[0], 0, de[2] - p[2]]);
         if (A.defendendo && dot(norm([f[0], 0, f[2]]), w) > .2 && A.aparar(dano)) { const s = A.escudo; explodir(add(p, add(mul(w, .5), [0, -.3, 0])), 0x9ad8ff, 8); if (A.poder(s, "folego")) vida = min(VIDA, vida + 4); if (e) { const m = { a: "h", i: e.i, d: A.poder(s, "espinho") ? Math.round(dano * .8) : 1 }; if (A.poder(s, "brasa")) m.f = 1; if (A.poder(s, "geada")) m.g = 1; if (m.d > 1 || m.f || m.g) { if (sou()) ferir(m, null); else manda(m, dono); } } return "escudo"; }
         if (protege > 0) { const q = min(protege, dano); protege -= q; dano -= q; explodir(add(p, mul(w, .4)), 0x58b6ff, 8); if (dano <= 0) return ""; } vida -= dano; dor = 1; SONS.leva(); if (navigator.vibrate && JM.opcoes.vibrar) try { navigator.vibrate(60); } catch (x) { } if (tipo === "gelo") { preso = 2; JM.aviso("Você ficou lento com o gelo!"); } if (sou()) falar("acerta");
         if (vida <= 0) { vida = 0; caido = CAIDO; preso = 0; A.soltar(); A.defender(false); JM.preso = true; JM.cam.fixa = .5; SONS.leva(); if (outros.size) JM.aviso("Você caiu! Volta em " + CAIDO + " segundos, se alguém ficar de pé."); } return "";
@@ -266,9 +268,9 @@
             minha.oculto = !(protege > 0 && JM.emVR); if (!minha.oculto) { const p = olho(), w = frente(); minha.M = trs(add(p, add(mul(norm([w[0], 0, w[2]]), .7), [0, -.4, 0])), qMul(qAxis(Y, Math.atan2(w[0], w[2])), qAxis(Z, t)), [.8, .8, .8]); }
         }
         if (drop) { drop.t += dt; const k = suave(0, .8, drop.t), p = drop.p, vis = aqui; premio.oculto = raioLuz.oculto = !vis; premio.M = trs([p[0], p[1] + .06 * sin(t * 2) + (1 - k) * .8 - (drop.a.t === "espada" ? .35 : 0), p[2]], qMul(qAxis(Y, t * 1.2), qAxis(Z, .2)), [k, k, k]); raioLuz.M = trs([p[0], 0, p[2]], qAxis(Y, -t * .4), [k, k, k]); if (Math.random() < dt * 14) explodir(add(p, [entre(-.3, .3), entre(-.5, .5), entre(-.3, .3)]), A.corDe(drop.a), 1); }
-        if (dor > 0) dor = max(0, dor - dt * 2.2); if (JM.emVR) { if (dor > 0) JM.fade = min(JM.fade, 1 - .5 * dor); else if (dor === 0 && ultDor > 0) JM.fade = 1; } ultDor = dor; pintar(t);
+        if (dor > 0) dor = max(0, dor - dt * 2.2); if (JM.emVR && !JM.loco.viajando) { const n = (dentro() && caido > 0 ? .35 : 1) * (1 - .5 * dor); if (n < 1 || ultDor < 1) JM.fade = n; ultDor = n; } pintar(t);
     }
-    let ultDor = 0;
+    let ultDor = 1;
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 11: BARRAS DE VIDA E TELA                 */
@@ -292,9 +294,9 @@
     }
     function contexto() { if (!dentro()) return ""; return "\nVocê está agora no Desafio: virou bruxa, com vestido preto e foice, e luta de brincadeira contra o usuário no salão. Ele tem " + Math.ceil(vida) + " de vida de 100 e você está com " + Math.round(I[0].v / I[0].m * 100) + "%. Responda em uma frase curta, no clima da luta. Quem controla a luta é o jogo, não você."; }
     JM.batalha = {
-        usar, sair, doAmigo, saiu, cortar, atirar, lamina, apanhar, contexto, mostrar, chamar() { if (dentro() && sou()) manda({ a: "abre", n: nivel }); }, abriuPara(id) { if (dentro() && sou()) manda({ a: "abre", n: nivel }, id); }, get lutando() { return dentro(); }, get caido() { return caido > 0; }, get pausado() { return pausado(); }, get comAmigos() { return outros.size > 0; }, get convite() { return !!convite; },
-        get premio() { return drop && !JM.emVR && pertoDrop(JM.cam.p) ? { t: "Pegar: " + A.nome(drop.a), faz: apanhado } : null; }, texto: () => convite ? "Entrar na luta" : "Desafiar a Flora",
-        /* para os testes */ get estado() { return { fase, nivel, vida, caido, preso, protege, sou: sou(), I: I.map(e => e && { x: e.x, z: e.z, v: e.v, m: e.m, est: e.est, t: e.t, esc: e.esc }), outros: [...outros.values()], drop: drop && drop.a, voos: voos.filter(v => v.vivo).length }; }, I: () => I, levar, ferir, acordar, medir, solo: () => solo, vestirFerro
+        apontado, solido, usar, sair, doAmigo, saiu, cortar, atirar, lamina, apanhar, contexto, mostrar, chamar() { if (dentro() && sou()) manda({ a: "abre", n: nivel }); }, abriuPara(id) { if (dentro() && sou()) manda({ a: "abre", n: nivel }, id); }, get lutando() { return dentro(); }, get caido() { return caido > 0; }, get pausado() { return pausado(); }, get comAmigos() { return outros.size > 0; }, get convite() { return !!convite; },
+        get premio() { return drop && pertoDrop(olho()) ? { t: "Pegar: " + A.nome(drop.a), faz: apanhado } : null; }, texto: () => convite ? "Entrar na luta" : "Desafiar a Flora",
+        /* para os testes */ get estado() { return { fase, nivel, vida, caido, preso, protege, sou: sou(), I: I.map(e => e && { x: e.x, z: e.z, v: e.v, m: e.m, est: e.est, t: e.t, esc: e.esc }), outros: [...outros.values()], drop: drop && drop.a, dropP: drop && drop.p, voos: voos.filter(v => v.vivo).length }; }, I: () => I, levar, ferir, acordar, medir, solo: () => solo, vestirFerro
     };
     JM.registrar("batalha", 90, async function () {
         malhas(); const c = document.createElement("canvas"); c.width = 1024; c.height = 256; cx = c.getContext("2d"); texVR = JM.canvasTex(c); quadroVR = JM.adicionar(JM.mesh(b => b.mat(0xffffff, .5, 0, T.cinema).poly([[-.36, -.09, 0], [.36, -.09, 0], [.36, .09, 0], [-.36, .09, 0]], Z, [[0, 1], [1, 1], [1, 0], [0, 0]])), null, { nome: "batalha vr", oculto: true, tex: texVR });

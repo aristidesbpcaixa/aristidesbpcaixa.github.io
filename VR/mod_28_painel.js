@@ -3,7 +3,7 @@
    O painel da IA, em cima da mesinha na frente do quadro verde, com um microfone de mesa ao lado (tocar nele = falar), e o botão "usar" (o que dá para fazer perto de onde o jogador está).
    - Fora do VR a telinha mora no painel: tocar nele, ou no botão "Usar o painel", abre o chat, a IA, as Fontes, os mods e o backup (com a senha).
      Antes de entrar, ele mostra uma capa. Depois de usado, mostra a última tela (JM.tela.retrato, no mod_11).
-   - No VR ele é um espelho da telinha flutuante; tocar nele com a mão ainda não faz nada.
+   - No VR ele é um espelho da telinha flutuante; quem chega perto usa pela plaquinha (mod_37), que mostra as mesmas COISAS.
    Lugar do painel: LUGAR. Coisa nova para usar: acrescentar em COISAS.
    ===================================================================== */
 (function () {
@@ -44,11 +44,11 @@
     /* p = [x, z], r = de quantos metros; t = texto do botão (ou função); faz = ação */
     const COISAS = [
         { p: [-4.95, 1.55], r: 1.35, t: "Usar o painel", faz: () => JM.tela.painel() },
-        { p: JM.MESA_XADREZ, r: 1.9, t: () => JM.cam.fixa ? "Opções do xadrez" : "Jogar xadrez", faz: () => JM.cam.fixa ? JM.tela.jogo("xadrez") : gid("xq-ir").click() },
+        { p: JM.MESA_XADREZ, r: 1.9, t: () => JM.cam.fixa || JM.emVR && JM.xadrez.alunoNaMesa ? "Opções do xadrez" : "Jogar xadrez", faz: () => JM.cam.fixa || JM.emVR && JM.xadrez.alunoNaMesa ? JM.tela.jogo("xadrez") : gid("xq-ir").click() },
         { p: [-3.1, -5.6], r: 3.2, t: () => gid("cine-controles").hidden ? "Escolher um filme" : "Controlar o filme", faz: () => JM.tela.jogo("cinema") },
         { p: [-2.9, 1.7], r: 1.9, t: "Aula com a Flora", faz: () => JM.tela.jogo("aula") },
         { p: [JM.PISTA.x, .8], r: 2.4, t: () => JM.boliche.texto(), faz: () => JM.boliche.usar() },
-        { p: JM.MESA_DAMA, r: 1.9, t: () => JM.cam.fixa ? "Opções da dama" : "Jogar dama", faz: () => JM.cam.fixa ? JM.tela.jogo("dama") : gid("da-ir").click() },
+        { p: JM.MESA_DAMA, r: 1.9, t: () => JM.cam.fixa || JM.emVR && JM.dama.alunoNaMesa ? "Opções da dama" : "Jogar dama", faz: () => JM.cam.fixa || JM.emVR && JM.dama.alunoNaMesa ? JM.tela.jogo("dama") : gid("da-ir").click() },
         { p: [3.95, -2.05], r: 2.4, t: () => JM.sinuca.texto(), faz: () => JM.sinuca.usar() },
         { p: [2.25, -9], r: 2.7, t: () => JM.batalha.texto(), faz: () => JM.batalha.convite ? JM.batalha.usar() : JM.tela.jogo("desafio") },
         { p: [-8.6, 6.7], r: 2.3, t: () => JM.armas.texto(), faz: () => JM.armas.abrir() },
@@ -60,7 +60,7 @@
     let agora = null, texto = "";
     function perto() {
         if (JM.boliche.jogando || JM.sinuca.jogando || JM.basquete.jogando) return null;
-        if (JM.batalha.lutando) return null; const pr = JM.batalha.premio; if (pr) return pr; const p = JM.cam.p; let b = null, bd = 1; for (const c of COISAS) { const d = hypot(p[0] - c.p[0], p[2] - c.p[1]) / c.r; if (d < bd) { bd = d; b = c; } } return b;
+        if (JM.batalha.lutando) return null; const pr = JM.batalha.premio; if (pr) return pr; const p = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p; let b = null, bd = 1; for (const c of COISAS) { const d = hypot(p[0] - c.p[0], p[2] - c.p[1]) / c.r; if (d < bd) { bd = d; b = c; } } return b;
     }
     function animar() {
         const t = JM.emVR ? JM.tela.tex : JM.tela.fotografada && JM.banco.aberto ? JM.tela.tex : capaT; if (vidro.tex !== t) vidro.tex = t; if (JM.emVR) return;
@@ -81,7 +81,7 @@
         JM.aula.falar();
     }
     async function entrou() { const meu = querFalar; if (!meu) return; for (let i = 0; i < 50 && querFalar === meu && !JM.ia.pronta; i++) await new Promise(ok => setTimeout(ok, 100)); if (querFalar !== meu) return; querFalar = 0; if (JM.ia.pronta) { JM.tela.fechar(); JM.aula.falar(); } else mostrarAlerta("Conecte uma IA aqui na Config para poder falar com ela.", "erro"); }
-    JM.painel = { LUGAR, acerta, mic, usar() { if (agora && !JM.celular.arrumando) agora.faz(); } };
+    JM.painel = { perto, LUGAR, acerta, mic, usar() { if (agora && !JM.celular.arrumando) agora.faz(); } };
     JM.registrar("painel", 93, async function () {
         const M0 = trs(LUGAR.p, LUGAR.q), { w, h } = LUGAR; JM.adicionar(JM.mesh(moldura), M0, { nome: "painel", cen: "salao" }); JM.adicionar(JM.mesh(mesinha), null, { nome: "mesinha", cen: "salao" }); capaT = JM.canvasTex(capa());
         vidro = JM.adicionar(JM.mesh(b => { b.mat(0xffffff, 1, 0, T.cinema); b.poly([[-w / 2, -h / 2, .012], [w / 2, -h / 2, .012], [w / 2, h / 2, .012], [-w / 2, h / 2, .012]], Z, [[0, 1], [1, 1], [1, 0], [0, 0]]); }), M0, { nome: "painel tela", cen: "salao", tex: capaT });

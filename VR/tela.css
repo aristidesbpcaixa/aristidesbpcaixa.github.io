@@ -65,6 +65,8 @@
 #tela-login .link{justify-self:center;border:0;background:none;text-decoration:underline;font-size:15px}
 #tela .grade{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 #tela .grade button{min-height:66px;font-size:20px}
+#opc-vr{display:grid;gap:18px}#opc-vr .tons{grid-template-columns:repeat(8,minmax(0,1fr))}#opc-vr .outra{display:none}#tela #opc-vr .tons button{min-height:58px;padding:0;background:var(--c)}
+#tela #opc-vr button[aria-pressed=true]:not([data-c]){background:#1f5f86}#tela-inicio .aj{margin:12px 0 0;font-weight:400;font-size:16px}
 #tela-dama #da-estado,#tela-xadrez #xq-estado{min-height:2.7em}
 #tela .rot{margin:14px 0 6px;color:#f5d27a}
 #tela-amigos #am-estado{min-height:1.35em;overflow-wrap:anywhere}

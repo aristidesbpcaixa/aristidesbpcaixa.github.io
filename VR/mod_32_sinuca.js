@@ -1,6 +1,7 @@
 /* =====================================================================
    salamagia — mod_32_sinuca.js
-   Sinuca de lisas e listradas (quinze bolas e a branca) na mesa do salão: contra a Flora ou contra um amigo. Por enquanto só fora do VR.
+   Sinuca de lisas e listradas (quinze bolas e a branca) na mesa do salão: contra a Flora ou contra um amigo, no celular ou no VR.
+   - No VR (vr, BLOCO 7): com a mão atrás da bola branca, pinça ou gatilho segura o taco; o taco aponta da mão para a branca; puxar para trás dá a força; soltar bate.
    - Mirar: arrastar o dedo gira o taco; vista de cima: tocar no ponto. Força: puxar a barra da direita e soltar. Efeito: normal, puxar ou seguir.
    - BLOCO 1, física: bolas num plano, em passos fixos. Só usa + - * / e raiz, que dão o MESMO resultado em qualquer aparelho: por isso o amigo vê
      a mesma jogada recebendo só a tacada. s = velocidade do giro no ponto de contato (rolando sem deslizar, s = v); é daí que vem o efeito.
@@ -87,11 +88,11 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 4: A PARTIDA                              */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    let J = mesaNova(0), EU = 0, dentro = false, rival = null, nomeRival = "", sim = null, resto = 0, dir = [0, 1], forca = 0, puxa = 0, efeito = 0, decima = false, vez = 0, tiro = null, espera = null, ultima = 0, mandou = 0;
+    let noVR = false, seg = null, J = mesaNova(0), EU = 0, dentro = false, rival = null, nomeRival = "", sim = null, resto = 0, dir = [0, 1], forca = 0, puxa = 0, efeito = 0, decima = false, vez = 0, tiro = null, espera = null, ultima = 0, mandou = 0;
     const diz = t => JM.aviso(t), outro = () => rival ? nomeRival : "Flora", minha = () => dentro && J.fim === null && J.vez === EU && !sim && !espera, manda = m => { if (rival) JM.amigos.enviar(Object.assign({ t: "si" }, m), rival); }, nivel = () => JM.opcoes.sinuca;
     function iniciar(primeiro) { vez++; J = mesaNova(primeiro); sim = espera = tiro = null; forca = puxa = 0; efeito = 0; dir = [0, 1]; for (const g of giros) g.q = Q0; mostrar(); chamar(); }
     function chamar() {
-        if (!dentro || J.fim !== null) return; mirarPerto(); if (minha()) return diz(J.quebra ? "Você começa. Mire arrastando o dedo e puxe a barra da direita para dar a saída." : J.livre ? "Bola na mão: arraste a branca para onde quiser." : "Sua vez."); diz("Vez " + (rival ? "de " + nomeRival : "da Flora") + "."); if (!rival) vezDela();
+        if (!dentro || J.fim !== null) return; mirarPerto(); if (minha()) return diz(noVR ? (J.livre && !J.quebra ? "Bola na mão: pegue a branca e ponha onde quiser. Depois, " : "Sua vez: ") + "com a mão atrás da branca, faça a pinça, puxe e solte." : J.quebra ? "Você começa. Mire arrastando o dedo e puxe a barra da direita para dar a saída." : J.livre ? "Bola na mão: arraste a branca para onde quiser." : "Sua vez."); diz("Vez " + (rival ? "de " + nomeRival : "da Flora") + "."); if (!rival) vezDela();
     }
     /* começa apontando para a bola boa mais perto */
     function mirarPerto() { const b = J.b[0]; let m = null, md = 1e9; for (const i of alvosDe(J)) { const p = J.b[i], d = (p[0] - b[0]) ** 2 + (p[1] - b[1]) ** 2 + (limpoEntre(J.b, b, p, [0, i]) ? 0 : 9); if (d < md) { md = d; m = p; } } dir = J.quebra || !m ? [0, 1] : norm2(m[0] - b[0], m[1] - b[1]); }
@@ -123,11 +124,11 @@
     function semRival(t) { if (!rival) return; rival = null; nomeRival = ""; EU = 0; fechar(); J = mesaNova(0); sim = espera = null; if (t) mostrarAlerta(t); JM.amigos.mostrar(); }
     function deNovo() { if (J.fim === null) return; const p = rival ? 1 - (J.primeiro || 0) : J.fim === EU ? 0 : 1; manda({ a: "nova" }); iniciar(p); J.primeiro = p; }
     const lugar = () => (EU ? [5.85, -2.05] : [2.15, -2.05]);
-    function entrar() { dentro = true; olho = null; JM.preso = true; JM.camera = camera; document.body.classList.add("bolando", "sinucando"); const l = lugar(); JM.cam.p = [l[0], JM.cam.p[1], l[1]]; JM.cam.yaw = EU ? PI / 2 : -PI / 2; JM.cam.pit = 0; JM.cam.fixa = null; JM.tela.esconder(true); mostrar(); }
-    function fechar() { if (!dentro) return; dentro = false; vez++; JM.preso = false; JM.camera = null; olho = null; JM.prof.mesas.sinuca = false; JM.prof.varinha = null; luminaria.oculto = false; document.body.classList.remove("bolando", "sinucando"); mostrar(); }
+    function entrar() { dentro = true; olho = null; noVR = !!JM.emVR; seg = null; if (noVR) { const l = lugar(); JM.vr.entrar(vr, l, EU ? PI / 2 : -PI / 2); mostrar(); return; } JM.preso = true; JM.camera = camera; document.body.classList.add("bolando", "sinucando"); const l = lugar(); JM.cam.p = [l[0], JM.cam.p[1], l[1]]; JM.cam.yaw = EU ? PI / 2 : -PI / 2; JM.cam.pit = 0; JM.cam.fixa = null; JM.tela.esconder(true); mostrar(); }
+    function fechar() { if (!dentro) return; dentro = false; vez++; seg = null; JM.vr.sair(vr); JM.preso = false; JM.camera = null; olho = null; JM.prof.mesas.sinuca = false; JM.prof.varinha = null; luminaria.oculto = false; document.body.classList.remove("bolando", "sinucando"); mostrar(); }
     /* sem amigo a mesa fica como está, e "Jogar sinuca" continua */
     function sair() { if (rival) { manda({ a: "sai" }); return semRival("Você saiu da sinuca."); } if (sim) { while (!sim.acabou) passo(sim); const S = sim; sim = null; J = julgar(J, posicoes(S), evento(S)).N; } tiro = null; puxa = 0; fechar(); }
-    function usar() { if (dentro || JM.emVR) return; JM.ia.som(); entrar(); if (J.fim !== null || !J.n) iniciar(0); else { mostrar(); chamar(); } }
+    function usar() { if (dentro) return; JM.ia.som(); entrar(); if (J.fim !== null || !J.n) iniciar(0); else { mostrar(); chamar(); } }
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 5: BOLAS, TACO, MIRA, CÂMERA E SOM        */
@@ -154,7 +155,7 @@
     }
     function animar(dt) {
         if (dentro) {
-            const l = lugar(); if (JM.emVR || JM.cenario !== "salao" || abs(JM.cam.p[0] - l[0]) + abs(JM.cam.p[2] - l[1]) > .6) sair(); else { const c = camera(), k = 1 - Math.exp(-dt * (sim ? 4 : 9)); olho.p = mix3(olho.p, c.quer.p, k); olho.q = M.qLerp(olho.q, c.quer.q, k); luminaria.oculto = decima; JM.prof.mesas.sinuca = !rival; }
+            const l = lugar(); if (noVR ? JM.vr.fora(vr) : JM.emVR || JM.cenario !== "salao" || abs(JM.cam.p[0] - l[0]) + abs(JM.cam.p[2] - l[1]) > .6) sair(); else if (noVR) { luminaria.oculto = true; JM.prof.mesas.sinuca = !rival; } else { const c = camera(), k = 1 - Math.exp(-dt * (sim ? 4 : 9)); olho.p = mix3(olho.p, c.quer.p, k); olho.q = M.qLerp(olho.q, c.quer.q, k); luminaria.oculto = decima; JM.prof.mesas.sinuca = !rival; }
             if (espera && performance.now() > espera.ate) concluir(espera.pos, espera.ev);
         }
         if (sim) {
@@ -198,7 +199,24 @@
         for (const i of [EU, 1 - EU]) { const g = J.g[i], d = document.createElement("div"), n = document.createElement("b"), l = document.createElement("span"); d.className = J.vez === i && J.fim === null ? "vez" : ""; n.textContent = (i === EU ? "Você" : outro()) + (g ? ": " + NOME[g] : ""); const v = g ? on.filter(b => tipo(b) === g) : []; for (const b of g ? v.length ? v : [8] : []) { const s = document.createElement("i"); s.style.setProperty("--c", "#" + cor(b).toString(16).padStart(6, "0")); if (b > 8) s.className = "listra"; l.append(s); } l.setAttribute("aria-label", g ? v.length ? "faltam " + v.length : "falta a 8" : ""); d.append(n, l); cx.append(d); }
         gid("sin-vista").textContent = decima ? "Ver de trás" : "Ver de cima"; gid("sin-efeito").textContent = "Efeito: " + ["normal", "puxar", "seguir"][efeito]; gid("sin-nivel").hidden = !!rival; gid("sin-nivel").textContent = "Flora: " + { facil: "fácil", medio: "médio", dificil: "difícil" }[nivel()]; gid("sin-mais").hidden = J.fim === null; gid("sin-mais").textContent = rival ? "Revanche" : "Jogar de novo"; gid("sin-forca").hidden = !minha();
     }
-    JM.sinuca = { usar, sair, comRival, doRival, semRival, get rival() { return rival; }, get jogando() { return dentro; }, texto: () => J.n && J.fim === null ? "Continuar a sinuca" : "Jogar sinuca", /* para os testes */ nova, passo, posicoes, evento, julgar, mesaNova, escolher, get J() { return J; }, set J(x) { J = x; marca = ""; mostrar(); }, get dir() { return dir; }, set dir(d) { dir = d; }, tacar, get estado() { return { minha: minha(), sim: !!sim, espera: !!espera, vez: J.vez, EU, n: J.n, fim: J.fim, g: J.g, livre: J.livre }; } };
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 7: NO VR (mod_37 cuida das mãos)          */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* seg = { r0: menor distância da mão até a branca, f: força, l: últimas miras } ou { branca: true }. PUXO = metros para a força toda */
+    const PUXO = .32, naMesa = p => { const l = qRot(qInv(QB), [p[0] - 3.95, 0, p[2] + 2.05]); return [l[0], l[2]]; };
+    const vr = {
+        centro: [3.95, -2.05], raio: 3.3,
+        pegar(h, p) { if (!minha()) return false; const b = J.b[0], [x, z] = naMesa(p), d = sqrt((x - b[0]) ** 2 + (z - b[1]) ** 2); seg = J.livre && d < .13 && abs(p[1] - ALT) < .25 ? { branca: true } : { r0: d, f: 0, l: [] }; return true; },
+        mexer(h, p, dt) {
+            if (!seg) return; if (!minha()) { seg = null; forca = 0; return; } const b = J.b[0], [x, z] = naMesa(p); if (seg.branca) { const nx = clamp(x, -LX + R, LX - R), nz = J.livre === 2 ? SAIDA : clamp(z, -LZ + R, LZ - R); if (livreEm(J.b, nx, nz, 0)) J.b[0] = [nx, nz]; return; }
+            const d = sqrt((x - b[0]) ** 2 + (z - b[1]) ** 2); if (d < .05) return; const k = 1 - Math.exp(-dt * (d < .25 ? 5 : 9)), u = [(b[0] - x) / d, (b[1] - z) / d], a = dir[0] * u[0] + dir[1] * u[1] < -.6 ? 1 : k; dir = norm2(dir[0] + (u[0] - dir[0]) * a, dir[1] + (u[1] - dir[1]) * a); seg.r0 = min(seg.r0, d); forca = seg.f = clamp((d - seg.r0 - .015) / PUXO, 0, 1); seg.l.push([dir, seg.f]); if (seg.l.length > 8) seg.l.shift();
+        },
+        /* vale a mira de um instante antes: abrir os dedos sempre mexe um pouco a mão */
+        soltar(h) { const s = seg; seg = null; forca = 0; if (!s || s.branca || !h || !minha() || !s.l.length) return; const [d, f] = s.l[max(0, s.l.length - 6)]; if (f < .05) return diz("Puxe a mão para trás, para longe da branca, antes de soltar."); dir = d; JM.pulso(h, .3 + f * .7, 50); bater(f); },
+        placar() { const on = J.b.map((p, i) => i && p ? i : 0).filter(Boolean), c = JM.cabeca.p, d = norm2(3.95 - c[0], -2.05 - c[2]); return { p: [3.95 + d[0] * 1.5, 1.95, -2.05 + d[1] * 1.5], giro: null, t: J.fim !== null ? (J.fim === EU ? "Você venceu!" : outro() + " venceu") : sim ? "Sinuca" : J.vez === EU ? "Sua vez" : "Vez: " + outro(), l: [EU, 1 - EU].map(i => { const g = J.g[i], n = g ? on.filter(b => tipo(b) === g).length : 0; return (i === EU ? "Você" : outro()) + (g ? " (" + NOME[g] + "): " + (n ? "faltam " + n : "falta a 8") : ""); }).concat(seg && !seg.branca ? ["Força: " + Math.round(forca * 100) + "%"] : []) }; },
+        botoes: () => (J.fim !== null ? ["sin-mais"] : minha() ? ["sin-efeito"] : []).map(i => ({ t: gid(i).textContent, faz: () => gid(i).click() }))
+    };
+    JM.sinuca = { vr, usar, sair, comRival, doRival, semRival, get rival() { return rival; }, get jogando() { return dentro; }, texto: () => J.n && J.fim === null ? "Continuar a sinuca" : "Jogar sinuca", /* para os testes */ nova, passo, posicoes, evento, julgar, mesaNova, escolher, get J() { return J; }, set J(x) { J = x; marca = ""; mostrar(); }, get dir() { return dir; }, set dir(d) { dir = d; }, tacar, get estado() { return { minha: minha(), sim: !!sim, espera: !!espera, vez: J.vez, EU, n: J.n, fim: J.fim, g: J.g, livre: J.livre }; } };
     JM.registrar("sinuca", 91, async function () {
         for (let i = 0; i < 16; i++) bolas.push(JM.adicionar(JM.mesh(b => { b.mat(i > 8 ? CORES[0] : cor(i), .1, .02, 0, .015).ball([0, 0, 0], R, 22); if (i > 8) { const p = []; for (let k = -5; k <= 5; k++) { const y = k * .0031; p.push([y, sqrt(R * R - y * y) + .00025]); } b.mat(cor(i), .1, .02, 0, .015).lathe([0, 0, 0], Y, p, 24); } if (i) for (const s of [-1, 1]) b.mat(CORES[0], .1).cyl([s * (R - .0016), 0, 0], [s * (R + .0004), 0, 0], .0095, .0085, 14); }), FORA, { nome: "sinuca", cen: "salao" }));
         taco = JM.adicionar(JM.mesh(b => { b.mat(0x3a78b8, .8).cyl([0, 0, 0], [0, 0, .006], .0058, .0062, 12); b.mat(0xf0e8d8, .4).cyl([0, 0, .006], [0, 0, .03], .0062, .0065, 12, 0); b.mat(0xc89a58, .35, 0, JM.T.madeira).cyl([0, 0, .03], [0, 0, .85], .0065, .0115, 12, 0); b.mat(0x3a1a12, .3).cyl([0, 0, .85], [0, 0, 1.4], .0115, .0145, 12); }), FORA, { nome: "sinuca", cen: "salao" });

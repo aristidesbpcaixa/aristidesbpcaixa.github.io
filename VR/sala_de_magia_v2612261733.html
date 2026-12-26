@@ -53,8 +53,8 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 #lib-mic:focus-visible{outline:3px solid #fff;outline-offset:3px}
 [hidden]{display:none!important}
 </style>
-<link rel="stylesheet" href="tela.css?v=2612261526">
-<link rel="stylesheet" href="menu.css?v=2612261526">
+<link rel="stylesheet" href="tela.css?v=2612261733">
+<link rel="stylesheet" href="menu.css?v=2612261733">
 </head>
 <body class="carregando">
 <div id="carrega"><p id="carrega-t" role="status">Acendendo as velas…</p><div class="trilho" role="progressbar" aria-label="Carregando a sala" aria-valuemin="0" aria-valuemax="100"><i id="carrega-b"></i></div><a href="">Recarregar a página</a></div>
@@ -90,11 +90,12 @@ button.pr:disabled{background:#26232b;color:#8d8794}
   <div id="ces-outros"></div>
   <div id="ces-bts"><button id="ces-sair" type="button" class="bl">Sair</button><button id="ces-mais" type="button" class="bl" hidden></button></div>
 </div>
+<!-- MIRA DAS ARMAS (mod_35_armas.js) -->
+<div id="mira" aria-hidden="true"></div>
 <!-- DESAFIO DA FLORA (mod_36_batalha.js) -->
 <div id="bat-dor" aria-hidden="true"></div>
 <div id="bat" hidden>
   <div id="bat-topo"><b>Flora</b><div id="bat-dela" class="barra"><i></i></div><div id="bat-ferros"><div id="bat-a1" class="barra" hidden><i></i></div><div id="bat-a2" class="barra" hidden><i></i></div></div><div id="bat-minha"><div id="bat-eu" class="barra"><i></i></div><span id="bat-n" aria-label="Sua vida">100</span></div><div id="bat-amigos"></div></div>
-  <div id="bat-mira" aria-hidden="true"></div>
   <p id="bat-conta" role="status"></p>
 </div>
 <!-- MENU DO JOGO (mod_27_menu.js) -->
@@ -139,6 +140,15 @@ button.pr:disabled{background:#26232b;color:#8d8794}
         <button id="login-esq" type="button" class="link" hidden>Esqueci a senha</button>
       </form>
     </div>
+    <!-- só no VR: a primeira página e as opções -->
+    <div id="tela-inicio" class="tela-pag" hidden>
+      <h2>Sala de Magia</h2>
+      <div class="grade"><button type="button" data-aba="amigos" class="ok">👥 Jogar com amigos</button><button type="button" data-aba="desafio" class="ok">⚔️ Desafio da Flora</button><button type="button" data-aba="armas">🗡️ Armas</button><button type="button" data-aba="mapa">🗺️ Mapa do salão</button><button type="button" data-aba="xadrez">♟️ Xadrez</button><button type="button" data-aba="dama">🔴 Dama</button><button type="button" data-aba="cinema">🎬 Cinema</button><button type="button" data-aba="aula">🎓 Aula</button><button type="button" data-aba="opcoes">🎨 Opções</button><button type="button" data-aba="chat">💬 Flora (com senha)</button></div>
+      <p class="aj">Chegue perto das coisas do salão: a plaquinha azul à sua esquerda mostra o que dá para fazer. Toque nela com o dedo, ou aponte e faça a pinça.</p>
+      <p class="aj"><b>Sem controle.</b> Andar: feche a mão e toque o polegar na lateral do indicador; aparece a mira no chão, e outro toque leva até lá. Deslizar o polegar gira. Abrir esta telinha: palma esquerda para o rosto e pinça.</p>
+      <p class="aj"><b>Com controle.</b> Alavanca esquerda anda, direita gira e teleporta. Gatilho pega e atira. A ou X troca de arma. B ou Y abre esta telinha.</p>
+    </div>
+    <div id="tela-opcoes" class="tela-pag" hidden><h2>Opções</h2><div id="opc-vr"></div></div>
     <div id="tela-aula" class="tela-pag" hidden>
       <p id="prof-estado" role="status"></p>
       <div id="nivel" aria-hidden="true"><i></i></div>
@@ -324,7 +334,9 @@ button.pr:disabled{background:#26232b;color:#8d8794}
     <button id="tela-esconder" type="button" class="cinza so-vr">🙈 Esconder telinha</button>
     <button id="tela-lugar" type="button" class="cinza so-vr">📍 Telinha no lugar de sempre</button>
     <button id="menu-falar" type="button">🎤 Falar com a professora</button>
+    <button type="button" class="so-vr" data-aba="inicio">🏠 Início</button>
     <button type="button" class="so-vr" data-aba="amigos">👥 Jogar com amigos</button>
+    <button type="button" class="so-vr" data-aba="opcoes">🎨 Opções</button>
     <!-- atalhos (mod_18_cenarios.js); ↺ = voltar ao original -->
     <button type="button" class="so-vr" data-aba="mapa">🗺️ Mapa do salão</button>
     <p class="so-vr">JOGOS E AULA</p>
@@ -372,13 +384,13 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 <script src="mod_02_sala.js?v=2612260935"></script>
 <script src="mod_22_castelo.js?v=2612261526"></script>
 <script src="mod_23_salao.js?v=2612261526"></script>
-<script src="mod_03_cena.js?v=2612261526"></script>
+<script src="mod_03_cena.js?v=2612261733"></script>
 <script src="mod_04_professora.js?v=2612261526"></script>
 <script src="mod_05_quadro.js?v=2612260935"></script>
 <script src="mod_06_ia.js?v=2412261418"></script>
 <script src="mod_07_aula.js?v=2612261526"></script>
-<script src="mod_08_maos.js?v=2612261526"></script>
-<script src="mod_11_tela.js?v=2612261526"></script>
+<script src="mod_08_maos.js?v=2612261733"></script>
+<script src="mod_11_tela.js?v=2612261733"></script>
 <script src="mod_12_xadrez_regras.js?v=2412261029"></script>
 <script src="mod_13_xadrez_mesa.js?v=2612261309"></script>
 <script src="mod_30_dama_regras.js?v=2612261251"></script>
@@ -387,18 +399,19 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 <script src="mod_16_mods.js?v=2612260935"></script>
 <script src="mod_17_projetos.js?v=2612260935"></script>
 <script src="mod_18_cenarios.js?v=2612261526"></script>
-<script src="mod_29_boliche.js?v=2612261309"></script>
-<script src="mod_32_sinuca.js?v=2612261309"></script>
-<script src="mod_33_basquete.js?v=2612261342"></script>
+<script src="mod_29_boliche.js?v=2612261733"></script>
+<script src="mod_32_sinuca.js?v=2612261733"></script>
+<script src="mod_33_basquete.js?v=2612261733"></script>
 <script src="mod_34_placares.js?v=2612261342"></script>
-<script src="mod_35_armas.js?v=2612261526"></script>
-<script src="mod_36_batalha.js?v=2612261526"></script>
+<script src="mod_35_armas.js?v=2612261733"></script>
+<script src="mod_36_batalha.js?v=2612261733"></script>
 <script src="mod_20_rede.js?v=2612261120"></script>
-<script src="mod_21_amigos.js?v=2612261526"></script>
+<script src="mod_21_amigos.js?v=2612261733"></script>
 <script src="mod_25_teleporte.js?v=2612261526"></script>
 <script src="mod_24_celular.js?v=2612261526"></script>
-<script src="mod_28_painel.js?v=2612261526"></script>
-<script src="mod_27_menu.js?v=2612261526"></script>
+<script src="mod_28_painel.js?v=2612261733"></script>
+<script src="mod_27_menu.js?v=2612261733"></script>
+<script src="mod_37_vr.js?v=2612261733"></script>
 <script src="mod_09_inicio.js?v=2512261545"></script>
 </body>
 </html>

@@ -101,14 +101,14 @@
     const gravar = () => JM.opcao("armas", { mao: mao.map(a => a.id), bau });
     const ataques = () => mao.filter(a => a.t !== "escudo"), ativa = () => { const l = ataques(); return l[vezDe % (l.length || 1)] || null; }, escudo = () => mao.find(a => a.t === "escudo") || null, duas = () => { const l = ataques(); return l.length === 2 && l.every(a => a.t === "espada"); };
     const comEscudo = () => { const a = ativa(); return !!escudo() && !(a && a.t === "arco"); };   /* o arco ocupa as duas mãos: o escudo vai para as costas até a pessoa defender */
-    const ocupado = () => JM.boliche.jogando || JM.sinuca.jogando || JM.basquete.jogando || !!JM.cam.fixa && !JM.batalha.lutando;
+    const ocupado = () => JM.boliche.jogando || JM.sinuca.jogando || JM.basquete.jogando || !!JM.cam.fixa && !JM.batalha.lutando || !!JM.emVR && (JM.xadrez.alunoNaMesa || JM.dama.alunoNaMesa) && !JM.batalha.lutando;
     function sacar(v) { v = !!v && mao.length > 0 && !ocupado(); if (v === sacada) return; sacada = v; segurando = defende = false; puxada = 0; if (v) { const e = escudo(); guardaV = e ? guardaDe(e) : 0; quebrado = 0; } mostrar(); avisar(); }
     /* pega ou devolve; devolve true se mudou */
     function pegar(id, fica) {
         const a = acha(id); if (!a) return false; const i = mao.indexOf(a); if (i >= 0) { if (fica) return true; if (JM.batalha.lutando) { JM.aviso("Não dá para largar uma arma no meio da luta."); return false; } mao.splice(i, 1); vezDe = 0; gravar(); JM.aviso(nome(a) + ": devolvida."); if (!mao.length) sacar(false); mudou(); return true; }
         if (JM.batalha.lutando && !fica) { JM.aviso("Escolha as armas antes da luta."); return false; }
         if (a.t === "escudo" && escudo()) { JM.aviso("Você já carrega um escudo. Devolva o outro primeiro."); return false; } if (mao.length >= LIMITE) { JM.aviso("Você já carrega duas armas (" + mao.map(nome).join(" e ") + "). Devolva uma primeiro."); return false; }
-        mao.push(a); const l = ataques(); if (a.t !== "escudo") vezDe = l.indexOf(a); if (duas()) vezDe = 0; gravar(); som(620, 900, .14, "triangle", .09); JM.aviso(nome(a) + ": " + (mao.length < LIMITE ? "cabe mais uma arma." : "suas duas mãos estão cheias.")); mudou(); sacar(true); return true;
+        mao.push(a); const l = ataques(); if (a.t !== "escudo") vezDe = l.indexOf(a); if (duas()) vezDe = 0; gravar(); som(620, 900, .14, "triangle", .09); JM.aviso(nome(a) + ": " + (mao.length < LIMITE ? "cabe mais uma arma." : "suas duas mãos estão cheias.")); mudou(); sacar(true); if (JM.emVR) JM.pulso(PRI(), .6, 60); return true;
     }
     function guardar(a) { if (!boa(a)) return false; if (bau.length >= CHEIO) { JM.aviso("O baú está cheio. Descarte uma arma para guardar a nova."); return false; } if (!bau.some(b => b.id === a.id)) bau.unshift(a); gravar(); mudou(); return true; }
     async function descartar(a) { if (JM.batalha.lutando || !await JM.tela.perguntar({ texto: "Jogar fora a " + nome(a) + "?\n\nNão dá para desfazer.", ok: "Jogar fora" })) return; bau = bau.filter(b => b !== a); mao = mao.filter(b => b !== a); vezDe = 0; if (!mao.length) sacar(false); gravar(); mudou(); }
@@ -146,6 +146,7 @@
         return { q: Q0, p: [0, 0, .06 * v] };
     }
     /* põe na lista L [malha, matriz] tudo o que está nas mãos. B = { p, q } do corpo ou da câmera; D e E = lugar das mãos, em relação a B */
+    function noQuest(L, R, g) { const P = g.armasVR, [d, e] = P; if (R.d && d) { L.push([malha(...R.d), trs(d[0], d[1]), 0, g.cen]); if (R.d[0] === "arco") for (const s of [-1, 1]) L.push([corda(), fio(add(d[0], qRot(d[1], [0, s * .59, .165])), add(d[0], qRot(d[1], [0, 0, .165]))), 0, g.cen]); } if (R.e && e) L.push([malha(...R.e), trs(e[0], e[1]), 0, g.cen]); }   /* amigo no VR: a arma vai na mão de verdade */
     function montar(L, B, D, E, S) {   /* S = { d: [t, cor], e: [t, cor] | null, k, ladoE, def, puxa } */
         const e = S.fp ? .6 : 1, poe = (m, p, q) => L.push([m, trs(add(B.p, qRot(B.q, p)), qMul(B.q, q), [e, e, e])]); let ponta = null;   /* na mão de quem joga elas são desenhadas menores, para não tapar a vista */ if (S.d) {
             const [t, cor] = S.d; if (t === "arco") {
@@ -160,40 +161,48 @@
     const resumo = () => { if (!sacada) return []; const s = meuEstado(), a = ativa(); return [a ? a.t : 0, a ? corDe(a) : 0, s.e ? s.e[0] : escudo() ? "escudo" : 0, s.e ? s.e[1] : corDe(escudo())]; };
     const certoResumo = l => { if (!Array.isArray(l) || l.length !== 4 || !(l[0] === 0 || TIPOS[l[0]] && l[0] !== "escudo") || !(l[2] === 0 || l[2] === "espada" || l[2] === "escudo") || !CORES.includes(l[1]) || !CORES.includes(l[3])) return null; return { d: l[0] ? [l[0], l[1]] : null, e: l[2] ? [l[2], l[3]] : null, k: 1, lado: 0 }; };
     /* amigo g (mod_21): R = o resumo já conferido, p e giro do corpo, alto = tamanho */
-    function noAmigo(L, R, g, alto, dt) { if (g.ato === 1 && !(R.k < 1)) { R.k = 0; if (R.e && R.e[0] === "espada") R.lado = !R.lado; } R.k = min(1, R.k + dt / .32); const l = []; montar(l, { p: [g.p[0], 0, g.p[2]], q: qAxis(Y, g.giro) }, [.222, .868 * alto, -.13], [-.222, .868 * alto, -.13], { d: R.d && !(g.ato === 2 && R.d[0] === "arco") ? R.d : null, e: R.e && (g.ato === 2 || !(R.d && R.d[0] === "arco")) ? R.e : null, k: R.k, ladoE: !!R.lado, def: g.ato === 2, puxa: 0 }); for (const [m, x] of l) L.push([m, x, 0, g.cen]); }
+    function noAmigo(L, R, g, alto, dt) { if (g.armasVR) return noQuest(L, R, g); if (g.ato === 1 && !(R.k < 1)) { R.k = 0; if (R.e && R.e[0] === "espada") R.lado = !R.lado; } R.k = min(1, R.k + dt / .32); const l = []; montar(l, { p: [g.p[0], 0, g.p[2]], q: qAxis(Y, g.giro) }, [.222, .868 * alto, -.13], [-.222, .868 * alto, -.13], { d: R.d && !(g.ato === 2 && R.d[0] === "arco") ? R.d : null, e: R.e && (g.ato === 2 || !(R.d && R.d[0] === "arco")) ? R.e : null, k: R.k, ladoE: !!R.lado, def: g.ato === 2, puxa: 0 }); for (const [m, x] of l) L.push([m, x, 0, g.cen]); }
 
     /* ---- VR ---- a arma da vez na mão direita; escudo, segunda espada ou arco na esquerda (h.base vem do mod_08) */
     let ant = null, antP = {}; const maoDoLado = s => { for (const h of JM.maos ? JM.maos.values() : []) if (h.lado === s && h.base) return h; return null; };
+    const PRI = () => JM.opcoes.canhoto ? "left" : "right", SEC = () => JM.opcoes.canhoto ? "right" : "left";   /* mão da arma e a outra */
+    let naMaoVR = { d: null, e: null }, miraO = null;   /* onde estão as armas no VR (vai para os amigos) e de onde sai a mira */
     const eixo = (h, t) => t === "lanca" ? h.base.f : norm(add(mul(h.base.u, .85), mul(h.base.f, .5)));
     function montarVR(L, dt) {
-        const D = maoDoLado("right"), E = maoDoLado("left"), a = ativa(), e = escudo(); defende = false; pontaMundo = null;
+        const D = maoDoLado(PRI()), E = maoDoLado(SEC()), a = ativa(), e = escudo(); defende = false; pontaMundo = null; naMaoVR = { d: null, e: null };
         if (a && a.t === "arco") {
-            if (E) { const pux = segurando && D ? sub(E.base.p, D.base.p) : null, l = pux ? clamp(len(pux), .05, .6) : 0, f = pux && l > .12 ? norm(pux) : E.base.f, q = M.qMul(qFromTo([0, 0, -1], f), Q0), W = v => add(E.base.p, qRot(q, v)); puxada = pux ? clamp((l - .12) / .4, 0, 1) : 0; L.push([malha("arco", corDe(a)), trs(E.base.p, q)]); const meio = segurando && D ? D.base.p : W([0, 0, .165]); for (const s of [-1, 1]) L.push([corda(), fio(W([0, s * .59, .165]), meio)]); if (segurando && D) L.push([flecha(), trs(add(meio, mul(f, .32)), q)]); pontaMundo = W([0, 0, -.1]); mira = f; }
+            if (E) { const pux = segurando && D ? sub(E.base.p, D.base.p) : null, l = pux ? clamp(len(pux), .05, .6) : 0, f = pux && l > .12 ? norm(pux) : E.base.f, q = M.qMul(qFromTo([0, 0, -1], f), Q0), W = v => add(E.base.p, qRot(q, v)); puxada = pux ? clamp((l - .12) / .4, 0, 1) : 0; L.push([malha("arco", corDe(a)), trs(E.base.p, q)]); const meio = segurando && D ? D.base.p : W([0, 0, .165]); for (const s of [-1, 1]) L.push([corda(), fio(W([0, s * .59, .165]), meio)]); if (segurando && D) L.push([flecha(), trs(add(meio, mul(f, .32)), q)]); pontaMundo = W([0, 0, -.1]); mira = f; miraO = E.base.p; naMaoVR.d = [E.base.p, q]; }
         } else {
-            if (D && a) { const x = eixo(D, a.t), q = a.t === "besta" ? qFromTo([0, 0, -1], D.base.f) : qFromTo(Y, x); L.push([malha(a.t, corDe(a)), trs(D.base.p, q)]); pontaMundo = add(D.base.p, qRot(q, PONTA[a.t])); mira = D.rd || D.base.f; varrer("d", a, D.base.p, pontaMundo, dt); }
-            if (E && duas()) { const b = ataques()[1], q = qFromTo(Y, eixo(E, "espada")); L.push([malha("espada", corDe(b)), trs(E.base.p, q)]); varrer("e", b, E.base.p, add(E.base.p, qRot(q, PONTA.espada)), dt); }
-            else if (E && e) { const n = JM.cabeca.fh, q = qMul(qAxis(Y, Math.atan2(-n[0], -n[2])), qAxis(X, clamp((JM.cabeca.p[1] - .5 - E.base.p[1]) * .8, -.9, .2))); L.push([malha("escudo", corDe(e)), trs(E.base.p, q)]); defende = quebrado <= 0 && E.base.p[1] > JM.cabeca.p[1] - .62 && dot(sub(E.base.p, JM.cabeca.p), n) > .12; }
+            if (D && a) { const x = eixo(D, a.t), q = a.t === "besta" ? qFromTo([0, 0, -1], D.base.f) : qFromTo(Y, x); L.push([malha(a.t, corDe(a)), trs(D.base.p, q)]); pontaMundo = add(D.base.p, qRot(q, PONTA[a.t])); mira = D.rd || D.base.f; miraO = D.rp || D.base.p; naMaoVR.d = [D.base.p, q]; varrer("d", a, D.base.p, pontaMundo, dt); }
+            if (E && duas()) { const b = ataques()[1], q = qFromTo(Y, eixo(E, "espada")); L.push([malha("espada", corDe(b)), trs(E.base.p, q)]); naMaoVR.e = [E.base.p, q]; varrer("e", b, E.base.p, add(E.base.p, qRot(q, PONTA.espada)), dt); }
+            else if (E && e) { const n = JM.cabeca.fh, q = qMul(qAxis(Y, Math.atan2(-n[0], -n[2])), qAxis(X, clamp((JM.cabeca.p[1] - .5 - E.base.p[1]) * .8, -.9, .2))); L.push([malha("escudo", corDe(e)), trs(E.base.p, q)]); naMaoVR.e = [E.base.p, q]; defende = quebrado <= 0 && E.base.p[1] > JM.cabeca.p[1] - .62 && dot(sub(E.base.p, JM.cabeca.p), n) > .12; }
         }
     }
     let mira = [0, 0, -1], cdL = { d: 0, e: 0 };
     /* golpe de verdade: a lâmina precisa vir rápido */
-    function varrer(k, a, base, ponta, dt) { const m = TIPOS[a.t].modo; if (m !== "corte" && m !== "estoca") return; cdL[k] -= dt; const p = antP[k]; antP[k] = ponta; if (!p || dt <= 0) return; const v = len(sub(ponta, p)) / dt; if (v > (m === "corte" ? 2.4 : 1.6) && v < 40 && cdL[k] <= 0 && !JM.batalha.caido && JM.batalha.lamina(a, base, ponta)) { cdL[k] = .32; atacou = .3; som(520, 160, .14, "triangle", .06); } }
+    function varrer(k, a, base, ponta, dt) { const m = TIPOS[a.t].modo; if (m !== "corte" && m !== "estoca") return; cdL[k] -= dt; const solo = qRot(qAxis(Y, -JM.rig.yaw), sub(ponta, JM.rig.p)), p = antP[k]; antP[k] = solo; if (!p || dt <= 0) return; const v = len(sub(solo, p)) / dt;   /* em relação ao chão do jogador: andar ou girar não é golpear */ if (v > (m === "corte" ? 2.4 : 1.6) && v < 40 && cdL[k] <= 0 && !JM.batalha.caido && JM.batalha.lamina(a, base, ponta)) { cdL[k] = .32; atacou = .3; JM.pulso(k === "d" ? PRI() : SEC(), .9, 70); som(520, 160, .14, "triangle", .06); } }
     /* pinça ou gatilho (mod_08) */
     function pinca(h) {
-        const p = h.dedo || h.base && h.base.p; if (!p || JM.cenario !== "salao") return false; for (const a of naParede) if (len(sub(p, a.c)) < .24) { pegar(a.id); return true; } if (JM.batalha.apanhar(p)) return true; if (!sacada) return false; const a = ativa();
-        if (h.lado === "left") { if (a && a.t !== "arco" && ataques().length > 1 && !duas() || a && a.t === "arco" && ataques().length > 1) { trocar(); return true; } return false; } if (!a) return false; const m = TIPOS[a.t].modo; if (m === "corte" || m === "estoca") return false; segurando = true; h.arma = true; if (m !== "arco") bater(1, mira); return true;
+        const p = h.dedo || h.base && h.base.p; if (!p || JM.cenario !== "salao") return false; for (const a of naParede) if (len(sub(p, a.c)) < .24) { pegar(a.id); return true; } const longe = !h.dedo || h.pin < .04 ? !JM.batalha.lutando && !h.ponto && h.rp && tocada(h) : null; if (longe) { pegar(longe.id); return true; } if (JM.batalha.apanhar(p)) return true; if (!sacada) return false; const a = ativa();
+        if (h.lado === SEC() && a && a.t === "arco" && ataques().length < 2) return false; if (h.lado === SEC()) { if (a && a.t !== "arco" && ataques().length > 1 && !duas() || a && a.t === "arco" && ataques().length > 1) { trocar(); return true; } return false; } if (!a) return false; const m = TIPOS[a.t].modo; if (m === "corte" || m === "estoca") return false; segurando = true; h.arma = true; if (m !== "arco" && bater(1, { o: miraO, d: mira })) JM.pulso(h, .7, 50); return true;
     }
-    function soltaPinca(h) { h.arma = false; if (!segurando) return; segurando = false; const a = ativa(), k = puxada; puxada = 0; if (a && a.t === "arco" && k > .15) bater(k, mira); }
+    function soltaPinca(h) { h.arma = false; if (!segurando) return; segurando = false; const a = ativa(), k = puxada; puxada = 0; if (a && a.t === "arco" && k > .15) { bater(k, { o: miraO, d: mira }); JM.pulso(h, .8, 60); } }
 
+    /* mira das armas de tiro no VR: um anel onde o tiro vai bater, dourado quando pega em alguém */
+    let miraOn = false, miraAlvo = false, pontoVR = null;
+    function miraVR(a) {
+        const v = sacada && a && TIPOS[a.t].v; pontoVR.oculto = !v || !naMaoVR.d || !miraO; if (pontoVR.oculto) return; const x = JM.batalha.apontado(miraO, mira, v); let p = x && x.q; if (!p) { p = miraO; for (let i = 0; i < 60; i++) { const n = add(p, mul(mira, .2)); if (i > 4 && JM.batalha.solido(n)) break; p = n; } } const d = sub(JM.cabeca.p, p), s = clamp(len(d) * .022, .02, .16); pontoVR.mesh = x ? pontoVR.sim : pontoVR.nao; pontoVR.M = trs(p, qFromTo(Z, norm(d)), [s, s, s]);
+    }
     function animar(dt) {
         if (JM.batalha.pausado) dt = 0; if (corte && (corte.t -= dt) <= 0) { const a = corte.a; corte = null; if (sacada) JM.batalha.cortar(a); }   /* a lâmina chega um instante depois do toque */
         if (cd > 0) cd -= dt; if (golpeT < 9) golpeT += dt; if (atacou > 0) atacou -= dt; if (sacada && (ocupado() || JM.cenario !== "salao")) sacar(false); const e = escudo();
         if (quebrado > 0) { if ((quebrado -= dt) <= 0 && e) guardaV = guardaDe(e) * .5; } else if (e && sacada && !defende) guardaV = min(guardaDe(e), guardaV + dt * guardaDe(e) * .22);
         if (segurando && !JM.emVR && !document.body.classList.contains("jogando")) { segurando = false; puxada = 0; } if (segurando && !JM.emVR) { const a = ativa(); if (a && a.t === "arco") puxada = cd > 0 ? 0 : min(1, puxada + dt / TIPOS.arco.puxa * (poder(a, "vento") ? 1.3 : 1)); else bater(); }
-        const L = []; if (sacada && !(JM.menu.aberto && !JM.emVR)) {
+        const at = ativa(), tiro = sacada && !JM.emVR && at && !!TIPOS[at.t].v, vejo = tiro || sacada && !JM.emVR && JM.batalha.lutando; if (vejo !== miraOn) { miraOn = vejo; document.body.classList.toggle("mirando", vejo); } if (vejo) { gid("mira").classList.toggle("tiro", tiro); const x = tiro && !!JM.batalha.apontado(JM.cam.p, qRot(qMul(qAxis(Y, JM.cam.yaw), qAxis(X, JM.cam.pit)), [0, 0, -1]), TIPOS[at.t].v); if (x !== miraAlvo) { miraAlvo = x; gid("mira").classList.toggle("alvo", x); } }
+        naMaoVR = { d: null, e: null }; const L = []; if (sacada && !(JM.menu.aberto && !JM.emVR)) {
             if (JM.emVR) { if (JM.cabeca) montarVR(L, dt); }
             else { const v = JM.vista; if (v && v.fora) pontaMundo = montar(L, { p: [JM.cam.p[0], JM.cam.y, JM.cam.p[2]], q: qAxis(Y, JM.cam.yaw) }, [.222, .868 * (JM.cam.p[1] - JM.cam.y - .13) / 1.4, -.13], [-.222, .868 * (JM.cam.p[1] - JM.cam.y - .13) / 1.4, -.13], meuEstado()) || pontaMundo; else { const x = min(.24, .5 * (JM.cv.clientWidth / JM.cv.clientHeight) * .62), S = meuEstado(); S.fp = true; pontaMundo = montar(L, { p: JM.cam.p, q: qMul(qAxis(Y, JM.cam.yaw), qAxis(X, JM.cam.pit)) }, [x, -.3, -.56], [-x, -.3, -.56], S) || JM.cam.p; } }
-        } else antP = {};
+        } else antP = {}; if (JM.emVR && JM.cabeca) miraVR(at); else pontoVR.oculto = true;
         its.forEach((it, i) => { const l = L[i]; it.oculto = !l; if (l) { it.mesh = l[0]; it.M = l[1]; } }); for (const a of naParede) a.it.oculto = mao.some(m => m.id === a.id);
         if (sacada && !JM.emVR) { const g = gid("ar-guarda"), k = e ? guardaV / guardaDe(e) : 0; g.style.setProperty("--k", Math.round(k * 100) + "%"); gid("bt-atacar").style.setProperty("--k", Math.round((ativa() && ativa().t === "arco" ? puxada : 1 - clamp(cd / (ativa() ? espera(ativa()) : 1), 0, 1)) * 100) + "%"); }
     }
@@ -232,11 +241,11 @@
         addEventListener("keydown", e => { if (!vale(e)) return; if (e.code === "KeyF") apertar(); else if (e.code === "KeyG") defender(true); else if (e.code === "KeyQ") trocar(); }); addEventListener("keyup", e => { if (e.code === "KeyF") soltar(); else if (e.code === "KeyG") defender(false); });
     }
     JM.armas = {
-        TIPOS, ENCANTOS, RARO, PAREDE, malha, flecha, som, poder, nome, danoDe, corDe, numeros, efeitos, sortear, guardar, pegar, sacar, trocar, apertar, soltar, defender, aparar, pinca, soltaPinca, resumo, certoResumo, noAmigo, avisar, mostrar, listar, avisarPara: id => JM.amigos.enviar({ t: "arma", l: resumo() }, id),
+        /* no VR, a mão que segura a arma da luta não faz o gesto de andar */ ocupa: lado => !!(JM.emVR && sacada && JM.batalha.lutando && lado === PRI()), get mirando() { return miraOn; }, get posesVR() { return JM.emVR && sacada ? naMaoVR : null; }, TIPOS, ENCANTOS, RARO, PAREDE, malha, flecha, som, poder, nome, danoDe, corDe, numeros, efeitos, sortear, guardar, pegar, sacar, trocar, apertar, soltar, defender, aparar, pinca, soltaPinca, resumo, certoResumo, noAmigo, avisar, mostrar, listar, avisarPara: id => JM.amigos.enviar({ t: "arma", l: resumo() }, id),
         get ativa() { return ativa(); }, get escudo() { return escudo(); }, get duas() { return duas(); }, get levando() { return mao; }, get bau() { return bau; }, get sacada() { return sacada; }, get defendendo() { return defende; }, get gestoAtual() { return defende ? 2 : atacou > 0 ? 1 : 0; }, cheiaGuarda() { const e = escudo(); guardaV = e ? guardaDe(e) : 0; quebrado = 0; }, texto: () => "Escolher armas", abrir: () => { listar(); JM.tela.jogo("armas"); }
     };
     JM.registrar("armas", 89, async function () {
-        ler(); pendurar(); its = Array.from({ length: 6 }, () => JM.adicionar(malha("espada", 0), null, { nome: "arma na mao", oculto: true })); botoes(); toque(); listar(); mostrar(); JM.ganchos.push(animar);
+        ler(); pendurar(); { const anel = c => JM.mesh(b => b.mat(c, .5, 0, 0, 1.2).ring([0, 0, 0], .8, 1, .06, 28).ball([0, 0, 0], .16, 8)), nao = anel(0xffffff), sim = anel(0xffb020); pontoVR = JM.adicionar(nao, null, { nome: "mira vr", oculto: true, sim, nao }); } its = Array.from({ length: 6 }, () => JM.adicionar(malha("espada", 0), null, { nome: "arma na mao", oculto: true })); botoes(); toque(); listar(); mostrar(); JM.ganchos.push(animar);
         gid("arm-desafio").onclick = () => JM.tela.aba("desafio"); document.addEventListener("jogo:restaurado", () => { ler(); mudou(); });
     });
 })();
