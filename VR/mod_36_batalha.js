@@ -1,7 +1,7 @@
 /* =====================================================================
    salamagia — mod_36_batalha.js
    O Desafio da Flora: no próprio salão, ela vira bruxa (vestido preto, chapéu e foice; o desenho é do mod_04), lança os feitiços da antiga arena
-   e dá vida às duas armaduras que ficam entre o cinema e o basquete. Os jogadores lutam com as armas do mod_35. A luta é programada, sem IA.
+   e acorda os dois guardiões de metal (no código, armaduras) que ficam entre o cinema e o basquete. Os jogadores lutam com as armas do mod_35. A luta é programada, sem IA.
    - Quem começa é o dono da luta: só no aparelho dele a Flora e as armaduras pensam. Os amigos recebem o estado 10 vezes por segundo.
      Cada aparelho decide se o PRÓPRIO jogador foi atingido, e avisa ao dono quando a própria arma acertou alguém.
    - Venceu: cada jogador ganha a própria arma mágica, que já fica guardada no baú e aparece flutuando onde ela caiu.
@@ -11,7 +11,7 @@
 (function () {
     "use strict";
     if (!window.JM || !JM.gl || !JM.armas) return;
-    const { M, T } = JM, { PI, sin, cos, min, max, abs, hypot, add, sub, mul, dot, len, norm, mix3, clamp, qAxis, qMul, qRot, qFromTo, trs, mm, X, Y, Z, Q0 } = M, gid = i => document.getElementById(i), A = JM.armas;
+    const { M, T } = JM, { PI, sin, cos, min, max, abs, hypot, add, sub, mul, dot, len, norm, mix3, clamp, cross, qAxis, qMul, qRot, qFromTo, trs, mm, X, Y, Z, Q0 } = M, gid = i => document.getElementById(i), A = JM.armas;
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 1: AJUSTE FINO                            */
@@ -53,12 +53,12 @@
     /* BLOCO 3: ARMADURAS, TIROS E EFEITOS             */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* pés em y = 0; quadril em .85; ombros em 1.32; olha para +Z, como antes no salão */
-    const FERRO = b => b.mat(0x8c929a, .3, .9, T.ferro), ESCURO = b => b.mat(0x2d2e30, .5, .8, T.ferro);
+    const FERRO = b => b.mat(0x4a5360, .3, .8, T.liga), ESCURO = b => b.mat(0x181c23, .45, .6, T.liga), LUZ = b => b.mat(0xff3a5a, .4, 0, 0, .8);
     const PECAS = {
-        tronco(b) { FERRO(b).lathe([0, .8, 0], Y, [[0, .17], [.12, .15], [.34, .2], [.5, .19], [.58, .08]], 18).lathe([0, 1.4, 0], Y, [[0, .07], [.05, .11], [.2, .12], [.3, .08], [.34, .01]], 16); for (const s of [-1, 1]) b.ball([s * .25, 1.31, 0], .095, 12); b.mat(0x101014, .8).box(0, 1.54, .11, .15, .025, .03); b.mat(0xc9a24a, .35, .8).cyl([0, .92, 0], [0, .95, 0], .158, .16, 18, 0); b.mat(0x7a2238, 1, 0, T.veludo).lathe([0, 1.72, -.02], Y, [[0, .02], [.1, .045], [.2, .01]], 8); },
+        tronco(b) { FERRO(b).lathe([0, .8, 0], Y, [[0, .17], [.12, .15], [.34, .2], [.5, .19], [.58, .08]], 18).lathe([0, 1.4, 0], Y, [[0, .07], [.05, .11], [.2, .12], [.3, .08], [.34, .01]], 16); for (const s of [-1, 1]) b.ball([s * .25, 1.31, 0], .095, 12); b.mat(0x101014, .8).box(0, 1.54, .11, .15, .025, .03); LUZ(b).cyl([0, .92, 0], [0, .94, 0], .158, .16, 18, 0).box(0, 1.2, .198, .05, .05, .008, .002); ESCURO(b).box(0, 1.24, -.2, .26, .3, .1, .02); for (const s of [-1, 1]) b.box(s * .1, 1.72, -.02, .02, .16, .05, .004); },
         perna(b) { FERRO(b).lathe([0, 0, 0], [0, -1, 0], [[0, .09], [.37, .08], [.45, .065], [.79, .06], [.85, .07]], 12).ball([0, -.4, .02], .078, 10).box(0, -.81, .06, .13, .08, .24, .025); },
         esq(b) { FERRO(b).cyl([0, 0, 0], [.02, -.42, .05], .055, .048, 10).ball([.02, -.42, .05], .055, 10).cyl([.02, -.42, .05], [-.08, -.44, .26], .046, .042, 10).ball([-.09, -.44, .28], .05, 8); },
-        dir(b) { FERRO(b).cyl([0, 0, 0], [-.02, -.42, .05], .055, .048, 10).ball([-.02, -.42, .05], .055, 10).cyl([-.02, -.42, .05], [.06, -.44, .26], .046, .042, 10).ball([.07, -.44, .28], .05, 8); b.mat(0x4a2c18, .6, 0, T.madeira).cyl([.07, -1.3, .28], [.07, .95, .28], .018, .018, 8); FERRO(b).lathe([.07, .93, .28], Y, [[0, .024], [.05, .045], [.32, .002]], 8); b.at([.07, .8, .28], qAxis(Y, -PI / 2), b => b.ext([[.01, -.06], [.2, -.16], [.25, 0], [.2, .16], [.01, .06]], .016)); ESCURO(b).cyl([.07, .7, .28], [.07, .9, .28], .026, .026, 8); },
+        dir(b) { FERRO(b).cyl([0, 0, 0], [-.02, -.42, .05], .055, .048, 10).ball([-.02, -.42, .05], .055, 10).cyl([-.02, -.42, .05], [.06, -.44, .26], .046, .042, 10).ball([.07, -.44, .28], .05, 8); ESCURO(b).cyl([.07, -1.3, .28], [.07, .95, .28], .018, .018, 8); FERRO(b).lathe([.07, .93, .28], Y, [[0, .024], [.05, .045], [.32, .002]], 8); b.at([.07, .8, .28], qAxis(Y, -PI / 2), b => { b.ext([[.01, -.06], [.2, -.16], [.25, 0], [.2, .16], [.01, .06]], .016); LUZ(b).ext([[.2, -.16], [.25, 0], [.2, .16], [.215, .17], [.275, 0], [.215, -.17]], .01); }); ESCURO(b).cyl([.07, .7, .28], [.07, .9, .28], .026, .026, 8); },
         olhos: b => b.mat(0xff3a5a, .4, 0, 0, 1.6).box(0, 1.54, .128, .13, .014, .006, .001)
     };
     let mP = null, corpos = [], bolas = {}, voos = [], faiscas = [], runas = {}, runa = null, disco = null, minha = null, premio = null, raioLuz = null, raios = [];
@@ -67,7 +67,7 @@
     const FORMA = { faisca: [[-1, -.25], [1, .25]], fogo: [[0, 1], [.95, -.7], [-.95, -.7], [0, 1]], gelo: [[-1, .6], [-.35, -.6], [.35, .6], [1, -.6]] };
     function malhas() {
         mP = {}; for (const k in PECAS) mP[k] = JM.mesh(PECAS[k]); corpos = CASA.map(() => ({ tronco: novo(mP.tronco), p0: novo(mP.perna), p1: novo(mP.perna), esq: novo(mP.esq), dir: novo(mP.dir), olhos: novo(mP.olhos) }));
-        for (let i = 0; i < 28; i++) voos.push({ it: novo(bola(0xffd84a)), vivo: false }); for (let i = 0; i < 40; i++) faiscas.push({ it: novo(bola(0xffd84a)), t: 0 });
+        for (let i = 0; i < 60; i++) voos.push({ it: novo(bola(0xffd84a)), vivo: false }); for (let i = 0; i < 64; i++) faiscas.push({ it: novo(bola(0xffd84a)), t: 0 });
         for (const k in FORMA) runas[k] = JM.mesh(b => { b.mat(FEITICOS[k].cor, .5, 0, 0, 1.2); FORMA[k].slice(1).forEach((p, i) => b.cyl([...FORMA[k][i], 0], [...p, 0], .05, .05, 6)); b.ring([0, 0, 0], 1.25, 1.3, .03, 36); }); runa = novo(runas.fogo);
         const d = JM.mesh(b => { b.mat(0x58b6ff, .4, 0, 0, 1.2).ring([0, 0, 0], .72, .75, .015, 44).ring([0, 0, 0], .5, .512, .01, 36); for (let i = 0; i < 6; i++) { const a = i * PI / 3, c = a + PI / 3 * 2; b.cyl([cos(a) * .72, sin(a) * .72, 0], [cos(c) * .72, sin(c) * .72, 0], .005, .005, 5); } }); disco = novo(d); minha = novo(d);
         premio = novo(A.malha("espada", 0)); raioLuz = novo(JM.mesh(b => { b.mat(0xffe8a0, .5, 0, 0, .5); for (let i = 0; i < 7; i++) { const a = i * 2 * PI / 7; b.cyl([cos(a) * .42, 0, sin(a) * .42], [cos(a) * .42, 2.6, sin(a) * .42], .006, .001, 5, 0); } b.at([0, .01, 0], qAxis(X, -PI / 2), b => b.ring([0, 0, 0], .44, .47, .01, 36)); }));
@@ -127,12 +127,12 @@
     }
     function sair() { if (fase === "fora") return; const era = dentro(); if (era) { manda({ a: "sai" }); if (caido > 0) levantar(); largar(); } fase = "fora"; dono = null; outros.clear(); mostrar(); A.sacar(false); A.mostrar(); }
     function ganhar(o) {
-        const a = A.sortear(nivel), ok = A.guardar(a), e = olho(), d = norm([e[0] - o[0], 0, e[2] - o[1]]), [x, z] = JM.castelo.livre(o[0] + d[0] * .8, o[1] + d[2] * .8); drop = { a, ok, p: [x, 1.15, z], t: 0 }; premio.mesh = A.malha(a.t, A.corDe(a)); JM.aviso("A Flora deixou cair uma arma mágica! Vá até a luz para pegar.");
+        const a = A.sortear(nivel), ok = A.guardar(a), e = olho(), d = norm([e[0] - o[0], 0, e[2] - o[1]]), [x, z] = JM.castelo.livre(o[0] + d[0] * .8, o[1] + d[2] * .8); drop = { a, ok, p: [x, 1.15, z], t: 0 }; premio.mesh = A.malha(A.visual(a), A.corDe(a)); JM.aviso("A Flora deixou cair uma arma mágica! Vá até a luz para pegar.");
     }
     async function apanhado() {
-        const d = drop; if (!d) return; if (!d.ok && !(d.ok = A.guardar(d.a))) return; drop = null; premio.oculto = raioLuz.oculto = true; explodir(d.p, A.corDe(d.a), 20); som(660, 1320, .4, "triangle", .12); const cheio = A.levando.length >= 2, troca = cheio && d.a.t === "escudo" && A.escudo || A.ativa;
-        const ok = await JM.tela.perguntar({ texto: A.nome(d.a) + "\n" + A.numeros(d.a) + "\n\n" + A.efeitos(d.a).join("\n") + "\n\n" + "Ela já está guardada no seu baú." + (cheio ? "\nPara levar agora, você devolve: " + A.nome(troca) + "." : ""), ok: "Levar agora" }); if (!ok || dentro()) return;
-        if (cheio) A.pegar(troca.id); if (d.a.t === "escudo" && A.escudo) A.pegar(A.escudo.id); A.pegar(d.a.id, true) ;
+        const d = drop; if (!d) return; if (!d.ok && !(d.ok = A.guardar(d.a))) return; drop = null; premio.oculto = raioLuz.oculto = true; explodir(d.p, A.corDe(d.a), 20); som(660, 1320, .4, "triangle", .12); const troca = d.a.t === "laser" && A.laser || (A.levando.length >= 2 ? A.ativa : null);
+        const ok = await JM.tela.perguntar({ texto: A.nome(d.a) + "\n" + A.numeros(d.a) + "\n\n" + A.efeitos(d.a).join("\n") + "\n\n" + "Ela já está guardada no seu baú." + (troca ? "\nPara levar agora, você devolve: " + A.nome(troca) + "." : ""), ok: "Levar agora" }); if (!ok || dentro()) return;
+        if (troca && A.levando.includes(troca)) A.pegar(troca.id); A.pegar(d.a.id, true);
     }
     const pertoDrop = p => drop && hypot(p[0] - drop.p[0], p[2] - drop.p[2]) < 1.5, apanhar = p => { if (!drop || len(sub(p, drop.p)) > .5) return false; apanhado(); return true; };
 
@@ -144,7 +144,7 @@
         const P = k => A.poder(a, k); if (P("olho") && Math.random() < .25) { dano *= 2; JM.batalha.critico = performance.now(); } if (P("ferro") && e.i) dano *= 1.5; if (e.i === 0 && e.esc > 0 && !P("ferro")) { dano *= .25; explodir(p, 0x58b6ff, 5); }
         const m = { a: "h", i: e.i, d: Math.round(dano * 10) / 10 }; if (P("brasa")) m.f = 1; if (P("geada")) m.g = 1; if (sou()) ferir(m, null); else { manda(m, dono); e.brilho = .16; }
         explodir(p, A.corDe(a) || (e.i ? 0xffd8a0 : 0xc060e0), a.r ? 9 : 6); if (e.i) SONS.ferro(); else SONS.bate(); if (!JM.emVR) { const x = gid("mira"); x.classList.remove("foi"); void x.offsetWidth; x.classList.add("foi"); }
-        if (P("sede")) { vida = min(VIDA, vida + dano * .12); } if (P("egide") && ++acertos >= 6) { acertos = 0; protege = 25; som(320, 640, .3, "sine", .12); } if (repete) return;
+        if (P("sede")) { vida = min(VIDA, vida + dano * .12); } if (P("egide") && (acertos += a.t === "laser" ? A.ficha(a).peso : 1) >= 6) { acertos = 0; protege = 25; som(320, 640, .3, "sine", .12); } if (repete) return;
         if (P("trovao") && Math.random() < .3) { const o = I.find(o => o !== e && bativel(o) && len(sub(alvoDe(o), p)) < 6) || e; relampago(o === e ? add(p, [0, 1.6, 0]) : p, alvoDe(o)); som(1800, 120, .25, "sawtooth", .07); acertei(o, dano * .6, a, alvoDe(o), true); }
         if (P("eco") && Math.random() < .25) setTimeout(() => { if (fase === "luta" && bativel(e)) { explodir(alvoDe(e), 0xb48cff, 8); acertei(e, dano * .7, a, alvoDe(e), true); } }, 220);
     }
@@ -155,16 +155,18 @@
     /* quem está na mira de quem olha de o para f, com tiro de velocidade v? Vale também quando quase acerta. { e, q: onde ele vai estar } ou null */
     function apontado(o, f, v) { let r = null, b = .17; for (const e of fase === "luta" ? I : []) { if (!bativel(e)) continue; const l0 = len(sub(alvoDe(e), o)), q = add(alvoDe(e), mul([e.vx || 0, 0, e.vz || 0], l0 / v)), w = norm(sub(q, o)), an = Math.acos(clamp(dot(w, f), -1, 1)) - .25 / l0; if (an < b && ve(o, q)) { b = an; r = { e, q }; } } return r; }
     /* tiro: mira = { o, d } no VR (de onde e para onde); fora dele, o centro da tela */
-    function atirar(a, k, de, mira) {
-        const t = A.TIPOS[a.t], v = t.v * (a.t === "arco" ? .55 + .45 * k : 1), o = mira ? mira.o : olho(), f = mira ? mira.d : frente(), x = apontado(o, f, v), d = norm(sub(x ? x.q : add(o, mul(f, 12)), de));
-        const dano = A.danoDe(a) * (a.t === "arco" ? .25 + .75 * k : 1), cor = A.corDe(a) || 0x6ad0ff; voar({ meu: true, a, dano, p: de, d, v, tipo: a.t, cor }); if (outros.size) manda({ a: "s", k: a.t, p: de.map(n => +n.toFixed(2)), d: d.map(n => +n.toFixed(3)), c: A.corDe(a) });
+    function atirar(a, de, mira) {
+        const c = A.ficha(a), o = mira ? mira.o : olho(), f = mira ? mira.d : frente(), x = apontado(o, f, c.v), d = norm(sub(x ? x.q : add(o, mul(f, 12)), de));
+        rajada({ meu: true, a, dano: A.danoDe(a) }, de, d, c, A.corDe(a) || c.cor); if (outros.size) manda({ a: "s", k: A.cartucho, p: de.map(n => +n.toFixed(2)), d: d.map(n => +n.toFixed(3)), c: A.corDe(a) });
     }
-    function voar(o) { const v = voos.find(v => !v.vivo); if (!v) return; Object.assign(v, { a: null, dano: 0, meu: false, dela: null, volta: false }, o, { vivo: true, t: 0, p: o.p.slice(), d: norm(o.d) }); v.it.mesh = o.tipo === "arco" || o.tipo === "besta" ? A.flecha() : bola(o.cor); v.raio = o.dela ? FEITICOS[o.dela].raio : .05; }
+    /* os raios de um disparo: c = cartucho (mod_35), que diz quantos são e quanto espalham */
+    function rajada(mais, de, d, c, cor) { const u = norm(cross(d, abs(d[1]) < .9 ? Y : X)), w = cross(u, d); for (let i = 0; i < c.n; i++) { const g = c.abre * Math.sqrt(Math.random()), t = Math.random() * 2 * PI; voar(Object.assign({}, mais, { p: de, d: add(d, add(mul(u, cos(t) * g), mul(w, sin(t) * g))), v: c.v, vive: c.vive, tam: c.n > 1 || c.cd < .3 ? .11 : .24, tipo: "raio", cor })); } }
+    function voar(o) { const v = voos.find(v => !v.vivo); if (!v) return; Object.assign(v, { a: null, dano: 0, meu: false, dela: null, volta: false, vive: 3 }, o, { vivo: true, t: 0, p: o.p.slice(), d: norm(o.d) }); v.it.mesh = bola(o.cor); v.raio = o.dela ? FEITICOS[o.dela].raio : .05; }
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 7: O QUE ACONTECE COMIGO                  */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* de = de onde veio; e = quem bateu de perto (ou null); devolve "escudo" se o escudo segurou */
+    /* de = de onde veio; e = quem bateu de perto (ou null); devolve "escudo" se a lâmina segurou */
     function levar(dano, de, tipo, e) {
         if (fase !== "luta" || caido > 0) return ""; for (const s of ["left", "right"]) JM.pulso(s, .8, 90); dano *= NIVEIS[nivel].forca; const p = olho(), f = frente(), w = norm([de[0] - p[0], 0, de[2] - p[2]]);
         if (A.defendendo && dot(norm([f[0], 0, f[2]]), w) > .2 && A.aparar(dano)) { const s = A.escudo; explodir(add(p, add(mul(w, .5), [0, -.3, 0])), 0x9ad8ff, 8); if (A.poder(s, "folego")) vida = min(VIDA, vida + 4); if (e) { const m = { a: "h", i: e.i, d: A.poder(s, "espinho") ? Math.round(dano * .8) : 1 }; if (A.poder(s, "brasa")) m.f = 1; if (A.poder(s, "geada")) m.g = 1; if (m.d > 1 || m.f || m.g) { if (sou()) ferir(m, null); else manda(m, dono); } } return "escudo"; }
@@ -231,7 +233,7 @@
         if (m.a === "entra") { if (sou()) { somar(id); manda(estado(), id); manda({ a: "v", v: Math.round(vida) }, id); for (const [k] of outros) if (k !== id) { manda({ a: "com", q: k }, id); manda({ a: "com", q: id }, k); } } return; } if (m.a === "com") { if (id === dono && typeof m.q === "string" && m.q !== JM.amigos.eu && JM.amigos.cabecaDe(m.q) !== undefined && !outros.has(m.q)) somar(m.q); return; }
         if (m.a === "e" && id === dono) return receberEstado(m); if (m.a === "t" && id === dono && FEITICOS[m.k] && trio(m.p, 12) && trio(m.d, 1.01)) return feitico(m.k, m.p, m.d); if (!o) return;
         if (m.a === "v" && Number.isFinite(m.v)) { const antes = o.v; o.v = clamp(m.v, 0, VIDA); if (antes > 0 && o.v <= 0) JM.aviso(o.n + " caiu!"); return mostrar(); }
-        if (m.a === "s" && A.TIPOS[m.k] && A.TIPOS[m.k].v && trio(m.p, 12) && trio(m.d, 1.01)) return voar({ tipo: m.k === "cajado" ? "bola" : m.k, p: m.p, d: m.d, v: A.TIPOS[m.k].v, cor: Number.isInteger(m.c) && m.c > 0 && Object.values(A.ENCANTOS).some(e => e.cor === m.c) ? m.c : 0x6ad0ff });
+        if (m.a === "s" && typeof m.k === "string" && Object.hasOwn(A.CARTUCHOS, m.k) && trio(m.p, 12) && trio(m.d, 1.01)) return rajada({}, m.p, m.d, A.CARTUCHOS[m.k], Number.isInteger(m.c) && m.c > 0 && Object.values(A.ENCANTOS).some(e => e.cor === m.c) ? m.c : A.CARTUCHOS[m.k].cor);
         /* acerto de um amigo: limite por golpe e por segundo, para ninguém vencer com números inventados */
         if (m.a === "h" && sou() && I[m.i] && Number.isFinite(m.d) && m.d > 0) { const ja = performance.now(); if (!(ja - o.t0 < 1000)) { o.t0 = ja; o.soma = 0; } const d = min(m.d, 170, 260 - o.soma); if (d <= 0) return; o.soma += d; ferir({ i: m.i, d, f: m.f === 1, g: m.g === 1 }, id); }
     }
@@ -244,11 +246,11 @@
     function mover(dt) {
         for (const v of voos) {
             v.it.oculto = !v.vivo; if (!v.vivo) continue; v.t += dt; const n = max(1, Math.ceil(v.v * dt / .09)); for (let i = 0; i < n && v.vivo; i++) {
-                v.p = add(v.p, mul(v.d, v.v * dt / n)); if (v.t > 3 || solido(v.p)) { v.vivo = false; explodir(v.p, v.cor || 0xffd8a0, 4); break; }
+                v.p = add(v.p, mul(v.d, v.v * dt / n)); if (v.t > v.vive || solido(v.p)) { v.vivo = false; if (v.t <= v.vive) explodir(v.p, v.cor || 0xffd8a0, v.tam === .11 ? 2 : 4); break; }
                 if (v.dela && !v.volta) { const p = olho(); if (caido <= 0 && hypot(v.p[0] - p[0], v.p[2] - p[2]) < .26 + v.raio && v.p[1] > pes() && v.p[1] < p[1] + .14) { v.vivo = false; explodir(v.p, v.cor, 10); const s = A.escudo, r = levar(FEITICOS[v.dela].dano, sub(v.p, mul(v.d, 2)), v.dela, null); if (r && A.poder(s, "espelho")) { voar({ meu: true, a: s, dano: FEITICOS[v.dela].dano * 1.6, volta: true, p: add(p, mul(v.d, -.7)), d: norm(sub(alvoDe(I[0]), p)), v: 11, cor: v.cor, tipo: "bola" }); } } else for (const [id, o] of outros) { const q = JM.amigos.cabecaDe(id); if (o.v > 0 && q && hypot(v.p[0] - q[0], v.p[2] - q[2]) < .26 && v.p[1] < q[1] + .14) { v.vivo = false; explodir(v.p, v.cor, 8); break; } } }
                 else if (fase === "luta") for (const e of I) if (bativel(e) && hypot(v.p[0] - e.x, v.p[2] - e.z) < (e.i ? .34 : .32) + v.raio && v.p[1] < 2.05) { v.vivo = false; if (v.meu) acertei(e, v.dano, v.a, v.p); else explodir(v.p, v.cor, 5); break; }
             }
-            v.it.oculto = !v.vivo; if (v.vivo) { if (v.tipo === "arco" || v.tipo === "besta") { const s = v.tipo === "besta" ? .7 : 1; v.it.M = trs(v.p, qFromTo([0, 0, -1], v.d), [s, s, s]); if (v.cor !== 0x6ad0ff && Math.random() < dt * 40) explodir(v.p, v.cor, 1); } else { const r = (v.dela ? v.raio : .06) * (1 + .15 * sin(v.t * 40)); v.it.M = trs(v.p, qFromTo(Z, v.d), [r, r, r * 1.6]); if (Math.random() < dt * 30) explodir(v.p, v.cor, 1); } }
+            v.it.oculto = !v.vivo; if (v.vivo) { if (v.tipo === "raio") { const l = min(v.tam, .02 + v.t * v.v * .5); v.it.M = trs(v.p, qFromTo(Z, v.d), [.014, .014, l]); } else { const r = (v.dela ? v.raio : .06) * (1 + .15 * sin(v.t * 40)); v.it.M = trs(v.p, qFromTo(Z, v.d), [r, r, r * 1.6]); if (Math.random() < dt * 30) explodir(v.p, v.cor, 1); } }
         }
     }
     function animar(dt, t) {

@@ -45,7 +45,7 @@
     const PW = .34, PH = .078, VAO = .014, MAXIMO = 4; let placas = [], itens = [], cx = null, tex = null, raio = null, marca = "", lugar = null, giro = 0, apertou = 0;
     function quais() {
         if (!gid("tela").classList.contains("mini") || JM.batalha.lutando || preso || relogio - apertou < .35) return []; const l = [], a = JM.menu.jogoAtual();
-        if (jogo) l.push(...jogo.botoes()); else { const c = JM.painel.perto(); if (c) l.push({ t: typeof c.t === "function" ? c.t() : c.t, faz: c.faz }); if (JM.batalha.convite && !(c && c.t && l[0].t === "Entrar na luta")) l.push({ t: "Entrar na luta", faz: JM.batalha.usar }); if (JM.armas.levando.length && !a) l.push({ t: JM.armas.sacada ? "Guardar a arma" : "Sacar a arma", faz: () => JM.armas.sacar(!JM.armas.sacada) }); }
+        if (jogo) l.push(...jogo.botoes()); else { const c = JM.painel.perto(); if (c) l.push({ t: typeof c.t === "function" ? c.t() : c.t, faz: c.faz }); if (JM.batalha.convite && !(c && c.t && l[0].t === "Entrar na luta")) l.push({ t: "Entrar na luta", faz: JM.batalha.usar }); if (JM.armas.levando.length && !a) l.push({ t: JM.armas.sacada ? "Guardar a arma" : "Sacar a arma", faz: () => JM.armas.sacar(!JM.armas.sacada) }); if (JM.armas.sacada && JM.armas.ativa.t === "laser" && !a) l.push({ t: "Cartucho: " + JM.armas.CARTUCHOS[JM.armas.cartucho].nome, faz: JM.armas.trocarCartucho }); }
         if (a) l.push({ t: "Sair " + a.nome, faz: () => JM.menu.sairDoJogo(), sai: true }); return l.slice(0, MAXIMO);
     }
     function pintar(on) {

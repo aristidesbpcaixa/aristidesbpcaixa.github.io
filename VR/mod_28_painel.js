@@ -16,14 +16,14 @@
     /* BLOCO 1: MOLDURA, CAPA E TOQUE                  */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     function moldura(b) {
-        const { w, h } = LUGAR; b.mat(0x4a2c18, .5, 0, T.madeira).box(0, 0, -.03, w + .1, h + .1, .045, .012); b.mat(0xc9a24a, .35, .8); for (const s of [-1, 1]) { b.box(s * (w / 2 + .018), 0, 0, .02, h + .05, .02, .004).box(0, s * (h / 2 + .018), 0, w + .05, .02, .02, .004); for (const k of [-1, 1]) b.ball([s * (w / 2 + .025), k * (h / 2 + .025), .004], .022, 10); }
+        const { w, h } = LUGAR; b.mat(0x2b333f, .45, .4, T.liga).box(0, 0, -.03, w + .1, h + .1, .045, .012); b.mat(0x7f93a8, .35, .8); for (const s of [-1, 1]) { b.box(s * (w / 2 + .018), 0, 0, .02, h + .05, .02, .004).box(0, s * (h / 2 + .018), 0, w + .05, .02, .02, .004); for (const k of [-1, 1]) b.ball([s * (w / 2 + .025), k * (h / 2 + .025), .004], .022, 10); }
         b.mat(0x4ac0ff, .4, 0, 0, .9); for (const s of [-1, 1]) b.box(s * (w / 2 + .003), 0, .008, .005, h, .004, .001);
     }
     /* mesinha, apoio do painel e o microfone antigo de mesa; medidas da sala */
     function mesinha(b) {
-        const [x, z] = MESA; b.mat(0x5a3218, .5, 0, T.madeira).box(x, .74, z, 1.3, .05, .52, .012).box(x, .66, z, 1.16, .11, .4, .01); for (const i of [-1, 1]) for (const k of [-1, 1]) b.lathe([x + i * .54, 0, z + k * .18], Y, [[0, .03], [.06, .04], [.12, .024], [.4, .034], [.6, .028], [.66, .04]], 12); b.mat(0xc9a24a, .35, .8).box(x, .66, z - .203, .2, .035, .012, .004);
-        b.mat(0x4a2c18, .5, 0, T.madeira).box(LUGAR.p[0], .8, z + .02, .6, .08, .14, .01).box(LUGAR.p[0], .98, z + .17, .08, .42, .05, .008);
-        const [mx, my, mz] = MICRO; b.mat(0x2d2e30, .5, .8, T.ferro).lathe([mx, .765, mz], Y, [[0, .075], [.015, .078], [.025, .06], [.035, .014], [.13, .012], [.14, .02]], 20); b.mat(0xc9a24a, .3, .85).at([mx, my, mz], qAxis(X, -.12), b => { b.ring([0, 0, 0], .082, .094, .02, 28); b.lathe([0, -.045, 0], Y, [[0, .02], [.012, .046], [.078, .046], [.09, .02]], 18); b.mat(0x15161a, .6); for (let i = 0; i < 5; i++) b.cyl([0, -.03 + i * .014, 0], [0, -.026 + i * .014, 0], .0475, .0475, 18, 0); b.mat(0xe01b24, .4, 0, 0, .8).ball([0, .062, 0], .012, 10); });
+        const [x, z] = MESA; b.mat(0x3a4452, .45, .4, T.liga).box(x, .74, z, 1.3, .05, .52, .012).box(x, .66, z, 1.16, .11, .4, .01); for (const i of [-1, 1]) for (const k of [-1, 1]) b.lathe([x + i * .54, 0, z + k * .18], Y, [[0, .03], [.06, .04], [.12, .024], [.4, .034], [.6, .028], [.66, .04]], 12); b.mat(0x20c0f0, .4, 0, 0, .75).box(x, .66, z - .203, .2, .035, .012, .004);
+        b.mat(0x2b333f, .45, .4, T.liga).box(LUGAR.p[0], .8, z + .02, .6, .08, .14, .01).box(LUGAR.p[0], .98, z + .17, .08, .42, .05, .008);
+        const [mx, my, mz] = MICRO; b.mat(0x2d2e30, .5, .8, T.ferro).lathe([mx, .765, mz], Y, [[0, .075], [.015, .078], [.025, .06], [.035, .014], [.13, .012], [.14, .02]], 20); b.mat(0x7f93a8, .3, .85).at([mx, my, mz], qAxis(X, -.12), b => { b.ring([0, 0, 0], .082, .094, .02, 28); b.lathe([0, -.045, 0], Y, [[0, .02], [.012, .046], [.078, .046], [.09, .02]], 18); b.mat(0x15161a, .6); for (let i = 0; i < 5; i++) b.cyl([0, -.03 + i * .014, 0], [0, -.026 + i * .014, 0], .0475, .0475, 18, 0); b.mat(0xe01b24, .4, 0, 0, .8).ball([0, .062, 0], .012, 10); });
     }
     function capa() {
         const c = document.createElement("canvas"); c.width = 620; c.height = 660; const g = c.getContext("2d"), f = g.createLinearGradient(0, 0, 0, 660); f.addColorStop(0, "#1b2436"); f.addColorStop(1, "#0d0f18"); g.fillStyle = f; g.fillRect(0, 0, 620, 660); g.textAlign = "center"; g.fillStyle = "#f5d27a"; g.font = "700 62px Georgia,serif"; g.fillText("Painel mágico", 310, 116);

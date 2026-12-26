@@ -53,6 +53,7 @@
 #tela-backup #bkp-estado{min-height:2.7em;overflow-wrap:anywhere}
 #tela .so-vr{display:none}
 #tela.emvr .so-vr{display:inline-block}
+#tela.emvr .so-fora{display:none}
 #tela.emvr #tela-menu .cen.so-vr{display:flex}
 #tela.emvr #tela-menu p.so-vr{display:block}
 #tela-corpo{flex:1;min-height:0;position:relative}

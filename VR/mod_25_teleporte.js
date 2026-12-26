@@ -13,10 +13,10 @@
     const ESPERA = 1.6, COR = { salao: 0x4ac0ff }, FAISCAS = 18;
     let armado = false, carga = 0, brilho = 1.2, viajou = 0, aneis = {}, luzes = [];
 
-    /* desenho no chão, dois anéis e a estrela de seis pontas; e = brilho próprio */
+    /* desenho no chão, anéis e um hexágono; e = brilho próprio */
     const desenho = (b, r, cor) => b.at([0, .012, 0], qAxis(X, -PI / 2), b => {
         b.mat(cor, .5, 0, 0, .95).ring([0, 0, 0], r * .955, r, .008, 56).ring([0, 0, 0], r * .8, r * .825, .008, 48).ring([0, 0, 0], r * .36, r * .385, .008, 36);
-        for (let i = 0; i < 6; i++) { const a = i * PI / 3 + PI / 6, c = a + PI * 2 / 3; b.cyl([cos(a) * r * .81, sin(a) * r * .81, 0], [cos(c) * r * .81, sin(c) * r * .81, 0], .009, .009, 6); }
+        for (let i = 0; i < 6; i++) { const a = i * PI / 3 + PI / 6, c = a + PI / 3; b.cyl([cos(a) * r * .81, sin(a) * r * .81, 0], [cos(c) * r * .81, sin(c) * r * .81, 0], .009, .009, 6); }
         for (let i = 0; i < 24; i++) { const a = i * PI / 12, k = i % 3 ? .87 : .845; b.cyl([cos(a) * r * k, sin(a) * r * k, 0], [cos(a) * r * .94, sin(a) * r * .94, 0], .006, .006, 4, 0); }
     });
     const som = (f, v) => { try { JM.loco.som(f, v); } catch (e) { } };

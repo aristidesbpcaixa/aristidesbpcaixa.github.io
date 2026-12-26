@@ -1,6 +1,6 @@
 /* =====================================================================
    salamagia — mod_22_castelo.js
-   Paredes, abóbada e pilares das salas, onde se pode pisar e o que é desenhado. Hoje são duas salas SEM portas entre elas: o Salão das Sombras
+   Paredes, abóbada e pilares das salas, onde se pode pisar e o que é desenhado. Hoje só existe uma: a Estação das Sombras
    (20 m x 22 m). Móveis e luzes: mod_23_salao.js.
    Cada sala tem as PRÓPRIAS medidas, com a origem no centro do chão. JM.cenario é a sala em que o jogador está.
    O motor também sabe ligar salas por portas abertas (LIGA), desenhando só o que aparece por elas; o castelo de 26/12/2026 usava isso.
@@ -17,7 +17,7 @@
     /* W, D = meia largura (x) e meio comprimento (z); H1, H2 = arranque e topo da abóbada; r = quartos de volta; o = lugar no mundo;
        piso, parede, teto = [cor, aspereza, metal, material, brilho]; nerv = costelas (z); pisa = [x, z mín, z máx] onde se anda;
        misula = [parede, z] das costelas sem pilar até o chão, porque há um móvel ali */
-    const PEDRA = [0x454248, .94, 0, T.pedra], PAREDE = [0x4a474d, .94, 0, T.parede], LAJE = [0x5a575a, .85, 0, T.piso];
+    const PEDRA = [0x262d38, .6, .3, T.liga], PAREDE = [0x4c5766, .6, .15, T.painel], LAJE = [0x3c4552, .5, .25, T.placa];
     const costelas = (D, n) => Array.from({ length: n }, (_, i) => -D + 2 * D * (i + 1) / (n + 1));
     const SALAS = {
         salao: { W: 10, D: 11, H1: 4.7, H2: 7.8, r: 0, o: [0, 0, 0], nerv: costelas(11, 7), pisa: [9.55, -10.5, 10.5], misula: [["O", -8.25], ["O", -5.5], ["O", -2.75], ["O", 0], ["L", 8.25]] }
@@ -63,10 +63,11 @@
             }
         }
         b.mat(...s.teto); for (let i = 0; i < SG; i++) { const x0 = -W + 2 * W * i / SG, x1 = -W + 2 * W * (i + 1) / SG, y0 = i ? vaultY(s, x0) : H1, y1 = i === SG - 1 ? H1 : vaultY(s, x1), mx = (x0 + x1) / 2, my = (y0 + y1) / 2; let n = [y0 - y1, x1 - x0, 0]; if (n[0] * -mx + n[1] * (1.5 - my) < 0) n = [-n[0], -n[1], 0]; const k = hypot(n[0], n[1]); b.poly([[x0, y0, -D], [x1, y1, -D], [x1, y1, D], [x0, y0, D]], [n[0] / k, n[1] / k, 0]); }
-        const nerv = () => s.ferro ? b.mat(0x2d3a34, .5, .7, T.ferro) : b.mat(0x57545a, .9, 0, T.pedra), g = s.ferro ? .045 : s.W > 6 ? .17 : .14; nerv(); for (const z of s.nerv) { const ps = []; for (let i = 0; i <= 18; i++) { const x = -W + .02 + (2 * W - .04) * i / 18; ps.push([x, vaultY(s, x) - .08, z]); } b.tube(ps, g, 7); } b.tube([[0, H2 - .12, -D + .1], [0, H2 - .12, D - .1]], g * .75, 7);
+        const nerv = () => s.ferro ? b.mat(0x2d3a34, .5, .7, T.ferro) : b.mat(0x323b48, .45, .6, T.liga), g = s.ferro ? .045 : s.W > 6 ? .17 : .14; nerv(); for (const z of s.nerv) { const ps = []; for (let i = 0; i <= 18; i++) { const x = -W + .02 + (2 * W - .04) * i / 18; ps.push([x, vaultY(s, x) - .08, z]); } b.tube(ps, g, 7); s.nerv.indexOf(z) % 2 ? b.mat(0xff2aa0, .5, 0, 0, .8) : b.mat(0x20b8ff, .5, 0, 0, .8); b.tube(ps.map(p => { const k = 1 - .05 * Math.min(1, abs(p[0]) / s.W); return [p[0] * k, p[1] - g - .02, p[2]]; }), .022, 5); nerv(); } b.tube([[0, H2 - .12, -D + .1], [0, H2 - .12, D - .1]], g * .75, 7);
         /* pilares junto às costelas (menos onde há porta) e nos cantos */
-        const pil = (x, z, r) => { b.cyl([x, 0, z], [x, .3, z], r + .1, r + .05, 12, 2); b.cyl([x, .3, z], [x, H1 - .32, z], r, r, 12, 0); b.cyl([x, H1 - .32, z], [x, H1, z], r, r + .13, 12, 0); }, rp = s.ferro ? .07 : .2;
-        for (const z of s.nerv) for (const [l, x] of [["O", -(W - .12)], ["L", W - .12]]) if (!s.portas.some(p => p.l === l && abs(p.u - z) < p.w / 2 + .38)) { if (s.misula.some(m => m[0] === l && m[1] === z)) b.lathe([x + (x > 0 ? .06 : -.06), H1 - .75, z], Y, [[0, .03], [.2, .12], [.5, .2], [.75, .34]], 10); else pil(x, z, rp); }
+        /* pilar quadrado, com uma linha de luz virada para o meio da sala; cor = da linha */
+        const pil = (x, z, r, cor) => { nerv(); b.box(x, H1 / 2, z, r * 1.8, H1, r * 1.8, .04).box(x, .16, z, r * 2.5, .32, r * 2.5, .05).box(x, H1 - .18, z, r * 2.6, .36, r * 2.6, .06); for (const y of [1.2, 2.9]) b.box(x, y, z, r * 2.05, .1, r * 2.05, .02); const d = x > 0 ? -1 : 1; b.mat(cor || 0x20b8ff, .5, 0, 0, .9).box(x + d * (r * .9 + .004), 2.05, z, .012, 1.5, .045, .002); }, rp = s.ferro ? .07 : .2;
+        for (const z of s.nerv) for (const [l, x] of [["O", -(W - .12)], ["L", W - .12]]) if (!s.portas.some(p => p.l === l && abs(p.u - z) < p.w / 2 + .38)) { if (s.misula.some(m => m[0] === l && m[1] === z)) { nerv(); b.box(x, H1 - .3, z, .34, .6, .4, .08).box(x + (x > 0 ? .05 : -.05), H1 - .72, z, .2, .3, .26, .05); } else pil(x, z, rp, s.nerv.indexOf(z) % 2 ? 0xff2aa0 : 0); }
         for (const x of [-1, 1]) for (const z of [-1, 1]) pil(x * (W - .15), z * (D - .15), rp + .04);
     }
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */

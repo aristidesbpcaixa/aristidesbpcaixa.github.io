@@ -25,7 +25,7 @@
             { k: "visao", t: "Visão", op: [[1, "Pelos olhos"], [2, "De costas"], [3, "De frente"]] }, { k: "fov", t: "Campo de visão", passo: 1, mostra: v => v + "°" }, { k: "balanco", t: "Balançar ao andar" }]],
         personagem: ["Personagem", [
             { k: "nome", t: "Apelido", dica: "Como os amigos vão ver você" }, { k: "altura", t: "Altura", passo: 1, mostra: v => (v / 100).toFixed(2).replace(".", ",") + " m" },
-            { k: "chapeu", t: "Chapéu", tons: PANOS }, { k: "pele", t: "Pele", tons: [0xf3d5b5, 0xe6bd94, 0xd9b48f, 0xc08a5c, 0x9a6a42, 0x74492b, 0x4f301d, 0x7fb069] }, { k: "camisa", t: "Camisa (parte de cima)", tons: PANOS }, { k: "baixo", t: "Parte de baixo", tons: PANOS }]],
+            { k: "chapeu", t: "Capuz", tons: PANOS }, { k: "pele", t: "Pele", tons: [0xf3d5b5, 0xe6bd94, 0xd9b48f, 0xc08a5c, 0x9a6a42, 0x74492b, 0x4f301d, 0x7fb069] }, { k: "camisa", t: "Camisa (parte de cima)", tons: PANOS }, { k: "baixo", t: "Parte de baixo", tons: PANOS }]],
         video: ["Vídeo", [
             { k: "qualidade", t: "Qualidade da imagem", op: [["baixa", "Leve"], ["media", "Média"], ["alta", "Alta"]] }, { k: "brilho", t: "Brilho do salão", passo: 5, mostra: pc }, { k: "cheia", t: "Tela cheia ao jogar" }, { k: "fps", t: "Mostrar quadros por segundo" }]]
     };

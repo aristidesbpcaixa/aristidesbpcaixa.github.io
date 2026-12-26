@@ -1,6 +1,6 @@
 /* =====================================================================
    salamagia — mod_18_cenarios.js
-   Troca de sala. Hoje só existe o Salão das Sombras, mas o motor aceita outras (minijogos em mapas separados). O que há em cada uma está no mod_23_salao.js (JM.salas e JM.lugares); as paredes, no mod_22_castelo.js.
+   Troca de sala. Hoje só existe a Estação das Sombras, mas o motor aceita outras (minijogos em mapas separados). O que há em cada uma está no mod_23_salao.js (JM.salas e JM.lugares); as paredes, no mod_22_castelo.js.
    O jogador sempre nasce em cima do círculo de teletransporte do salão. Cada mod pertence à sala em que foi ligado (mod_16).
    - Objeto da cena com  cen: "salao"  pertence a essa sala; sem cen, acompanha o jogador (mod_03_cena).
    - Restaurar: desliga os mods da sala e constrói os móveis de novo a partir do código, que nenhum mod alcança.

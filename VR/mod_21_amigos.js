@@ -20,16 +20,24 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 1: COMO O AMIGO APARECE                   */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* um mago de chapéu: a cabeça segue a dele; o manto acompanha por baixo */
+    /* de capuz e manto: a cabeça (com o capuz) segue a dele; o manto acompanha por baixo. A cor do capuz continua na opção "chapeu" */
     /* C = { chapeu, pele, camisa, baixo } */
+    /* capuz: arcos da testa (z = -) até a nuca, abertos embaixo, por fora e por dentro. [z, meia largura, altura do topo, altura das pontas] */
+    const FATIAS = [[-.105, .112, .148, -.13], [-.112, .128, .168, -.14], [-.06, .14, .178, -.16], [.01, .143, .176, -.175], [.075, .13, .158, -.18], [.13, .098, .122, -.175], [.166, .056, .078, -.18], [.184, .0008, .03, -.172]], NA = 18;
+    function capuz(b, cor) {
+        const P = FATIAS.map(([z, w, t, p]) => Array.from({ length: NA + 1 }, (_, i) => { const a = -.34 * PI + 1.68 * PI * i / NA, s = Math.sin(a), k = s < 0 ? s / Math.sin(.34 * PI) : 0; return [Math.cos(a) * w * (1 - .12 * -k), s >= 0 ? s * t : p * -k, z + .02 * -k]; }));
+        const n = (f, i) => { const u = sub(P[f][min(NA, i + 1)], P[f][max(0, i - 1)]), v = sub(P[min(FATIAS.length - 1, f + 1)][i], P[max(0, f - 1)][i]), c = norm(M.cross(u, v)), o = P[f][i]; return dot(c, [o[0], o[1] - .02, o[2] - .03]) < 0 ? mul(c, -1) : c; }, N = P.map((l, f) => l.map((_, i) => n(f, i)));
+        for (const s of [1, -1]) { b.mat(s > 0 ? cor : 0x07080c, .95, 0, T.veludo); const ini = s > 0 ? 1 : 0, K = P.map((l, f) => l.map((p, i) => b.vx(s > 0 ? p : sub(p, mul(N[f][i], .004)), mul(N[f][i], s)))); for (let f = ini; f < P.length - 1; f++) for (let i = 0; i < NA; i++) { const q = [K[f][i], K[f][i + 1], K[f + 1][i + 1], K[f + 1][i]], c = M.cross(sub(P[f][i + 1], P[f][i]), sub(P[f + 1][i + 1], P[f][i])); if (dot(c, N[f][i]) * s < 0) q.reverse(); b.tri(q[0], q[1], q[2]); b.tri(q[0], q[2], q[3]); } }
+        b.mat(cor, .95, 0, T.veludo).tube(P[1], .0085, 7);
+    }
     const cabeca = (b, C) => {
         const cor = C.chapeu; b.mat(C.pele, .7, 0, 0, .03).ball([0, -.01, 0], .098, 20); b.mat(C.pele, .6).ball([0, -.03, -.1], .016, 8); for (const s of [-1, 1]) { b.mat(0xffffff, .3, 0, 0, .1).ball([s * .036, .012, -.084], .018, 12); b.mat(0x1c1410, .2).ball([s * .036, .012, -.0975], .009, 10); }
         b.mat(0x8a4a42, .6).tube([[-.026, -.052, -.08], [0, -.058, -.086], [.026, -.052, -.08]], [.003, .005, .003], 6);
-        b.mat(cor, .95, 0, T.veludo).lathe([0, .052, .005], qRot(qAxis(X, .1), Y), [[0, .185], [.012, .183], [.02, .108], [.09, .082], [.19, .045], [.27, .02], [.31, .004]], 26); b.mat(0xc9a24a, .35, .8).lathe([0, .07, .007], qRot(qAxis(X, .1), Y), [[0, .1095], [.026, .102]], 26);
+capuz(b, cor);
     }, manto = (b, C) => {
-        b.mat(C.baixo, 1, 0, T.veludo).lathe([0, 0, 0], Y, [[0, .3], [.02, .305], [.5, .22], [.95, .165]], 28); b.mat(0xc9a24a, .5, .6).lathe([0, .02, 0], Y, [[0, .307], [.03, .3]], 28);
-        b.mat(C.camisa, 1, 0, T.veludo).lathe([0, .94, 0], Y, [[0, .168], [.12, .172], [.26, .18], [.34, .155], [.42, .078], [.46, .052]], 28); b.mat(0x3a2414, .6).lathe([0, .92, 0], Y, [[0, .174], [.05, .172]], 26); b.mat(0xc9a24a, .3, .8).box(0, .945, -.172, .05, .045, .014, .004); for (let i = 0; i < 3; i++) b.ball([0, 1.05 + i * .08, -.172 - .004 * (i === 1)], .009, 8);
-    }, bracos = (b, C) => { for (const s of [-1, 1]) { b.mat(C.camisa, 1, 0, T.veludo).ball([s * .16, 1.27, 0], .062, 12).tube([[s * .165, 1.27, 0], [s * .235, 1.08, .01], [s * .24, .96, -.05], [s * .225, .9, -.1]], [.058, .05, .05, .06], 12); b.mat(0xc9a24a, .4, .7).at([s * .2245, .898, -.102], M.qFromTo(Z, norm([-s * .015, -.06, -.05])), b => b.ring([0, 0, 0], .05, .061, .014, 18)); b.mat(C.pele, .7, 0, 0, .03).ball([s * .222, .868, -.122], .038, 12); } };
+        b.mat(C.baixo, 1, 0, T.veludo).lathe([0, 0, 0], Y, [[0, .3], [.02, .305], [.5, .22], [.95, .165]], 28); b.mat(0x8fa0b4, .5, .6).lathe([0, .02, 0], Y, [[0, .307], [.03, .3]], 28);
+        b.mat(C.camisa, 1, 0, T.veludo).lathe([0, .94, 0], Y, [[0, .168], [.12, .172], [.26, .18], [.34, .155], [.42, .078], [.46, .052]], 28).lathe([0, 1.24, .015], Y, [[0, .185], [.05, .168], [.1, .135], [.135, .112]], 26); b.mat(0x3a2414, .6).lathe([0, .92, 0], Y, [[0, .174], [.05, .172]], 26); b.mat(0x8fa0b4, .3, .8).box(0, .945, -.172, .05, .045, .014, .004); for (let i = 0; i < 3; i++) b.ball([0, 1.05 + i * .08, -.172 - .004 * (i === 1)], .009, 8);
+    }, bracos = (b, C) => { for (const s of [-1, 1]) { b.mat(C.camisa, 1, 0, T.veludo).ball([s * .16, 1.27, 0], .062, 12).tube([[s * .165, 1.27, 0], [s * .235, 1.08, .01], [s * .24, .96, -.05], [s * .225, .9, -.1]], [.058, .05, .05, .06], 12); b.mat(0x8fa0b4, .4, .7).at([s * .2245, .898, -.102], M.qFromTo(Z, norm([-s * .015, -.06, -.05])), b => b.ring([0, 0, 0], .05, .061, .014, 18)); b.mat(C.pele, .7, 0, 0, .03).ball([s * .222, .868, -.122], .038, 12); } };
     /* cores do jogador, das opções; as dos amigos chegam pela mensagem "cor" */
     const minhas = () => ({ chapeu: JM.opcoes.chapeu, pele: JM.opcoes.pele, camisa: JM.opcoes.camisa, baixo: JM.opcoes.baixo }), lista = C => [C.chapeu, C.pele, C.camisa, C.baixo], padrao = cor => ({ chapeu: cor, pele: 0xd9b48f, camisa: cor, baixo: cor });
     function placa(t, cor) {

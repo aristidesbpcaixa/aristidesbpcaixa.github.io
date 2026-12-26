@@ -21,10 +21,10 @@
     const centro = s => [OX + ((s & 7) - 3.5) * CASA, TOPO + .002, OZ + (3.5 - (s >> 3)) * CASA];
     const casaEm = (x, z) => { const f = Math.floor((x - OX) / CASA + 4), r = Math.floor(4 - (z - OZ) / CASA); return f >= 0 && f < 8 && r >= 0 && r < 8 ? r * 8 + f : -1; };
     function mesa(b) {
-        b.mat(0x5a3218, .5, 0, T.madeira); b.box(0, TOPO - .02, 0, .86, .035, .62, .008).box(0, TOPO - .055, 0, .74, .04, .5, .006);
+        b.mat(0x3a4452, .45, .4, T.liga); b.box(0, TOPO - .02, 0, .86, .035, .62, .008).box(0, TOPO - .055, 0, .74, .04, .5, .006);
         b.lathe([0, .1, 0], Y, [[0, .07], [.05, .09], [.1, .05], [.16, .038], [.3, .062], [.38, .04], [.46, .036], [.52, .07], [.63, .13]], 20);
         for (let i = 0; i < 4; i++) b.at([0, 0, 0], qAxis(Y, PI / 4 + i * PI / 2), b => { b.tube([[0, .14, 0], [.12, .13, 0], [.22, .06, 0], [.3, .03, 0]], [.034, .03, .024, .02], 10).ball([.305, .028, 0], .028, 10); });
-        b.mat(0xc9a24a, .35, .8); for (const [y, r] of [[.255, .042], [.555, .04]]) b.cyl([0, y, 0], [0, y + .012, 0], r, r, 20);
+        b.mat(0x20c0f0, .4, 0, 0, .75); for (const [y, r] of [[.255, .042], [.555, .04]]) b.cyl([0, y, 0], [0, y + .012, 0], r, r, 20);
         for (const s of [-1, 1]) { b.box(0, TOPO - .02, s * .311, .84, .006, .004, .001); b.box(s * .431, TOPO - .02, 0, .004, .006, .6, .001); }
     }
     /* tampo do tabuleiro pintado num canvas: moldura, casas e letras */
