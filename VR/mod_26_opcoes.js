@@ -13,13 +13,13 @@
         controle: { v: "alavanca", lista: ["alavanca", "setas"] }, sens: { v: 100, min: 20, max: 250 }, inverter: { v: false }, canhoto: { v: false }, tamanho: { v: 100, min: 70, max: 150 }, opac: { v: 85, min: 25, max: 100 }, vibrar: { v: true },
         visao: { v: 1, lista: [1, 2, 3] }, fov: { v: 60, min: 45, max: 90 }, balanco: { v: false },
         nome: { v: "", texto: 20 }, chave: { v: "", texto: 20 }, salas: { v: {}, salas: true },   /* chave = a da minha sala; salas = as dos amigos: { CHAVE: nome do dono } */
-        altura: { v: 174, min: 100, max: 210 },
-        qualidade: { v: "media", lista: ["baixa", "media", "alta"] }, brilho: { v: 100, min: 60, max: 180 }, cheia: { v: true }, fps: { v: false }, sinuca: { v: "medio", lista: ["facil", "medio", "dificil"] }, recorde: { v: 0, min: 0, max: 300 },   /* sinuca = nível da Flora; recorde = boliche */
+        altura: { v: 174, min: 100, max: 210 }, chapeu: { v: 0x2f6fb0, cor: true }, pele: { v: 0xd9b48f, cor: true }, camisa: { v: 0x2f6fb0, cor: true }, baixo: { v: 0x24406e, cor: true },
+        qualidade: { v: "media", lista: ["baixa", "media", "alta"] }, brilho: { v: 100, min: 60, max: 180 }, cheia: { v: true }, fps: { v: false }, sinuca: { v: "medio", lista: ["facil", "medio", "dificil"] }, recorde: { v: 0, min: 0, max: 300 }, cesta: { v: 0, min: 0, max: 499 },   /* sinuca = nível da Flora; recorde = boliche; cesta = basquete */
         lugares: { v: {}, lugares: true }   /* botões que a pessoa arrastou: { retrato: { pular: [x, y] }, paisagem: {…} }, de 0 a 1 */
     };
     const novo = r => typeof r.v === "object" ? {} : r.v;
     function certo(k, x) {
-        const r = REGRAS[k]; if (r.lista) return r.lista.includes(x) ? x : r.v; if (r.min !== undefined) return Number.isFinite(x) ? Math.max(r.min, Math.min(r.max, x)) : r.v; if (r.texto) return typeof x === "string" ? x.slice(0, r.texto) : r.v;
+        const r = REGRAS[k]; if (r.cor) return Number.isInteger(x) && x >= 0 && x <= 0xffffff ? x : r.v; if (r.lista) return r.lista.includes(x) ? x : r.v; if (r.min !== undefined) return Number.isFinite(x) ? Math.max(r.min, Math.min(r.max, x)) : r.v; if (r.texto) return typeof x === "string" ? x.slice(0, r.texto) : r.v;
         if (r.lugares) { const o = {}; for (const m of ["retrato", "paisagem"]) { o[m] = {}; const d = x && x[m]; if (d && typeof d === "object") for (const i of ["andar", "pular", "agachar", "correr", "usar", "mic"]) if (Array.isArray(d[i]) && d[i].length === 2 && d[i].every(n => n >= 0 && n <= 1)) o[m][i] = d[i]; } return o; }
         if (r.salas) { const o = {}; if (x && typeof x === "object") for (const c of Object.keys(x).slice(0, 6)) if (/^[A-Z0-9]{6,20}$/.test(c) && typeof x[c] === "string") o[c] = x[c].slice(0, 20); return o; }
         return typeof x === "boolean" ? x : r.v;

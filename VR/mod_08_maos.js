@@ -32,7 +32,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     let mMic, mBone, mBall, mDash, mAlvo, mSeta, mPt, mCabo, mRay;
     function malhas() {
-        const pele = [0xd9b48f, .7, 0, 0, .035], ouro = [0xf5c518, .5, 0, 0, .7], claro = [0xe9e6d8, .5, 0, 0, .25];
+        const pele = [JM.opcoes.pele, .7, 0, 0, .035], ouro = [0xf5c518, .5, 0, 0, .7], claro = [0xe9e6d8, .5, 0, 0, .25];
         mBone = JM.mesh(b => b.mat(...pele).cyl([0, 0, 0], [0, 0, -1], 1, 1, 10, 0));
         mBall = JM.mesh(b => b.mat(...pele).ball([0, 0, 0], 1, 10)); JM.malhasMao = { osso: mBone, bola: mBall };
         mDash = JM.mesh(b => b.mat(...ouro).cyl([0, 0, 0], [0, 0, -1], .007, .007, 8));
@@ -251,5 +251,5 @@
         /* leva o jogador até (x, z), olhando para o rumo dado (0 = quadro-negro). meio = o que fazer no escuro (trocar o cenário) */
         ir(x, z, rumo, meio) { if (viagem && viagem.meio && !viagem.foi) viagem.meio(); viagem = null; teleportar([x, z]); viagem.g = rumo; viagem.meio = meio; }
     };
-    JM.registrar("maos", 80, async function () { malhas(); JM.castelo.aoCruzar.push(JM.loco.cruzou); });
+    JM.registrar("maos", 80, async function () { malhas(); document.addEventListener("jogo:opcao", e => { if (e.detail === "pele") malhas(); }); JM.castelo.aoCruzar.push(JM.loco.cruzou); });
 })();

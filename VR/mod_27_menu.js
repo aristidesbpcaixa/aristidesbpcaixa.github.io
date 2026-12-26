@@ -1,7 +1,7 @@
 /* =====================================================================
    salamagia — mod_27_menu.js
    Menu do jogo, fora do VR: tela inicial (Jogar), pausa (Continuar), opções e os avisos curtos no alto da tela.
-   O jogo abre aqui e NÃO pede senha. A senha só aparece no painel da parede (mod_28), onde ficam a IA, o chat, as Fontes, os mods e o backup.
+   O jogo abre aqui e NÃO pede senha. A senha só aparece no painel da mesinha (mod_28), onde ficam a IA, o chat, as Fontes, os mods e o backup.
    Telas de jogo que já existiam (amigos, mapa, xadrez, cinema, aula, arena) moram na telinha (#tela) e abrem com a cara do menu: JM.tela.jogo(nome, voltarAoMenu).
    No VR nada disto aparece: lá continua a telinha flutuante (mod_11).
    Opção nova: regra e valor padrão no mod_26_opcoes.js, linha em PAGINAS aqui.
@@ -15,7 +15,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 1: OPÇÕES                                */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    const pc = v => v + "%", PAGINAS = {
+    const PANOS = [0x2f6fb0, 0x24406e, 0xa82a30, 0x3c8a4a, 0x7a3c90, 0xd08a2a, 0xe6dfcf, 0x1d1b22], hex = c => "#" + c.toString(16).padStart(6, "0"), pc = v => v + "%", PAGINAS = {
         controles: ["Controles", [
             { k: "controle", t: "Andar com", op: [["alavanca", "Alavanca"], ["setas", "Setas"]] },
             { k: "sens", t: "Sensibilidade da câmera", passo: 5, mostra: pc }, { k: "inverter", t: "Inverter olhar para cima e para baixo" },
@@ -24,15 +24,20 @@
         camera: ["Câmera", [
             { k: "visao", t: "Visão", op: [[1, "Pelos olhos"], [2, "De costas"], [3, "De frente"]] }, { k: "fov", t: "Campo de visão", passo: 1, mostra: v => v + "°" }, { k: "balanco", t: "Balançar ao andar" }]],
         personagem: ["Personagem", [
-            { k: "nome", t: "Apelido", dica: "Como os amigos vão ver você" }, { k: "altura", t: "Altura", passo: 1, mostra: v => (v / 100).toFixed(2).replace(".", ",") + " m" }]],
+            { k: "nome", t: "Apelido", dica: "Como os amigos vão ver você" }, { k: "altura", t: "Altura", passo: 1, mostra: v => (v / 100).toFixed(2).replace(".", ",") + " m" },
+            { k: "chapeu", t: "Chapéu", tons: PANOS }, { k: "pele", t: "Pele", tons: [0xf3d5b5, 0xe6bd94, 0xd9b48f, 0xc08a5c, 0x9a6a42, 0x74492b, 0x4f301d, 0x7fb069] }, { k: "camisa", t: "Camisa (parte de cima)", tons: PANOS }, { k: "baixo", t: "Parte de baixo", tons: PANOS }]],
         video: ["Vídeo", [
             { k: "qualidade", t: "Qualidade da imagem", op: [["baixa", "Leve"], ["media", "Média"], ["alta", "Alta"]] }, { k: "brilho", t: "Brilho do salão", passo: 5, mostra: pc }, { k: "cheia", t: "Tela cheia ao jogar" }, { k: "fps", t: "Mostrar quadros por segundo" }]]
     };
     let aba = "controles";
     const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, botao = (t, fn, c) => { const b = el("button", c, t); b.type = "button"; b.onclick = fn; return b; };
     function linha(o) {
-        const d = el("div", "op"); if (o.bt) { d.append(botao(o.bt, o.faz, "bl")); return d; } const id = "op-" + o.k, r = JM.opcaoRegra(o.k), n = el(o.op ? "span" : "label", "op-t", o.t); n.id = id + "-t"; if (!o.op) n.htmlFor = id; d.append(n);
+        const d = el("div", "op"); if (o.bt) { d.append(botao(o.bt, o.faz, "bl")); return d; } const id = "op-" + o.k, r = JM.opcaoRegra(o.k), n = el(o.op || o.tons ? "span" : "label", "op-t", o.t); n.id = id + "-t"; if (!o.op && !o.tons) n.htmlFor = id; d.append(n);
         if (o.op) { const g = el("div", "seg"); g.setAttribute("role", "group"); g.setAttribute("aria-labelledby", n.id); const ver = () => [...g.children].forEach((b, i) => b.setAttribute("aria-pressed", O[o.k] === o.op[i][0])); for (const [v, t] of o.op) g.append(botao(t, () => { JM.opcao(o.k, v); ver(); }, "bl")); ver(); d.append(g); }
+        else if (o.tons) {   /* cores prontas e, no fim, a escolha livre */
+            const g = el("div", "tons"), i = el("input"); g.setAttribute("role", "group"); g.setAttribute("aria-labelledby", n.id); const ver = () => { for (const b of g.querySelectorAll("button")) b.setAttribute("aria-pressed", +b.dataset.c === O[o.k]); i.value = hex(O[o.k]); };
+            for (const c of o.tons) { const b = botao("", () => { JM.opcao(o.k, c); ver(); }); b.dataset.c = c; b.style.setProperty("--c", hex(c)); b.setAttribute("aria-label", "Cor " + hex(c)); g.append(b); } i.type = "color"; i.id = id; i.setAttribute("aria-label", o.t + ": outra cor"); i.oninput = () => { JM.opcao(o.k, parseInt(i.value.slice(1), 16)); ver(); }; const l = el("label", "outra", "Outra"); l.append(i); g.append(l); ver(); d.append(g);
+        }
         else if (r.texto) { const i = el("input", "campo"); i.id = id; i.maxLength = r.texto; i.autocomplete = "off"; i.placeholder = o.dica; i.value = O[o.k]; i.oninput = () => JM.opcao(o.k, i.value.trim()); d.append(i); }
         else if (r.min !== undefined) { const v = el("output", "op-v", o.mostra(O[o.k])), i = el("input"); i.type = "range"; i.id = id; i.min = r.min; i.max = r.max; i.step = o.passo; i.value = O[o.k]; const enche = () => i.style.setProperty("--k", (O[o.k] - r.min) / (r.max - r.min) * 100 + "%"); enche(); i.oninput = () => { JM.opcao(o.k, +i.value); v.textContent = o.mostra(O[o.k]); i.setAttribute("aria-valuetext", v.textContent); enche(); }; d.append(v, i); }
         else { const b = botao("", () => { JM.opcao(o.k, !O[o.k]); ver(); }, "bl liga"), ver = () => { b.textContent = O[o.k] ? "Ligado" : "Desligado"; b.setAttribute("aria-pressed", O[o.k]); }; b.id = id; b.setAttribute("aria-labelledby", n.id + " " + id); ver(); d.classList.add("lado"); d.append(b); }
@@ -63,6 +68,7 @@
     /* o minijogo em que a pessoa está: { nome, amigo, sair, proprio: tem o próprio botão Sair na tela }. Jogo novo: acrescentar aqui */
     function jogoAtual() {
         if (JM.emVR) return null; if (JM.boliche.jogando) return { nome: "do boliche", amigo: JM.boliche.comAmigos, sair: JM.boliche.sair, proprio: true }; if (JM.sinuca.jogando) return { nome: "da sinuca", amigo: !!JM.sinuca.rival, sair: JM.sinuca.sair, proprio: true };
+        if (JM.basquete.jogando) return { nome: "do basquete", amigo: JM.basquete.comAmigos, sair: JM.basquete.sair, proprio: true };
         if (JM.xadrez.sentado) return { nome: "do xadrez", amigo: !!JM.xadrez.rival, sair: JM.xadrez.sair }; if (JM.dama.sentado) return { nome: "da dama", amigo: !!JM.dama.rival, sair: JM.dama.sair };
         if (JM.cenario === "arena") return { nome: "da arena", amigo: !!JM.arena.rival, sair() { JM.arena.parar(); JM.cenarios.ir("circulo"); } }; return null;
     }
@@ -90,7 +96,7 @@
         if (!!JM.emVR !== eraVR) {   /* entrou no VR: some o menu e vale a telinha flutuante; saiu: volta para a pausa, ou fica no painel se ele estava aberto */
             eraVR = !!JM.emVR; if (eraVR) { titulo = false; aberto = false; JM.tela.paraVR(); } else if (!naTelinha()) { aberto = true; pag = "inicio"; } atualizar();
         }
-        const v = JM.vista, fora = !JM.emVR && v && v.fora; for (const it of corpo) it.oculto = !fora; if (fora && corpo.length) { const p = JM.cam.p, q = qMul(qAxis(Y, JM.cam.yaw), qAxis(X, JM.cam.pit)), tr = M.add(p, M.qRot(q, [0, 0, .06])); corpo[0].M = trs(tr, q); corpo[1].M = trs([p[0], JM.cam.y, p[2]], qAxis(Y, JM.cam.yaw), [1, max(.45, p[1] - JM.cam.y - .13) / 1.4, 1]); }
+        const v = JM.vista, fora = !JM.emVR && v && v.fora; for (const it of corpo) it.oculto = !fora; if (fora && corpo.length) { const p = JM.cam.p, q = qMul(qAxis(Y, JM.cam.yaw), qAxis(X, JM.cam.pit)), tr = M.add(p, M.qRot(q, [0, 0, .06])); corpo[0].M = trs(tr, q); corpo[2].M = corpo[1].M = trs([p[0], JM.cam.y, p[2]], qAxis(Y, JM.cam.yaw), [1, max(.45, p[1] - JM.cam.y - .13) / 1.4, 1]); }
         const ja = performance.now(); conta++; if (ja - antes > 700) { const n = Math.round(conta * 1000 / (ja - antes)); antes = ja; conta = 0; const x = O.fps && !JM.emVR ? n + " fps" : ""; if (x !== mostrou) gid("fps").textContent = mostrou = x; }
     }
 
@@ -98,7 +104,7 @@
     JM.registrar("menu", 95, async function () {
         for (const n in PAGINAS) { const b = botao(PAGINAS[n][0], () => opcoes(n), "bl"); b.dataset.op = n; gid("mn-abas").append(b); } opcoes(aba);
         gid("mn-jogar").onclick = jogar; gid("mn-mini").onclick = async () => { if (await sairDoJogo()) fechar(); }; gid("bt-sair").onclick = () => sairDoJogo(); gid("mn-fim").onclick = () => encerrar(); gid("mn-op").onclick = () => abrir("opcoes"); gid("mn-volta").onclick = () => abrir("inicio"); gid("hud-menu").onclick = () => abrir("inicio"); for (const b of menu.querySelectorAll("[data-ir]")) b.onclick = () => ir(b.dataset.ir);
-        if (JM.amigos && JM.amigos.corpo) corpo = JM.amigos.corpo().map(m => JM.adicionar(m, null, { nome: "jogador", oculto: true }));
+        corpo = JM.amigos.corpo().map(m => JM.adicionar(m, null, { nome: "jogador", oculto: true })); let refaz = 0; document.addEventListener("jogo:opcao", e => { if (!["chapeu", "pele", "camisa", "baixo"].includes(e.detail)) return; cancelAnimationFrame(refaz); refaz = requestAnimationFrame(() => JM.amigos.corpo().forEach((m, i) => { JM.soltarMalha(corpo[i].mesh); corpo[i].mesh = m; })); });
         /* o que os módulos avisam na telinha também aparece aqui quando ela está fechada */
         const alerta = window.mostrarAlerta; window.mostrarAlerta = function (t, tipo) { alerta(t, tipo); if (t && !JM.emVR && !naTelinha()) recado(t, false); };
         new MutationObserver(atualizar).observe(gid("tela"), { attributes: true, attributeFilter: ["class"] }); toque.addEventListener("change", atualizar); JM.ganchos.push(animar);

@@ -6,7 +6,7 @@
    Convite por link: endereço fixo do jogo + #sala=CHAVE.   Apelido: registro 16 do banco { nome }.
    A chave da minha sala é fixa (opção "chave"): escolhida pela pessoa ou sorteada na primeira vez. As salas dos amigos em que já se entrou ficam na opção "salas".
    Uso: JM.amigos.ligado   .cabecaDe(id)   .nomeDe(id)   .enviar(obj, id)   .convidar("xadrez"|"dama"|"sinuca"|"duelo")
-   Mensagens (canal certo): { t: "cen", c } cenário · "conv"/"sim"/"nao" convite · "xz" xadrez (mod_13) · "da" dama (mod_31) · "si" sinuca (mod_32) · "ar" arena (mod_19) · "cine" { nome, tipo } filme passando, nome vazio = parou · "bo" boliche (mod_29) · "site" { u } site aberto no cinema (mod_15)
+   Mensagens (canal certo): { t: "cen", c } cenário · "conv"/"sim"/"nao" convite · "xz" xadrez (mod_13) · "da" dama (mod_31) · "si" sinuca (mod_32) · "ar" arena (mod_19) · "cine" { nome, tipo } filme passando, nome vazio = parou · "bo" boliche (mod_29) · "bk" basquete (mod_33) · "rec" recordes (mod_34) · "cor" { c } cores da roupa · "site" { u } site aberto no cinema (mod_15)
    ===================================================================== */
 (function () {
     "use strict";
@@ -21,21 +21,32 @@
     /* BLOCO 1: COMO O AMIGO APARECE                   */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* um mago de chapéu: a cabeça segue a dele; o manto acompanha por baixo */
-    const cabeca = (b, cor) => {
-        b.mat(0xd9b48f, .7, 0, 0, .03).ball([0, -.01, 0], .098, 20); b.mat(0xd0a27c, .7).ball([0, -.03, -.1], .016, 8); for (const s of [-1, 1]) { b.mat(0xffffff, .3, 0, 0, .1).ball([s * .036, .012, -.084], .018, 12); b.mat(0x1c1410, .2).ball([s * .036, .012, -.0975], .009, 10); }
+    /* C = { chapeu, pele, camisa, baixo } */
+    const cabeca = (b, C) => {
+        const cor = C.chapeu; b.mat(C.pele, .7, 0, 0, .03).ball([0, -.01, 0], .098, 20); b.mat(C.pele, .6).ball([0, -.03, -.1], .016, 8); for (const s of [-1, 1]) { b.mat(0xffffff, .3, 0, 0, .1).ball([s * .036, .012, -.084], .018, 12); b.mat(0x1c1410, .2).ball([s * .036, .012, -.0975], .009, 10); }
         b.mat(0x8a4a42, .6).tube([[-.026, -.052, -.08], [0, -.058, -.086], [.026, -.052, -.08]], [.003, .005, .003], 6);
         b.mat(cor, .95, 0, T.veludo).lathe([0, .052, .005], qRot(qAxis(X, .1), Y), [[0, .185], [.012, .183], [.02, .108], [.09, .082], [.19, .045], [.27, .02], [.31, .004]], 26); b.mat(0xc9a24a, .35, .8).lathe([0, .07, .007], qRot(qAxis(X, .1), Y), [[0, .1095], [.026, .102]], 26);
-    }, manto = (b, cor) => { b.mat(cor, 1, 0, T.veludo).lathe([0, 0, 0], Y, [[0, .3], [.02, .305], [.5, .22], [.95, .165], [1.18, .175], [1.28, .15], [1.36, .075], [1.4, .05]], 28); b.mat(0xc9a24a, .5, .6).lathe([0, .02, 0], Y, [[0, .307], [.03, .3]], 28).lathe([0, .93, 0], Y, [[0, .17], [.04, .168]], 24); };
+    }, manto = (b, C) => {
+        b.mat(C.baixo, 1, 0, T.veludo).lathe([0, 0, 0], Y, [[0, .3], [.02, .305], [.5, .22], [.95, .165]], 28); b.mat(0xc9a24a, .5, .6).lathe([0, .02, 0], Y, [[0, .307], [.03, .3]], 28);
+        b.mat(C.camisa, 1, 0, T.veludo).lathe([0, .94, 0], Y, [[0, .168], [.12, .172], [.26, .18], [.34, .155], [.42, .078], [.46, .052]], 28); b.mat(0x3a2414, .6).lathe([0, .92, 0], Y, [[0, .174], [.05, .172]], 26); b.mat(0xc9a24a, .3, .8).box(0, .945, -.172, .05, .045, .014, .004); for (let i = 0; i < 3; i++) b.ball([0, 1.05 + i * .08, -.172 - .004 * (i === 1)], .009, 8);
+    }, bracos = (b, C) => { for (const s of [-1, 1]) { b.mat(C.camisa, 1, 0, T.veludo).ball([s * .16, 1.27, 0], .062, 12).tube([[s * .165, 1.27, 0], [s * .235, 1.08, .01], [s * .24, .96, -.05], [s * .225, .9, -.1]], [.058, .05, .05, .06], 12); b.mat(0xc9a24a, .4, .7).at([s * .2245, .898, -.102], M.qFromTo(Z, norm([-s * .015, -.06, -.05])), b => b.ring([0, 0, 0], .05, .061, .014, 18)); b.mat(C.pele, .7, 0, 0, .03).ball([s * .222, .868, -.122], .038, 12); } };
+    /* cores do jogador, das opções; as dos amigos chegam pela mensagem "cor" */
+    const minhas = () => ({ chapeu: JM.opcoes.chapeu, pele: JM.opcoes.pele, camisa: JM.opcoes.camisa, baixo: JM.opcoes.baixo }), lista = C => [C.chapeu, C.pele, C.camisa, C.baixo], padrao = cor => ({ chapeu: cor, pele: 0xd9b48f, camisa: cor, baixo: cor });
     function placa(t, cor) {
         const c = document.createElement("canvas"); c.width = 512; c.height = 96; const g = c.getContext("2d"); g.fillStyle = "#150d1c"; g.fillRect(0, 0, 512, 96); g.strokeStyle = "#" + cor.toString(16).padStart(6, "0"); g.lineWidth = 8; g.strokeRect(4, 4, 504, 88); g.fillStyle = "#f7f2e0"; g.font = "bold 50px Georgia,serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, 256, 51, 470);
         return { mesh: JM.mesh(b => b.mat(0xffffff, .5, 0, T.cinema).poly([[-.2, -.0375, 0], [.2, -.0375, 0], [.2, .0375, 0], [-.2, .0375, 0]], Z, [[0, 1], [1, 1], [1, 0], [0, 0]])), tex: JM.canvasTex(c) };
     }
     function chegou(p) {
-        const usadas = [...gente.values()].map(g => g.i), i = [0, 1, 2, 3].find(n => !usadas.includes(n)) || 0, cor = CORES[i], pl = placa(p.nome, cor), poe = (mesh, m) => JM.adicionar(mesh, null, Object.assign({ nome: "amigo", oculto: true }, m));
-        gente.set(p.id, { id: p.id, nome: p.nome, dono: p.dono, i, cen: "", visto: 0, p: null, q: Q0, alvoP: null, alvoQ: Q0, giro: 0, ossos: [[], []], alvoO: [[], []], traco: null, mudo: false, itens: [poe(JM.mesh(b => cabeca(b, cor))), poe(JM.mesh(b => manto(b, cor))), poe(pl.mesh, { tex: pl.tex })], som: null });
+        const usadas = [...gente.values()].map(g => g.i), i = [0, 1, 2, 3].find(n => !usadas.includes(n)) || 0, cor = CORES[i], C = padrao(cor), pl = placa(p.nome, cor), poe = (mesh, m) => JM.adicionar(mesh, null, Object.assign({ nome: "amigo", oculto: true }, m));
+        gente.set(p.id, { id: p.id, nome: p.nome, dono: p.dono, i, cen: "", visto: 0, p: null, q: Q0, alvoP: null, alvoQ: Q0, giro: 0, ossos: [[], []], alvoO: [[], []], traco: null, mudo: false, itens: [poe(JM.mesh(b => cabeca(b, C))), poe(JM.mesh(b => manto(b, C))), poe(pl.mesh, { tex: pl.tex }), poe(JM.mesh(b => bracos(b, C)))], mao: maoDe(C.pele), som: null });
     }
+    const maoDe = pele => ({ osso: JM.mesh(b => b.mat(pele, .7, 0, 0, .035).cyl([0, 0, 0], [0, 0, -1], 1, 1, 10, 0)), bola: JM.mesh(b => b.mat(pele, .7, 0, 0, .035).ball([0, 0, 0], 1, 10)) });
+    function vestir(g, l) {
+        if (!Array.isArray(l) || l.length !== 4 || !l.every(c => Number.isInteger(c) && c >= 0 && c <= 0xffffff)) return; const C = { chapeu: l[0], pele: l[1], camisa: l[2], baixo: l[3] }, troca = (it, m) => { JM.soltarMalha(it.mesh); it.mesh = m; }; troca(g.itens[0], JM.mesh(b => cabeca(b, C))); troca(g.itens[1], JM.mesh(b => manto(b, C))); troca(g.itens[3], JM.mesh(b => bracos(b, C))); for (const k in g.mao) JM.soltarMalha(g.mao[k]); g.mao = maoDe(C.pele);
+    }
+    let avisaCor = 0; document.addEventListener("jogo:opcao", e => { if (["chapeu", "pele", "camisa", "baixo"].includes(e.detail)) { clearTimeout(avisaCor); avisaCor = setTimeout(() => enviar({ t: "cor", c: lista(minhas()) }), 500); } });
     function saiu(p) {
-        const g = gente.get(p.id); if (!g) return; gente.delete(p.id); for (const it of g.itens) { const i = JM.cena.indexOf(it); if (i >= 0) JM.cena.splice(i, 1); JM.soltarMalha(it.mesh); if (it.tex) JM.gl.deleteTexture(it.tex.tex); }
+        const g = gente.get(p.id); if (!g) return; gente.delete(p.id); for (const k in g.mao) JM.soltarMalha(g.mao[k]); for (const it of g.itens) { const i = JM.cena.indexOf(it); if (i >= 0) JM.cena.splice(i, 1); JM.soltarMalha(it.mesh); if (it.tex) JM.gl.deleteTexture(it.tex.tex); }
         if (g.som) { g.som.pause(); g.som.srcObject = null; } if (JM.xadrez.rival === p.id) JM.xadrez.semRival(g.nome + " saiu."); if (JM.dama.rival === p.id) JM.dama.semRival(g.nome + " saiu."); if (JM.sinuca.rival === p.id) JM.sinuca.semRival(g.nome + " saiu."); if (JM.arena.rival === p.id) JM.arena.semRival(g.nome + " saiu."); if (convite && convite.id === p.id) convite = null; mostrarAlerta(g.nome + " saiu da sala."); if (rede && !rede.fim) dizer(""); mostrar();
     }
 
@@ -61,17 +72,18 @@
     }
     /* ossos -> cilindros e bolinhas, com as malhas das mãos do mod_08 */
     function desenharMaos(g, L) {
-        const m = JM.malhasMao; if (!m) return; const simples = gente.size > 1; for (const o of g.ossos) o.forEach(([a, c], i) => { const d = sub(c, a), l = len(d); if (l < .002 || l > .2) return; const r = i % 4 === 3 ? .0078 : .0095; L.push([m.osso, trs(a, M.qFromTo([0, 0, -1], mul(d, 1 / l)), [r, r, l]), 0, g.cen]); if (!simples) L.push([m.bola, trs(c, Q0, [r, r, r]), 0, g.cen]); });
+        const m = g.mao; const simples = gente.size > 1; for (const o of g.ossos) o.forEach(([a, c], i) => { const d = sub(c, a), l = len(d); if (l < .002 || l > .2) return; const r = i % 4 === 3 ? .0078 : .0095; L.push([m.osso, trs(a, M.qFromTo([0, 0, -1], mul(d, 1 / l)), [r, r, l]), 0, g.cen]); if (!simples) L.push([m.bola, trs(c, Q0, [r, r, r]), 0, g.cen]); });
     }
     function animar(dt) {
         const q = !!JM.ia.gravando; if (q !== calado) { calado = q; if (micro) for (const t of micro.getTracks()) t.enabled = !q; }   /* a pergunta para a IA não vai para os amigos */
         if (!rede) { if (JM.visitas && JM.visitas.length) JM.visitas = []; return; }
         const L = [], k = 1 - Math.exp(-dt * 14), eu = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p, ja = performance.now();
         for (const g of gente.values()) {
-            const ve = !!g.p && ja - g.visto < 6000, olho = g.cen ? JM.castelo.converter(eu, JM.cenario, g.cen) : eu; for (const it of g.itens) it.oculto = !ve; if (g.som) g.som.volume = g.mudo ? 0 : ve ? clamp(1.25 - len(sub(g.p, olho)) * .06, .3, 1) : .8; if (!ve) continue;
+            const ve = !!g.p && ja - g.visto < 6000, olho = g.cen ? JM.castelo.converter(eu, JM.cenario, g.cen) : eu; for (const it of g.itens) it.oculto = !ve; if (g.alvoO[0].length || g.alvoO[1].length) g.itens[3].oculto = true;   /* quem usa o Quest já mostra as próprias mãos */
+            if (g.som) g.som.volume = g.mudo ? 0 : ve ? clamp(1.25 - len(sub(g.p, olho)) * .06, .3, 1) : .8; if (!ve) continue;
             g.p = mix3(g.p, g.alvoP, k); g.q = qLerp(g.q, g.alvoQ, k); g.alvoO.forEach((o, h) => { const v = g.ossos[h]; g.ossos[h] = v && v.length === o.length ? o.map(([a, c], i) => [mix3(v[i][0], a, k), mix3(v[i][1], c, k)]) : o; });
             const f = qRot(g.q, [0, 0, -1]), rumo = Math.atan2(-f[0], -f[2]); let d = rumo - g.giro; d -= 2 * PI * Math.round(d / (2 * PI)); g.giro += d * (1 - Math.exp(-dt * 4)); const alto = max(.5, g.p[1] - .13), tras = qRot(qAxis(Y, g.giro), [0, 0, .04]);
-            g.itens[0].M = trs(add(g.p, qRot(g.q, [0, 0, .06])), g.q); g.itens[1].M = trs([g.p[0] + tras[0], 0, g.p[2] + tras[2]], qAxis(Y, g.giro), [1, alto / 1.4, 1]);
+            g.itens[0].M = trs(add(g.p, qRot(g.q, [0, 0, .06])), g.q); g.itens[1].M = trs([g.p[0] + tras[0], 0, g.p[2] + tras[2]], qAxis(Y, g.giro), [1, alto / 1.4, 1]); g.itens[3].M = g.itens[1].M;
             const n = add(g.p, [0, .5, 0]), v = sub(olho, n), e = clamp(len(v) * .45, 1, 2.2); g.itens[2].M = trs(n, qAxis(Y, Math.atan2(v[0], v[2])), [e, e, e]); desenharMaos(g, L);
         }
         JM.visitas = L; if ((tEnvio -= dt) <= 0) { tEnvio = 1 / 15; if (gente.size) rede.rapido(empacotar()); } if (ultCen !== JM.cenario) { ultCen = JM.cenario; mostrar(); }
@@ -90,9 +102,9 @@
         if (rede) return; if (!window.RTCPeerConnection) return mostrarAlerta("Este navegador não liga aparelhos direto (WebRTC).", "erro"); if (!await lerNome()) return; JM.ia.som(); dono = souDono; codigo = cod; ultCen = ""; dizer("Ligando…");
         entrou = false; rede = SalaRede.abrir({
             codigo, dono, nome, info: () => ({ c: JM.cenario }), aoEstado(t, erro) { dizer(t, erro); if (erro) mostrarAlerta(t, "erro"); }, aoOla(i) { entrou = true; if (i && CENS.includes(i.c)) JM.cenarios.ir(i.c); },
-            aoEntrar(p) { chegou(p); if (p.dono && !dono) lembrar(codigo, p.nome); JM.cinema.sala(p.id); JM.boliche.entrou(p.id); mostrarAlerta(p.nome + (p.dono ? " recebeu você na sala." : " entrou na sala.")); JM.ia.som(); mostrar(); }, aoSair(p) { JM.boliche.saiu(p.id); saiu(p); JM.cinema.saiu(p.id); }, aoFilme(p) { JM.cinema.trilha(p.id); }, aoMsg: receber, aoDado: desempacotar,
+            aoEntrar(p) { chegou(p); if (p.dono && !dono) lembrar(codigo, p.nome); JM.cinema.sala(p.id); JM.boliche.entrou(p.id); JM.placares.entrou(p.id); enviar({ t: "cor", c: lista(minhas()) }, p.id); mostrarAlerta(p.nome + (p.dono ? " recebeu você na sala." : " entrou na sala.")); JM.ia.som(); mostrar(); }, aoSair(p) { JM.boliche.saiu(p.id); JM.basquete.saiu(p.id); JM.placares.saiu(p.id); saiu(p); JM.cinema.saiu(p.id); }, aoFilme(p) { JM.cinema.trilha(p.id); }, aoMsg: receber, aoDado: desempacotar,
             aoVoz(p, s) { const liga = () => { const g = gente.get(p.id); if (!g) return setTimeout(() => { if (rede && rede.pares.has(p.id)) liga(); }, 200); g.som = g.som || new Audio(); g.som.srcObject = s; g.som.play().catch(e => console.warn("voz:", e)); }; liga(); },
-            aoFim() { rede = null; JM.boliche.saiu(null); JM.cinema.saiu(null); convite = null; codigo = ""; ligarMic(false); }
+            aoFim() { rede = null; JM.boliche.saiu(null); JM.basquete.saiu(null); JM.placares.saiu(null); JM.cinema.saiu(null); convite = null; codigo = ""; ligarMic(false); }
         });
         mostrar(); await ligarMic(true);
     }
@@ -114,10 +126,11 @@
         const id = Math.random().toString(36).slice(2, 10); convite = { n: id, j, meu: true }; enviar({ t: "conv", j, n: id }); dizer("Convite enviado: " + JOGO[j] + ". Esperando…"); setTimeout(() => { if (convite && convite.n === id) { convite = null; dizer("Ninguém aceitou o convite."); } }, 40000);
     }
     /* quem convida joga primeiro: brancas no xadrez, lado da porta na arena */
-    function comecar(j, id, lado) { convite = null; if (JM.boliche.jogando) JM.boliche.sair(); if (JM.sinuca.jogando) JM.sinuca.sair(); const n = nomeDe(id); dizer(({ xadrez: "Xadrez", dama: "Dama", sinuca: "Sinuca", duelo: "Duelo" })[j] + " com " + n + "."); if (j === "xadrez") JM.xadrez.comRival(id, n, lado); else if (j === "dama") JM.dama.comRival(id, n, lado); else if (j === "sinuca") JM.sinuca.comRival(id, n, lado); else JM.arena.comRival(id, n, lado); mostrar(); }
+    function comecar(j, id, lado) { convite = null; if (JM.boliche.jogando) JM.boliche.sair(); if (JM.sinuca.jogando) JM.sinuca.sair(); if (JM.basquete.jogando) JM.basquete.sair(); const n = nomeDe(id); dizer(({ xadrez: "Xadrez", dama: "Dama", sinuca: "Sinuca", duelo: "Duelo" })[j] + " com " + n + "."); if (j === "xadrez") JM.xadrez.comRival(id, n, lado); else if (j === "dama") JM.dama.comRival(id, n, lado); else if (j === "sinuca") JM.sinuca.comRival(id, n, lado); else JM.arena.comRival(id, n, lado); mostrar(); }
     async function receber(p, m) {
         const g = gente.get(p.id); if (!g) return;
         if (m.t === "cine") return JM.cinema.chegou(p.id, g.nome, g.dono, SalaRede.texto(m.nome, 120)); if (m.t === "site") return g.mudo ? null : JM.cinema.convidado(g.nome, m.u);
+        if (m.t === "bk") return JM.basquete.doAmigo(p.id, m); if (m.t === "rec") return JM.placares.doAmigo(p.id, g.nome, m); if (m.t === "cor") return vestir(g, m.c);
         if (m.t === "bo") return JM.boliche.doAmigo(p.id, m);
         if (m.t === "xz") return JM.xadrez.doRival(p.id, m); if (m.t === "da") return JM.dama.doRival(p.id, m); if (m.t === "si") return JM.sinuca.doRival(p.id, m); if (m.t === "ar") return JM.arena.doRival(p.id, m);
         if (m.t === "conv" && JOGO[m.j]) {
@@ -145,7 +158,7 @@
     const doLink = () => { const m = /^#sala=([A-Za-z0-9-]{6,24})$/.exec(location.hash), c = m ? SalaRede.limpar(m[1]) : ""; return SalaRede.valido(c) ? c : ""; };
     /* abriu pelo link: já deixa o código escrito */
     function convidado() { const c = doLink(); if (!c || rede) return false; gid("am-cod").value = c; dizer(JM.opcoes.nome ? "Convite recebido. Toque em Entrar." : "Convite recebido. Escreva o seu apelido e toque em Entrar."); return true; }
-    JM.amigos = { convidado, corpo: () => [JM.mesh(b => cabeca(b, CORES[0])), JM.mesh(b => manto(b, CORES[0]))], get ligado() { return !!rede; }, get quantos() { return gente.size; }, get dono() { return dono; }, get eu() { return rede ? rede.eu : null; }, filme(s, alt) { if (rede) rede.cine(s, alt); }, filmeDe(id) { const p = rede && rede.pares.get(id); return p && p.filme || null; }, enviar, nomeDe, cabecaDe, convidar, mostrar, sair, /* para os testes */ get estado() { return { codigo, dono, mic: micLigado, gente: [...gente.values()].map(g => ({ id: g.id, nome: g.nome, cen: g.cen, p: g.p, ossos: g.ossos.map(o => o.length), voz: !!(g.som && g.som.srcObject) })) }; } };
+    JM.amigos = { convidado, corpo: () => { const C = minhas(); return [JM.mesh(b => cabeca(b, C)), JM.mesh(b => manto(b, C)), JM.mesh(b => bracos(b, C))]; }, get ligado() { return !!rede; }, get quantos() { return gente.size; }, get dono() { return dono; }, get eu() { return rede ? rede.eu : null; }, filme(s, alt) { if (rede) rede.cine(s, alt); }, filmeDe(id) { const p = rede && rede.pares.get(id); return p && p.filme || null; }, enviar, nomeDe, cabecaDe, convidar, mostrar, sair, /* para os testes */ get estado() { return { codigo, dono, mic: micLigado, gente: [...gente.values()].map(g => ({ id: g.id, nome: g.nome, cen: g.cen, p: g.p, ossos: g.ossos.map(o => o.length), voz: !!(g.som && g.som.srcObject) })) }; } };
     JM.registrar("amigos", 88, async function () {
         JM.ganchos.push(animar); gid("am-abrir").onclick = abrirMinha; gid("am-trocar").onclick = trocarChave; gid("f-chave").onsubmit = e => { e.preventDefault(); const c = guardarChave(gid("am-chave").value); if (c) { gid("am-chave").value = c; mostrarAlerta("Chave guardada: " + c + ". Ela vale até você trocar."); } }; gid("am-sair").onclick = sair; gid("am-mic").onclick = () => ligarMic(!micLigado); gid("am-duelo").onclick = () => convidar("duelo"); gid("am-xadrez").onclick = () => convidar("xadrez"); gid("am-dama").onclick = () => convidar("dama"); gid("am-sinuca").onclick = () => convidar("sinuca");
         gid("f-amigos").onsubmit = e => { e.preventDefault(); const c = SalaRede.limpar(gid("am-cod").value); if (!SalaRede.valido(c)) return mostrarAlerta("A chave tem de 6 a 20 letras e números.", "erro"); entrar(c, false); };

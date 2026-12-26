@@ -5,7 +5,7 @@
    - Arquivos com ?v= : a cópia guardada, porque o endereço muda quando o arquivo muda.
    - Não guarda: Arsenal, conversas, vídeos nem nada de outro endereço. Só apaga caches que começam com "salamagia-".
    ===================================================================== */
-const VERSAO = "2612261309", CACHE = "salamagia-" + VERSAO, PAGINA = "sala_de_magia_v" + VERSAO + ".html";
+const VERSAO = "2612261342", CACHE = "salamagia-" + VERSAO, PAGINA = "sala_de_magia_v" + VERSAO + ".html";
 /* os arquivos do jogo são lidos da própria página, para não haver duas listas */
 async function arquivos(html) { return [...html.matchAll(/(?:src|href)="((?:mod_|tela\.css|menu\.css|icones\/|manifest)[^"]*)"/g)].map(m => m[1]); }
 self.addEventListener("install", e => {
