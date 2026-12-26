@@ -12,7 +12,14 @@
      https: em img, media e frame é para o Cinema (mod_15), que mostra endereços escolhidos pela pessoa -->
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0b0a0f">
-<title>Sala de Arte e Botânica Mágica</title>
+<title>Sala de Magia: Castelo dos Mistérios</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Sala de Magia">
 <style>
 :root{color-scheme:dark;--ink:#efe6d2;--ouro:#c9a24a;--vinho:#4a0e1f}
 *{box-sizing:border-box}
@@ -58,17 +65,22 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 @media(max-width:900px){#msg,#liberar,#entrada{flex:1 1 100%}}
 @media(max-height:480px) and (min-width:600px){#msg{flex:1 1 200px}#entrada{flex:0 1 auto}}
 @media(max-width:420px){#ui{padding-left:10px;padding-right:10px}#entrada button{min-width:0}}
+/* alavanca de andar no celular (mod_24_celular.js) */
+#alavanca{position:fixed;z-index:15;left:max(18px,env(safe-area-inset-left));bottom:calc(var(--base,70px) + 16px);width:128px;height:128px;border-radius:50%;border:2px solid #c9a24acc;background:#0b0a0f80;touch-action:none;user-select:none;-webkit-user-select:none;display:grid;place-items:center}
+#alavanca i{width:58px;height:58px;border-radius:50%;background:var(--ouro);opacity:.8;pointer-events:none}
+#alavanca.uso i{opacity:1}
 [hidden]{display:none!important}
 </style>
-<link rel="stylesheet" href="tela.css?v=2512261952">
+<link rel="stylesheet" href="tela.css?v=2612260027">
 </head>
 <body class="carregando">
 <div id="carrega"><p id="carrega-t" role="status">Acendendo as velas…</p><div class="trilho" role="progressbar" aria-label="Carregando a sala" aria-valuemin="0" aria-valuemax="100"><i id="carrega-b"></i></div><a href="">Recarregar a página</a></div>
-<canvas id="c" aria-label="Sala de aula gótica em 3D"></canvas>
+<canvas id="c" aria-label="Castelo de magia em 3D"></canvas>
 <!-- aviso de imagem parada (mod_01_nucleo.js) -->
 <section id="queda" role="alert" hidden><p id="queda-texto"></p><button id="queda-bt" type="button">Recarregar</button></section>
+<div id="alavanca" role="application" aria-label="Alavanca para andar" hidden><i></i></div>
 <div id="ui">
-  <h1 class="so-leitor">Sala de Arte e Botânica Mágica</h1>
+  <h1 class="so-leitor">Sala de Magia: Castelo dos Mistérios</h1>
   <p id="msg" role="status"></p>
   <div id="liberar" hidden>
     <label><input id="lib-mic" type="checkbox" aria-describedby="lib-aviso"> Permito usar o microfone</label>
@@ -148,6 +160,17 @@ button.pr:disabled{background:#26232b;color:#8d8794}
         <button id="am-sair" type="button"></button>
         <p class="aj">Cada um tem a própria professora e a própria telinha. Suas chaves, conversas e Fontes não são enviadas.</p>
       </div>
+    </div>
+    <div id="tela-mapa" class="tela-pag" hidden>
+      <h2>Castelo dos Mistérios</h2>
+      <p id="mapa-aqui" role="status"></p>
+      <div id="mapa">
+        <div><button type="button" data-cenario="boliche">🎳 Boliche e Sinuca</button><button type="button" data-cenario="jogos">♟️ Sala de Jogos</button><button type="button" data-cenario="arena">⚔️ Arena</button><button type="button" data-cenario="masmorra">🗝️ Masmorra</button><button type="button" data-cenario="salao">🍽️ Salão Principal</button></div>
+        <div><button type="button" data-cenario="ginasio">🏀 Ginásio</button><button type="button" data-cenario="patio">⛲ Pátio Central</button><button type="button" data-cenario="biblioteca">📚 Biblioteca</button></div>
+        <div><button type="button" data-cenario="laboratorio">⚗️ Laboratório</button><button type="button" data-cenario="cozinha">🍞 Cozinha</button><button type="button" data-cenario="estufa">🌿 Estufa</button><button type="button" data-cenario="cinema">🎬 Cinema</button><button type="button" data-cenario="aula">🎓 Sala de Aula</button><button type="button" data-cenario="dormitorio">🛏️ Dormitórios</button></div>
+      </div>
+      <p class="aj">Você chega a todas andando: as portas ficam abertas. Tocar no mapa é só um atalho. Há duas passagens secretas: chegue perto de uma parede suspeita.</p>
+      <button type="button" data-restaurar="aqui">↺ Voltar esta sala ao original</button>
     </div>
     <div id="tela-arena" class="tela-pag" hidden>
       <p id="ar-estado" role="status"></p>
@@ -241,8 +264,9 @@ button.pr:disabled{background:#26232b;color:#8d8794}
     <button id="tela-lugar" type="button" class="cinza so-vr">📍 Telinha no lugar de sempre</button>
     <button id="menu-falar" type="button">🎤 Falar com a professora</button>
     <button type="button" data-aba="amigos">👥 Jogar com amigos</button>
-    <!-- os quatro cenários padrão (mod_18_cenarios.js); ↺ = voltar ao original -->
-    <p>CENÁRIOS (↺ volta ao original)</p>
+    <!-- atalhos do castelo (mod_18_cenarios.js); ↺ = voltar ao original. As outras salas ficam no mapa. -->
+    <button type="button" data-aba="mapa">🗺️ Mapa do castelo</button>
+    <p>ATALHOS (↺ volta ao original)</p>
     <div class="cen"><button type="button" data-cenario="aula">🎓 Sala de aula</button><button type="button" data-restaurar="aula" aria-label="Restaurar Sala de aula para o original" title="Restaurar o original">↺</button></div>
     <div class="cen"><button type="button" data-cenario="jogos">♟️ Sala de jogos</button><button type="button" data-restaurar="jogos" aria-label="Restaurar Sala de jogos para o original" title="Restaurar o original">↺</button></div>
     <div class="cen"><button type="button" data-cenario="cinema">🎬 Cinema</button><button type="button" data-restaurar="cinema" aria-label="Restaurar Cinema para o original" title="Restaurar o original">↺</button></div>
@@ -256,6 +280,7 @@ button.pr:disabled{background:#26232b;color:#8d8794}
     <button type="button" data-aba="fontes">📚 Fontes</button>
     <p>SEUS DADOS</p>
     <button type="button" data-aba="backup">💾 Backup neste aparelho</button>
+    <button id="menu-instalar" type="button" class="so-pagina" hidden>📲 Instalar o jogo</button>
   </aside>
   <div id="tela-teclado" hidden></div>
   <div id="tela-modal" hidden><div>
@@ -275,27 +300,30 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 <!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
 <!-- MÓDULOS (cada um é independente; o último inicia tudo) -->
 <!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
-<script src="mod_01_nucleo.js?v=2512261545"></script>
+<script src="mod_01_nucleo.js?v=2612260027"></script>
 <script src="mod_10_banco.js?v=2512261917"></script>
 <script src="mod_14_voz.js?v=2412261418"></script>
 <script src="mod_03_agente.js?v=2512261917"></script>
-<script src="mod_02_sala.js?v=2512261615"></script>
-<script src="mod_03_cena.js?v=2512261952"></script>
-<script src="mod_04_professora.js?v=2512261615"></script>
+<script src="mod_02_sala.js?v=2612260027"></script>
+<script src="mod_22_castelo.js?v=2612260027"></script>
+<script src="mod_23_alas.js?v=2612260027"></script>
+<script src="mod_03_cena.js?v=2612260027"></script>
+<script src="mod_04_professora.js?v=2612260027"></script>
 <script src="mod_05_quadro.js?v=2512261615"></script>
 <script src="mod_06_ia.js?v=2412261418"></script>
-<script src="mod_07_aula.js?v=2512261917"></script>
-<script src="mod_08_maos.js?v=2512261952"></script>
-<script src="mod_11_tela.js?v=2512261952"></script>
+<script src="mod_07_aula.js?v=2612260027"></script>
+<script src="mod_08_maos.js?v=2612260027"></script>
+<script src="mod_11_tela.js?v=2612260027"></script>
 <script src="mod_12_xadrez_regras.js?v=2412261029"></script>
-<script src="mod_13_xadrez_mesa.js?v=2512261952"></script>
-<script src="mod_15_cinema.js?v=2512261615"></script>
-<script src="mod_16_mods.js?v=2512261615"></script>
+<script src="mod_13_xadrez_mesa.js?v=2612260027"></script>
+<script src="mod_15_cinema.js?v=2612260027"></script>
+<script src="mod_16_mods.js?v=2612260027"></script>
 <script src="mod_17_projetos.js?v=2512261615"></script>
-<script src="mod_18_cenarios.js?v=2512261952"></script>
-<script src="mod_19_arena.js?v=2512261952"></script>
+<script src="mod_18_cenarios.js?v=2612260027"></script>
+<script src="mod_19_arena.js?v=2612260027"></script>
 <script src="mod_20_rede.js?v=2512261952"></script>
-<script src="mod_21_amigos.js?v=2512261952"></script>
+<script src="mod_21_amigos.js?v=2612260027"></script>
+<script src="mod_24_celular.js?v=2612260027"></script>
 <script src="mod_09_inicio.js?v=2512261545"></script>
 </body>
 </html>

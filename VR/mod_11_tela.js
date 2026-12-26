@@ -19,12 +19,12 @@
     /* BLOCO 1: LOGIN E ABAS                          */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     let novo = false, atual = "login", configPronta = false;
-    const PAGINAS = ["login", "aula", "xadrez", "cinema", "arena", "amigos", "projetos", "backup", "config"], doAgente = n => n === "config" || n === "fontes";
+    const PAGINAS = ["login", "aula", "xadrez", "cinema", "arena", "mapa", "amigos", "projetos", "backup", "config"], doAgente = n => n === "config" || n === "fontes";
     /* deixa visível só a página pedida (Config e Fontes moram na mesma, a do mod_03) */
     function pagina(n) { atual = n; const p = doAgente(n) ? "config" : n; for (const k of PAGINAS) gid("tela-" + k).hidden = k !== p; }
     function menu(abrir) { gid("tela-menu").hidden = gid("tela-menu-fundo").hidden = !abrir; if (abrir) document.dispatchEvent(new CustomEvent("jogo:menu")); }
     function aba(nome) {
-        if (!JM.banco.aberto) nome = "login"; else if (!["chat", "config", "fontes", "aula", "xadrez", "cinema", "arena", "amigos", "projetos", "backup"].includes(nome)) nome = "chat";
+        if (!JM.banco.aberto) nome = "login"; else if (!["chat", "config", "fontes", "aula", "xadrez", "cinema", "arena", "mapa", "amigos", "projetos", "backup"].includes(nome)) nome = "chat";
         fecharTeclado(); menu(false); gid("tela-barra").hidden = nome === "login"; for (const b of gid("tela-menu").querySelectorAll("[data-aba]")) b.classList.toggle("ativo", b.dataset.aba === nome);
         abaAtual = doAgente(nome) ? "agente" : nome; const ir = window.agenteIr;
         if ((nome === "chat" || doAgente(nome)) && typeof ir !== "function") { pagina("config"); gid("palco").textContent = "⚠️ O arquivo mod_03_agente.js não foi carregado."; return; }
@@ -313,6 +313,8 @@
             const primeira = !anc; anc = { p: c.p, yaw: JM.rig.yaw }; costas = 0; alvoP = add(c.p, add(mul(qRot(qAxis(Y, giroT), c.fh), LUGAR.longe), [0, LUGAR.baixo, 0])); const n = norm(sub(c.p, alvoP)); alvoQ = qMul(qAxis(Y, Math.atan2(n[0], n[2])), qAxis(X, -Math.asin(clamp(n[1], -1, 1)))); if (primeira) { pos = alvoP; q = alvoQ; }
         }
     }
+    /* o jogador passou por uma porta: a telinha vai junto, no mesmo lugar em relação a ele */
+    function cruzou(P, V, g) { const Q = qAxis(Y, g); pos = P(pos); q = qMul(Q, q); if (alvoP) alvoP = P(alvoP); alvoQ = qMul(Q, alvoQ); if (anc) anc = { p: P(anc.p), yaw: anc.yaw + g }; if (levando) levando.d = V(levando.d); }
     function flutuar(dt) {
         if (!item) return; const v = !!(JM.emVR && JM.cabeca);
         if (!!JM.emVR !== estava) { estava = !!JM.emVR; tela.classList.toggle("emvr", estava); if (!estava) { fecharTeclado(); esquecer(); } mudou(); }
@@ -345,7 +347,7 @@
         item = folhaDe(0, 0, 1, 1); mini = folhaDe(180 / PW, 430 / PH, 440 / PW, 506 / PH);   /* escondida: só o botão (mesmos números do tela.css) */
         alca = JM.adicionar(JM.mesh(b => { b.mat(0xf5c518, .5, 0, 0, .35).cyl([-ALCA[0], 0, 0], [ALCA[0], 0, 0], .0075, .0075, 14); for (const l of [-1, 1]) b.ball([l * ALCA[0], 0, 0], .0075, 10); }), null, { nome: "telinha", oculto: true });
         gid("tela-lugar").onclick = () => { menu(false); lugarPadrao(); };
-        JM.ganchos.push(flutuar);
+        JM.ganchos.push(flutuar); JM.castelo.aoCruzar.push(cruzou);
         /* qualquer mudança na janela pede um desenho novo */
         /* rolagem animada não anda no VR (a página fica parada): lá ela é imediata */
         const rolarAte = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = function (o) { return rolarAte.call(this, JM.emVR && o && o.behavior ? Object.assign({}, o, { behavior: "auto" }) : o); };
@@ -355,7 +357,7 @@
         tela.addEventListener("click", e => {
             const b = e.target.closest("[data-barra],[data-aba],[data-rolar],[data-clique]"); if (!b) return;
             if (b.dataset.barra) aba(b.dataset.barra); else if (b.dataset.aba) aba(b.dataset.aba); else if (b.dataset.clique === "alternarMenu") menu(gid("tela-menu").hidden);
-            else if (b.dataset.rolar) { const cxs = ["modal-lista", "tela-menu", "ia-chat-mensagens", "tela-login", "tela-aula", "tela-xadrez", "tela-cinema", "tela-projetos", "tela-arena", "tela-amigos", "tela-backup", "tela-config"].map(gid).filter(x => x && x.offsetParent && rolavel(x)); if (cxs[0]) { cxs[0].scrollTop += b.dataset.rolar * 260; mudou(); } }
+            else if (b.dataset.rolar) { const cxs = ["modal-lista", "tela-menu", "ia-chat-mensagens", "tela-login", "tela-aula", "tela-xadrez", "tela-cinema", "tela-projetos", "tela-arena", "tela-mapa", "tela-amigos", "tela-backup", "tela-config"].map(gid).filter(x => x && x.offsetParent && rolavel(x)); if (cxs[0]) { cxs[0].scrollTop += b.dataset.rolar * 260; mudou(); } }
         });
         /* no VR: escolher arquivo ou câmera não abre, e pôr o cursor num campo chamaria o teclado do Quest por cima do nosso */
         tela.addEventListener("click", e => { if (JM.emVR && e.target.type === "file") { e.preventDefault(); mostrarAlerta("Para anexar foto ou arquivo, saia do VR. O anexo fica no chat quando você voltar.", "erro"); } }, true);

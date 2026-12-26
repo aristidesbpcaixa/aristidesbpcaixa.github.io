@@ -36,6 +36,13 @@
 #tela-menu .cen button:first-child{flex:1;min-width:0}
 #tela-menu .cen button:last-child{width:48px;padding:0;text-align:center;font-size:20px;background:#475569;color:#fff}
 #tela-menu button.aqui{background:#c9a24a;color:#1a1206}
+#tela.emvr .so-pagina{display:none}
+/* mapa do castelo: três alas lado a lado */
+#mapa{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+#mapa>div{display:flex;flex-direction:column;gap:8px;min-width:0}
+#mapa button{flex:1;min-height:58px;padding:4px 6px;font-size:16px;line-height:1.2;overflow-wrap:anywhere}
+#mapa button.aqui{background:#c9a24a;color:#1a1206}
+#tela-mapa .aj{font-weight:400;font-size:15px}
 #menu-mods{flex:none;display:flex;flex-direction:column;gap:8px}
 #menu-mods:empty{display:none}
 #menu-mods button{overflow-wrap:anywhere}

@@ -20,10 +20,10 @@ void main(){vec4 w=uM*vec4(p,1.);vW=w.xyz;vN=mat3(uM)*n;vL=p;vK=n;vC=c;vM=m;vU=u
     const FS = `#version 300 es
 precision highp float;
 in vec3 vW,vN,vL,vC,vK;in vec2 vU;flat in vec4 vM;out vec4 o;
-uniform vec3 uE,uLP[8],uLC[8],uAmb;uniform float uT,uBr,uFa;uniform vec3 uHi;uniform sampler2D uN,uX;
+uniform vec3 uE,uLP[8],uLC[8],uAmb;uniform float uT,uBr,uFa;uniform vec3 uHi;uniform vec2 uBox;uniform sampler2D uN,uX;
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){
- if(vM.z>10.5){o=vec4(texture(uX,vU).rgb*uFa,1.);return;} /* tela de cinema: a imagem como ela é, sem luz da sala */
+ if(vM.z>10.5&&vM.z<11.5){o=vec4(texture(uX,vU).rgb*uFa,1.);return;} /* tela de cinema: a imagem como ela é, sem luz da sala */
  vec3 N=normalize(vN),V=normalize(uE-vW),C=vC,k=abs(vK);float R=vM.x,Me=vM.y,E=vM.w;int t=int(vM.z+.5);
  vec2 q=k.y>.6?vL.xz:(k.x>.6?vL.zy:vL.xy);
  vec4 n1=texture(uN,q*.45),n2=texture(uN,q*2.3+.37);
@@ -44,7 +44,24 @@ void main(){
   float f=.7+.3*sin(vL.z*34.+vL.x*5.+sin(vL.y*2.)*2.);C*=f*(.8+.4*n2.r);R=1.;
  }else if(t==5){ C*=.7+.5*n2.r;R=.45+.3*n1.r;
  }else if(t==6){ C*=.82+.3*n1.r;C=mix(C,C*vec3(.75,.62,.45),smoothstep(.55,.8,n1.g)*.5);R=.9;
- }else if(t==8){ C*=(.62+.6*n1.r)*(.8+.4*n2.r);R=.88;}
+ }else if(t==8){ C*=(.62+.6*n1.r)*(.8+.4*n2.r);R=.88;
+ }else if(t==12){ /* piso xadrez */
+  vec2 g=vL.xz/.8;float c=mod(floor(g.x)+floor(g.y),2.);vec2 f=fract(g);float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y))*.8;
+  C*=mix(.07,.62,c)*(.6+.6*n1.r)*(.85+.3*n2.r);C=mix(C*.35,C,smoothstep(.004,.014,e));R=.42+.25*n1.g;
+ }else if(t==13){ C*=(.4+1.*n2.r)*(.55+.8*n1.r);C=mix(C,C*vec3(1.35,1.15,.6),smoothstep(.6,.9,n1.b)*.5);R=1.;
+ }else if(t==14){ /* tábuas */
+  float r=floor(vL.x/.16);float g=vL.z/1.9+hs(vec2(r,5.));float h=hs(vec2(r,floor(g)));float e=min(min(fract(vL.x/.16),1.-fract(vL.x/.16))*.16,min(fract(g),1.-fract(g))*1.9);
+  float gr=texture(uN,vec2(vL.x*5.,vL.z*.4+h)).b;C*=(.55+.5*h)*(.6+.6*gr);C=mix(C*.3,C,smoothstep(.001,.006,e));R=.38+.3*gr;
+ }else if(t==15){ /* livros: vU.x em metros, vU.y de 0 a 1 na prateleira */
+  float b=floor(vU.x/.043),a=floor(vL.y*2.7),h=hs(vec2(b,a)),h2=hs(vec2(a,b+9.)),f=fract(vU.x/.043);
+  vec3 K=h<.22?vec3(.3,.03,.04):h<.42?vec3(.04,.16,.08):h<.6?vec3(.05,.09,.24):h<.78?vec3(.24,.13,.05):h<.9?vec3(.3,.2,.06):vec3(.16,.05,.18);
+  float g=step(abs(vU.y-.16),.014)+step(abs(vU.y-.58*(.68+.3*h2)),.012);C=mix(K,vec3(.62,.42,.12),min(g,1.)*.8)*(.7+.5*n2.r)*(.35+.65*sin(f*3.14));
+  C*=1.-.94*smoothstep(-.005,.005,vU.y-(.68+.3*h2));R=.65;
+ }else if(t==16){ float w=texture(uN,vL.xz*.8+uT*.03).r*texture(uN,vL.zx*1.1-uT*.024).r;C*=.5+2.2*w;R=.12;E*=.4+2.4*w;
+ }else if(t==18){ /* cúpula de estrelas: pintura mágica no teto */
+  vec2 s=vec2(atan(vL.x,vL.y-1.5)*7.,vL.z*1.15);vec2 g=floor(s*3.);float h=hs(g);vec2 f=fract(s*3.)-.5-(vec2(hs(g+3.),hs(g+7.))-.5)*.6;
+  float st=smoothstep(.13*h,0.,length(f))*step(.8,h)*(.55+.45*sin(uT*(1.+3.*hs(g+1.))+h*40.));float nb=texture(uN,s*.035).r*texture(uN,s*.09+.3).r;
+  o=vec4((mix(vec3(.012,.018,.05),vec3(.1,.09,.24),nb*1.6)+st*vec3(.95,.9,.75))*uFa,1.);return;}
  vec3 F0=mix(vec3(.04),C,Me),D=C*(1.-Me),L=vec3(0.);float nv=max(dot(N,V),.03);
  for(int i=0;i<8;i++){
   vec3 l=uLP[i]-vW;float d2=dot(l,l);vec3 ln=l*inversesqrt(d2);float nl=max(dot(N,ln),0.);float at=1./(d2*.38+.45);
@@ -52,7 +69,7 @@ void main(){
   vec3 H=normalize(ln+V);float nh=max(dot(N,H),0.);L+=F0*I*pow(nh,max(2./(R*R+.02)-1.,1.))*nl*(1.-R*.6)*.7;
  }
  /* oclusão aproximada da sala: cantos e junto ao chão ficam mais escuros */
- vec3 ed=min(vec3(vW.x+3.75,3.75-vW.x,vW.z+5.),vec3(1.));float ed2=min(5.-vW.z,1.);
+ vec3 ed=min(vec3(vW.x+uBox.x,uBox.x-vW.x,vW.z+uBox.y),vec3(1.));float ed2=min(uBox.y-vW.z,1.);
  float ao=(.62+.38*smoothstep(0.,.5,min(ed.x,ed.y)))*(.62+.38*smoothstep(0.,.5,min(ed.z,ed2)))*(.6+.4*smoothstep(0.,.5,vW.y));
  vec3 up=mix(vec3(.5,.46,.5),vec3(1.05),N.y*.5+.5);
  L+=uAmb*ao*D*up;
@@ -106,15 +123,15 @@ void main(){
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 3: LUZES (velas) E DESENHO               */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* JM.luzes: até 8 de { p:[x,y,z], c:[r,g,b], fl:velocidade do tremular } — o mod_02 preenche */
+    /* luzes de cada sala: até 8 de { p:[x,y,z], c:[r,g,b], fl:velocidade do tremular }, no mod_18 e no mod_23. JM.luzes = as da sala atual. */
     const amb = [.035, .04, .06];
     let tempo = 0, brilhoQuadro = 0;
     JM.ajustes = { brilhoQuadro: 0, penumbra: 0 };
 
-    function usarLuzes(t) {
-        const P = [], C = [], pen = .72 * (1 - .8 * (JM.ajustes.penumbra || 0));   /* no cinema as velas baixam */
+    function usarLuzes(t, id) {
+        const P = [], C = [], l8 = id === JM.cenario ? JM.luzes : JM.cenarios.luzes(id), pen = .72 * (1 - .8 * (JM.cinema && JM.cinema.sala === id && JM.ajustes.penumbra || 0));   /* no cinema as velas baixam */
         for (let i = 0; i < 8; i++) {
-            const l = JM.luzes[i];
+            const l = l8[i];
             if (!l) { P.push(0, -50, 0); C.push(0, 0, 0); continue; }
             const f = l.fl ? 1 + .09 * sin(t * l.fl * 6 + i * 2.3) + .05 * sin(t * l.fl * 13.1 + i * 5.1) : 1;
             P.push(...l.p); C.push(l.c[0] * f * pen, l.c[1] * f * pen, l.c[2] * f * pen);
@@ -123,21 +140,29 @@ void main(){
     }
     /* textura usada pelo material T.quadro: a do quadro-negro ou a do próprio objeto (it.tex) */
     function usarTex(x, brilho) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, x ? x.tex : tN); gl.activeTexture(gl.TEXTURE0); gl.uniform1f(main.u.uBr, brilho); }
-    function desenhaCena(VP, eye) {
-        const u = main.u;
-        gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform3fv(u.uE, eye);
-        for (const it of JM.cena) {
-            if (it.oculto || it.cen && !it.cen.includes(JM.cenario)) continue;
-            gl.uniformMatrix4fv(u.uM, false, it.M); gl.uniform3fv(u.uHi, it.hi ? [.9 * it.hi, .55 * it.hi, .04 * it.hi] : [0, 0, 0]);
-            if (it.tex) usarTex(it.tex, it.brilho || 0);
-            gl.bindVertexArray(it.mesh.vao); gl.drawElements(gl.TRIANGLES, it.mesh.n, gl.UNSIGNED_INT, 0);
-            if (it.tex) usarTex(JM.quadroTex, JM.ajustes.brilhoQuadro);
+    /* V = [x, y, largura, altura] da imagem. Desenha a sala atual e as que aparecem pelas portas (mod_22), cada uma recortada na abertura e com as próprias luzes.
+       Objeto sem  cen  (professora, telinha, mãos) está nas medidas da sala atual; com cen, nas da sala dele. */
+    function desenhaCena(VP, eye, V) {
+        const u = main.u, vis = JM.castelo.visiveis(VP, eye); JM.desenhadas = vis.length; gl.enable(gl.SCISSOR_TEST);
+        for (const s of vis) {
+            const aqui = !s.rel, S = JM.castelo.SALAS[s.id], x0 = Math.floor(V[0] + (s.r[0] + 1) / 2 * V[2]), y0 = Math.floor(V[1] + (s.r[1] + 1) / 2 * V[3]);
+            gl.scissor(x0, y0, max(1, Math.ceil((s.r[2] - s.r[0]) / 2 * V[2]) + 1), max(1, Math.ceil((s.r[3] - s.r[1]) / 2 * V[3]) + 1));
+            gl.uniformMatrix4fv(u.uVP, false, aqui ? VP : mm(VP, s.rel)); gl.uniform3fv(u.uE, s.olho); gl.uniform2f(u.uBox, S.W, S.D); usarLuzes(tempo, s.id);
+            for (const it of JM.cena) {
+                if (it.oculto || (it.cen ? !it.cen.includes(s.id) : !aqui)) continue;
+                gl.uniformMatrix4fv(u.uM, false, it.M); gl.uniform3fv(u.uHi, it.hi ? [.9 * it.hi, .55 * it.hi, .04 * it.hi] : [0, 0, 0]);
+                if (it.tex) usarTex(it.tex, it.brilho || 0);
+                gl.bindVertexArray(it.mesh.vao); gl.drawElements(gl.TRIANGLES, it.mesh.n, gl.UNSIGNED_INT, 0);
+                if (it.tex) usarTex(JM.quadroTex, JM.ajustes.brilhoQuadro);
+            }
+            /* mãos, mira e arco (mod_08): [malha, matriz, brilho]; visitas: mãos dos amigos (mod_21), com a sala no fim */
+            for (const l of [aqui ? JM.extras : null, JM.visitas]) for (const [m, Mx, hi, cen] of l || []) {
+                if (cen && cen !== s.id) continue;
+                gl.uniformMatrix4fv(u.uM, false, Mx); gl.uniform3fv(u.uHi, hi ? [.9 * hi, .55 * hi, .04 * hi] : [0, 0, 0]);
+                gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
+            }
         }
-        /* mãos, mira e arco (mod_08): [malha, matriz, brilho] */
-        for (const l of [JM.extras, JM.visitas]) for (const [m, Mx, hi] of l || []) {   /* visitas: mãos dos amigos (mod_21) */
-            gl.uniformMatrix4fv(u.uM, false, Mx); gl.uniform3fv(u.uHi, hi ? [.9 * hi, .55 * hi, .04 * hi] : [0, 0, 0]);
-            gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
-        }
+        gl.disable(gl.SCISSOR_TEST);
     }
     function preparaQuadro(dt, t) {
         tempo = t;
@@ -145,7 +170,7 @@ void main(){
         const ja = performance.now();
         for (const g of JM.ganchos) { if (g.volta > ja) continue; try { g(dt, t); g.falhas = 0; } catch (e) { g.falhas = (g.falhas || 0) + 1; g.volta = ja + min(5000, 100 * 2 ** g.falhas); if (g.falhas < 4) console.error(e); } }
         gl.useProgram(main.P);
-        usarLuzes(t); gl.uniform3fv(main.u.uAmb, amb); gl.uniform1f(main.u.uT, t); gl.uniform1f(main.u.uBr, JM.ajustes.brilhoQuadro); gl.uniform1f(main.u.uFa, JM.fade == null ? 1 : JM.fade);
+        gl.uniform3fv(main.u.uAmb, amb); gl.uniform1f(main.u.uT, t); gl.uniform1f(main.u.uBr, JM.ajustes.brilhoQuadro); gl.uniform1f(main.u.uFa, JM.fade == null ? 1 : JM.fade);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tN); gl.uniform1i(main.u.uN, 0);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, JM.quadroTex ? JM.quadroTex.tex : tN); gl.uniform1i(main.u.uX, 1);
         gl.activeTexture(gl.TEXTURE0);
@@ -155,26 +180,26 @@ void main(){
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 4: PRÉVIA NA TELA (arrastar para olhar, WASD/toque para andar) */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    const LIM = { x: [-3.2, 3.2], z: [-4.2, 4.5] };
     const cam = JM.cam = { p: [0, 1.62, 3.9], yaw: 0, pit: -.06, alvo: null };
     const camQ = () => qMul(qAxis(M.Y, cam.yaw), qAxis(M.X, cam.pit));
+    JM.direcional = { x: 0, y: 0 };   /* alavanca na tela do celular (mod_24): x = lado, y = frente, de -1 a 1 */
     const tec = {}; let dn = null, pausa = false, ant = 0, ses = null, ref = null;
     JM.pausar = v => { pausa = v; };
-    cv.addEventListener("pointerdown", e => { dn = { x: e.clientX, y: e.clientY, m: 0 }; try { cv.setPointerCapture(e.pointerId); } catch (x) { } });
-    cv.addEventListener("pointermove", e => { if (dn) { const dx = e.clientX - dn.x, dy = e.clientY - dn.y; dn.m += abs(dx) + abs(dy); dn.x = e.clientX; dn.y = e.clientY; cam.yaw += dx * .004; cam.pit = clamp(cam.pit + dy * .004, -1.2, 1.1); } });
-    cv.addEventListener("pointerup", () => { dn = null; });
+    cv.addEventListener("pointerdown", e => { if (dn) return; dn = { id: e.pointerId, x: e.clientX, y: e.clientY, m: 0 }; try { cv.setPointerCapture(e.pointerId); } catch (x) { } });
+    cv.addEventListener("pointermove", e => { if (dn && dn.id === e.pointerId) { const dx = e.clientX - dn.x, dy = e.clientY - dn.y; dn.m += abs(dx) + abs(dy); dn.x = e.clientX; dn.y = e.clientY; cam.yaw += dx * .004; cam.pit = clamp(cam.pit + dy * .004, -1.2, 1.1); } });
+    for (const n of ["pointerup", "pointercancel"]) cv.addEventListener(n, e => { if (dn && dn.id === e.pointerId) dn = null; });
     addEventListener("keydown", e => { if (!e.target.closest || !e.target.closest("#tela")) tec[e.code] = 1; }); addEventListener("keyup", e => { tec[e.code] = 0; }); addEventListener("blur", () => { for (const k in tec) tec[k] = 0; });
     const abertura = () => cv.clientWidth / cv.clientHeight < .8 ? 1.35 : 1.05;
     /* raio que sai da câmera e passa pelo ponto tocado na tela (px) */
     JM.raioTela = (x, y) => { const r = cv.getBoundingClientRect(), t = Math.tan(abertura() / 2); return { rp: cam.p, rd: norm(qRot(camQ(), [(2 * (x - r.left) / r.width - 1) * t * r.width / r.height, (1 - 2 * (y - r.top) / r.height) * t, -1])) }; };
     function telaQuadro(dt, t) {
-        const f = qRot(qAxis(M.Y, cam.yaw), [0, 0, -1]), r = [-f[2], 0, f[0]], a = (tec.KeyW || tec.ArrowUp ? 1 : 0) - (tec.KeyS || tec.ArrowDown ? 1 : 0), b = (tec.KeyD || tec.ArrowRight ? 1 : 0) - (tec.KeyA || tec.ArrowLeft ? 1 : 0);
-        if (a || b) { const d = mul(norm(add(mul(f, a), mul(r, b))), dt * 1.9); cam.p[0] = clamp(cam.p[0] + d[0], ...LIM.x); cam.p[2] = clamp(cam.p[2] + d[2], ...LIM.z); }
+        JM.castelo.cruzar(cam.p); const f = qRot(qAxis(M.Y, cam.yaw), [0, 0, -1]), r = [-f[2], 0, f[0]], J = JM.direcional, a = (tec.KeyW || tec.ArrowUp ? 1 : 0) - (tec.KeyS || tec.ArrowDown ? 1 : 0) + J.y, b = (tec.KeyD || tec.ArrowRight ? 1 : 0) - (tec.KeyA || tec.ArrowLeft ? 1 : 0) + J.x, l = hypot(a, b);
+        if (l > .05) { const d = mul(add(mul(f, a), mul(r, b)), dt * 2.4 / max(1, l)), [x, z] = JM.castelo.andar(cam.p, d[0], d[2]); cam.p = [cam.p[0] + x, cam.p[1], cam.p[2] + z]; }
         preparaQuadro(dt, t);
         const dpr = min(devicePixelRatio || 1, 1.75), w = cv.clientWidth * dpr | 0, h = cv.clientHeight * dpr | 0; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
         const fov = abertura();
         gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        desenhaCena(mm(persp(fov, w / h, .03, 30), viewOf(cam.p, camQ())), cam.p);
+        desenhaCena(mm(persp(fov, w / h, .03, 45), viewOf(cam.p, camQ())), cam.p, [0, 0, w, h]);
     }
     let laco = 0; const pedirTela = () => { cancelAnimationFrame(laco); laco = requestAnimationFrame(tela); };   /* sempre um laço só */
     function tela(t) { if (ses) return; pedirTela(); if (pausa || JM.semVideo) return; const dt = ant ? min(.05, (t - ant) / 1000) : .016; ant = t; telaQuadro(dt, t / 1000); }
@@ -194,8 +219,8 @@ void main(){
             s.addEventListener("end", () => { if (ses !== s) return; ses = JM.sessao = null; JM.emVR = false; if (JM.loco) JM.loco.fim(); if (bt) bt.textContent = "Entrar em VR"; ant = 0; pedirTela(); });
             try { await gl.makeXRCompatible(); } catch (e) { }
             const ly = new XRWebGLLayer(s, gl, { antialias: true, framebufferScaleFactor: 1.0 }); try { ly.fixedFoveation = .5; } catch (e) { }
-            await s.updateRenderState({ baseLayer: ly, depthNear: .03, depthFar: 30 }); ref = await s.requestReferenceSpace("local-floor");
-            rig.p = [cam.p[0], 0, cam.p[2]]; rig.yaw = cam.yaw; ant = 0; JM.emVR = true;
+            await s.updateRenderState({ baseLayer: ly, depthNear: .03, depthFar: 45 }); ref = await s.requestReferenceSpace("local-floor");
+            rig.p = [cam.p[0], 0, cam.p[2]]; rig.yaw = cam.yaw; ant = 0; JM.emVR = true; JM.fundura = 5; media = .012; calma = 0;
             if (JM.loco) JM.loco.iniciar(s, ref);
             if (bt) bt.textContent = "Sair do VR";
             s.requestAnimationFrame(quadroVR);
@@ -207,19 +232,22 @@ void main(){
         }
         abrindo = false;
     }
+    /* se os quadros atrasam, a vista passa a atravessar menos portas e as bordas da imagem ficam mais simples, até o fim desta entrada no VR */
+    let media = .012, calma = 0;
+    function aliviar(dt, ly) { media += (dt - media) * .03; calma += dt; if (calma < 4 || media < .0175 || JM.fundura < 2) return; JM.fundura--; calma = 0; try { ly.fixedFoveation = 1; } catch (e) { } }
     function quadroVR(t, fr) {
         if (!ses) return; ses.requestAnimationFrame(quadroVR);
         const dt = ant ? min(.05, (t - ant) / 1000) : .011; ant = t; const po = fr.getViewerPose(ref); if (!po) return;
         const hp = po.transform.position, ho = po.transform.orientation;
         const olhar = () => { const q = qAxis(M.Y, rig.yaw), f = qRot(qMul(q, [ho.x, ho.y, ho.z, ho.w]), [0, 0, -1]), fh = norm([f[0], 0, f[2]]); return JM.cabeca = { p: add(rig.p, qRot(q, [hp.x, hp.y, hp.z])), olhar: f, f: fh, fh, q: qMul(q, [ho.x, ho.y, ho.z, ho.w]) }; };
-        try { if (JM.loco) { JM.loco.mover(dt, olhar()); JM.loco.ler(fr, dt, olhar()); } else olhar(); } catch (e) { if (avisouMao++ < 3) console.error(e); olhar(); }   /* erro nas mãos não pode apagar a imagem */
+        aliviar(dt, ses.renderState.baseLayer); try { if (JM.loco) { JM.castelo.cruzar(olhar().p); JM.loco.mover(dt, olhar()); JM.loco.ler(fr, dt, olhar()); } else olhar(); } catch (e) { if (avisouMao++ < 3) console.error(e); olhar(); }   /* erro nas mãos não pode apagar a imagem */
         const RQ = qAxis(M.Y, rig.yaw);
         preparaQuadro(dt, t / 1000);
         const ly = ses.renderState.baseLayer; gl.bindFramebuffer(gl.FRAMEBUFFER, ly.framebuffer); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         for (const v of po.views) {
             const vp = ly.getViewport(v); gl.viewport(vp.x, vp.y, vp.width, vp.height);
             const a = v.transform.position, b = v.transform.orientation, p = add(rig.p, qRot(RQ, [a.x, a.y, a.z])), q = qMul(RQ, [b.x, b.y, b.z, b.w]);
-            desenhaCena(mm(v.projectionMatrix, viewOf(p, q)), p);
+            desenhaCena(mm(v.projectionMatrix, viewOf(p, q)), p, [vp.x, vp.y, vp.width, vp.height]);
         }
     }
 

@@ -22,7 +22,10 @@ Jogos WebXR para o Meta Quest 3, na pasta `VR/` do repositório `aristidesbpcaix
 - Endereço fixo (`sala_de_magia.html`): três endereços para trocar a cada versão; o script leva junto o convite `#sala=CODIGO`.
 - `mod_19_arena.js`: duelo de feitiços com a professora (cenário `arena`). Desenho reconhecido no aparelho (`reconhecer`), luta programada, sem IA. Ajustes de dano, tempo e níveis no BLOCO 1. Registro 15 = `{ vencido }`. Pausa com a telinha aberta ou o menu do Quest na frente. Traço começa em `JM.arena.pegar(h)` (mod_08), só depois de telinha, mods e xadrez.
 - Mão de quem segura o controle: `maoDoControle` (mod_08). Botão B ou Y abre e esconde a telinha.
-- `mod_18_cenarios.js`: os quatro cenários padrão (`aula`, `jogos`, `cinema`, `arena`), trocados no menu ☰. O castelo e as peças soltas (`JM.moveis`) são do `mod_02_sala.js`; aqui ficam os móveis, as luzes (máx. 8), `JM.obstaculos`, o lugar da professora e o ponto de chegada de cada um. Objeto da cena com `cen: "aula jogos"` só aparece nesses cenários. ↺ (`restaurar`) desliga os mods do cenário e reconstrói os móveis, sem apagar dados. O xadrez só existe em `jogos`; em `cinema` a tela é maior e fixa (`JM.cinema.arrumar`).
+- `mod_22_castelo.js`: a planta do castelo (16 ambientes em `SALAS`, portas em `LIGA`), paredes, o que dá para ver pelas portas, onde se pisa e a passagem andando de uma sala para outra. Cada sala tem as PRÓPRIAS medidas, com origem no centro do chão; `JM.cenario` = a sala do jogador. Ao cruzar uma porta, a posição dele é convertida (`cruzar`), e quem guarda pontos na sala atual se inscreve em `JM.castelo.aoCruzar`. Para comparar pontos de salas diferentes: `JM.castelo.converter(p, de, para)`.
+- `mod_18_cenarios.js` (aula, jogos, cinema, arena) e `mod_23_alas.js` (os outros 12): móveis, até 8 luzes por sala, `chao` = móveis que não deixam pisar, lugar da professora (`null` = ela não aparece; nos corredores), ponto de chegada. Todas as salas são construídas na abertura. Objeto da cena com `cen: "aula jogos"` é dessas salas, nas medidas delas; sem `cen`, acompanha o jogador. ↺ (`restaurar`) desliga os mods da sala e refaz os móveis, sem apagar dados. O menu ☰ e o Mapa do castelo são só atalhos. O xadrez só existe em `jogos`; no `cinema` a tela é maior e fixa, e sair da sala pausa o filme.
+- Ao mexer na planta: nenhuma sala em cima de outra (0,5 m de parede), toda porta alinhada, todo piso livre ligado às portas e nada na frente delas.
+- `mod_24_celular.js`: alavanca na tela para andar no celular (`JM.direcional`) e o aplicativo instalado (PWA): `manifest.webmanifest`, `icones/` e `sw.js`. A cada versão, trocar `VERSAO` no `sw.js` (o mesmo número da página); ele lê da página a lista do que guardar. O `sw.js` da raiz é do Caixa antigo e não pode ser apagado.
 - Tudo o que o usuário cria leva o prefixo `personalizados_` no arquivo (posto em `iaGravarFonteRegistro`) e “Personalizados: ” na tela. Cada mod vale só no cenário em que foi ligado (`m.cen`); fora dele fica parado.
 - `mod_17_projetos.js`: menu ☰ > Meus projetos (Mods, Repositório e Meus jogos). GitHub só para leitura, sem chave (limite de 60 consultas por hora). Mods guardados são Fontes; `origem` guarda o endereço no GitHub. Registro 14: último repositório aberto. Meus jogos lê os `index.html` do site.
 - Personagem da IA (`mod_07_aula.js`): `papel` é professora, normal ou outro (registro 13). Muda na Config ou na conversa (`pedidoDePapel` e a marca `<papel>` que a IA devolve). `semNarrar` tira narrações como *sorri* que escaparem.
@@ -36,8 +39,8 @@ Jogos WebXR para o Meta Quest 3, na pasta `VR/` do repositório `aristidesbpcaix
 - `arsenal_v*.html`: Arsenal de ferramentas, um arquivo único por versão.
 
 ## Regras
-- Sala de Magia: chão todo plano, e nenhum móvel encostando em plantas.
+- Sala de Magia: chão todo plano, e nenhum móvel encostando em plantas. Nomes, brasões e enfeites são próprios do jogo: nada de Harry Potter nem de outras marcas, porque ele será vendido.
 - Nome de versão: `nome_vDDMMAAHHMM.tipo` (horário de Belém). Ex.: `arsenal_v2312262143.html`.
-- Sala de Magia: janelas sempre com cortinas fechadas, sem ambiente externo.
+- Sala de Magia: janelas sempre com cortinas fechadas, sem ambiente externo. O Pátio Central é interno, sob uma cúpula de estrelas.
 - Ao mudar um módulo, atualizar o `?v=` dele na página do jogo, para o Quest não abrir a versão antiga.
 - O repositório é público: nunca colocar chaves de IA ou senhas nos arquivos.

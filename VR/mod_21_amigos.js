@@ -11,7 +11,8 @@
     "use strict";
     if (!window.JM || !JM.gl || !window.SalaRede) return;
     const { M, T } = JM, { sin, cos, PI, min, max, abs, add, sub, mul, dot, len, norm, mix3, clamp, qAxis, qMul, qRot, qLerp, qNorm, trs, X, Y, Z, Q0 } = M, gid = i => document.getElementById(i);
-    const CENS = ["aula", "jogos", "cinema", "arena"], CORES = [0x2f6fb0, 0x3c8a4a, 0xb0622a, 0x8a3c90], ENDERECO = "https://aristidesbpcaixa.github.io/VR/sala_de_magia.html#sala=";
+    const CENS = ["aula", "jogos", "cinema", "arena", "patio", "corrO", "corrL", "ginasio", "biblioteca", "boliche", "masmorra", "salao", "estufa", "cozinha", "laboratorio", "dormitorio"],   /* a ordem vai no pacote de posição: só acrescentar no fim */
+        CORES = [0x2f6fb0, 0x3c8a4a, 0xb0622a, 0x8a3c90], ENDERECO = "https://aristidesbpcaixa.github.io/VR/sala_de_magia.html#sala=";
     let rede = null, dono = false, codigo = "", nome = "", micro = null, micLigado = false, convite = null, ocupado = "", ultCen = "", tEnvio = 0;
     const gente = new Map();   /* id -> visitante na cena */
 
@@ -50,19 +51,21 @@
     }
     function desempacotar(p, b) {
         const g = gente.get(p.id); if (!g || b.byteLength < 26 || b.byteLength % 2) return; const c = new Uint8Array(b, 0, 6), v = new Int16Array(b, 6); if (c[0] !== 1 || c[1] >= CENS.length || c[3] > 40 || c[4] > 40 || v.length !== 10 + (c[3] + c[4]) * 6) return;
-        const l3 = i => [v[i] / K, v[i + 1] / K, v[i + 2] / K], q = [v[3], v[4], v[5], v[6]].map(x => x / 32000); if (abs(Math.hypot(...q) - 1) > .1) return; const muda = g.cen !== CENS[c[1]];
+        const l3 = i => [v[i] / K, v[i + 1] / K, v[i + 2] / K], q = [v[3], v[4], v[5], v[6]].map(x => x / 32000); if (abs(Math.hypot(...q) - 1) > .1) return; const de = g.cen, muda = de !== CENS[c[1]];
         g.cen = CENS[c[1]]; g.visto = performance.now(); g.alvoP = l3(0); g.alvoQ = qNorm(q); let i = 10; g.alvoO = [c[3], c[4]].map(n => Array.from({ length: n }, () => { const o = [l3(i), l3(i + 3)]; i += 6; return o; }));
-        if (!g.p || muda) { g.p = g.alvoP; g.q = g.alvoQ; } if (muda) mostrar(); JM.arena.tracoDoRival(p.id, c[2] ? l3(7) : null);
+        if (!g.p) { g.p = g.alvoP; g.q = g.alvoQ; }
+        else if (muda) { const p = JM.castelo.converter(g.p, de, g.cen), perto = len(sub(p, g.alvoP)) < 2, k = JM.castelo.giro(de, g.cen); g.p = perto ? p : g.alvoP; g.q = perto ? qMul(qAxis(Y, k), g.q) : g.alvoQ; g.giro += k; g.ossos = [[], []]; }   /* passou por uma porta: continua de onde estava, nas medidas da sala nova */
+        if (muda) { for (const it of g.itens) it.cen = g.cen; mostrar(); } JM.arena.tracoDoRival(p.id, c[2] ? l3(7) : null);
     }
     /* ossos -> cilindros e bolinhas, com as malhas das mãos do mod_08 */
     function desenharMaos(g, L) {
-        const m = JM.malhasMao; if (!m) return; const simples = gente.size > 1; for (const o of g.ossos) o.forEach(([a, c], i) => { const d = sub(c, a), l = len(d); if (l < .002 || l > .2) return; const r = i % 4 === 3 ? .0078 : .0095; L.push([m.osso, trs(a, M.qFromTo([0, 0, -1], mul(d, 1 / l)), [r, r, l])]); if (!simples) L.push([m.bola, trs(c, Q0, [r, r, r])]); });
+        const m = JM.malhasMao; if (!m) return; const simples = gente.size > 1; for (const o of g.ossos) o.forEach(([a, c], i) => { const d = sub(c, a), l = len(d); if (l < .002 || l > .2) return; const r = i % 4 === 3 ? .0078 : .0095; L.push([m.osso, trs(a, M.qFromTo([0, 0, -1], mul(d, 1 / l)), [r, r, l]), 0, g.cen]); if (!simples) L.push([m.bola, trs(c, Q0, [r, r, r]), 0, g.cen]); });
     }
     function animar(dt) {
         if (!rede) { if (JM.visitas && JM.visitas.length) JM.visitas = []; return; }
-        const L = [], k = 1 - Math.exp(-dt * 14), olho = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p, ja = performance.now();
+        const L = [], k = 1 - Math.exp(-dt * 14), eu = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p, ja = performance.now();
         for (const g of gente.values()) {
-            const ve = !!g.p && g.cen === JM.cenario && ja - g.visto < 6000; for (const it of g.itens) it.oculto = !ve; if (g.som) g.som.volume = g.mudo ? 0 : ve ? clamp(1.25 - len(sub(g.p, olho)) * .07, .55, 1) : .8; if (!ve) continue;
+            const ve = !!g.p && ja - g.visto < 6000, olho = g.cen ? JM.castelo.converter(eu, JM.cenario, g.cen) : eu; for (const it of g.itens) it.oculto = !ve; if (g.som) g.som.volume = g.mudo ? 0 : ve ? clamp(1.25 - len(sub(g.p, olho)) * .06, .3, 1) : .8; if (!ve) continue;
             g.p = mix3(g.p, g.alvoP, k); g.q = qLerp(g.q, g.alvoQ, k); g.alvoO.forEach((o, h) => { const v = g.ossos[h]; g.ossos[h] = v && v.length === o.length ? o.map(([a, c], i) => [mix3(v[i][0], a, k), mix3(v[i][1], c, k)]) : o; });
             const f = qRot(g.q, [0, 0, -1]), rumo = Math.atan2(-f[0], -f[2]); let d = rumo - g.giro; d -= 2 * PI * Math.round(d / (2 * PI)); g.giro += d * (1 - Math.exp(-dt * 4)); const alto = max(.5, g.p[1] - .13), tras = qRot(qAxis(Y, g.giro), [0, 0, .04]);
             g.itens[0].M = trs(add(g.p, qRot(g.q, [0, 0, .06])), g.q); g.itens[1].M = trs([g.p[0] + tras[0], 0, g.p[2] + tras[2]], qAxis(Y, g.giro), [1, alto / 1.4, 1]);

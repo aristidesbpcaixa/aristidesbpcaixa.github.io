@@ -36,7 +36,7 @@
     /* BLOCO 2: TEXTURAS DO SHADER E CONSTRUTOR DE GEOMETRIA */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* Índice do material usado no shader (4º número de mat()): */
-    const T = { liso: 0, piso: 1, parede: 2, madeira: 3, veludo: 4, ferro: 5, papel: 6, quadro: 7, pedra: 8, chama: 9, vidro: 10, cinema: 11 };
+    const T = { liso: 0, piso: 1, parede: 2, madeira: 3, veludo: 4, ferro: 5, papel: 6, quadro: 7, pedra: 8, chama: 9, vidro: 10, cinema: 11, xadrez: 12, grama: 13, tabua: 14, livros: 15, agua: 16, estrelas: 18 };
 
     class B {
         constructor() { this.v = []; this.i = []; this.n = 0; this.M = trs([0, 0, 0]); this.c = [1, 1, 1]; this.m = [.5, 0, 0, 0]; }

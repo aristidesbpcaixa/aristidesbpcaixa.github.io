@@ -245,7 +245,7 @@
     async function ler() { const r = await regLer(15); vencido = clamp(Math.floor(+(r && r.vencido) || 0), 0, 3); E.nivel = min(3, vencido + 1); mostrar(); }
     JM.arena = { comRival, doRival, semRival, tracoDoRival, get rival() { return rival; }, get ponta() { for (const h of tracos) return h.traco.P[h.traco.P.length - 1]; return null; }, get lutando() { return naArena() && ["treino", "contagem", "duelo"].includes(E.fase); }, comecar, treinar, parar, pegar, soltar, contexto, /* para os testes */ reconhecer, get estado() { return Object.assign({ vencido, recado, pausado: pausado(), voos: voos.filter(v => v.vivo).length }, E); }, FORMA, ferir };
     JM.registrar("arena", 87, async function () {
-        malhas(); JM.ganchos.push(animar); mostrar();
+        malhas(); JM.ganchos.push(animar); mostrar(); placar();   /* o placar já aparece escrito para quem olha pela porta */
         gid("ar-duelo").onclick = () => comecar(); gid("ar-treino").onclick = treinar; gid("ar-parar").onclick = parar; for (const b of document.querySelectorAll("[data-ar-nivel]")) b.onclick = () => { if (rival) return; if (E.fase === "duelo" || E.fase === "contagem") parar(); E.nivel = +b.dataset.arNivel; mostrar(); };
         gid("ar-zerar").onclick = async () => { if (!await JM.tela.perguntar({ texto: "Recomeçar a arena do nível 1?\n\nVocê perde o Fogo, o Gelo e o troféu até vencer de novo.", ok: "Recomeçar" })) return; vencido = 0; E.nivel = 1; parar(); if (JM.banco.aberto) await regGravar(15, { vencido }); };
         for (const ev of ["erp:liberado", "jogo:restaurado"]) document.addEventListener(ev, () => { ler().catch(e => console.warn(e)); }); document.addEventListener("erp:bloqueado", () => { vencido = 0; E.nivel = 1; parar(); });

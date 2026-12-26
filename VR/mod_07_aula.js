@@ -30,7 +30,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     let vez = 0, ocupada = false;
     const SEM_IA = "Crie uma conexão de IA na tela Config para conversar com a professora.";
-    const modo = m => { if (JM.prof) JM.prof.modo = m === "quadro" && (JM.cenario === "cinema" || JM.cenario === "arena" || JM.cinema && JM.cinema.aberto) ? "falar" : m; };   /* com a tela de cinema na frente ela não vai ao quadro */
+    const modo = m => { if (JM.prof) JM.prof.modo = m === "quadro" && (!JM.cenarios.temQuadro() || JM.cinema && JM.cinema.aberto && JM.cinema.sala === JM.cenario) ? "falar" : m; };   /* com a tela de cinema na frente ela não vai ao quadro */
     const dizer = t => { JM.aviso(t); gid("prof-estado").textContent = t; };
     let volume = 0, peloGesto = false;
     const nivel = n => { volume = n; gid("nivel").firstElementChild.style.width = Math.round(n * 100) + "%"; };

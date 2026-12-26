@@ -159,7 +159,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 5: ANIMAÇÃO                              */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    const prof = JM.prof = { modo: "parada", boca: 0, apontar: null, nome: "Professora Flora", ponta: [0, 0, 0] };
+    const prof = JM.prof = { modo: "parada", ausente: false, chega: 1, boca: 0, apontar: null, nome: "Professora Flora", ponta: [0, 0, 0] };
     const OMB = { d: [-.145, 1.325, 0], e: [.145, 1.325, 0] };   /* d = mão direita dela (-X); e = esquerda, com a varinha */
     let I = null, yaw = .3, hy = 0, hx = 0, hz = 0, piscar = 2, pis = 0, lugar = 0, boca = 0, ex = 0, ey = 0;
     const alvo = { d: [-.05, 1.0, .22], e: [.07, .99, .23] };
@@ -171,8 +171,15 @@
     /* gira -Y para "dir" mantendo a palma voltada para "palma" */
     const orienta = (dir, palma) => { const y = mul(dir, -1), z = norm(sub(palma, mul(y, dot(palma, y)))), x = cross(y, z); const m = [x, y, z], t = m[0][0] + m[1][1] + m[2][2]; let q; if (t > 0) { const s = sqrt(t + 1) * 2; q = [(m[1][2] - m[2][1]) / s, (m[2][0] - m[0][2]) / s, (m[0][1] - m[1][0]) / s, s / 4]; } else if (m[0][0] > m[1][1] && m[0][0] > m[2][2]) { const s = sqrt(1 + m[0][0] - m[1][1] - m[2][2]) * 2; q = [s / 4, (m[1][0] + m[0][1]) / s, (m[2][0] + m[0][2]) / s, (m[1][2] - m[2][1]) / s]; } else if (m[1][1] > m[2][2]) { const s = sqrt(1 + m[1][1] - m[0][0] - m[2][2]) * 2; q = [(m[1][0] + m[0][1]) / s, s / 4, (m[2][1] + m[1][2]) / s, (m[2][0] - m[0][2]) / s]; } else { const s = sqrt(1 + m[2][2] - m[0][0] - m[1][1]) * 2; q = [(m[2][0] + m[0][2]) / s, (m[2][1] + m[1][2]) / s, s / 4, (m[0][1] - m[1][0]) / s]; } return M.qNorm(q); };
 
+    /* ao trocar de sala ela some e aparece na outra, crescendo com faíscas; nos corredores não há lugar para ela (ausente) */
+    let todos = null, brilhos = [], some = false;
+    function aparecer(dt) {
+        if (!todos) todos = Object.values(I).flat().filter(x => x && x.mesh); prof.chega = min(1, prof.chega + dt / .7); const fora = prof.ausente || prof.chega < .12; if (fora !== some) { some = fora; for (const x of todos) x.oculto = fora; }
+        const k = prof.chega; for (const [i, b] of brilhos.entries()) { b.oculto = fora || k >= 1; if (b.oculto) continue; const a = i * 2.4 + k * 5, r = .55 * (1 - k * .5), s = .016 * sin(k * PI); b.M = trs([CASA[0] + cos(a) * r, .1 + 1.75 * ((i / brilhos.length + k) % 1), CASA[2] + sin(a) * r], Q0, [s, s, s]); }
+        const s = suave(.1, .8, k); return max(.02, s);
+    }
     function animar(dt, t) {
-        if (!I) return;
+        if (!I) return; const tam = aparecer(dt);
         const k = v => 1 - Math.exp(-dt * v), aluno = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p;
         /* caminho entre o quadro e a mesa de xadrez: sai e chega devagar */
         const quer = prof.naMesa && prof.modo !== "quadro" ? 1 : 0, passo = dt / 2.6; lugar += clamp(quer - lugar, -passo, passo); const onde = suave(0, 1, lugar); const L0 = prof.lar || LAR; for (const i of [0, 2]) CASA[i] = L0[i] + (MESA[i] - L0[i]) * onde; if (JM.cenario !== "cinema") CASA[0] -= .32 * (JM.ajustes.penumbra || 0) * (1 - onde);   /* no cinema ela chega para o lado, para não tapar a tela */
@@ -180,7 +187,7 @@
         /* corpo vira devagar para o aluno; no modo quadro, um pouco para o quadro */
         const v = sub(aluno, CASA); let ay = clamp(Math.atan2(v[0], v[2]), -.7, 1.9); if (m === "quadro") ay = min(1.75, ay + .55);
         yaw += (ay - yaw) * k(2.2);
-        const resp = sin(t * 1.5), bal = sin(t * .55) * .012, Qc = qMul(qAxis(Y, yaw), qAxis(Z, bal)), Mc = trs(CASA, Qc, [1, 1 + .0025 * resp, 1]);
+        const resp = sin(t * 1.5), bal = sin(t * .55) * .012, Qc = qMul(qAxis(Y, yaw), qAxis(Z, bal)), Mc = trs(CASA, Qc, [tam, tam * (1 + .0025 * resp), tam]);
         I.corpo.M = Mc; const mundo = (p, q, s) => mm(Mc, trs(p, q, s));
         /* cabeça */
         const pc = [0, 1.505 + .001 * resp, .004], olhoM = add(CASA, qRot(Qc, add(pc, [0, .12, .08])));
@@ -221,6 +228,7 @@
             labio: p(b => b.mat(COR.labio, .38, 0, 0, .02).tube([-1, -.7, -.35, 0, .35, .7, 1].map(k => [k * .0195, -.0578 + .0074 * k * k, .0918 - .0125 * k * k]), [.0008, .0026, .0039, .0043, .0039, .0026, .0008], 10)),
             interior: p(b => elip(b.mat(0x2a0808, .8), [0, 0, 0], [.0165, .0075, .006], 14, 8)),
             luz: p(b => elip(b.mat(0xffe28a, .5, 0, 0, 1.6), [0, 0, 0], [1, 1, 1], 10, 8)), pd: [0, 0, 1], pe: [0, 0, 1] };
+        const mL = JM.mesh(b => elip(b.mat(0xffd27a, .5, 0, 0, 1.8), [0, 0, 0], [1, 1, 1], 8, 6)); brilhos = Array.from({ length: 14 }, () => JM.adicionar(mL, null, { nome: "professora brilho", oculto: true }));
         JM.ganchos.push(animar); prof.pronta = true;
     });
 })();

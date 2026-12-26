@@ -22,29 +22,10 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 1: ONDE PODE PISAR (área livre e móveis) */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    const AREA = { x: [-2.6, 2.6], z: [-4.3, 4.35] };
-    /* móveis no meio da sala, já com folga para o corpo: [x mín, z mín, x máx, z máx]. O mod_18_cenarios.js troca a lista a cada cenário. */
-    JM.obstaculos = [
-        [-3.6, 3.7, -1.0, 4.9],       /* canteiro */
-        [-3.2, -2.5, -2.25, -1.8],    /* candelabro */
-        [-.64, -.52, .64, .52]        /* mesa de xadrez */
-    ];
-    /* a professora anda: o espaço dela acompanha */
-    const PROF = [0, 0, 0, 0], ocupados = () => { const p = JM.PROF_LUGAR; if (!p) return JM.obstaculos; PROF[0] = p[0] - .6; PROF[1] = p[2] - .62; PROF[2] = p[0] + .6; PROF[3] = p[2] + .6; return JM.obstaculos.concat([PROF]); };
-    /* quanto o ponto está "dentro" do proibido (0 = livre) */
-    const invade = (x, z) => {
-        let d = max(0, AREA.x[0] - x, x - AREA.x[1]) + max(0, AREA.z[0] - z, z - AREA.z[1]);
-        for (const o of ocupados()) if (x > o[0] && x < o[2] && z > o[1] && z < o[3]) d += min(x - o[0], o[2] - x, z - o[1], o[3] - z);
-        return d;
-    };
-    /* ponto livre mais próximo */
-    const dentro = (x, z) => {
-        x = clamp(x, ...AREA.x); z = clamp(z, ...AREA.z);
-        if (invade(x, z) <= 0) return [x, z];
-        let b = null, bd = 1e9;
-        for (const o of ocupados()) for (const p of [[o[0], z], [o[2], z], [x, o[1]], [x, o[3]]]) { const d = hypot(p[0] - x, p[1] - z); if (d < bd && invade(p[0], p[1]) <= 1e-9) { bd = d; b = p; } }
-        return b || [0, 3.6];
-    };
+    /* a conta é do mod_22_castelo.js, que conhece as portas e as salas vizinhas. JM.obstaculos = móveis da sala atual, já com folga
+       para o corpo: [x mín, z mín, x máx, z máx]; o mod_18_cenarios.js troca a lista a cada sala. */
+    JM.obstaculos = [];
+    const invade = (x, z) => JM.castelo.invade(x, z), dentro = (x, z) => JM.castelo.livre(x, z);
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 2: MALHAS (mãos, mira, arco e setas) E SOM */
@@ -89,8 +70,7 @@
         const rig = JM.rig;
         if (giro) { const o = sub(rig.p, cab.p), n = qRot(qAxis(Y, giro), [o[0], 0, o[2]]); rig.p = [cab.p[0] + n[0], rig.p[1], cab.p[2] + n[2]]; rig.yaw += giro; giro = 0; }
         if (anda) {
-            const ja = invade(cab.p[0], cab.p[2]), [dx, dz] = anda; anda = null;
-            for (const [a, c] of [[dx, dz], [dx, 0], [0, dz]]) if ((a || c) && invade(cab.p[0] + a, cab.p[2] + c) <= ja) { rig.p[0] += a; rig.p[2] += c; break; }
+            const [a, c] = JM.castelo.andar(cab.p, ...anda); anda = null; rig.p[0] += a; rig.p[2] += c;
         }
         if (passoA) { const a = min(1, passoA.t / .16); passoA.t += dt; const b = min(1, passoA.t / .16); rig.p = add(rig.p, mul(passoA.d, b - a)); if (b >= 1) passoA = null; }
         if (viagem) {
@@ -106,7 +86,7 @@
     /* arco parabólico da mão até o chão; devolve o destino [x,z] */
     function arco(p0, d, cab) {
         let v = mul(norm([d[0], min(d[1], .55), d[2]]), 5.2), p = [...p0]; const ps = [p];
-        for (let i = 0; i < 70; i++) { v = [v[0], v[1] - 9.8 * .02, v[2]]; p = add(p, mul(v, .02)); p = [clamp(p[0], -3.5, 3.5), min(p[1], 3.2), clamp(p[2], -4.8, 4.8)]; ps.push(p); if (p[1] <= .01) break; }
+        for (let i = 0; i < 75; i++) { v = [v[0], v[1] - 9.8 * .02, v[2]]; p = add(p, mul(v, .02)); p[1] = min(p[1], 3.2); if (JM.castelo.solido(p[0], p[2])) { p[0] = ps[ps.length - 1][0]; p[2] = ps[ps.length - 1][2]; v[0] = v[2] = 0; } ps.push(p); if (p[1] <= .01) break; }
         const a = dentro(p[0], p[2]);
         for (let i = 0; i < ps.length - 1; i += 2) { const s = sub(ps[i + 1], ps[i]), L = len(s); if (L > 1e-3) JM.extras.push([mDash, trs(ps[i], qFromTo([0, 0, -1], mul(s, 1 / L)), [1, 1, L])]); }
         JM.extras.push([mAlvo, trs([a[0], .004, a[1]], qFromTo([0, 0, -1], cab.f))]); return a;
@@ -257,7 +237,9 @@
     /* BLOCO 6: LIGAÇÃO COM O mod_03_cena.js           */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     JM.loco = {
-        audio,
+        audio, som,
+        /* passou por uma porta: o que estava guardado vai para as medidas da sala nova (mod_22) */
+        cruzou(P, V) { if (viagem && !viagem.foi) { const a = P([viagem.a[0], 0, viagem.a[1]]); viagem.a = [a[0], a[2]]; } if (passoA) passoA.d = V(passoA.d); for (const h of maos.values()) { h.dir = h.dest = null; } },
         iniciar(s, r) {
             ses = s; ref = r; zerar();
             /* pinça (mãos) ou gatilho (controles) = arrastar a telinha pela alça, pegar uma peça de xadrez ou apertar na telinha; segurar e arrastar = mover a peça ou rolar */
@@ -269,5 +251,5 @@
         /* leva o jogador até (x, z), olhando para o rumo dado (0 = quadro-negro). meio = o que fazer no escuro (trocar o cenário) */
         ir(x, z, rumo, meio) { if (viagem && viagem.meio && !viagem.foi) viagem.meio(); viagem = null; teleportar([x, z]); viagem.g = rumo; viagem.meio = meio; }
     };
-    JM.registrar("maos", 80, async function () { malhas(); });
+    JM.registrar("maos", 80, async function () { malhas(); JM.castelo.aoCruzar.push(JM.loco.cruzou); });
 })();
