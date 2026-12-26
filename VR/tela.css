@@ -71,11 +71,14 @@
 #tela-amigos label.rot{display:block}
 #tela-amigos #am-abrir{width:100%;min-height:58px;margin-top:10px;font-size:19px}
 #tela-amigos #am-sair{width:100%;margin-top:12px}
-#f-amigos{display:flex;gap:8px}
+#f-amigos,#f-chave{display:flex;gap:8px}
 #f-amigos .campo{text-transform:uppercase}
-#f-amigos button{min-width:92px}
+#f-chave button,#f-amigos button{min-width:92px}
 #tela-amigos .aj{margin:12px 0 0;font-weight:400;font-size:15px}
 #tela-amigos #am-codigo{margin:0 0 10px;font-size:44px;font-weight:700;letter-spacing:4px;color:#f5d27a}
+#tela-amigos #am-codigo{font-size:clamp(24px,8vw,44px);overflow-wrap:anywhere}
+#tela-amigos #am-chave,#tela-amigos #am-cod{text-transform:uppercase}
+#am-salas .fila{display:flex;gap:8px;margin-bottom:8px}#am-salas .vai{flex:1;min-width:0;overflow-wrap:anywhere}
 #tela-amigos .pessoa{margin:0 0 10px;padding:10px 12px;border:1px solid #4d6b60;border-radius:8px;background:#1a302a}
 #tela-amigos .pessoa p{margin:0 0 8px}
 #tela-amigos .pessoa .fila{display:flex;flex-wrap:wrap;gap:8px}

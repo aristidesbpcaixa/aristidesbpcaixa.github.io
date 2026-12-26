@@ -12,14 +12,16 @@
     const REGRAS = {
         controle: { v: "alavanca", lista: ["alavanca", "setas"] }, sens: { v: 100, min: 20, max: 250 }, inverter: { v: false }, canhoto: { v: false }, tamanho: { v: 100, min: 70, max: 150 }, opac: { v: 85, min: 25, max: 100 }, vibrar: { v: true },
         visao: { v: 1, lista: [1, 2, 3] }, fov: { v: 60, min: 45, max: 90 }, balanco: { v: false },
-        nome: { v: "", texto: 20 }, altura: { v: 174, min: 100, max: 210 },
+        nome: { v: "", texto: 20 }, chave: { v: "", texto: 20 }, salas: { v: {}, salas: true },   /* chave = a da minha sala; salas = as dos amigos: { CHAVE: nome do dono } */
+        altura: { v: 174, min: 100, max: 210 },
         qualidade: { v: "media", lista: ["baixa", "media", "alta"] }, brilho: { v: 100, min: 60, max: 180 }, cheia: { v: true }, fps: { v: false },
         lugares: { v: {}, lugares: true }   /* botões que a pessoa arrastou: { retrato: { pular: [x, y] }, paisagem: {…} }, de 0 a 1 */
     };
     const novo = r => typeof r.v === "object" ? {} : r.v;
     function certo(k, x) {
         const r = REGRAS[k]; if (r.lista) return r.lista.includes(x) ? x : r.v; if (r.min !== undefined) return Number.isFinite(x) ? Math.max(r.min, Math.min(r.max, x)) : r.v; if (r.texto) return typeof x === "string" ? x.slice(0, r.texto) : r.v;
-        if (r.lugares) { const o = {}; for (const m of ["retrato", "paisagem"]) { o[m] = {}; const d = x && x[m]; if (d && typeof d === "object") for (const i of ["andar", "pular", "agachar", "correr", "usar"]) if (Array.isArray(d[i]) && d[i].length === 2 && d[i].every(n => n >= 0 && n <= 1)) o[m][i] = d[i]; } return o; }
+        if (r.lugares) { const o = {}; for (const m of ["retrato", "paisagem"]) { o[m] = {}; const d = x && x[m]; if (d && typeof d === "object") for (const i of ["andar", "pular", "agachar", "correr", "usar", "mic"]) if (Array.isArray(d[i]) && d[i].length === 2 && d[i].every(n => n >= 0 && n <= 1)) o[m][i] = d[i]; } return o; }
+        if (r.salas) { const o = {}; if (x && typeof x === "object") for (const c of Object.keys(x).slice(0, 6)) if (/^[A-Z0-9]{6,20}$/.test(c) && typeof x[c] === "string") o[c] = x[c].slice(0, 20); return o; }
         return typeof x === "boolean" ? x : r.v;
     }
     let g = {}; try { g = JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch (e) { }

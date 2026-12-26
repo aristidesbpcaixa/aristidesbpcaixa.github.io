@@ -50,12 +50,22 @@
     function animar() {
         const t = JM.emVR ? JM.tela.tex : JM.tela.fotografada && JM.banco.aberto ? JM.tela.tex : capaT; if (vidro.tex !== t) vidro.tex = t; if (JM.emVR) return;
         agora = JM.celular.arrumando ? COISAS[0] : perto(); const x = agora ? typeof agora.t === "function" ? agora.t() : agora.t : ""; if (x !== texto) { texto = x; const b = gid("bt-usar"); b.hidden = !x; b.textContent = x; JM.celular.arrumar(); }
-        const mic = JM.banco.aberto && JM.ia.pronta, b = gid("hud-mic"); if (b.hidden === !!mic) b.hidden = !mic; const g = !!JM.ia.gravando; if (b.classList.contains("on") !== g) b.classList.toggle("on", g);
+        const g = !!JM.ia.gravando; if (g !== fase) { fase = g; const b = gid("hud-mic"); b.classList.toggle("on", g); b.setAttribute("aria-pressed", g); }
+        if (querFalar && document.body.classList.contains("jogando")) querFalar = 0;   /* desistiu: fechou a tela da senha */
     }
-    JM.painel = { LUGAR, acerta, usar() { if (agora && !JM.celular.arrumando) agora.faz(); } };
+    /* microfone na tela do jogo: um toque fala com a IA; a resposta sai em voz alta e no quadro, sem abrir a telinha */
+    let fase = false, querFalar = 0, toques = 0;   /* querFalar = número do toque que espera a senha */
+    function mic() {
+        if (JM.celular.arrumando) return; if (JM.ia.gravando) return JM.aula.falar();
+        if (!JM.banco.aberto) { querFalar = ++toques; JM.tela.painel(); return mostrarAlerta("Entre com a sua senha e já pode falar."); }
+        if (!JM.ia.pronta) { JM.tela.painel(); JM.tela.aba("config"); return mostrarAlerta("Conecte uma IA aqui na Config para poder falar com ela.", "erro"); }
+        JM.aula.falar();
+    }
+    async function entrou() { const meu = querFalar; if (!meu) return; for (let i = 0; i < 50 && querFalar === meu && !JM.ia.pronta; i++) await new Promise(ok => setTimeout(ok, 100)); if (querFalar !== meu) return; querFalar = 0; if (JM.ia.pronta) { JM.tela.fechar(); JM.aula.falar(); } else mostrarAlerta("Conecte uma IA aqui na Config para poder falar com ela.", "erro"); }
+    JM.painel = { LUGAR, acerta, mic, usar() { if (agora && !JM.celular.arrumando) agora.faz(); } };
     JM.registrar("painel", 93, async function () {
         const M0 = trs(LUGAR.p, LUGAR.q), { w, h } = LUGAR; JM.adicionar(JM.mesh(moldura), M0, { nome: "painel", cen: "salao" }); capaT = JM.canvasTex(capa());
         vidro = JM.adicionar(JM.mesh(b => { b.mat(0xffffff, 1, 0, T.cinema); b.poly([[-w / 2, -h / 2, .012], [w / 2, -h / 2, .012], [w / 2, h / 2, .012], [-w / 2, h / 2, .012]], Z, [[0, 1], [1, 1], [1, 0], [0, 0]]); }), M0, { nome: "painel tela", cen: "salao", tex: capaT });
-        toque(); gid("bt-usar").onclick = () => JM.painel.usar(); gid("hud-mic").onclick = () => JM.aula.falar(); JM.ganchos.push(animar);
+        toque(); gid("bt-usar").onclick = () => JM.painel.usar(); gid("hud-mic").onclick = mic; document.addEventListener("erp:liberado", entrou); JM.ganchos.push(animar);
     });
 })();

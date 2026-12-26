@@ -53,8 +53,8 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 #lib-mic:focus-visible{outline:3px solid #fff;outline-offset:3px}
 [hidden]{display:none!important}
 </style>
-<link rel="stylesheet" href="tela.css?v=2612261035">
-<link rel="stylesheet" href="menu.css?v=2612261035">
+<link rel="stylesheet" href="tela.css?v=2612261120">
+<link rel="stylesheet" href="menu.css?v=2612261120">
 </head>
 <body class="carregando">
 <div id="carrega"><p id="carrega-t" role="status">Acendendo as velas…</p><div class="trilho" role="progressbar" aria-label="Carregando a sala" aria-valuemin="0" aria-valuemax="100"><i id="carrega-b"></i></div><a href="">Recarregar a página</a></div>
@@ -64,7 +64,7 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 <h1 class="so-leitor">Sala de Magia: Salão das Sombras</h1>
 <!-- BOTÕES NA TELA (mod_24_celular.js e mod_28_painel.js) -->
 <div id="hud">
-  <button id="hud-mic" type="button" aria-label="Falar com a Flora" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3ZM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  <button id="hud-mic" type="button" aria-label="Falar com a IA" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3ZM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   <button id="hud-menu" type="button" aria-label="Abrir o menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
   <button id="bt-usar" type="button" hidden></button>
   <div id="alavanca" role="application" aria-label="Andar" data-dir="" hidden><i></i><b class="c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7-7 7 7"/></svg></b><b class="b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7-7 7 7"/></svg></b><b class="e"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7-7 7 7"/></svg></b><b class="d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7-7 7 7"/></svg></b></div>
@@ -145,17 +145,23 @@ button.pr:disabled{background:#26232b;color:#8d8794}
       <div id="am-fora">
         <label class="rot" for="am-nome">Seu apelido</label>
         <input id="am-nome" class="campo" maxlength="20" autocomplete="off" placeholder="Como os amigos vão ver você">
+        <label class="rot" for="am-chave">Chave da minha sala</label>
+        <form id="f-chave"><input id="am-chave" class="campo" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Crie a sua, como CASTELO77"><button>Guardar</button></form>
+        <p class="aj">De 6 a 20 letras e números. É sempre a mesma: passe uma vez só para os amigos e troque aqui quando quiser. Sem escrever nada, o jogo sorteia uma.</p>
         <button id="am-abrir" type="button" class="ok">🏰 Abrir a minha sala</button>
-        <p class="rot">Ou entre na sala de um amigo</p>
-        <form id="f-amigos"><input id="am-cod" class="campo" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Código, como ABC-234" aria-label="Código da sala"><button class="ok">Entrar</button></form>
+        <p id="am-salas-t" class="rot" hidden>Salas dos meus amigos</p>
+        <div id="am-salas"></div>
+        <p class="rot">Entrar na sala de um amigo</p>
+        <form id="f-amigos"><input id="am-cod" class="campo" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Chave do amigo" aria-label="Chave da sala do amigo"><button class="ok">Entrar</button></form>
         <p class="aj">Até 4 pessoas, no Quest ou no celular. A voz e os movimentos vão direto de um aparelho para o outro, por isso convide só quem você conhece: a ligação direta mostra o endereço de internet (IP) de um para o outro.</p>
       </div>
       <div id="am-dentro" hidden>
-        <p class="rot">Código da sala</p>
+        <p class="rot">Chave da sala</p>
         <p id="am-codigo"></p>
         <div class="grade">
           <button id="am-copiar" type="button">📋 Copiar convite</button>
           <button id="am-mic" type="button"></button>
+          <button id="am-trocar" type="button" hidden>🔑 Trocar a chave</button>
           <button id="am-duelo" type="button" class="ok">⚔️ Duelar</button>
           <button id="am-xadrez" type="button" class="ok">♟️ Xadrez</button>
         </div>
@@ -193,6 +199,10 @@ button.pr:disabled{background:#26232b;color:#8d8794}
     </div>
     <div id="tela-cinema" class="tela-pag" hidden>
       <p id="cine-estado" role="status"></p>
+      <div id="cine-grupo" class="fila" hidden>
+        <button id="cine-junto" type="button" title="Trocar entre passar para todos e ver sozinho"></button>
+        <button id="cine-rever" type="button" class="ok" hidden></button>
+      </div>
       <div id="cine-extra" class="fila" hidden>
         <button id="cine-perto" type="button" class="so-vr">🪑 Ir para perto da tela</button>
         <button id="cine-guardar" type="button" hidden>💾 Guardar nas Fontes</button>
@@ -306,7 +316,7 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 <!-- MÓDULOS (cada um é independente; o último inicia tudo) -->
 <!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
 <script src="mod_01_nucleo.js?v=2612260935"></script>
-<script src="mod_26_opcoes.js?v=2612261035"></script>
+<script src="mod_26_opcoes.js?v=2612261120"></script>
 <script src="mod_10_banco.js?v=2512261917"></script>
 <script src="mod_14_voz.js?v=2412261418"></script>
 <script src="mod_03_agente.js?v=2512261917"></script>
@@ -322,17 +332,17 @@ button.pr:disabled{background:#26232b;color:#8d8794}
 <script src="mod_11_tela.js?v=2612261035"></script>
 <script src="mod_12_xadrez_regras.js?v=2412261029"></script>
 <script src="mod_13_xadrez_mesa.js?v=2612261035"></script>
-<script src="mod_15_cinema.js?v=2612260935"></script>
+<script src="mod_15_cinema.js?v=2612261120"></script>
 <script src="mod_16_mods.js?v=2612260935"></script>
 <script src="mod_17_projetos.js?v=2612260935"></script>
 <script src="mod_18_cenarios.js?v=2612261035"></script>
 <script src="mod_19_arena.js?v=2612261035"></script>
-<script src="mod_20_rede.js?v=2512261952"></script>
-<script src="mod_21_amigos.js?v=2612261035"></script>
+<script src="mod_20_rede.js?v=2612261120"></script>
+<script src="mod_21_amigos.js?v=2612261120"></script>
 <script src="mod_25_teleporte.js?v=2612261035"></script>
-<script src="mod_24_celular.js?v=2612261035"></script>
-<script src="mod_28_painel.js?v=2612261035"></script>
-<script src="mod_27_menu.js?v=2612261035"></script>
+<script src="mod_24_celular.js?v=2612261120"></script>
+<script src="mod_28_painel.js?v=2612261120"></script>
+<script src="mod_27_menu.js?v=2612261120"></script>
 <script src="mod_09_inicio.js?v=2512261545"></script>
 </body>
 </html>

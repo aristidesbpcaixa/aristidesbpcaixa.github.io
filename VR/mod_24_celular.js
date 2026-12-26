@@ -9,7 +9,7 @@
     "use strict";
     if (!window.JM || !JM.gl) return;
     const gid = i => document.getElementById(i), { hypot, min, max, round, atan2, cos, sin, PI } = Math, O = JM.opcoes, cam = JM.cam;
-    const BOTOES = { andar: "alavanca", pular: "bt-pular", agachar: "bt-agachar", correr: "bt-correr", usar: "bt-usar" };
+    const BOTOES = { andar: "alavanca", pular: "bt-pular", agachar: "bt-agachar", correr: "bt-correr", usar: "bt-usar", mic: "hud-mic" };
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 1: ANDAR, PULAR, AGACHAR E CORRER         */
@@ -35,7 +35,7 @@
         gid("hud").addEventListener("contextmenu", e => e.preventDefault()); marca();
         addEventListener("keydown", e => {
             if (JM.emVR || e.ctrlKey || e.metaKey || e.altKey || !document.body.classList.contains("jogando") || e.target.matches("input,textarea,select")) return;
-            if (e.code === "Space") { e.preventDefault(); if (!e.repeat) FAZ.pular(); } else if (e.repeat) return; else if (e.key === "Shift") { cam.agachado = true; marca(); } else if (e.code === "KeyR") FAZ.correr(); else if (e.code === "KeyE") JM.painel.usar(); else if (e.code === "KeyV") JM.opcao("visao", O.visao % 3 + 1);
+            if (e.code === "Space") { e.preventDefault(); if (!e.repeat) FAZ.pular(); } else if (e.repeat) return; else if (e.key === "Shift") { cam.agachado = true; marca(); } else if (e.code === "KeyR") FAZ.correr(); else if (e.code === "KeyM") JM.painel.mic(); else if (e.code === "KeyE") JM.painel.usar(); else if (e.code === "KeyV") JM.opcao("visao", O.visao % 3 + 1);
         });
         addEventListener("keyup", e => { if (e.key === "Shift" && cam.agachado) { cam.agachado = false; marca(); } });
     }

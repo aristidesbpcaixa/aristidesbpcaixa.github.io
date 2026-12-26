@@ -6,6 +6,8 @@
    - Sites (iframe): o WebXR não consegue desenhar um site dentro do VR. Fora do VR eles abrem por cima da página;
      no VR, a pessoa é avisada e escolhe sair. Netflix e parecidos não aceitam iframe e abrem em outra aba.
    - Os arquivos das Fontes ficam num banco próprio (salamagia_cinema), cifrados com a mesma chave do jogo, em pedaços.
+   - Com amigos (BLOCO 6): o que passa no telão vai também para o telão deles, por ligação direta (mod_20). Um passa por vez; o dono tem preferência.
+     Site não dá para transmitir: o amigo recebe um convite para abrir o mesmo endereço.
    Uso: JM.cinema.aberto   .abrir(texto)   .fechar()   .guardar(arquivo)   .contexto()
    ===================================================================== */
 (function () {
@@ -22,7 +24,8 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     let fundo = null, folha = null, tex = null, aberto = false, prop = 16 / 9, ultimoT = -1, pronta = false, volume = .9, arrastando = 0, relogio = 0;
     const video = document.createElement("video"); video.crossOrigin = "anonymous"; video.playsInline = true; video.preload = "auto";
-    function enviarImagem(fonte) { gl.bindTexture(gl.TEXTURE_2D, tex.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, fonte); }
+    let ultimaArte = null; const remoto = document.createElement("video"); remoto.playsInline = true; remoto.autoplay = true;
+    function enviarImagem(fonte) { if (fonte !== video && fonte !== remoto) ultimaArte = fonte; gl.bindTexture(gl.TEXTURE_2D, tex.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, fonte); }
     function novaTex(px) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(px)); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return { tex: t }; }
     /* cartão com um texto, para a tela nunca ficar preta sem explicação */
     function cartaz(titulo, linha) {
@@ -34,11 +37,13 @@
         if (!folha) return; const passo = dt / .8; luz += clamp((aberto ? 1 : 0) - luz, -passo, passo); JM.ajustes.penumbra = luz * luz * (3 - 2 * luz);
         folha.oculto = !pronta;
         const w = min(TELA.w, TELA.h * prop), h = w / prop; folha.M = trs([TELA.cx, TELA.cy, TELA.z + .004], Q0, [w, h, 1]);
-        if (atual && atual.tipo === "video" && video.readyState >= 2 && video.videoWidth && video.currentTime !== ultimoT) {
-            ultimoT = video.currentTime; prop = video.videoWidth / video.videoHeight; try { enviarImagem(video); pronta = true; } catch (e) { falhou("O navegador não deixou desenhar este vídeo."); }
+        const fonte = assistindo ? remoto : video;
+        if (atual && atual.tipo === "video" && fonte.readyState >= 2 && fonte.videoWidth && fonte.currentTime !== ultimoT) {
+            ultimoT = fonte.currentTime; prop = fonte.videoWidth / fonte.videoHeight; try { enviarImagem(fonte); pronta = true; } catch (e) { falhou("O navegador não deixou desenhar este vídeo."); }
         }
         /* abaixa o filme quando a professora fala ou quando o microfone está ligado */
-        const quieto = JM.ia.gravando ? .05 : window.speechSynthesis && speechSynthesis.speaking ? .25 : 1, v = clamp(volume * quieto, 0, 1); if (Math.abs(video.volume - v) > .01) video.volume = clamp(video.volume + clamp(v - video.volume, -dt * 2, dt * 2), 0, 1);
+        const quieto = JM.ia.gravando ? .05 : window.speechSynthesis && speechSynthesis.speaking ? .25 : 1, longe = JM.cenario !== SALA && atual && atual.tipo === "video" ? 0 : 1, v = clamp(volume * quieto * longe, 0, 1); if (Math.abs(fonte.volume - v) > .01) fonte.volume = clamp(fonte.volume + clamp(v - fonte.volume, -dt * 2, dt * 2), 0, 1);
+        pintarPalco(dt);
         relogio -= dt; if (relogio <= 0) { relogio = .5; controles(); }
     }
 
@@ -49,27 +54,28 @@
     const escolher = (itens, n) => { fila = { itens, n }; itens[n](); controles(); };
     let atual = null, url = null, fluxo = null, vez = 0;   /* atual = { nome, tipo, arquivo } */
     const dizer = t => { gid("cine-estado").textContent = t; };
-    function soltarFonte() { video.pause(); video.removeAttribute("src"); video.srcObject = null; video.load(); if (url) URL.revokeObjectURL(url); url = null; if (fluxo) fluxo.getTracks().forEach(t => t.stop()); fluxo = null; atual = null; pronta = false; ultimoT = -1; }
+    function soltarFonte() { assistindo = false; remoto.srcObject = null; video.pause(); video.removeAttribute("src"); video.srcObject = null; video.load(); if (url) URL.revokeObjectURL(url); url = null; if (fluxo) fluxo.getTracks().forEach(t => t.stop()); fluxo = null; atual = null; pronta = false; ultimoT = -1; }
     function abrirTela() { if (JM.cenario !== SALA) JM.cenarios.ir("cinema"); aberto = true; esperando = false; fecharSite(); }
-    function fechar() { vez++; soltarFonte(); aberto = false; fecharSite(); convite(); dizer("Escolha o que passar na tela."); controles(); }
+    function fechar() { vez++; soltarFonte(); aberto = false; transmitir(); fecharSite(); convite(); dizer("Escolha o que passar na tela."); controles(); }
     const convite = () => { if (!atual) cartaz("Cinema", "Escolha o que assistir no menu ☰ > Cinema"); };
     /* o jogador mudou de sala (mod_18): fora do salão o filme pausa e continua na volta; música não para */
     function mudouDeSala(id) {
-        if (!aberto) return; if (id !== SALA) { if (atual && atual.tipo === "video" && !video.paused) { esperando = true; video.pause(); } }
+        if (!aberto) return; if (id !== SALA) { if (atual && atual.tipo === "video" && !video.paused && !envio) { esperando = true; video.pause(); } }
         else if (esperando) { esperando = false; video.play().catch(() => { }); }
     }
-    function falhou(t) { const nome = atual ? atual.nome : ""; soltarFonte(); dizer("⚠️ " + t); cartaz("Não deu para mostrar", nome || t); controles(); }
+    function falhou(t) { const nome = atual ? atual.nome : ""; soltarFonte(); transmitir(); dizer("⚠️ " + t); cartaz("Não deu para mostrar", nome || t); controles(); }
     const tempo = s => { s = max(0, s | 0); const h = s / 3600 | 0, m = (s / 60 | 0) % 60, p = n => String(n).padStart(2, "0"); return (h ? h + ":" + p(m) : m) + ":" + p(s % 60); };
     /* só mexe na página quando muda de verdade: cada mexida faz a telinha se redesenhar no VR */
     const por = (id, k, v) => { const e = gid(id); if (e[k] !== v) e[k] = v; };
     const legivel = s => { try { return decodeURIComponent(s); } catch (e) { return s; } };   /* "%" solto no endereço não é erro */
     function controles() {
-        const v = !!atual && atual.tipo !== "imagem", fim = isFinite(video.duration) ? video.duration : 0; por("cine-controles", "hidden", !aberto); por("cine-extra", "hidden", !aberto); por("cine-titulo", "textContent", atual ? String(atual.nome) : "Cinema"); por("cine-guardar", "hidden", !(atual && atual.arquivo && !atual.guardado)); por("cine-ponto", "hidden", !v || !fim);
-        for (const i of ["cine-tocar", "cine-antes", "cine-depois"]) por(i, "disabled", !v); const tocando = v && !video.paused; por("cine-tocar", "textContent", tocando ? "⏸" : "▶️"); por("cine-tocar", "ariaLabel", tocando ? "Pausar" : "Tocar"); por("cine-ant", "disabled", !(v || fila.n > 0)); por("cine-prox", "disabled", fila.n >= fila.itens.length - 1);
+        const v = !!atual && atual.tipo !== "imagem" && !assistindo, fim = isFinite(video.duration) ? video.duration : 0; por("cine-controles", "hidden", !aberto); por("cine-extra", "hidden", !aberto); por("cine-titulo", "textContent", atual ? (assistindo && projetor ? projetor.nome + ": " : "") + atual.nome : "Cinema"); grupo(); por("cine-guardar", "hidden", !(atual && atual.arquivo && !atual.guardado)); por("cine-ponto", "hidden", !v || !fim);
+        for (const i of ["cine-tocar", "cine-antes", "cine-depois"]) por(i, "disabled", !v); const tocando = v && !video.paused; por("cine-tocar", "textContent", tocando ? "⏸" : "▶️"); por("cine-tocar", "ariaLabel", tocando ? "Pausar" : "Tocar"); por("cine-ant", "disabled", assistindo || !(v || fila.n > 0)); por("cine-prox", "disabled", assistindo || fila.n >= fila.itens.length - 1);
         if (v && fim && Date.now() > arrastando) gid("cine-ponto").value = Math.round(video.currentTime / fim * 1000); por("cine-tempo", "textContent", v && fim ? tempo(video.currentTime) + " / " + tempo(fim) : ""); por("cine-vol", "textContent", Math.round(volume * 100) + "%");
     }
     /* o = { nome, tipo, endereco | arquivo | fluxo, guardado } */
     async function passar(o) {
+        if (projetor && !so) { if (!JM.amigos.dono) return dizer("⚠️ " + projetor.nome + " está passando “" + projetor.filme + "” para todos. Peça para parar, ou toque em “Passando para os amigos” e veja o seu sozinho."); projetor = null; }
         const id = ++vez; soltarFonte(); abrirTela(); atual = o; cartaz(o.nome, "Carregando…"); dizer("Carregando: " + o.nome); controles(); JM.ia.som();
         const src = o.arquivo ? (url = URL.createObjectURL(o.arquivo)) : o.endereco;
         try {
@@ -79,7 +85,7 @@
                 if (o.fluxo) { fluxo = o.fluxo; video.srcObject = fluxo; } else video.src = src; if (o.tipo === "som") cartaz(o.nome, "Tocando música");
                 await video.play(); if (id === vez && o.tipo === "video" && !o.fluxo && video.readyState >= 2 && !video.videoWidth) return falhou("Só o som deste vídeo abriu: o navegador não conhece o formato da imagem.");
             }
-            if (id === vez) dizer("Na tela: " + o.nome);
+            if (id === vez) { dizer("Na tela: " + o.nome); transmitir(); }
         } catch (e) {
             if (id !== vez || e.name === "AbortError") return; console.warn("Cinema:", e.name, e.message);
             if (e.name === "NotAllowedError") { dizer("Toque em ▶️ para começar: " + o.nome); return controles(); }
@@ -160,11 +166,11 @@
     const SO_ABA = /(^|\.)(netflix|primevideo|disneyplus|max|hbomax|globo|globoplay|instagram|facebook|tiktok|x|twitter|google|amazon|crunchyroll|twitch)\.(com|com\.br|tv)$/i;
     function youtube(u) { const h = u.hostname.replace(/^(www|m|music)\./, ""), p = u.pathname.split("/"), id = h === "youtu.be" ? p[1] : h === "youtube.com" ? u.searchParams.get("v") || (/^(shorts|embed|live)$/.test(p[1]) ? p[2] : "") : ""; return /^[\w-]{11}$/.test(id || "") ? id : ""; }
     function fecharSite() { const c = gid("cine-site"); if (!c || c.hidden) return; c.hidden = true; gid("cine-quadro").removeAttribute("src"); }
-    async function site(u) {
+    async function site(u, convite) {
         const yt = youtube(u), casa = u.hostname.replace(/^www\./, "");
         if (JM.emVR) return JM.tela.abrirLink(u.href, "Um site não consegue aparecer dentro do VR: o navegador do Quest não permite.");
-        if (!yt && (SO_ABA.test(u.hostname) || /(^|\.)youtube\.com$/.test(u.hostname))) { const w = window.open(u.href, "_blank", "noopener"); dizer(casa + " não aceita aparecer dentro de outra página, então abre em outra aba."); return w; }
-        if (u.origin === location.origin) return dizer("⚠️ Este endereço é do próprio jogo."); fechar(); gid("cine-nome").textContent = yt ? "YouTube" : casa; gid("cine-fora").href = u.href; gid("cine-quadro").src = yt ? "https://www.youtube-nocookie.com/embed/" + yt + "?autoplay=1" : u.href; gid("cine-site").hidden = false; dizer("Aberto na página: " + casa + ". Se ficar em branco, use “Abrir em outra aba”.");
+        if (!yt && (SO_ABA.test(u.hostname) || /(^|\.)youtube\.com$/.test(u.hostname))) { if (!convite && JM.amigos.quantos && !so) JM.amigos.enviar({ t: "site", u: u.href }); const w = window.open(u.href, "_blank", "noopener"); dizer(casa + " não aceita aparecer dentro de outra página, então abre em outra aba."); return w; }
+        if (u.origin === location.origin) return dizer("⚠️ Este endereço é do próprio jogo."); fechar(); if (!convite && JM.amigos.quantos && !so) JM.amigos.enviar({ t: "site", u: u.href }); gid("cine-nome").textContent = yt ? "YouTube" : casa; gid("cine-fora").href = u.href; gid("cine-quadro").src = yt ? "https://www.youtube-nocookie.com/embed/" + yt + "?autoplay=1" : u.href; gid("cine-site").hidden = false; dizer("Aberto na página: " + casa + ". Se ficar em branco, use “Abrir em outra aba”.");
     }
     /* o que foi escrito no campo: palavras = busca; endereço = arquivo ou site */
     function abrir(t) {
@@ -190,19 +196,70 @@
         /* anterior: no meio do filme volta ao começo; logo no começo vai para o item de antes */
         gid("cine-ant").onclick = () => { if (fila.n > 0 && !(video.currentTime > 5)) escolher(fila.itens, fila.n - 1); else irPara(0); }; gid("cine-prox").onclick = () => { if (fila.n < fila.itens.length - 1) escolher(fila.itens, fila.n + 1); };
         gid("cine-depois").onclick = pular(30);
-        const vol = d => () => { volume = clamp(Math.round((volume + d) * 10) / 10, 0, 1); video.volume = volume; controles(); }; gid("cine-menos").onclick = vol(-.1); gid("cine-mais").onclick = vol(.1);
+        const vol = d => () => { volume = clamp(Math.round((volume + d) * 10) / 10, 0, 1); (assistindo ? remoto : video).volume = volume; controles(); }; gid("cine-menos").onclick = vol(-.1); gid("cine-mais").onclick = vol(.1);
         gid("cine-ponto").oninput = e => { arrastando = Date.now() + 700; irPara(video.duration * e.target.value / 1000); };
         gid("cine-arquivo").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const tipo = tipoDe(f.type, f.name); if (!tipo) return dizer("⚠️ Escolha um vídeo, uma música ou uma imagem."); fila = { itens: [], n: 0 }; passar({ nome: f.name, tipo, arquivo: f }); };
         gid("cine-guardar").onclick = async () => { const o = atual, b = gid("cine-guardar"); if (!o || !o.arquivo) return; b.disabled = true; try { await guardar(o.arquivo, p => { b.textContent = "💾 Guardando… " + p + "%"; }); o.guardado = true; dizer("Guardado nas Fontes: " + o.nome); } catch (e) { dizer("⚠️ Não foi guardado: " + e.message); } b.disabled = false; b.textContent = "💾 Guardar nas Fontes"; controles(); };
         gid("cine-aba").hidden = !(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia); gid("cine-aba").onclick = espelhar; gid("cine-site-x").onclick = fecharSite;
         for (const [n, u] of [["Netflix", "https://www.netflix.com/"], ["YouTube", "https://www.youtube.com/"], ["Prime Video", "https://www.primevideo.com/"], ["Globoplay", "https://globoplay.globo.com/"]]) gid("cine-sites").appendChild(botao(n, () => site(new URL(u))));
+        gid("cine-junto").onclick = () => { so = !so; transmitir(); controles(); }; gid("cine-rever").onclick = () => { if (projetor) assistir(); }; video.addEventListener("playing", transmitir);
         for (const e of ["play", "pause", "loadedmetadata"]) video.addEventListener(e, controles); video.addEventListener("ended", () => { if (atual) dizer("Fim: " + atual.nome); controles(); });
         /* erro no meio do filme (a internet caiu); antes de começar, quem avisa é o passar() */
-        video.addEventListener("error", () => { if (atual && video.currentTime > 0 && video.error) falhou("O vídeo parou. Confira a internet e abra de novo."); });
+        video.addEventListener("error", () => { if (atual && !assistindo && video.currentTime > 0 && video.error) falhou("O vídeo parou. Confira a internet e abra de novo."); });
         document.addEventListener("erp:liberado", () => listar().catch(e => console.warn(e))); document.addEventListener("erp:bloqueado", () => { fechar(); itens = []; gid("cine-fontes").textContent = gid("cine-achados").textContent = ""; });
         dizer("Escolha o que passar na tela."); controles();
     }
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 6: O FILME PARA OS AMIGOS DA SALA         */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* envio = o que sai daqui { de: atual, s: MediaStream }; projetor = o amigo que está passando { id, nome, filme }; so = "só para mim" */
+    let envio = null, projetor = null, assistindo = false, so = false, palco = null, tPalco = 0, misto = null;
+    const vivo = () => envio && envio.de === atual && envio.s.getTracks().length && envio.s.getTracks().every(t => t.readyState === "live");
+    /* quadro intermediário: para imagem, capa de música e para o navegador sem captureStream no vídeo (iPhone) */
+    function pintarPalco(dt) {
+        if (!envio || !envio.palco) return; const f = envio.filma ? video : ultimaArte; if (!f || (tPalco -= dt) > 0) return; tPalco = envio.filma ? .04 : .4; const w = f.videoWidth || f.width, h = f.videoHeight || f.height; if (!w) return;
+        const k = min(1, 1280 / max(w, h)), W = max(2, Math.round(w * k)), H = max(2, Math.round(h * k)); if (palco.width !== W || palco.height !== H) { palco.width = W; palco.height = H; } palco.getContext("2d").drawImage(f, 0, 0, W, H);
+    }
+    const fluxoPalco = fps => { palco = document.createElement("canvas"); palco.width = 1280; palco.height = 720; palco.getContext("2d").fillRect(0, 0, 1280, 720); tPalco = 0; return palco.captureStream(fps).getVideoTracks()[0]; };
+    /* som do vídeo sem captureStream: passa por um misturador, que toca aqui e copia para os amigos */
+    function somMisto() { if (!misto) { const A = JM.ia.som(), f = A.createMediaElementSource(video), d = A.createMediaStreamDestination(); f.connect(A.destination); f.connect(d); misto = d.stream; } return misto.getAudioTracks()[0].clone(); }
+    function capturar() {
+        if (atual.fluxo) return { s: new MediaStream(atual.fluxo.getTracks().map(t => t.clone())) }; if (atual.tipo === "imagem") return { palco: true, s: new MediaStream([fluxoPalco(5)]) };
+        const direto = !!video.captureStream, s = direto ? video.captureStream() : new MediaStream([somMisto()]); if (atual.tipo === "video" && direto) return { s };
+        return { palco: true, filma: atual.tipo === "video", s: new MediaStream([fluxoPalco(atual.tipo === "video" ? 25 : 5), ...s.getAudioTracks()]) };
+    }
+    const aviso = id => JM.amigos.enviar({ t: "cine", nome: atual ? String(atual.nome).slice(0, 120) : "", tipo: atual ? atual.tipo : "" }, id);
+    /* confere o que devia estar saindo e acerta; pode ser chamada a qualquer hora */
+    function transmitir() {
+        const deve = JM.amigos && JM.amigos.quantos > 0 && !so && aberto && atual && !assistindo && !projetor;
+        if (!deve) { if (envio) { envio.s.getTracks().forEach(t => t.stop()); envio = null; JM.amigos.filme(null); JM.amigos.enviar({ t: "cine", nome: "" }); controles(); } return; }
+        if (vivo() || atual.tipo !== "imagem" && !video.videoWidth && !video.duration) return;
+        try { const velho = envio, n = capturar(); if (!n.s.getVideoTracks().length) { n.s.getTracks().forEach(t => t.stop()); return; } envio = Object.assign(n, { de: atual }); if (velho) velho.s.getTracks().forEach(t => t.stop()); JM.amigos.filme(envio.s, envio.palco ? 720 : video.videoHeight || 720); aviso(); controles(); }
+        catch (e) { console.warn("Transmitir:", e); dizer("⚠️ Seus amigos não vão ver este: o navegador não deixou transmitir."); }
+    }
+    /* alguém entrou: se há filme passando, avisa só ele (as trilhas já vão na ligação) */
+    function sala(id) { if (vivo()) aviso(id); else transmitir(); controles(); }
+    /* id = null: a sala acabou */
+    function saiu(id) { if (projetor && (id === null || projetor.id === id)) parou(); transmitir(); controles(); }
+    function parou() { const v = assistindo; projetor = null; if (v) { vez++; soltarFonte(); aberto = false; convite(); dizer("O filme do seu amigo acabou."); } controles(); }
+    function chegou(id, nome, dono, filme) {
+        if (!filme) { if (projetor && projetor.id === id) parou(); return; } const outro = projetor && projetor.id !== id; if ((outro || envio) && !dono && (outro || JM.amigos.dono)) return;
+        const novo = !projetor || projetor.id !== id, via = assistindo; projetor = { id, nome, filme }; if (envio) transmitir(); if (novo) mostrarAlerta("🎬 " + nome + " está passando “" + filme + "” no telão do salão.");
+        if (novo ? !(aberto && so && atual) : via) assistir(); controles();
+    }
+    /* as trilhas do cinema chegaram ou foram refeitas (a ligação caiu e voltou) */
+    function trilha(id) { if (assistindo && projetor && projetor.id === id) ligarRemoto(); }
+    function ligarRemoto() {
+        const s = projetor && JM.amigos.filmeDe(projetor.id); if (!s) return; if (remoto.srcObject !== s) remoto.srcObject = s; remoto.muted = false; remoto.volume = volume;
+        remoto.play().catch(e => { if (e.name !== "NotAllowedError") return; remoto.muted = true; remoto.play().catch(() => { }); mostrarAlerta("Toque na tela para ouvir o filme."); addEventListener("pointerup", () => { remoto.muted = false; remoto.play().catch(() => { }); }, { once: true }); });
+    }
+    function assistir() { vez++; soltarFonte(); fecharSite(); aberto = assistindo = true; esperando = false; atual = { nome: projetor.filme, tipo: "video", remoto: true }; cartaz(projetor.filme, projetor.nome + " está passando. Carregando…"); dizer("Assistindo com " + projetor.nome + "."); ligarRemoto(); controles(); }
+    /* o amigo abriu um site: só abre aqui se a pessoa aceitar */
+    async function convidado(nome, t) { let u; try { u = new URL(String(t).slice(0, 800)); } catch (e) { return; } if (u.protocol !== "https:" || u.username || u.origin === location.origin) return; if (await JM.tela.perguntar({ texto: nome + " abriu um site no cinema:\n" + u.hostname + "\n\nAbrir também no seu aparelho?", ok: "Abrir" })) site(u, true); }
+    function grupo() { const t = !!(JM.amigos && JM.amigos.ligado); por("cine-grupo", "hidden", !t); if (!t) return; por("cine-junto", "textContent", so ? "🙈 Só para mim" : "👥 Passando para os amigos"); por("cine-rever", "hidden", !projetor || assistindo); if (projetor) por("cine-rever", "textContent", "🎬 Ver com " + projetor.nome); }
+
     JM.cinema = {
+        sala, saiu, chegou, trilha, convidado, get remoto() { return remoto; }, get transmitindo() { return !!vivo(); }, get assistindo() { return assistindo; },
         get aberto() { return aberto; }, abrir, fechar, mudouDeSala, original() { fechar(); volume = .9; controles(); }, guardar, tipoDe, listar: () => listar().catch(e => console.warn(e)), contexto() { return aberto && atual ? " Na tela de cinema da sala está: " + atual.nome.replace(/[\n<>"=]/g, " ").slice(0, 120) + "." : ""; },
         /* para os testes */ get video() { return video; }, get estado() { return { pronta, prop }; }
     };

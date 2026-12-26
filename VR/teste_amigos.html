@@ -11,23 +11,23 @@
 <h1>Teste de ligação</h1>
 <p>Abra esta página nos dois aparelhos. Em um, toque em Abrir. No outro, digite o código.</p>
 <p><button id="abrir" type="button">Abrir</button></p>
-<form id="f"><input id="c" maxlength="8" autocomplete="off" placeholder="Código" aria-label="Código"> <button>Entrar</button></form>
+<form id="f"><input id="c" maxlength="24" autocomplete="off" placeholder="Código" aria-label="Código"> <button>Entrar</button></form>
 <p id="cod"></p>
 <ul id="log" aria-live="polite"></ul>
-<script src="mod_20_rede.js?v=2512261952"></script>
+<script src="mod_20_rede.js?v=2612261120"></script>
 <script>
 (function () {
     "use strict";
     const g = i => document.getElementById(i), diz = t => { const l = document.createElement("li"); l.textContent = new Date().toLocaleTimeString("pt-BR") + "  " + t; g("log").prepend(l); };
     let r = null;
     function abrir(codigo, dono) {
-        if (r) r.sair(); g("cod").textContent = SalaRede.mostrar(codigo);
+        if (r) r.sair(); g("cod").textContent = codigo;
         r = SalaRede.abrir({ codigo, dono, nome: dono ? "Aparelho 1" : "Aparelho 2", aoEstado(t, e) { if (t) diz((e ? "⚠️ " : "") + t); }, aoSair(p) { diz(p.nome + " saiu."); }, aoVoz() { }, aoDado() { },
             aoEntrar(p) { diz("✅ Ligado com " + p.nome + "."); r.enviar({ t: "ping", h: performance.now() }, p.id); },
             aoMsg(p, m) { if (m.t === "ping") r.enviar({ t: "pong", h: m.h }, p.id); else if (m.t === "pong") diz("Ida e volta com " + p.nome + ": " + Math.round(performance.now() - m.h) + " ms."); } });
     }
     g("abrir").onclick = () => abrir(SalaRede.novoCodigo(), true);
-    g("f").onsubmit = e => { e.preventDefault(); const c = SalaRede.limpar(g("c").value); if (SalaRede.valido(c)) abrir(c, false); else diz("⚠️ O código tem 6 letras e números."); };
+    g("f").onsubmit = e => { e.preventDefault(); const c = SalaRede.limpar(g("c").value); if (SalaRede.valido(c)) abrir(c, false); else diz("⚠️ A chave tem de 6 a 20 letras e números."); };
 })();
 </script>
 </body>
