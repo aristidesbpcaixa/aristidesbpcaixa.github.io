@@ -134,7 +134,7 @@ void main(){
         const P = [], C = [], filme = 1 - .85 * (JM.ajustes.penumbra || 0);   /* durante o filme baixam as luzes perto do telão (cine) */
         let l = (id === JM.cenario ? JM.luzes : JM.cenarios.luzes(id)).slice(0, 22), fora = 1e9; const e = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p, longe = x => hypot(x.p[0] - e[0], x.p[2] - e[2]) - (x.r || 0);
         if (l.length > 8) { const d = l.map(longe).sort((a, b) => a - b); fora = d[BRILHAM]; }
-        for (const x of l) { const k = .72 * (x.cine ? filme : 1) * (x.fl ? 1 + .09 * sin(t * x.fl * 6 + x.p[0] * 2.3) + .05 * sin(t * x.fl * 13.1 + x.p[2] * 5.1) : 1); P.push(...x.p); C.push(x.c[0] * k, x.c[1] * k, x.c[2] * k, min(1, max(0, (fora - longe(x)) / 1.5))); }
+        for (const x of l) { const k = .72 * JM.opcoes.brilho / 100 * (x.cine ? filme : 1) * (x.fl ? 1 + .09 * sin(t * x.fl * 6 + x.p[0] * 2.3) + .05 * sin(t * x.fl * 13.1 + x.p[2] * 5.1) : 1); P.push(...x.p); C.push(x.c[0] * k, x.c[1] * k, x.c[2] * k, min(1, max(0, (fora - longe(x)) / 1.5))); }
         if (!l.length) { P.push(0, -50, 0); C.push(0, 0, 0, 0); } gl.uniform3fv(main.u.uLP, P); gl.uniform4fv(main.u.uLC, C); gl.uniform1i(main.u.uNL, P.length / 3);
     }
     /* textura usada pelo material T.quadro: a do quadro-negro ou a do próprio objeto (it.tex) */
@@ -169,7 +169,7 @@ void main(){
         const ja = performance.now();
         for (const g of JM.ganchos) { if (g.volta > ja) continue; try { g(dt, t); g.falhas = 0; } catch (e) { g.falhas = (g.falhas || 0) + 1; g.volta = ja + min(5000, 100 * 2 ** g.falhas); if (g.falhas < 4) console.error(e); } }
         gl.useProgram(main.P);
-        gl.uniform3fv(main.u.uAmb, amb); gl.uniform1f(main.u.uT, t); gl.uniform1f(main.u.uBr, JM.ajustes.brilhoQuadro); gl.uniform1f(main.u.uFa, JM.fade == null ? 1 : JM.fade);
+        const luz = JM.opcoes.brilho / 100; gl.uniform3fv(main.u.uAmb, amb.map(v => v * luz)); gl.uniform1f(main.u.uT, t); gl.uniform1f(main.u.uBr, JM.ajustes.brilhoQuadro); gl.uniform1f(main.u.uFa, JM.fade == null ? 1 : JM.fade);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tN); gl.uniform1i(main.u.uN, 0);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, JM.quadroTex ? JM.quadroTex.tex : tN); gl.uniform1i(main.u.uX, 1);
         gl.activeTexture(gl.TEXTURE0);
@@ -179,26 +179,40 @@ void main(){
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 4: PRÉVIA NA TELA (arrastar para olhar, WASD/toque para andar) */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    const cam = JM.cam = { p: [0, 1.62, 3.9], yaw: 0, pit: -.06, alvo: null };
+    /* p = os olhos do jogador; h = altura deles sem o pulo; y = altura do pulo; fixa = altura presa (sentado à mesa de xadrez), até a pessoa andar */
+    const cam = JM.cam = { p: [0, 1.62, 3.9], yaw: 0, pit: -.06, h: JM.opcoes.altura / 100 - .12, y: 0, vy: 0, fixa: null, agachado: false, correndo: false, pular: false };
     const camQ = () => qMul(qAxis(M.Y, cam.yaw), qAxis(M.X, cam.pit));
     JM.direcional = { x: 0, y: 0 };   /* alavanca na tela do celular (mod_24): x = lado, y = frente, de -1 a 1 */
     const tec = {}; let dn = null, pausa = false, ant = 0, ses = null, ref = null;
     JM.pausar = v => { pausa = v; };
     cv.addEventListener("pointerdown", e => { if (dn) return; dn = { id: e.pointerId, x: e.clientX, y: e.clientY, m: 0 }; try { cv.setPointerCapture(e.pointerId); } catch (x) { } });
-    cv.addEventListener("pointermove", e => { if (dn && dn.id === e.pointerId) { const dx = e.clientX - dn.x, dy = e.clientY - dn.y; dn.m += abs(dx) + abs(dy); dn.x = e.clientX; dn.y = e.clientY; cam.yaw += dx * .004; cam.pit = clamp(cam.pit + dy * .004, -1.2, 1.1); } });
+    cv.addEventListener("pointermove", e => { if (dn && dn.id === e.pointerId) { const dx = e.clientX - dn.x, dy = e.clientY - dn.y; dn.m += abs(dx) + abs(dy); dn.x = e.clientX; dn.y = e.clientY; const s = .005 * JM.opcoes.sens / 100; cam.yaw -= dx * s; cam.pit = clamp(cam.pit - dy * s * (JM.opcoes.inverter ? -1 : 1), -1.35, 1.35); } });
     for (const n of ["pointerup", "pointercancel"]) cv.addEventListener(n, e => { if (dn && dn.id === e.pointerId) dn = null; });
-    addEventListener("keydown", e => { if (!e.target.closest || !e.target.closest("#tela")) tec[e.code] = 1; }); addEventListener("keyup", e => { tec[e.code] = 0; }); addEventListener("blur", () => { for (const k in tec) tec[k] = 0; });
-    const abertura = () => cv.clientWidth / cv.clientHeight < .8 ? 1.35 : 1.05;
+    addEventListener("keydown", e => { if (!e.target.closest || !e.target.closest("#tela,#menu")) tec[e.code] = 1; }); addEventListener("keyup", e => { tec[e.code] = 0; }); addEventListener("blur", () => { for (const k in tec) tec[k] = 0; });
+    const abertura = () => min(1.85, JM.opcoes.fov * PI / 180 * (cv.clientWidth / cv.clientHeight < .8 ? 1.28 : 1));   /* em pé a tela é estreita: abre mais */
     /* raio que sai da câmera e passa pelo ponto tocado na tela (px) */
-    JM.raioTela = (x, y) => { const r = cv.getBoundingClientRect(), t = Math.tan(abertura() / 2); return { rp: cam.p, rd: norm(qRot(camQ(), [(2 * (x - r.left) / r.width - 1) * t * r.width / r.height, (1 - 2 * (y - r.top) / r.height) * t, -1])) }; };
+    JM.raioTela = (x, y) => { const r = cv.getBoundingClientRect(), t = Math.tan(abertura() / 2); const v = JM.vista || { p: cam.p, q: camQ() }; return { rp: v.p, rd: norm(qRot(v.q, [(2 * (x - r.left) / r.width - 1) * t * r.width / r.height, (1 - 2 * (y - r.top) / r.height) * t, -1])) }; };
+    /* altura dos olhos, agachar, pular e o balanço do passo */
+    let passo = 0;
+    function corpo(dt, andou) {
+        const O = JM.opcoes, chao = cam.y <= 0; if (andou) cam.fixa = null; const alvo = cam.fixa || (O.altura / 100 - .12) * (cam.agachado ? .6 : 1); cam.h += (alvo - cam.h) * (1 - Math.exp(-dt * 12));
+        if (cam.pular && chao && !cam.fixa) { cam.vy = 3.3; cam.y = .001; } cam.pular = false; if (cam.y > 0) { cam.vy -= 9.8 * dt; cam.y = max(0, cam.y + cam.vy * dt); }
+        passo += andou * 5.2; cam.p[1] = cam.h + cam.y + (O.balanco && chao && andou ? sin(passo) * .022 : 0);
+    }
+    /* de onde se vê: pelos olhos, de costas ou de frente (a câmera para na parede). O menu (mod_27) pode pedir outra vista. */
+    function olhar(t) {
+        const m = JM.menu && JM.menu.vista(t); if (m && m.p) return m; const n = m && m.visao || (cam.fixa || JM.arena && JM.arena.lutando ? 1 : JM.opcoes.visao), q = camQ(), desvio = m && m.desvio; if (n === 1) return { p: cam.p, q, desvio };
+        const g = n === 3 ? qMul(qAxis(M.Y, cam.yaw + PI), qAxis(M.X, -cam.pit)) : q, tras = qRot(g, [0, 0, 1]), S = JM.castelo.SALAS[JM.cenario], ini = add(cam.p, [0, n === 3 ? 0 : .15, 0]); let d = 0; for (; d < 2.3; d += .1) { const x = add(ini, mul(tras, d + .1)); if (abs(x[0]) > S.W - .3 || abs(x[2]) > S.D - .3 || x[1] < .2 || x[1] > S.H1) break; } return { p: add(ini, mul(tras, d)), q: g, fora: d > .5, desvio };
+    }
     function telaQuadro(dt, t) {
-        JM.castelo.cruzar(cam.p); const f = qRot(qAxis(M.Y, cam.yaw), [0, 0, -1]), r = [-f[2], 0, f[0]], J = JM.direcional, a = (tec.KeyW || tec.ArrowUp ? 1 : 0) - (tec.KeyS || tec.ArrowDown ? 1 : 0) + J.y, b = (tec.KeyD || tec.ArrowRight ? 1 : 0) - (tec.KeyA || tec.ArrowLeft ? 1 : 0) + J.x, l = hypot(a, b);
-        if (l > .05) { const d = mul(add(mul(f, a), mul(r, b)), dt * 2.4 / max(1, l)), [x, z] = JM.castelo.andar(cam.p, d[0], d[2]); cam.p = [cam.p[0] + x, cam.p[1], cam.p[2] + z]; }
+        JM.castelo.cruzar(cam.p); const pausa = JM.menu && JM.menu.aberto, f = qRot(qAxis(M.Y, cam.yaw), [0, 0, -1]), r = [-f[2], 0, f[0]], J = JM.direcional, a = (tec.KeyW || tec.ArrowUp ? 1 : 0) - (tec.KeyS || tec.ArrowDown ? 1 : 0) + J.y, b = (tec.KeyD || tec.ArrowRight ? 1 : 0) - (tec.KeyA || tec.ArrowLeft ? 1 : 0) + J.x, l = hypot(a, b); let andou = 0;
+        if (l > .05 && !pausa) { const d = mul(add(mul(f, a), mul(r, b)), dt * 2.4 * (cam.agachado ? .5 : cam.correndo ? 1.9 : 1) / max(1, l)), [x, z] = JM.castelo.andar(cam.p, d[0], d[2]); cam.p = [cam.p[0] + x, cam.p[1], cam.p[2] + z]; andou = hypot(d[0], d[2]); }
+        corpo(dt, andou); const v = JM.vista = olhar(t);
         preparaQuadro(dt, t);
-        const dpr = min(devicePixelRatio || 1, 1.75), w = cv.clientWidth * dpr | 0, h = cv.clientHeight * dpr | 0; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+        const dpr = min(devicePixelRatio || 1, { baixa: 1, media: 1.75, alta: 3 }[JM.opcoes.qualidade]), w = cv.clientWidth * dpr | 0, h = cv.clientHeight * dpr | 0; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
         const fov = abertura();
         gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        desenhaCena(mm(persp(fov, w / h, .03, 45), viewOf(cam.p, camQ())), cam.p, [0, 0, w, h]);
+        const P = persp(fov, w / h, .03, 45); if (v.desvio) { P[8] = -v.desvio[0]; P[9] = -v.desvio[1]; } desenhaCena(mm(P, viewOf(v.p, v.q)), v.p, [0, 0, w, h]);
     }
     let laco = 0; const pedirTela = () => { cancelAnimationFrame(laco); laco = requestAnimationFrame(tela); };   /* sempre um laço só */
     function tela(t) { if (ses) return; pedirTela(); if (pausa || JM.semVideo) return; const dt = ant ? min(.05, (t - ant) / 1000) : .016; ant = t; telaQuadro(dt, t / 1000); }
@@ -256,9 +270,6 @@ void main(){
     JM.registrar("cena", 90, async function () {
         const bVR = document.getElementById("vr"), lib = document.getElementById("liberar"), cxMic = document.getElementById("lib-mic"), avMic = document.getElementById("lib-aviso"), semMic = document.getElementById("lib-sem");
         /* O botão do VR só liga depois de marcar a caixa do microfone: dentro do VR o navegador não mostra o pedido de permissão. */
-        /* a telinha da página termina acima da área do botão (--base, usado no tela.css) */
-        const faixa = document.getElementById("ui"), medir = () => document.documentElement.style.setProperty("--base", Math.ceil(faixa.getBoundingClientRect().height) + "px");
-        if (faixa) { new ResizeObserver(medir).observe(faixa, { box: "border-box" }); medir(); }
         let oculos = false, liberado = !lib, pedindo = false;
         const botaoVR = () => { if (bVR) { bVR.disabled = !ses && !(oculos && liberado); bVR.hidden = !ses && !oculos; } if (lib) lib.hidden = !oculos || liberado; };   /* sem óculos não há botão; com o microfone já liberado, a pergunta some */
         const micro = ok => { cxMic.checked = ok; cxMic.disabled = false; liberado = ok; if (ok) { avMic.textContent = "Microfone liberado."; semMic.hidden = true; } botaoVR(); };
@@ -275,11 +286,9 @@ void main(){
             try { const p = await navigator.permissions.query({ name: "microphone" }); if (p.state === "granted") micro(true); p.addEventListener("change", () => { if (!pedindo && !ses) micro(p.state === "granted"); }); } catch (e) { }
         }
         const checar = async () => {
-            const dica = "Arraste para olhar e use as setas ou W A S D para andar.";
-            if (!navigator.xr) { JM.aviso((isSecureContext ? "Prévia na tela. Para entrar na sala, abra esta página no navegador do Quest. " : "O VR exige um endereço https. ") + dica); return; }
+                        if (!navigator.xr) return;
             let ok = false; try { ok = await navigator.xr.isSessionSupported("immersive-vr"); } catch (e) { }
-            oculos = ok; botaoVR();
-            JM.aviso(ok ? "Óculos prontos. Para andar: feche o punho, toque o polegar no indicador para mirar e toque de novo para ir." : "Nenhum óculos de VR encontrado. " + dica);
+            oculos = JM.oculos = ok; botaoVR();
         };
         if (bVR) bVR.addEventListener("click", () => ses ? ses.end() : entrarVR());
         checar(); if (navigator.xr && navigator.xr.addEventListener) navigator.xr.addEventListener("devicechange", checar);

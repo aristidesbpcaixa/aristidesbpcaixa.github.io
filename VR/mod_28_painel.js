@@ -1,0 +1,61 @@
+/* =====================================================================
+   salamagia — mod_28_painel.js
+   O painel fixo na parede atrás do círculo de teletransporte e o botão "usar" (o que dá para fazer perto de onde o jogador está).
+   - Fora do VR a telinha mora no painel: tocar nele, ou no botão "Usar o painel", abre o chat, a IA, as Fontes, os mods e o backup (com a senha).
+     Antes de entrar, ele mostra uma capa. Depois de usado, mostra a última tela (JM.tela.retrato, no mod_11).
+   - No VR ele é um espelho da telinha flutuante; tocar nele com a mão ainda não faz nada.
+   Lugar do painel: LUGAR. Coisa nova para usar: acrescentar em COISAS.
+   ===================================================================== */
+(function () {
+    "use strict";
+    if (!window.JM || !JM.gl) return;
+    const { M, T } = JM, { PI, hypot, abs, qAxis, qInv, qRot, sub, trs, X, Y, Z } = M, gid = i => document.getElementById(i);
+    const LUGAR = { p: [9.86, 1.78, -1.375], q: qAxis(Y, -PI / 2), w: 1.6, h: 1.703 };   /* entre dois pilares; a proporção é a da telinha (620 x 660) */
+
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 1: MOLDURA, CAPA E TOQUE                  */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    function moldura(b) {
+        const { w, h } = LUGAR; b.mat(0x504d52, .92, 0, T.parede).box(0, 0, -.06, w + .3, h + .3, .1, .02); b.mat(0x2d2e30, .5, .8, T.ferro); for (const s of [-1, 1]) { b.box(s * (w / 2 + .05), 0, .01, .08, h + .18, .06, .01); b.box(0, s * (h / 2 + .05), .01, w + .18, .08, .06, .01); }
+        b.mat(0xc9a24a, .35, .8); for (const s of [-1, 1]) for (const k of [-1, 1]) b.box(s * (w / 2 + .05), k * (h / 2 + .05), .02, .15, .15, .07, .015).ball([s * (w / 2 + .05), k * (h / 2 + .05), .06], .03, 10);
+        b.mat(0x4ac0ff, .4, 0, 0, .9); for (const s of [-1, 1]) b.box(s * (w / 2 + .004), 0, .035, .008, h, .008, .002);
+    }
+    function capa() {
+        const c = document.createElement("canvas"); c.width = 620; c.height = 660; const g = c.getContext("2d"), f = g.createLinearGradient(0, 0, 0, 660); f.addColorStop(0, "#1b2436"); f.addColorStop(1, "#0d0f18"); g.fillStyle = f; g.fillRect(0, 0, 620, 660); g.textAlign = "center"; g.fillStyle = "#f5d27a"; g.font = "700 62px Georgia,serif"; g.fillText("Painel mágico", 310, 116);
+        g.strokeStyle = "#4ac0ff"; g.lineWidth = 4; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4, e = a + PI * 3 / 4; g.moveTo(310 + Math.cos(a) * 66, 218 + Math.sin(a) * 66); g.lineTo(310 + Math.cos(e) * 66, 218 + Math.sin(e) * 66); } g.moveTo(382, 218); g.arc(310, 218, 72, 0, 7); g.stroke();
+        g.fillStyle = "#f3ecd9"; g.font = "600 36px Georgia,serif"; ["Conversar com a Flora", "Escolher a IA", "Fontes e mods", "Backup"].forEach((t, i) => g.fillText(t, 310, 356 + i * 52)); g.fillStyle = "#4ac0ff"; g.beginPath(); g.roundRect(110, 554, 400, 72, 8); g.fill(); g.fillStyle = "#07131c"; g.font = "700 36px Georgia,serif"; g.fillText("Toque para usar", 310, 602); return c;
+    }
+    let vidro = null, capaT = null;
+    /* o raio acerta o painel? devolve a distância */
+    function acerta({ rp, rd }) { const q = qInv(LUGAR.q), o = qRot(q, sub(rp, LUGAR.p)), d = qRot(q, rd); if (d[2] > -.05 || o[2] < 0) return null; const t = -o[2] / d[2]; return abs(o[0] + d[0] * t) < LUGAR.w / 2 + .1 && abs(o[1] + d[1] * t) < LUGAR.h / 2 + .1 ? t : null; }
+    function toque() {
+        const cv = JM.cv; let id = null, x = 0, y = 0, t0 = 0, m = 0; cv.addEventListener("pointerdown", e => { if (id !== null) return; id = e.pointerId; x = e.clientX; y = e.clientY; t0 = performance.now(); m = 0; }); cv.addEventListener("pointermove", e => { if (e.pointerId === id) m = Math.max(m, hypot(e.clientX - x, e.clientY - y)); }); cv.addEventListener("pointercancel", e => { if (e.pointerId === id) id = null; });
+        addEventListener("pointerup", e => { if (e.pointerId !== id) return; id = null; if (e.target !== cv || JM.emVR || m > 12 || performance.now() - t0 > 450 || JM.cenario !== "salao" || !document.body.classList.contains("jogando")) return; const d = acerta(JM.raioTela(x, y)); if (d !== null && d < 7) setTimeout(() => JM.tela.painel(), 0); });
+    }
+
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* BLOCO 2: O QUE DÁ PARA USAR AQUI PERTO          */
+    /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+    /* p = [x, z], r = de quantos metros; t = texto do botão (ou função); faz = ação */
+    const COISAS = [
+        { p: [9.3, -1.3], r: 1.9, t: "Usar o painel", faz: () => JM.tela.painel() },
+        { p: JM.MESA_XADREZ, r: 1.9, t: () => JM.cam.fixa ? "Opções do xadrez" : "Jogar xadrez", faz: () => JM.cam.fixa ? JM.tela.jogo("xadrez") : gid("xq-ir").click() },
+        { p: [-3.1, -5.6], r: 3.2, t: () => gid("cine-controles").hidden ? "Escolher um filme" : "Controlar o filme", faz: () => JM.tela.jogo("cinema") },
+        { p: [-3.8, 1.8], r: 2.2, t: "Aula com a Flora", faz: () => JM.tela.jogo("aula") }
+    ], ARENA = { t: "Começar um duelo", faz: () => JM.tela.jogo("arena") };
+    let agora = null, texto = "";
+    function perto() {
+        if (JM.cenario === "arena") return JM.arena.lutando || JM.arena.rival ? null : ARENA; const p = JM.cam.p; let b = null, bd = 1; for (const c of COISAS) { const d = hypot(p[0] - c.p[0], p[2] - c.p[1]) / c.r; if (d < bd) { bd = d; b = c; } } return b;
+    }
+    function animar() {
+        const t = JM.emVR ? JM.tela.tex : JM.tela.fotografada && JM.banco.aberto ? JM.tela.tex : capaT; if (vidro.tex !== t) vidro.tex = t; if (JM.emVR) return;
+        agora = JM.celular.arrumando ? COISAS[0] : perto(); const x = agora ? typeof agora.t === "function" ? agora.t() : agora.t : ""; if (x !== texto) { texto = x; const b = gid("bt-usar"); b.hidden = !x; b.textContent = x; JM.celular.arrumar(); }
+        const mic = JM.banco.aberto && JM.ia.pronta, b = gid("hud-mic"); if (b.hidden === !!mic) b.hidden = !mic; const g = !!JM.ia.gravando; if (b.classList.contains("on") !== g) b.classList.toggle("on", g);
+    }
+    JM.painel = { LUGAR, acerta, usar() { if (agora && !JM.celular.arrumando) agora.faz(); } };
+    JM.registrar("painel", 93, async function () {
+        const M0 = trs(LUGAR.p, LUGAR.q), { w, h } = LUGAR; JM.adicionar(JM.mesh(moldura), M0, { nome: "painel", cen: "salao" }); capaT = JM.canvasTex(capa());
+        vidro = JM.adicionar(JM.mesh(b => { b.mat(0xffffff, 1, 0, T.cinema); b.poly([[-w / 2, -h / 2, .012], [w / 2, -h / 2, .012], [w / 2, h / 2, .012], [-w / 2, h / 2, .012]], Z, [[0, 1], [1, 1], [1, 0], [0, 0]]); }), M0, { nome: "painel tela", cen: "salao", tex: capaT });
+        toque(); gid("bt-usar").onclick = () => JM.painel.usar(); gid("hud-mic").onclick = () => JM.aula.falar(); JM.ganchos.push(animar);
+    });
+})();

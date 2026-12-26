@@ -221,7 +221,7 @@
         const solta = e => { if (e.pointerId !== id) return; id = null; e.stopImmediatePropagation(); if (e.type === "pointercancel") largar(); else soltar(h); }; cv.addEventListener("pointerup", solta, true); cv.addEventListener("pointercancel", solta, true);
     }
     function irParaMesa() {
-        JM.cenarios.ir("jogos", { lugar: [OX, OZ + .64 * EU, EU > 0 ? 0 : PI] }); mudarBotoes(); comecar(); if (!JM.emVR) { Object.assign(JM.cam, { yaw: EU > 0 ? 0 : PI, pit: -.66 }); JM.cam.p = [OX, 1.55, OZ + .8 * EU]; JM.tela.esconder(true); }
+        JM.cenarios.ir("jogos", { lugar: [OX, OZ + .64 * EU, EU > 0 ? 0 : PI] }); mudarBotoes(); comecar(); if (!JM.emVR) { Object.assign(JM.cam, { yaw: EU > 0 ? 0 : PI, pit: -.66, fixa: 1.55 }); JM.cam.p = [OX, 1.55, OZ + .8 * EU]; JM.tela.esconder(true); }
         dizer(acabou ? "A partida acabou. Toque em Nova partida." : jogo.v * EU > 0 ? "Sua vez: pegue uma peça." : rival ? "Vez de " + nomeRival + "." : "A professora está pensando…");
     }
     JM.xadrez = {

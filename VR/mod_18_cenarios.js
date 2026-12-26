@@ -26,7 +26,7 @@
         for (const b of document.querySelectorAll("[data-cenario]")) if (LISTA[b.dataset.cenario]) { b.classList.toggle("aqui", b.dataset.cenario === id); b.setAttribute("aria-pressed", b.dataset.cenario === id); }
         document.getElementById("mapa-aqui").textContent = "Você está em: " + c.nome + "."; document.dispatchEvent(new CustomEvent("jogo:mods"));   /* a lista de mods mostra em que sala cada um está */
     }
-    const camera = (l, pit) => { JM.cam.p = [l[0], 1.62, l[1]]; JM.cam.yaw = l[2] || 0; JM.cam.pit = pit || 0; };
+    const camera = (l, pit) => { JM.cam.p = [l[0], JM.cam.p[1], l[1]]; JM.cam.fixa = null; JM.cam.yaw = l[2] || 0; JM.cam.pit = pit || 0; };
     /* com amigos, cada um nasce num ponto do círculo, para ninguém ficar dentro do outro */
     function chegada(id) { const l = LISTA[id].chega.slice(); if (id === INICIO && JM.amigos && JM.amigos.ligado) { const a = Math.random() * 6.28; l[0] += Math.cos(a) * .5; l[1] += Math.sin(a) * .5; } return l; }
     /* o = { lugar: [x, z, rumo], refazer: true = constrói os móveis de novo } */
@@ -52,7 +52,7 @@
         JM.ganchos.push(dt => { if (clarear > 0) { clarear -= dt; JM.fade = JM.emVR ? JM.fade : Math.min(1, 1 - Math.max(0, clarear) / .25); } });
         document.getElementById("tela").addEventListener("click", e => {
             const b = e.target.closest("[data-cenario],[data-restaurar]"); if (!b) return; if (b.dataset.restaurar) return void restaurar(b.dataset.restaurar === "aqui" ? JM.cenario : b.dataset.restaurar).catch(x => mostrarAlerta(x.message, "erro"));
-            const id = b.dataset.cenario, aba = (LUGARES[id] || LISTA[id]).aba; ir(id === "salao" ? "circulo" : id); if (aba) JM.tela.aba(aba); else { JM.tela.menu(false); JM.tela.esconder(true); }
+            const id = b.dataset.cenario, aba = (LUGARES[id] || LISTA[id]).aba; ir(id === "salao" ? "circulo" : id); if (aba && JM.emVR) JM.tela.aba(aba); else { JM.tela.menu(false); JM.tela.esconder(true); }
         });
     });
 })();

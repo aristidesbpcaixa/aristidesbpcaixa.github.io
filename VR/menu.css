@@ -1,0 +1,110 @@
+/* =====================================================================
+   salamagia — menu.css : menu do jogo (#menu), botões na tela (#hud) e as telas de jogo da telinha (#tela.jogo). Só fora do VR.
+   Botões de pedra com quina clara em cima e escura embaixo; o azul do círculo de teletransporte marca o que está escolhido.
+   ===================================================================== */
+:root{--pedra:#4a474e;--pedra-c:#77737d;--pedra-e:#232126;--giz:#f3ecd9;--portal:#4ac0ff;--dourado:#f0c86a;--base:0px}
+.bl,#tela.jogo button:not(#tela-topo button,#tela-modal button){font:700 18px/1.15 Georgia,"Times New Roman",serif;min-height:52px;padding:6px 16px;border:2px solid #0d0c0f;border-radius:3px;background:var(--pedra);color:var(--giz);box-shadow:inset 0 3px 0 var(--pedra-c),inset 0 -4px 0 var(--pedra-e);text-shadow:0 2px 0 #0008;cursor:pointer}
+.bl:active,#tela.jogo button:not(#tela-topo button):active{box-shadow:inset 0 4px 0 var(--pedra-e),inset 0 -2px 0 var(--pedra-c);padding-top:9px;padding-bottom:3px}
+.bl[aria-pressed=true]{background:#1f5f86;box-shadow:inset 0 3px 0 var(--portal),inset 0 -4px 0 #0c2c42}
+.bl:disabled{opacity:.5}
+.bl:focus-visible,#menu .fraco:focus-visible,#hud button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#menu{position:fixed;inset:0;z-index:18;display:grid;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));color:var(--giz);background:#0a090ea6}
+#menu.titulo[data-pag=inicio]{background:linear-gradient(#0a090e66,#0a090e33 40%,#0a090ecc)}
+#mn-inicio{width:min(400px,100%);max-height:100%;margin:auto;display:grid;gap:10px;overflow-y:auto;scrollbar-width:none}
+#mn-inicio header{text-align:center;margin-bottom:14px}
+#mn-inicio h1{margin:0;font:700 clamp(40px,12vw,58px)/1 Georgia,serif;color:var(--dourado);text-shadow:0 2px 0 #7a4d12,0 5px 0 #3a2208,0 9px 18px #000}
+#mn-inicio header p{max-width:none;margin:14px 0 0;font-size:19px;text-shadow:0 2px 4px #000}
+#mn-inicio .bl{width:100%}
+#mn-jogar{min-height:64px;font-size:24px}
+#mn-inicio .par{display:flex;gap:10px}#mn-inicio .par .bl{flex:1}
+#mn-inicio .par:not(:has(>:not([hidden]))){display:none}
+#liberar{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;padding:6px 12px;border:2px solid #0d0c0f;border-radius:3px;background:#1a181df2}
+#liberar p{flex:1 1 100%;margin:0 0 4px;font-size:15px}
+/* opções: no celular em pé ficam embaixo e o salão aparece em cima; deitado, à esquerda, com o salão à direita */
+#menu[data-pag=opcoes]{background:none}
+#mn-opcoes{align-self:end;justify-self:stretch;height:62dvh;min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:10px;padding:12px;border:2px solid #0d0c0f;border-radius:4px;background:#1a181dee;box-shadow:inset 0 2px 0 #4a474e}
+#mn-opcoes header{display:flex;gap:14px;align-items:center}
+#mn-opcoes h2{margin:0;font:700 24px/1 Georgia,serif;color:var(--dourado)}
+#mn-abas{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#mn-abas .bl{padding-left:2px;padding-right:2px;font-size:clamp(13px,3.7vw,17px)}
+#mn-linhas{overflow-y:auto;display:grid;align-content:start;gap:16px;padding:4px 6px 10px 2px}
+.op{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
+.op-t{font:600 17px/1.25 Georgia,serif}
+.op-v{font:700 18px/1 Georgia,serif;color:var(--dourado)}
+.op .seg{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+.op .seg .bl{padding-left:4px;padding-right:4px;font-size:16px}
+.op>.bl:only-child,.op .campo{grid-column:1/-1}
+.op .liga{min-width:128px}
+#menu .campo{font:600 18px Georgia,serif;width:100%;min-height:50px;padding:0 12px;border:2px solid #0d0c0f;border-radius:3px;background:#0d0c0f;color:var(--giz);box-shadow:inset 0 0 0 1px var(--pedra-c)}
+#menu .campo::placeholder{color:#a8a2ad}
+.op input[type=range]{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer}
+.op input[type=range]::-webkit-slider-runnable-track{height:14px;border:2px solid #0d0c0f;border-radius:3px;background:linear-gradient(90deg,var(--portal) var(--k,50%),#0d0c0f var(--k,50%))}
+.op input[type=range]::-moz-range-track{height:12px;border:2px solid #0d0c0f;border-radius:3px;background:linear-gradient(90deg,var(--portal) var(--k,50%),#0d0c0f var(--k,50%))}
+.op input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:38px;margin-top:-14px;border:2px solid #0d0c0f;border-radius:3px;background:var(--pedra);box-shadow:inset 0 3px 0 var(--pedra-c),inset 0 -4px 0 var(--pedra-e)}
+.op input[type=range]::-moz-range-thumb{width:22px;height:34px;border:2px solid #0d0c0f;border-radius:3px;background:var(--pedra)}
+.op input[type=range]:focus-visible{outline:3px solid #fff}
+#menu .fraco{justify-self:start;min-height:44px;padding:0;border:0;background:none;color:#d4ccd8;font:600 16px Georgia,serif;text-decoration:underline}
+@media(min-aspect-ratio:1/1){
+ #mn-opcoes{align-self:stretch;justify-self:start;width:min(540px,62vw);height:auto}
+ #menu.titulo #mn-inicio,#mn-inicio{gap:8px}
+}
+@media(max-height:480px) and (min-aspect-ratio:1/1){
+ #mn-inicio{width:min(720px,100%);grid-template-columns:1fr 1fr}
+ #mn-inicio header,#mn-jogar,#mn-vr{grid-column:1/-1}#mn-inicio header{margin-bottom:2px}#mn-inicio h1{font-size:38px}#mn-inicio header p{margin-top:8px;font-size:16px}
+ #mn-jogar{min-height:56px}#mn-inicio .par{display:contents}#mn-inicio .par:not(:has(>:not([hidden]))){display:none}
+ #mn-opcoes{gap:6px;padding:8px}#mn-abas .bl{min-height:44px}
+}
+/* avisos curtos */
+#msg{position:fixed;z-index:21;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:min(460px,calc(100vw - 150px));margin:0;padding:8px 14px;border-radius:3px;background:#0d0c0fd9;font-size:16px;line-height:1.3;text-align:center;pointer-events:none;transition:opacity .4s}
+#msg:empty{display:none}#msg.foi{opacity:0}#msg.erro{background:#7a1a24}
+body:not(.jogando) #msg:not(.erro){display:none}   /* com menu ou telinha aberta não tapa o cabeçalho */
+#fps{position:fixed;z-index:17;left:12px;top:12px;font:700 15px/1 ui-sans-serif,system-ui,sans-serif;color:#b8ffb0;text-shadow:0 1px 2px #000;pointer-events:none}
+/* botões na tela */
+#hud{position:fixed;inset:0;z-index:16;pointer-events:none;--b:calc(66px*var(--esc,1));--pe:max(22px,env(safe-area-inset-bottom));--la:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
+body:not(.jogando) #hud{display:none}
+#hud>*{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#hud>button{position:absolute;min-height:0;padding:0;display:grid;place-items:center;border:2px solid #0d0c0fcc;border-radius:4px;background:#4a474ed9;color:var(--giz);box-shadow:inset 0 3px 0 #8a8691cc,inset 0 -4px 0 #232126cc;cursor:pointer}
+#hud>button:active,#hud>button[aria-pressed=true],#hud>button.on{background:#1f5f86;box-shadow:inset 0 3px 0 var(--portal),inset 0 -4px 0 #0c2c42}
+#hud svg{width:56%;height:56%;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#hud-menu,#hud-mic{width:52px;height:52px;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}
+#hud #hud-mic{right:calc(max(12px,env(safe-area-inset-right)) + 60px)}
+#bt-pular,#bt-agachar,#bt-correr,#alavanca{opacity:var(--opac,.85)}
+#bt-pular,#bt-agachar,#bt-correr{width:var(--b);height:var(--b)}
+#bt-pular{right:var(--la);bottom:calc(var(--pe) + var(--b)*.9)}
+#bt-agachar{right:calc(var(--la) + var(--b)*1.18);bottom:var(--pe)}
+#bt-correr{right:calc(var(--la) + var(--b)*1.18);bottom:calc(var(--pe) + var(--b)*1.18)}
+#hud #bt-usar{left:50%;bottom:calc(var(--pe) + 172px*var(--esc,1));transform:translateX(-50%);width:max-content;max-width:80vw;min-height:54px;padding:6px 20px;font:700 19px/1.15 Georgia,serif;background:#1f5f86;box-shadow:inset 0 3px 0 var(--portal),inset 0 -4px 0 #0c2c42}
+@media(min-aspect-ratio:1/1){#hud #bt-usar{bottom:var(--pe)}}
+#alavanca{position:absolute;left:var(--la);bottom:var(--pe);width:calc(132px*var(--esc,1));height:calc(132px*var(--esc,1));display:grid;place-items:center;border-radius:50%;border:3px solid #8a8691;background:#0b0a0f80}
+#alavanca i{grid-area:1/1;width:44%;height:44%;border-radius:50%;background:#77737d;border:2px solid #0d0c0f;box-shadow:inset 0 3px 0 #a8a4b0,inset 0 -4px 0 #3a373d}
+#alavanca.uso i{background:#1f5f86;box-shadow:inset 0 3px 0 var(--portal)}
+#alavanca b{display:none}
+#alavanca.setas{border:0;background:none}#alavanca.setas i{display:none}
+#alavanca.setas b{display:grid;place-items:center;position:absolute;width:36%;height:36%;border:2px solid #0d0c0fcc;border-radius:4px;background:#4a474e;box-shadow:inset 0 3px 0 #8a8691,inset 0 -4px 0 #232126}
+#alavanca b svg{width:62%;height:62%}
+#alavanca .c{left:32%;top:-3%}#alavanca .b{left:32%;bottom:-3%}#alavanca .e{left:-3%;top:32%}#alavanca .d{right:-3%;top:32%}
+#alavanca .b svg{transform:rotate(180deg)}#alavanca .e svg{transform:rotate(-90deg)}#alavanca .d svg{transform:rotate(90deg)}
+#alavanca[data-dir*=" c"] .c,#alavanca[data-dir*=" b"] .b,#alavanca[data-dir*="e "] .e,#alavanca[data-dir*="d "] .d{background:#1f5f86;box-shadow:inset 0 3px 0 var(--portal)}
+#hud.canhoto #alavanca{left:auto;right:var(--la)}
+#hud.canhoto #bt-pular{right:auto;left:var(--la)}
+#hud.canhoto #bt-agachar,#hud.canhoto #bt-correr{right:auto;left:calc(var(--la) + var(--b)*1.18)}
+/* mudar os botões de lugar */
+#arrumar{position:fixed;z-index:22;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:min(440px,calc(100vw - 24px));padding:12px;border:2px solid #0d0c0f;border-radius:4px;background:#1a181df2}
+#arrumar p{margin:0 0 10px;text-align:center;font-size:17px}
+#arrumar div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#arrumar .bl{padding-left:4px;padding-right:4px;font-size:16px}
+body.arrumando #hud{background:#0a090e66}body.arrumando #hud>:is(#alavanca,#bt-pular,#bt-agachar,#bt-correr,#bt-usar){outline:2px dashed var(--portal);outline-offset:4px;cursor:move}
+body.arrumando :is(#hud-menu,#hud-mic,#msg){display:none!important}
+/* telinha aberta fora do VR: cabeçalho com Fechar; nas telas de jogo, a cara do menu */
+#tela-topo{flex:none;display:flex;align-items:center;gap:12px;min-height:56px;padding:4px 6px 4px 16px;background:#1a181d;color:var(--dourado);font:700 21px/1.1 Georgia,serif}
+#tela-topo span{flex:1;min-width:0}
+#tela #tela-topo .bl{min-height:46px;border:2px solid #0d0c0f;border-radius:3px;background:var(--pedra)}
+#tela.emvr #tela-topo{display:none}
+#tela.jogo{--fundo:#1a181d;--carta:#4a474e;--linha:#77737d;border-color:#0d0c0f;border-radius:4px}
+#tela:not(.emvr){left:0;right:0;margin:0 auto}
+#tela.jogo:not(.emvr) #tela-barra{display:none}
+#tela.jogo .ok,#tela.jogo .on,#tela.jogo #mapa button.aqui{background:#1f5f86!important;color:var(--giz)!important;box-shadow:inset 0 3px 0 var(--portal),inset 0 -4px 0 #0c2c42!important}
+#tela.jogo #mapa button{font-size:clamp(12px,3.6vw,17px)!important;padding-left:2px!important;padding-right:2px!important}
+#tela.jogo .tela-pag>h2:first-child{display:none}
+/* pergunta com a telinha fechada: só a janela da pergunta, por cima do jogo */
+#tela.mini.pergunta:not(.emvr){display:flex;inset:0;width:auto;height:auto;border:0;border-radius:0;background:none;z-index:30}
+#tela.mini.pergunta:not(.emvr)>:not(#tela-modal){display:none!important}

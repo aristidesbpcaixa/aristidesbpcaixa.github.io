@@ -3,7 +3,7 @@
    Círculos mágicos no chão que levam de uma sala para outra (JM.CIRCULOS, no mod_22_castelo.js: lugar, raio e destino).
    É em cima do círculo do salão que todo jogador nasce. Por isso ele só funciona depois que a pessoa SAI dele uma vez e pisa de novo:
    ficar parado no lugar onde nasceu não leva ninguém embora. Parou em cima por ESPERA segundos, a luz sobe e a viagem acontece.
-   Não funciona durante um duelo nem, fora do VR, com a telinha aberta.
+   Não funciona durante um duelo nem, fora do VR, com a telinha ou o menu aberto.
    ===================================================================== */
 (function () {
     "use strict";
@@ -23,7 +23,7 @@
     function animar(dt, t) {
         const c = JM.CIRCULOS[JM.cenario], eu = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p; if (viajou !== JM.cenario) { viajou = JM.cenario; armado = false; carga = 0; brilho = 1.2; }
         const d = hypot(eu[0] - c.p[0], eu[2] - c.p[1]); if (d > c.r + .15) armado = true;
-        const pode = armado && d < c.r * .85 && !(JM.arena && (JM.arena.lutando || JM.arena.rival)) && (JM.emVR || document.getElementById("tela").classList.contains("mini"));
+        const pode = armado && d < c.r * .85 && !(JM.arena && (JM.arena.lutando || JM.arena.rival)) && (JM.emVR || document.getElementById("tela").classList.contains("mini") && !(JM.menu && JM.menu.aberto));
         if (pode) { if (!carga) { som(330, .1); JM.aviso("Viajando para: " + JM.cenarios.nome(c.para) + "…"); } carga += dt; if (carga >= ESPERA) { carga = 0; armado = false; som(880, .14); JM.cenarios.ir(c.para); return; } } else if (carga) { carga = max(0, carga - dt * 3); if (!carga) JM.aviso("Viagem cancelada."); }
         brilho = max(0, brilho - dt); const k = clamp(carga / ESPERA, 0, 1), forca = max(k, min(1, brilho)), it = aneis[JM.cenario]; it.hi = 0;
         it.M = trs([c.p[0], .002 + .01 * k, c.p[1]], qAxis(Y, t * (.12 + k * .9)), [1, 1, 1]);

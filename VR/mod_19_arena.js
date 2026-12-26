@@ -122,7 +122,7 @@
     const gid = i => document.getElementById(i), naArena = () => JM.cenario === "arena", olho = () => JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p;
     const frente = () => JM.emVR && JM.cabeca ? JM.cabeca.olhar : M.qRot(M.qMul(M.qAxis(Y, JM.cam.yaw), M.qAxis(X, JM.cam.pit)), [0, 0, -1]);
     /* contra um amigo não há pausa: o jogo dele não para */
-    const pausado = () => !rival && !gid("tela").classList.contains("mini") || !rival && !!(JM.sessao && JM.sessao.visibilityState && JM.sessao.visibilityState !== "visible");
+    const pausado = () => !rival && !!(JM.menu && JM.menu.aberto && !JM.emVR) || !rival && !gid("tela").classList.contains("mini") || !rival && !!(JM.sessao && JM.sessao.visibilityState && JM.sessao.visibilityState !== "visible");
     /* lugar da cabeça do adversário: a professora ou o amigo */
     const cabecaDela = () => rival ? JM.amigos.cabecaDe(rival) || [0, 1.6, -2.6 * lado] : add(JM.PROF_LUGAR, [0, 1.6, 0]); let lado = 1;
     const peito = () => add(cabecaDela(), [0, -.42, 0]), sabe = k => !!rival || FEITICOS[k].vence <= vencido;
@@ -136,7 +136,7 @@
     }
     function preparar(fase) { zerar(); E = { fase, nivel: E.nivel, eu: novo(), ela: novo() }; JM.ia.som(); entrou = naArena(); if (rival) irParaOLado(); else JM.cenarios.ir("arena"); JM.tela.menu(false); JM.tela.esconder(true); JM.tela.mudou(); mostrar(); }
     /* ---- contra um amigo ---- cada aparelho decide se o próprio jogador foi atingido e avisa o outro; assim quem desvia, desvia de verdade */
-    function irParaOLado() { JM.cenarios.ir("arena", { lugar: [0, 2.6 * lado, lado > 0 ? 0 : PI] }); if (!JM.emVR) { JM.cam.p = [0, 1.62, 2.9 * lado]; JM.cam.yaw = lado > 0 ? 0 : PI; JM.cam.pit = 0; } }
+    function irParaOLado() { JM.cenarios.ir("arena", { lugar: [0, 2.6 * lado, lado > 0 ? 0 : PI] }); if (!JM.emVR) { JM.cam.p = [0, JM.cam.p[1], 2.9 * lado]; JM.cam.yaw = lado > 0 ? 0 : PI; JM.cam.pit = 0; } }
     function comRival(id, nome, l) { rival = id; nomeRival = nome; lado = l; rodada(); }
     function rodada() { preparar("contagem"); t0 = 4.5; recado = "Prepare-se"; }
     /* a professora vira juíza, ao lado; cada um fica na sua metade */

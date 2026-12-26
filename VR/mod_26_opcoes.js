@@ -1,0 +1,30 @@
+/* =====================================================================
+   salamagia — mod_26_opcoes.js
+   Opções do jogador (controles, câmera, personagem, vídeo), guardadas neste aparelho (localStorage), sem senha: valem já na tela inicial.
+   Carregar logo depois do mod_01_nucleo.js, porque a câmera (mod_03) lê daqui a cada quadro.
+   Uso: JM.opcoes.sens   JM.opcao("sens", 120)   aviso "jogo:opcao" a cada mudança.   A tela das opções é do mod_27_menu.js.
+   ===================================================================== */
+(function () {
+    "use strict";
+    if (!window.JM) return;
+    const CHAVE = "salamagia_opcoes";
+    /* lista = valores aceitos; min e max = limites */
+    const REGRAS = {
+        controle: { v: "alavanca", lista: ["alavanca", "setas"] }, sens: { v: 100, min: 20, max: 250 }, inverter: { v: false }, canhoto: { v: false }, tamanho: { v: 100, min: 70, max: 150 }, opac: { v: 85, min: 25, max: 100 }, vibrar: { v: true },
+        visao: { v: 1, lista: [1, 2, 3] }, fov: { v: 60, min: 45, max: 90 }, balanco: { v: false },
+        nome: { v: "", texto: 20 }, altura: { v: 174, min: 100, max: 210 },
+        qualidade: { v: "media", lista: ["baixa", "media", "alta"] }, brilho: { v: 100, min: 60, max: 180 }, cheia: { v: true }, fps: { v: false },
+        lugares: { v: {}, lugares: true }   /* botões que a pessoa arrastou: { retrato: { pular: [x, y] }, paisagem: {…} }, de 0 a 1 */
+    };
+    const novo = r => typeof r.v === "object" ? {} : r.v;
+    function certo(k, x) {
+        const r = REGRAS[k]; if (r.lista) return r.lista.includes(x) ? x : r.v; if (r.min !== undefined) return Number.isFinite(x) ? Math.max(r.min, Math.min(r.max, x)) : r.v; if (r.texto) return typeof x === "string" ? x.slice(0, r.texto) : r.v;
+        if (r.lugares) { const o = {}; for (const m of ["retrato", "paisagem"]) { o[m] = {}; const d = x && x[m]; if (d && typeof d === "object") for (const i of ["andar", "pular", "agachar", "correr", "usar"]) if (Array.isArray(d[i]) && d[i].length === 2 && d[i].every(n => n >= 0 && n <= 1)) o[m][i] = d[i]; } return o; }
+        return typeof x === "boolean" ? x : r.v;
+    }
+    let g = {}; try { g = JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch (e) { }
+    const O = JM.opcoes = {}; for (const k in REGRAS) O[k] = certo(k, k in g ? g[k] : novo(REGRAS[k]));
+    JM.opcao = (k, x) => { if (!REGRAS[k]) return; O[k] = certo(k, x); try { localStorage.setItem(CHAVE, JSON.stringify(O)); } catch (e) { } document.dispatchEvent(new CustomEvent("jogo:opcao", { detail: k })); };
+    JM.opcaoPadrao = ks => { for (const k of ks) JM.opcao(k, novo(REGRAS[k])); };
+    JM.opcaoRegra = k => REGRAS[k];
+})();
