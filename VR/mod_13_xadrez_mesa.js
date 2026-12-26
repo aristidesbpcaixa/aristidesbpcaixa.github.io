@@ -207,7 +207,7 @@
         }
         if (dicaL !== null && (dicaAte -= dt) < 0) { dicaL = null; refazMarcas = true; } if (refazMarcas) { refazMarcas = false; luzes(); }
         /* a professora fica à mesa enquanto o aluno está por perto e a partida segue */
-        const al = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p, d = hypot(al[0] - OX, al[2] - OZ); JM.prof.naMesa = ativa && !rival && naSala() && d < (JM.prof.naMesa ? 2.6 : 1.9); JM.prof.olhar = pensando && d < 5 ? [OX, TOPO, OZ] : null;
+        const al = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p, d = hypot(al[0] - OX, al[2] - OZ); JM.prof.mesas.xadrez = ativa && !rival && naSala() && d < (JM.prof.mesas.xadrez ? 2.6 : 1.9); JM.prof.olhar = pensando && d < 5 ? [OX, TOPO, OZ] : null;
         JM.xadrez.alunoNaMesa = naSala() && d < 1.15;
     }
 

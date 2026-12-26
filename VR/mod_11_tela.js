@@ -21,13 +21,13 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     let novo = false, atual = "login", configPronta = false;
     /* telas de jogo: não precisam de senha e, fora do VR, abrem com a cara do menu */
-    const DE_JOGO = { amigos: "Jogar com amigos", mapa: "Mapa", xadrez: "Xadrez", arena: "Duelo de feitiços", cinema: "Cinema", aula: "Aula com a Flora" };
-    const PAGINAS = ["login", "aula", "xadrez", "cinema", "arena", "mapa", "amigos", "projetos", "backup", "config"], doAgente = n => n === "config" || n === "fontes";
+    const DE_JOGO = { amigos: "Jogar com amigos", mapa: "Mapa", xadrez: "Xadrez", dama: "Dama", arena: "Duelo de feitiços", cinema: "Cinema", aula: "Aula com a Flora" };
+    const PAGINAS = ["login", "aula", "xadrez", "dama", "cinema", "arena", "mapa", "amigos", "projetos", "backup", "config"], doAgente = n => n === "config" || n === "fontes";
     /* deixa visível só a página pedida (Config e Fontes moram na mesma, a do mod_03) */
     function pagina(n) { atual = n; const p = doAgente(n) ? "config" : n; for (const k of PAGINAS) gid("tela-" + k).hidden = k !== p; }
     function menu(abrir) { gid("tela-menu").hidden = gid("tela-menu-fundo").hidden = !abrir; if (abrir) document.dispatchEvent(new CustomEvent("jogo:menu")); }
     function aba(nome) {
-        if (!JM.banco.aberto && !DE_JOGO[nome]) nome = "login"; else if (!["chat", "config", "fontes", "aula", "xadrez", "cinema", "arena", "mapa", "amigos", "projetos", "backup"].includes(nome)) nome = "chat";
+        if (!JM.banco.aberto && !DE_JOGO[nome]) nome = "login"; else if (!["chat", "config", "fontes", "aula", "xadrez", "dama", "cinema", "arena", "mapa", "amigos", "projetos", "backup"].includes(nome)) nome = "chat";
         fecharTeclado(); menu(false); gid("tela-barra").hidden = nome === "login"; tela.classList.toggle("jogo", !!DE_JOGO[nome] && !JM.emVR); gid("tela-nome").textContent = DE_JOGO[nome] || "Painel mágico"; for (const b of gid("tela-menu").querySelectorAll("[data-aba]")) b.classList.toggle("ativo", b.dataset.aba === nome);
         abaAtual = doAgente(nome) ? "agente" : nome; const ir = window.agenteIr;
         if ((nome === "chat" || doAgente(nome)) && typeof ir !== "function") { pagina("config"); gid("palco").textContent = "⚠️ O arquivo mod_03_agente.js não foi carregado."; return; }
@@ -320,7 +320,7 @@
     /* enquanto não foi movida: acompanha a cabeça */
     function seguir(dt, c) {
         const para = norm([pos[0] - c.p[0], 0, pos[2] - c.p[2]]); costas = dot(para, c.fh) < -.2 ? costas + dt : 0;
-        const gq = JM.xadrez && JM.xadrez.alunoNaMesa ? NA_MESA : LUGAR.giro; if (gq !== giroT) { giroT = gq; if (anc) anc.p = [0, -9, 0]; }
+        const gq = JM.xadrez && JM.xadrez.alunoNaMesa || JM.dama && JM.dama.alunoNaMesa ? NA_MESA : LUGAR.giro; if (gq !== giroT) { giroT = gq; if (anc) anc.p = [0, -9, 0]; }
         if (!anc || len(sub(c.p, anc.p)) > .5 || abs(JM.rig.yaw - anc.yaw) > .01 || costas > 1.2) {
             const primeira = !anc; anc = { p: c.p, yaw: JM.rig.yaw }; costas = 0; alvoP = add(c.p, add(mul(qRot(qAxis(Y, giroT), c.fh), LUGAR.longe), [0, LUGAR.baixo, 0])); const n = norm(sub(c.p, alvoP)); alvoQ = qMul(qAxis(Y, Math.atan2(n[0], n[2])), qAxis(X, -Math.asin(clamp(n[1], -1, 1)))); if (primeira) { pos = alvoP; q = alvoQ; }
         }
@@ -369,7 +369,7 @@
         tela.addEventListener("click", e => {
             const b = e.target.closest("[data-barra],[data-aba],[data-rolar],[data-clique]"); if (!b) return;
             if (b.dataset.barra) aba(b.dataset.barra); else if (b.dataset.aba) aba(b.dataset.aba); else if (b.dataset.clique === "alternarMenu") menu(gid("tela-menu").hidden);
-            else if (b.dataset.rolar) { const cxs = ["modal-lista", "tela-menu", "ia-chat-mensagens", "tela-login", "tela-aula", "tela-xadrez", "tela-cinema", "tela-projetos", "tela-arena", "tela-mapa", "tela-amigos", "tela-backup", "tela-config"].map(gid).filter(x => x && x.offsetParent && rolavel(x)); if (cxs[0]) { cxs[0].scrollTop += b.dataset.rolar * 260; mudou(); } }
+            else if (b.dataset.rolar) { const cxs = ["modal-lista", "tela-menu", "ia-chat-mensagens", "tela-login", "tela-aula", "tela-xadrez", "tela-dama", "tela-cinema", "tela-projetos", "tela-arena", "tela-mapa", "tela-amigos", "tela-backup", "tela-config"].map(gid).filter(x => x && x.offsetParent && rolavel(x)); if (cxs[0]) { cxs[0].scrollTop += b.dataset.rolar * 260; mudou(); } }
         });
         /* no VR: escolher arquivo ou câmera não abre, e pôr o cursor num campo chamaria o teclado do Quest por cima do nosso */
         tela.addEventListener("click", e => { if (JM.emVR && e.target.type === "file") { e.preventDefault(); mostrarAlerta("Para anexar foto ou arquivo, saia do VR. O anexo fica no chat quando você voltar.", "erro"); } }, true);

@@ -43,8 +43,9 @@
         { p: [-3.1, -5.6], r: 3.2, t: () => gid("cine-controles").hidden ? "Escolher um filme" : "Controlar o filme", faz: () => JM.tela.jogo("cinema") },
         { p: [-3.8, 1.8], r: 2.2, t: "Aula com a Flora", faz: () => JM.tela.jogo("aula") },
         { p: [JM.PISTA.x, .8], r: 2.4, t: () => JM.boliche.texto(), faz: () => JM.boliche.usar() },
+        { p: JM.MESA_DAMA, r: 1.9, t: () => JM.cam.fixa ? "Opções da dama" : "Jogar dama", faz: () => JM.cam.fixa ? JM.tela.jogo("dama") : gid("da-ir").click() },
         /* ainda só com o aviso: trocar por { p, r, t, faz } quando ficar pronto */
-        ...[["Sinuca", 3.95, -2.05, 2.4], ["Basquete", 6.8, -8.15, 3], ["Dama", 5.3, 2.6, 1.9], ["Baú de itens", 9.2, 2.7, 1.9], ["Forja", -7.6, 8.4, 2.9], ["Cozinha", -2.65, 8.6, 2.7], ["Horta", 2.6, 8, 2.5], ["Laboratório", 7.6, 8.4, 2.6]].map(([n, x, z, r]) => ({ p: [x, z], r, t: n, faz: () => JM.aviso(n + ": em desenvolvimento.") }))
+        ...[["Sinuca", 3.95, -2.05, 2.4], ["Basquete", 6.8, -8.15, 3], ["Baú de itens", 9.2, 2.7, 1.9], ["Forja", -7.6, 8.4, 2.9], ["Cozinha", -2.65, 8.6, 2.7], ["Horta", 2.6, 8, 2.5], ["Laboratório", 7.6, 8.4, 2.6]].map(([n, x, z, r]) => ({ p: [x, z], r, t: n, faz: () => JM.aviso(n + ": em desenvolvimento.") }))
     ], ARENA = { t: "Começar um duelo", faz: () => JM.tela.jogo("arena") };
     let agora = null, texto = "";
     function perto() {

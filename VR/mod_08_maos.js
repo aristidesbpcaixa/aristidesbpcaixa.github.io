@@ -211,7 +211,7 @@
     /* raio até a telinha (mod_11) ou o xadrez (mod_13); só aparece quando está apontando para um deles */
     function apontar(h) {
         if (!JM.painelVR || h.loc || !h.rp) { h.painel = h.alca = null; return; }
-        const L = JM.painelVR.apontar(h) || !h.alca && (!h.ponto && JM.mods && JM.mods.vivos.size && JM.mods.apontar(h) || JM.xadrez && JM.xadrez.apontar(h));
+        const L = JM.painelVR.apontar(h) || !h.alca && (!h.ponto && JM.mods && JM.mods.vivos.size && JM.mods.apontar(h) || JM.xadrez && JM.xadrez.apontar(h) || JM.dama && JM.dama.apontar(h));
         if (L) JM.extras.push([mRay, trs(h.rp, qFromTo([0, 0, -1], h.rd), [1, 1, L])]);
     }
     /* pontas de cada osso desenhado agora, para mandar aos amigos (mod_21) */
@@ -243,8 +243,8 @@
         iniciar(s, r) {
             ses = s; ref = r; zerar();
             /* pinça (mãos) ou gatilho (controles) = arrastar a telinha pela alça, pegar uma peça de xadrez ou apertar na telinha; segurar e arrastar = mover a peça ou rolar */
-            s.addEventListener("selectstart", e => { const h = maos.get(e.inputSource); if (!h || h.loc || h.tp || h.palma || h.fech > 0 && h.pin > .03) return; if (JM.painelVR && JM.painelVR.agarrar(h)) return; if (JM.mods && JM.mods.vivos.size && JM.mods.pegar(h)) return; if (JM.xadrez && JM.xadrez.pegar(h)) return; if (JM.arena && !h.ponto && JM.arena.pegar(h)) return; if (JM.painelVR) JM.painelVR.apertar(h); });
-            for (const ev of ["select", "selectend"]) s.addEventListener(ev, e => { const h = maos.get(e.inputSource); if (!h) return; if (h.mod) JM.mods.soltar(h); else if (h.peca) JM.xadrez.soltar(h); else if (h.traco) JM.arena.soltar(h); else if (JM.painelVR) JM.painelVR.soltar(h); });
+            s.addEventListener("selectstart", e => { const h = maos.get(e.inputSource); if (!h || h.loc || h.tp || h.palma || h.fech > 0 && h.pin > .03) return; if (JM.painelVR && JM.painelVR.agarrar(h)) return; if (JM.mods && JM.mods.vivos.size && JM.mods.pegar(h)) return; if (JM.xadrez && JM.xadrez.pegar(h)) return; if (JM.dama && JM.dama.pegar(h)) return; if (JM.arena && !h.ponto && JM.arena.pegar(h)) return; if (JM.painelVR) JM.painelVR.apertar(h); });
+            for (const ev of ["select", "selectend"]) s.addEventListener(ev, e => { const h = maos.get(e.inputSource); if (!h) return; if (h.mod) JM.mods.soltar(h); else if (h.peca) { JM.xadrez.soltar(h); JM.dama.soltar(h); } else if (h.traco) JM.arena.soltar(h); else if (JM.painelVR) JM.painelVR.soltar(h); });
         },
         fim() { ses = ref = null; zerar(); },
         mover, ler, dentro,

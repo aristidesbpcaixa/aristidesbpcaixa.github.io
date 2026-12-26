@@ -38,7 +38,7 @@
     async function restaurar(id) {
         const c = LISTA[id]; if (!c) return; const n = JM.mods ? [...JM.mods.vivos.values()].filter(m => m.cen === id).length : 0;
         if (!await JM.tela.perguntar({ texto: "Voltar “" + c.nome + "” ao original?\n\n" + (n ? n + (n > 1 ? " mods ligados aqui serão desligados. " : " mod ligado aqui será desligado. ") : "") + "Móveis, luzes e telinha voltam ao lugar.\n\nNada do que você guardou é apagado.", ok: "Restaurar" })) return;
-        if (JM.mods) JM.mods.pararDe(id); if (id === "salao") { JM.aula.parar(); JM.quadro.limpar(); JM.xadrez.arrumar(); JM.cinema.original(); } if (id === "arena") JM.arena.parar();
+        if (JM.mods) JM.mods.pararDe(id); if (id === "salao") { JM.aula.parar(); JM.quadro.limpar(); JM.xadrez.arrumar(); JM.dama.arrumar(); JM.cinema.original(); } if (id === "arena") JM.arena.parar();
         JM.tela.lugarPadrao(); if (id === JM.cenario) ir(id, { refazer: true }); else { desmontar(id); preparar(id); } mostrarAlerta(c.nome + ": de volta ao original.");
     }
 

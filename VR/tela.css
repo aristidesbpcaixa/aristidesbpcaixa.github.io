@@ -65,7 +65,7 @@
 #tela-login .link{justify-self:center;border:0;background:none;text-decoration:underline;font-size:15px}
 #tela .grade{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 #tela .grade button{min-height:66px;font-size:20px}
-#tela-xadrez #xq-estado{min-height:2.7em}
+#tela-dama #da-estado,#tela-xadrez #xq-estado{min-height:2.7em}
 #tela .rot{margin:14px 0 6px;color:#f5d27a}
 #tela-amigos #am-estado{min-height:1.35em;overflow-wrap:anywhere}
 #tela-amigos label.rot{display:block}
@@ -88,9 +88,9 @@
 #tela-arena .aj{margin:12px 0 0;font-weight:400;font-size:15px}
 #tela-arena #ar-feiticos p{margin:0 0 6px}
 #tela-arena #ar-estado{min-height:2.7em}
-#tela-xadrez .niveis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-#tela-xadrez .niveis button{min-height:54px}
-#tela-aula .aj,#tela-xadrez .aj,#tela-cinema .aj{margin:12px 0 0;font-weight:400;font-size:15px}
+#tela-dama .niveis,#tela-xadrez .niveis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#tela-dama .niveis button,#tela-xadrez .niveis button{min-height:54px}
+#tela-aula .aj,#tela-dama .aj,#tela-xadrez .aj,#tela-cinema .aj{margin:12px 0 0;font-weight:400;font-size:15px}
 #tela-aula .sug{display:grid;gap:8px}
 #tela-cinema #cine-estado{min-height:1.35em;overflow-wrap:anywhere}
 #tela-cinema .fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center}

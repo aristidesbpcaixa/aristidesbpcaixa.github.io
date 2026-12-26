@@ -77,9 +77,9 @@
         });
         /* suporte de tacos, na ponta da grade */ MAD(b).box(4.3, 1.15, -1.8, .5, .06, .1, .01).box(4.3, .1, -1.8, .5, .08, .2, .01); for (let i = 0; i < 4; i++) b.mat(0xc89a58, .4, 0, T.madeira).cyl([4.12 + i * .12, .12, -1.76], [4.12 + i * .12, 1.6, -1.8], .013, .006, 6);
     }
-    /* 7. dama */
+    /* 7. dama: mesa e tabuleiro; as peças são do mod_31_dama_mesa.js */
     function dama(b) {
-        mesaPedra(b, 5.3, 6.1, .95, .95, .76); b.mat(0x2a1a10, .5, 0, T.madeira); cx(b, 5.3, .765, 6.1, .62, .012, .62); for (let i = 0; i < 8; i++) for (let k = 0; k < 8; k++) { const x = 5.3 + (i - 3.5) * .068, z = 6.1 + (k - 3.5) * .068, e = (i + k) % 2; b.mat(e ? 0x2a1410 : 0xc9b080, .5); cx(b, x, .772, z, .068, .004, .068); if (e && (k < 3 || k > 4)) b.mat(k < 3 ? 0xb03030 : 0xe8dcc0, .4).cyl([x, .774, z], [x, .788, z], .026, .026, 12, 2); }
+        mesaPedra(b, 5.3, 6.1, .95, .95, .76); b.mat(0x2a1a10, .5, 0, T.madeira); cx(b, 5.3, .765, 6.1, .62, .012, .62); for (let i = 0; i < 8; i++) for (let k = 0; k < 8; k++) { const x = 5.3 + (i - 3.5) * .068, z = 6.1 + (k - 3.5) * .068, e = (i + k) % 2; b.mat(e ? 0x2a1410 : 0xc9b080, .5); cx(b, x, .772, z, .068, .004, .068); }
         for (const s of [-1, 1]) { banqueta(b, 5.3 + s * .98, 6.1); banqueta(b, 1.5 + s * .98, 6.1); }
         /* luminária entre as duas mesas de jogo */ for (const x of [1.5, 5.3]) { FER(b).lathe([x, 2.3, 6.1], Y, [[0, .24], [.1, .16], [.2, .03]], 12); b.mat(0xffc878, .5, 0, 0, 1).ball([x, 2.31, 6.1], .06, 10); corrente(b, [x, 2.5, 6.1], [x, 3.4, 6.1], 14); FER(b).cyl([x, 3.4, 6.1], [x, 7.4, 6.1], .009, .009, 5, 0); }
     }
@@ -171,7 +171,7 @@
     /* atalhos do mapa e do menu: lugar = [x, z, rumo] nas medidas da sala; aba = tela que abre junto */
     const L = (nome, x, z, rumo, pit, aba) => ({ nome, sala: "salao", lugar: [x, z + DZ, rumo], pit: pit || 0, aba });
     JM.lugares = {
-        circulo: L("Círculo de teletransporte", C.p[0], C.p[1] - DZ, PI / 2), aula: L("Quadro verde", -4.1, 2.7, PI, .06, "aula"), jogos: L("Xadrez", 1.5, 7.45, 0, -.42, "xadrez"), cinema: L("Telão de cinema", -3.1, -.6, 0, .1, "cinema"), dama: L("Dama", 5.3, 7.45, 0, -.42), sinuca: L("Sinuca", 1.9, 1.45, -PI / 2, -.22), boliche: L("Boliche", -8.8, 4.1, 0, -.08),
+        circulo: L("Círculo de teletransporte", C.p[0], C.p[1] - DZ, PI / 2), aula: L("Quadro verde", -4.1, 2.7, PI, .06, "aula"), jogos: L("Xadrez", 1.5, 7.45, 0, -.42, "xadrez"), cinema: L("Telão de cinema", -3.1, -.6, 0, .1, "cinema"), dama: L("Dama", 5.3, 7.45, 0, -.42, "dama"), sinuca: L("Sinuca", 1.9, 1.45, -PI / 2, -.22), boliche: L("Boliche", -8.8, 4.1, 0, -.08),
         basquete: L("Cesta de basquete", 5.6, -4.65, -PI / 2, .22), bau: L("Baú de itens", 8, 6.2, -PI / 2, -.35), forja: L("Forja", -6.6, 10.5, PI * .78, -.12), cozinha: L("Cozinha", -2.65, 10, PI, -.1), horta: L("Horta", 2.6, 9.9, PI, -.2), laboratorio: L("Laboratório", 7.2, 9.9, PI, -.1)
     };
 })();

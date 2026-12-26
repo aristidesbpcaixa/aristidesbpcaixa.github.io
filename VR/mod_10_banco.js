@@ -64,7 +64,7 @@ function mostrarAba(nome) { if (window.JM && JM.tela) JM.tela.mostrar(nome); }
 /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
 /* BLOCO 3: BANCO CIFRADO                          */
 /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-/* JogoStore: 1 = configuração, 4 = senha (só o verificador e a chave embrulhada), 11 = conexões de IA, 12 = xadrez, 13 = personagem da IA. contexto: Fontes. */
+/* JogoStore: 1 = configuração, 4 = senha (só o verificador e a chave embrulhada), 11 = conexões de IA, 12 = xadrez, 17 = dama, 13 = personagem da IA. contexto: Fontes. */
 const cxAleat = n => crypto.getRandomValues(new Uint8Array(n));
 async function cxCifrar(chave, obj, aad) {
     const iv = cxAleat(12), ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc.encode(aad) }, chave, enc.encode(JSON.stringify(obj === undefined ? null : obj)));
@@ -128,7 +128,7 @@ function comprimirImagem(arq, maxW, maxH, qualidade) {
 }
 /* Vai no backup: Fontes, configurações, personagem (reg. 13), xadrez (reg. 12) e o texto da conversa atual. Não vai: chaves de IA, vídeos, fotos e áudios. */
 window.BackupLocal = {
-    async montar() { return { jogo: "salamagia", versao: 2, config: catalogoAtual.config, fontes: await lerTabela("contexto"), personagem: await regLer(13) || null, xadrez: await regLer(12) || null, arena: await regLer(15) || null, conversa: window.agenteConversa ? await window.agenteConversa.exportar() : [] }; },
+    async montar() { return { jogo: "salamagia", versao: 2, config: catalogoAtual.config, fontes: await lerTabela("contexto"), personagem: await regLer(13) || null, xadrez: await regLer(12) || null, dama: await regLer(17) || null, arena: await regLer(15) || null, conversa: window.agenteConversa ? await window.agenteConversa.exportar() : [] }; },
     async mesclar(texto) {
         const j = JSON.parse(texto); if (!j || j.jogo !== "salamagia") throw new Error("Este backup não é da Sala de Magia.");
         const ja = new Set((await lerTabela("contexto")).map(f => f.titulo + "|" + f.conteudo)); let n = 0;
@@ -138,6 +138,7 @@ window.BackupLocal = {
         const mais = []; const xz = await regLer(12);
         if (j.personagem && !(await regLer(13))) { await regGravar(13, j.personagem); mais.push("personagem"); }
         if (j.xadrez && !(xz && (xz.lances || []).length)) { await regGravar(12, j.xadrez); mais.push("partida de xadrez"); }
+        if (j.dama && !(((await regLer(17)) || {}).lances || []).length) { await regGravar(17, j.dama); mais.push("partida de dama"); }
         if (j.arena && +j.arena.vencido > +((await regLer(15)) || { vencido: 0 }).vencido) { await regGravar(15, { vencido: Math.min(3, Math.floor(+j.arena.vencido)) }); mais.push("níveis da arena"); }
         document.dispatchEvent(new CustomEvent("jogo:restaurado"));
         const c = Array.isArray(j.conversa) && j.conversa.length && window.agenteConversa ? await window.agenteConversa.importar(j.conversa) : ""; if (c) mais.push(c);
