@@ -5,7 +5,7 @@
    - O chão é um desenho só (pintar), esticado no terreno: grama, caminhos, pista e a sombra das árvores.
    - Tudo o que é parado vira uma malha por quadra de 15 m (SETOR). Só se desenham as quadras à vista (ver): é o que deixa leve no Quest.
    - Árvores, cercas e pedras entram em "perto" (quadriculado): barram a passagem sem pesar na conta.
-   - Os bichos dos acampamentos ainda só enfeitam: respiram e olham em volta. Combate, corrida e duelo são as próximas etapas. Os cavalos ficam no mod_43_cavalo.js.
+   - Os bichos dos acampamentos ainda só enfeitam: respiram e olham em volta. Combate e corrida são as próximas etapas. O duelo de feitiços no círculo é o mod_19_arena.js. Os cavalos ficam no mod_43_cavalo.js.
    Mudou um lugar? Mudar em P (e em JM.lugares, no fim). A porta é por viagem (mod_18), não por vão aberto.
    ===================================================================== */
 (function () {
@@ -159,11 +159,11 @@
         luzes: [{ p: [-43, 1.2, -44], c: [7, 2.9, .8], fl: 1 }, { p: [14, 2.6, -4.4], c: [2.2, 1.4, .6] }, { p: [14, 2.6, 1.7], c: [2.2, 1.4, .6] }],
         /* luz do dia: fim de tarde, sol do sudoeste. sol = direção; cor; amb = claridade geral; nevoa = [r, g, b, densidade] */
         dia: { sol: M.norm([-.5, .72, .48]), cor: [1.5, 1.22, .86], amb: [.3, .34, .4], nevoa: [.5, .5, .46, .0052] },
-        sobre: "o terreno em volta do castelo, no fim da tarde, com 120 m de lado: jardim com fonte, círculo de duelo, uma pista de cavalos que dá a volta no castelo, estábulo com três cavalos, lago com píer, mina, bosque de cogumelos e, nos quatro cantos, os acampamentos dos goblins, dos lobos, dos esqueletos e do golem de pedra. Dá para colher cogumelos e ervas, minerar, pescar e montar nos cavalos do estábulo (quem desce tem 10 segundos para montar de novo; depois o cavalo volta sozinho). Os bichos ainda não atacam e a corrida ainda não existe",
+        sobre: "o terreno em volta do castelo, no fim da tarde, com 120 m de lado: jardim com fonte, círculo de duelo (onde se luta com feitiços desenhados no ar, contra você ou um amigo), uma pista de cavalos que dá a volta no castelo, estábulo com três cavalos, lago com píer, mina, bosque de cogumelos e, nos quatro cantos, os acampamentos dos goblins, dos lobos, dos esqueletos e do golem de pedra. Dá para colher cogumelos e ervas, minerar, pescar e montar nos cavalos do estábulo (quem desce tem 10 segundos para montar de novo; depois o cavalo volta sozinho). Os bichos ainda não atacam e a corrida ainda não existe",
         livre: "O terreno vai de x=-58 a 58 e de z=-58 a 58; o castelo ocupa de x=-12 a 12 e de z=-13 a 13. Boa área livre para mods: em volta de (22, 0, 22), com raio de 3 m." };
     const L = (nome, x, z, rumo, pit) => ({ nome, sala: "fora", lugar: [x, z, rumo], pit: pit || 0 });
-    Object.assign(JM.lugares, { portao: L("Portão do castelo", 17, PORTA[1], -PI / 2), fonte: L("Fonte", 0, -30, PI), duelo: L("Círculo de duelo", 0, 31, 0), mina: L("Mina", 1, -44.4, 0), bosque: L("Bosque", -42.8, .8, PI / 2), lago: L("Lago", 0, 43.4, PI), estabulo: L("Estábulo", 41.8, -2.6, -PI / 2), goblins: L("Goblins", -33.4, -33.6, PI / 4), lobos: L("Lobos", 34, -33.8, -PI / 4), esqueletos: L("Esqueletos", -32.6, 32.6, PI * .75), golem: L("Golem de pedra", 33.6, 33.6, -PI * .75) });
-    const setores = [];
+    Object.assign(JM.lugares, { portao: L("Portão do castelo", 17, PORTA[1], -PI / 2), fonte: L("Fonte", 0, -30, PI), duelo: L("Círculo de duelo", 0, 30.6, 0), mina: L("Mina", 1, -44.4, 0), bosque: L("Bosque", -42.8, .8, PI / 2), lago: L("Lago", 0, 43.4, PI), estabulo: L("Estábulo", 41.8, -2.6, -PI / 2), goblins: L("Goblins", -33.4, -33.6, PI / 4), lobos: L("Lobos", 34, -33.8, -PI / 4), esqueletos: L("Esqueletos", -32.6, 32.6, PI * .75), golem: L("Golem de pedra", 33.6, 33.6, -PI * .75) });
+    JM.lugares.duelo.aba = "arena"; const setores = [];
     /* esconde as quadras fora da vista: a conta usa a cabeça (ou a câmera) e uma folga para os dois olhos */
     function ver() {
         const aqui = JM.cenario === "fora"; if (!aqui) return; const vr = JM.emVR && JM.cabeca, v = vr ? { p: JM.cabeca.p, q: JM.cabeca.q } : JM.vista || { p: JM.cam.p, q: Q0 }, f = M.qRot(v.q, [0, 0, -1]), ab = vr ? 1.05 : .5 * JM.opcoes.fov * PI / 180 * 1.28 * max(1, innerWidth / innerHeight * .8) + .12;

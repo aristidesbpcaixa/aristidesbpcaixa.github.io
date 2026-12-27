@@ -22,10 +22,10 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     let novo = false, atual = "login", configPronta = false;
     /* telas de jogo: não precisam de senha e, fora do VR, abrem com a cara do menu */
-    const DE_JOGO = { inicio: "Início", personagem: "Personagem", opcoes: "Opções do jogo", amigos: "Jogar com amigos", mapa: "Mapa", xadrez: "Xadrez", dama: "Dama", desafio: "Desafio da Flora", armas: "Inventário", cinema: "Cinema", aula: "Aula com a Flora", ritmo: "Ritmo Mágico", lugar: "Jogo" }, NOMES = Object.assign({ login: "Entrar", chat: "Chat", config: "Configurações", fontes: "Fontes e Skills", projetos: "Meus projetos", backup: "Backup" }, DE_JOGO);
+    const DE_JOGO = { inicio: "Início", personagem: "Personagem", opcoes: "Opções do jogo", amigos: "Jogar com amigos", mapa: "Mapa", xadrez: "Xadrez", dama: "Dama", desafio: "Desafio da Flora", arena: "Duelo de feitiços", armas: "Inventário", cinema: "Cinema", aula: "Aula com a Flora", ritmo: "Ritmo Mágico", lugar: "Jogo" }, NOMES = Object.assign({ login: "Entrar", chat: "Chat", config: "Configurações", fontes: "Fontes e Skills", projetos: "Meus projetos", backup: "Backup" }, DE_JOGO);
     let semSenha = false, depois = null;   /* semSenha = a pessoa preferiu só jogar; depois = página que se abre ao entrar */
     const trancada = () => !JM.banco.aberto && !semSenha;
-    const PAGINAS = ["login", "inicio", "personagem", "opcoes", "aula", "xadrez", "dama", "cinema", "desafio", "armas", "mapa", "amigos", "ritmo", "lugar", "projetos", "backup", "config"], doAgente = n => n === "config" || n === "fontes";
+    const PAGINAS = ["login", "inicio", "personagem", "opcoes", "aula", "xadrez", "dama", "cinema", "desafio", "arena", "armas", "mapa", "amigos", "ritmo", "lugar", "projetos", "backup", "config"], doAgente = n => n === "config" || n === "fontes";
     /* deixa visível só a página pedida (Config e Fontes moram na mesma, a do mod_03) */
     function pagina(n) { atual = n; const p = doAgente(n) ? "config" : n; for (const k of PAGINAS) gid("tela-" + k).hidden = k !== p; }
     function menu(abrir) { gid("tela-menu").hidden = gid("tela-menu-fundo").hidden = !abrir; if (abrir) document.dispatchEvent(new CustomEvent("jogo:menu")); }
