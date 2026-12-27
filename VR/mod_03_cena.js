@@ -20,9 +20,10 @@ void main(){vec4 w=uM*vec4(p,1.);vW=w.xyz;vN=mat3(uM)*n;vL=p;vK=n;vC=c;vM=m;vU=u
     const FS = `#version 300 es
 precision highp float;
 in vec3 vW,vN,vL,vC,vK;in vec2 vU;flat in vec4 vM;out vec4 o;
-uniform vec3 uE,uLP[22],uAmb;uniform vec4 uLC[22];uniform int uNL;uniform float uT,uBr,uFa;uniform vec3 uHi;uniform vec2 uBox;uniform sampler2D uN,uX;
+uniform vec3 uE,uLP[22],uAmb;uniform vec4 uLC[22];uniform int uNL;uniform float uT,uBr,uFa;uniform vec3 uHi;uniform vec2 uBox;uniform sampler2D uN,uX;uniform vec4 uVp;
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){
+ if(vM.z>22.5&&vM.z<23.5){vec3 a=texture(uX,(gl_FragCoord.xy-uVp.xy)/uVp.zw).rgb;o=vec4(a*vec3(.93,.98,1.),1.);return;} /* espelho: a imagem refletida, no mesmo ponto da tela */
  if(vM.z>10.5&&vM.z<11.5){o=vec4(texture(uX,vU).rgb*uFa,1.);return;} /* tela de cinema: a imagem como ela é, sem luz da sala */
  vec3 N=normalize(vN),V=normalize(uE-vW),C=vC,k=abs(vK),G=vec3(0.);float R=vM.x,Me=vM.y,E=vM.w;int t=int(vM.z+.5);
  vec2 q=k.y>.6?vL.xz:(k.x>.6?vL.zy:vL.xy);
@@ -185,6 +186,20 @@ void main(){
         }
         gl.disable(gl.SCISSOR_TEST);
     }
+    /* reflexo do espelho (JM.espelho, mod_40), numa imagem à parte e antes da cena: a mesma vista, com o mundo virado no plano do vidro.
+       V = tamanho da imagem principal; k = 0 ou 1 (olho). O corte no plano do vidro fica na própria matriz, para a parede atrás dele não tapar. */
+    const refl = [], feito = [false, false];
+    function refletir(VP, eye, V, k) {
+        feito[k] = false; const E = JM.espelho; if (!E || !E.item || !E.ve(eye)) return; const c = E.cantos.map(p => [0, 1, 3].map(i => VP[i] * p[0] + VP[4 + i] * p[1] + VP[8 + i] * p[2] + VP[12 + i])); if ([[0, 1], [0, -1], [1, 1], [1, -1]].some(([i, s]) => c.every(p => p[i] * s > p[2]))) return;
+        const w = max(16, Math.round(V[0] * E.escala())), h = max(16, Math.round(V[1] * E.escala())); let R = refl[k]; if (!R) { R = refl[k] = { t: gl.createTexture(), f: gl.createFramebuffer(), d: gl.createRenderbuffer(), w: 0, h: 0 }; }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, R.f); if (R.w !== w || R.h !== h) { R.w = w; R.h = h; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, R.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, R.t, 0); gl.bindRenderbuffer(gl.RENDERBUFFER, R.d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, R.d); }
+        usarTex(JM.quadroTex, JM.ajustes.brilhoQuadro); const z = E.z, Q = mm(VP, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 2 * z, 1]), pl = [0, 0, -.2, .2 * z]; for (let j = 0; j < 4; j++) Q[4 * j + 2] = pl[j] - Q[4 * j + 3];
+        const u = main.u, S = JM.castelo.SALAS.salao; gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.frontFace(gl.CW); gl.uniformMatrix4fv(u.uVP, false, Q); gl.uniform3fv(u.uE, [eye[0], eye[1], 2 * z - eye[2]]); gl.uniform2f(u.uBox, S.W, S.D); usarLuzes(tempo, "salao");
+        for (const [m, Mx, tex] of E.lista()) { gl.uniformMatrix4fv(u.uM, false, Mx); gl.uniform3fv(u.uHi, [0, 0, 0]); if (tex) usarTex(tex, 0); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); if (tex) usarTex(JM.quadroTex, JM.ajustes.brilhoQuadro); }
+        gl.frontFace(gl.CCW); feito[k] = true;
+    }
+    /* antes de desenhar a vista k: a imagem dela vai para o vidro */
+    function vidro(k, V) { gl.uniform4f(main.u.uVp, V[0], V[1], V[2], V[3]); const E = JM.espelho; if (E && E.item) E.item.tex = feito[k] ? { tex: refl[k].t } : E.apagado; }
     function preparaQuadro(dt, t) {
         tempo = t;
         /* um gancho com erro descansa um pouco (cada vez mais, até 5 s) e volta: um tropeço não pode desligar a telinha até recarregar */
@@ -234,8 +249,8 @@ void main(){
         preparaQuadro(dt, t);
         const dpr = min(devicePixelRatio || 1, { baixa: 1, media: 1.75, alta: 3 }[JM.opcoes.qualidade]), w = cv.clientWidth * dpr | 0, h = cv.clientHeight * dpr | 0; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
         const fov = abertura();
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        const P = persp(fov, w / h, .03, 45); if (v.desvio) { P[8] = -v.desvio[0]; P[9] = -v.desvio[1]; } desenhaCena(mm(P, viewOf(v.p, v.q)), v.p, [0, 0, w, h]);
+        const P = persp(fov, w / h, .03, 45); if (v.desvio) { P[8] = -v.desvio[0]; P[9] = -v.desvio[1]; } const VP = mm(P, viewOf(v.p, v.q)); refletir(VP, v.p, [w, h], 0);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); vidro(0, [0, 0, w, h]); desenhaCena(VP, v.p, [0, 0, w, h]);
     }
     let laco = 0; const pedirTela = () => { cancelAnimationFrame(laco); laco = requestAnimationFrame(tela); };   /* sempre um laço só */
     function tela(t) { if (ses) return; pedirTela(); if (pausa || JM.semVideo) return; const dt = ant ? min(.05, (t - ant) / 1000) : .016; ant = t; telaQuadro(dt, t / 1000); }
@@ -279,12 +294,10 @@ void main(){
         aliviar(dt, ses.renderState.baseLayer); try { if (JM.loco) { JM.castelo.cruzar(olhar().p); JM.loco.mover(dt, olhar()); JM.loco.ler(fr, dt, olhar()); } else olhar(); } catch (e) { if (avisouMao++ < 3) console.error(e); olhar(); }   /* erro nas mãos não pode apagar a imagem */
         const RQ = qAxis(M.Y, rig.yaw);
         preparaQuadro(dt, t / 1000);
-        const ly = ses.renderState.baseLayer; gl.bindFramebuffer(gl.FRAMEBUFFER, ly.framebuffer); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        for (const v of po.views) {
-            const vp = ly.getViewport(v); gl.viewport(vp.x, vp.y, vp.width, vp.height);
-            const a = v.transform.position, b = v.transform.orientation, p = add(rig.p, qRot(RQ, [a.x, a.y, a.z])), q = qMul(RQ, [b.x, b.y, b.z, b.w]);
-            desenhaCena(mm(v.projectionMatrix, viewOf(p, q)), p, [vp.x, vp.y, vp.width, vp.height]);
-        }
+        const ly = ses.renderState.baseLayer, vistas = po.views.map(v => { const vp = ly.getViewport(v), a = v.transform.position, b = v.transform.orientation, p = add(rig.p, qRot(RQ, [a.x, a.y, a.z])), q = qMul(RQ, [b.x, b.y, b.z, b.w]); return { vp, p, VP: mm(v.projectionMatrix, viewOf(p, q)) }; });
+        vistas.forEach((v, k) => refletir(v.VP, v.p, [v.vp.width, v.vp.height], k));   /* os reflexos primeiro: trocar de imagem no meio da cena é caro no Quest */
+        gl.bindFramebuffer(gl.FRAMEBUFFER, ly.framebuffer); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        vistas.forEach(({ vp, p, VP }, k) => { gl.viewport(vp.x, vp.y, vp.width, vp.height); const V = [vp.x, vp.y, vp.width, vp.height]; vidro(k, V); desenhaCena(VP, p, V); });
     }
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */

@@ -25,6 +25,7 @@
     /* portas: [sala, parede, ponto na parede, sala, parede, ponto, largura, altura]. Paredes: N = z mín, S = z máx, O = x mín, L = x máx */
     const LIGA = [];
     /* lugares usados por mais de um módulo, nas medidas da sala */
+    JM.PISTAS_RITMO = [2, 4.6]; JM.ESPELHO = { x: 8, z: 10.8, y0: .12, w: 1.5, h: 2.2 };   /* meio de cada pista (mod_39); vidro do espelho (mod_40), virado para -z. Medidas da sala */
     JM.TELA_CINEMA = { cx: -3.1, cy: 2.45, w: 6.4, h: 3.6, z: -10.78 };
     JM.MESA_XADREZ = [1.5, 2.6];
     JM.MESA_DAMA = [5.3, 2.6];

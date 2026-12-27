@@ -21,13 +21,13 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     let novo = false, atual = "login", configPronta = false;
     /* telas de jogo: não precisam de senha e, fora do VR, abrem com a cara do menu */
-    const DE_JOGO = { inicio: "Início", opcoes: "Opções", amigos: "Jogar com amigos", mapa: "Mapa", xadrez: "Xadrez", dama: "Dama", desafio: "Desafio da Flora", armas: "Armas", cinema: "Cinema", aula: "Aula com a Flora" };
-    const PAGINAS = ["login", "inicio", "opcoes", "aula", "xadrez", "dama", "cinema", "desafio", "armas", "mapa", "amigos", "projetos", "backup", "config"], doAgente = n => n === "config" || n === "fontes";
+    const DE_JOGO = { inicio: "Início", opcoes: "Opções", amigos: "Jogar com amigos", mapa: "Mapa", xadrez: "Xadrez", dama: "Dama", desafio: "Desafio da Flora", armas: "Armas", cinema: "Cinema", aula: "Aula com a Flora", ritmo: "Ritmo Neon" };
+    const PAGINAS = ["login", "inicio", "opcoes", "aula", "xadrez", "dama", "cinema", "desafio", "armas", "mapa", "amigos", "ritmo", "projetos", "backup", "config"], doAgente = n => n === "config" || n === "fontes";
     /* deixa visível só a página pedida (Config e Fontes moram na mesma, a do mod_03) */
     function pagina(n) { atual = n; const p = doAgente(n) ? "config" : n; for (const k of PAGINAS) gid("tela-" + k).hidden = k !== p; }
     function menu(abrir) { gid("tela-menu").hidden = gid("tela-menu-fundo").hidden = !abrir; if (abrir) document.dispatchEvent(new CustomEvent("jogo:menu")); }
     function aba(nome) {
-        if (!JM.banco.aberto && !DE_JOGO[nome]) nome = "login"; else if (!["inicio", "opcoes", "chat", "config", "fontes", "aula", "xadrez", "dama", "cinema", "desafio", "armas", "mapa", "amigos", "projetos", "backup"].includes(nome)) nome = "chat";
+        if (!JM.banco.aberto && !DE_JOGO[nome]) nome = "login"; else if (!["inicio", "opcoes", "chat", "config", "fontes", "aula", "xadrez", "dama", "cinema", "desafio", "armas", "mapa", "amigos", "ritmo", "projetos", "backup"].includes(nome)) nome = "chat";
         fecharTeclado(); menu(false); gid("tela-barra").hidden = nome === "login" && !JM.emVR; if (nome === "opcoes") JM.menu.opcoesVR(gid("opc-vr")); tela.classList.toggle("jogo", !!DE_JOGO[nome] && !JM.emVR); gid("tela-nome").textContent = DE_JOGO[nome] || "Painel mágico"; for (const b of gid("tela-menu").querySelectorAll("[data-aba]")) b.classList.toggle("ativo", b.dataset.aba === nome);
         abaAtual = doAgente(nome) ? "agente" : nome; const ir = window.agenteIr;
         if ((nome === "chat" || doAgente(nome)) && typeof ir !== "function") { pagina("config"); gid("palco").textContent = "⚠️ O arquivo mod_03_agente.js não foi carregado."; return; }
@@ -310,7 +310,7 @@
     }
     const esquecer = () => { if (levando) levando.h.leva = false; levando = meu = anc = null; };
     /* com as mãos, a telinha escondida some de vez: quem abre é o gesto do menu (mod_08). Com os controles fica o botão "Abrir telinha", menos na luta (mod_19): ali, e em qualquer lugar, o botão B ou Y abre e esconde. */
-    let comMaos = false; const some = () => comMaos || !!(JM.batalha && JM.batalha.lutando), sumida = () => some() && ehMini();
+    let comMaos = false; const some = () => comMaos || !!(JM.batalha && JM.batalha.lutando) || JM.neon.jogando, sumida = () => some() && ehMini();
     /* gesto do menu: abre logo acima da mão (m = ponto da pinça), virada para o rosto, ou esconde. Sem a mão, abre no último lugar. */
     function alternar(m) { if (!JM.emVR) return; const abrir = ehMini(); if (abrir) { esquecer(); if (m) naMao(m); } esconder(!abrir); mudou(); }
     function naMao(m) {

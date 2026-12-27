@@ -135,7 +135,7 @@
         if (!h.tq) h.dir = h.dir ? norm(mix3(h.dir, alvo, 1 - Math.exp(-dt * 12))) : alvo;
         const rol = Math.asin(clamp(qRot(w.q, X)[1], -1, 1));
         if (h.loc && (h.aberta > .3 || abs(rol - h.rol0) > G.rolar)) { h.loc = false; h.tq = null; som(200, .04); }
-        let ev = null; const pode = fechou && h.fech > .18 && !h.peca && !h.leva && !h.mod && !h.arma && !h.vr && !(JM.armas && JM.armas.ocupa(s.handedness));   /* segurando uma peça de xadrez, a telinha ou a arma da luta não é gesto de andar */
+        let ev = null; const pode = fechou && h.fech > .18 && !h.peca && !h.leva && !h.mod && !h.arma && !h.vr && !JM.neon.jogando && !(JM.armas && JM.armas.ocupa(s.handedness));   /* segurando uma peça de xadrez, a telinha ou a arma da luta não é gesto de andar */
         const rel = sub(t.p, B.p), x = dot(rel, u), y = dot(rel, f);
         if (!pode) h.tq = null;
         else if (h.tq) {

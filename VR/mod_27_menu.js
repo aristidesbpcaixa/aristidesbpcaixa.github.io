@@ -25,7 +25,7 @@
             { k: "visao", t: "Visão", op: [[1, "Pelos olhos"], [2, "De costas"], [3, "De frente"]] }, { k: "fov", t: "Campo de visão", passo: 1, mostra: v => v + "°" }, { k: "balanco", t: "Balançar ao andar" }]],
         personagem: ["Personagem", [
             { k: "nome", t: "Apelido", dica: "Como os amigos vão ver você" }, { k: "altura", t: "Altura", passo: 1, mostra: v => (v / 100).toFixed(2).replace(".", ",") + " m" },
-            { k: "chapeu", t: "Capuz", tons: PANOS }, { k: "pele", t: "Pele", tons: [0xf3d5b5, 0xe6bd94, 0xd9b48f, 0xc08a5c, 0x9a6a42, 0x74492b, 0x4f301d, 0x7fb069] }, { k: "camisa", t: "Camisa (parte de cima)", tons: PANOS }, { k: "baixo", t: "Parte de baixo", tons: PANOS }]],
+            { k: "chapeu", t: "Capuz", tons: PANOS }, { k: "pele", t: "Pele", tons: [0xf3d5b5, 0xe6bd94, 0xd9b48f, 0xc08a5c, 0x9a6a42, 0x74492b, 0x4f301d, 0x7fb069] }, { k: "camisa", t: "Camisa (parte de cima)", tons: PANOS }, { k: "baixo", t: "Parte de baixo", tons: PANOS }, { k: "rosto", t: "Rosto", op: [["nada", "Nada"], ["oculos", "Óculos"], ["visor", "Visor"], ["mascara", "Máscara"]] }, { k: "luz", t: "Luz dos detalhes", tons: [0x8fa0b4, 0x20c0f0, 0xff2aa0, 0x5aff9a, 0xffa030, 0xb060ff, 0xff4040, 0xffffff] }]],
         video: ["Vídeo", [
             { k: "qualidade", t: "Qualidade da imagem", op: [["baixa", "Leve"], ["media", "Média"], ["alta", "Alta"]] }, { k: "brilho", t: "Brilho do salão", passo: 5, mostra: pc }, { k: "cheia", t: "Tela cheia ao jogar" }, { k: "fps", t: "Mostrar quadros por segundo" }]]
     };
@@ -45,6 +45,8 @@
     }
     /* as opções que servem no VR, na página "opcoes" da telinha */
     function opcoesVR(cx) { cx.textContent = ""; const p = PAGINAS.personagem[1].filter(l => l.k !== "altura"); cx.append(...[...p, { k: "canhoto", t: "Canhoto: arma na mão esquerda" }, { k: "vibrar", t: "Vibrar o controle" }, { k: "sinuca", t: "Flora na sinuca", op: [["facil", "Fácil"], ["medio", "Médio"], ["dificil", "Difícil"]] }, { k: "brilho", t: "Brilho do salão", passo: 5, mostra: pc }].map(l => linha(l, "vr-"))); }
+    /* as mesmas do Personagem, no painel do espelho (mod_40) */
+    function aparencia(cx) { cx.textContent = ""; cx.append(...PAGINAS.personagem[1].filter(l => l.k !== "nome").sort((a, b) => (a.k === "altura") - (b.k === "altura")).map(l => linha(l, "apa-"))); }
     function opcoes(n) {
         aba = n; for (const b of gid("mn-abas").children) b.setAttribute("aria-pressed", b.dataset.op === n); const cx = gid("mn-linhas"), [, ls] = PAGINAS[n]; cx.textContent = ""; cx.append(...ls.map(linha)); cx.scrollTop = 0;
         cx.append(botao("Voltar esta página ao padrão", () => { JM.opcaoPadrao(ls.filter(l => l.k).map(l => l.k).concat(n === "controles" ? ["lugares"] : [])); opcoes(n); }, "fraco")); menu.dataset.aba = n;
@@ -71,6 +73,7 @@
     function jogoAtual() {
         if (JM.batalha.lutando) return { nome: "da luta", amigo: JM.batalha.comAmigos, sair: JM.batalha.sair }; if (JM.boliche.jogando) return { nome: "do boliche", amigo: JM.boliche.comAmigos, sair: JM.boliche.sair, proprio: true }; if (JM.sinuca.jogando) return { nome: "da sinuca", amigo: !!JM.sinuca.rival, sair: JM.sinuca.sair, proprio: true };
         if (JM.basquete.jogando) return { nome: "do basquete", amigo: JM.basquete.comAmigos, sair: JM.basquete.sair, proprio: true };
+        if (JM.neon.jogando) return { nome: "do ritmo", amigo: JM.neon.comAmigos, sair: JM.neon.sair, proprio: true }; if (JM.espelho.aberto) return { nome: "do espelho", amigo: false, sair: JM.espelho.sair, proprio: true };
         if (JM.xadrez.sentado) return { nome: "do xadrez", amigo: !!JM.xadrez.rival, sair: JM.xadrez.sair }; if (JM.dama.sentado) return { nome: "da dama", amigo: !!JM.dama.rival, sair: JM.dama.sair };
         return null;
     }
@@ -102,11 +105,11 @@
         const ja = performance.now(); conta++; if (ja - antes > 700) { const n = Math.round(conta * 1000 / (ja - antes)); antes = ja; conta = 0; const x = O.fps && !JM.emVR ? n + " fps" : ""; if (x !== mostrou) gid("fps").textContent = mostrou = x; }
     }
 
-    JM.menu = { opcoesVR, jogoAtual, sairDoJogo, encerrar, abrir, fechar, atualizar, recado, vista, jogar, ir, get aberto() { return aberto; }, get titulo() { return titulo; } };
+    JM.menu = { opcoesVR, aparencia, get corpo() { return corpo; }, jogoAtual, sairDoJogo, encerrar, abrir, fechar, atualizar, recado, vista, jogar, ir, get aberto() { return aberto; }, get titulo() { return titulo; } };
     JM.registrar("menu", 95, async function () {
         for (const n in PAGINAS) { const b = botao(PAGINAS[n][0], () => opcoes(n), "bl"); b.dataset.op = n; gid("mn-abas").append(b); } opcoes(aba);
         gid("mn-jogar").onclick = jogar; gid("mn-mini").onclick = async () => { if (await sairDoJogo()) fechar(); }; gid("bt-sair").onclick = () => sairDoJogo(); gid("mn-fim").onclick = () => encerrar(); gid("mn-op").onclick = () => abrir("opcoes"); gid("mn-volta").onclick = () => abrir("inicio"); gid("hud-menu").onclick = () => abrir("inicio"); for (const b of menu.querySelectorAll("[data-ir]")) b.onclick = () => ir(b.dataset.ir);
-        corpo = JM.amigos.corpo().map(m => JM.adicionar(m, null, { nome: "jogador", oculto: true })); let refaz = 0; document.addEventListener("jogo:opcao", e => { if (!["chapeu", "pele", "camisa", "baixo"].includes(e.detail)) return; cancelAnimationFrame(refaz); refaz = requestAnimationFrame(() => JM.amigos.corpo().forEach((m, i) => { JM.soltarMalha(corpo[i].mesh); corpo[i].mesh = m; })); });
+        corpo = JM.amigos.corpo().map(m => JM.adicionar(m, null, { nome: "jogador", oculto: true })); let refaz = 0; document.addEventListener("jogo:opcao", e => { if (!["chapeu", "pele", "camisa", "baixo", "luz", "rosto"].includes(e.detail)) return; cancelAnimationFrame(refaz); refaz = requestAnimationFrame(() => JM.amigos.corpo().forEach((m, i) => { JM.soltarMalha(corpo[i].mesh); corpo[i].mesh = m; })); });
         /* o que os módulos avisam na telinha também aparece aqui quando ela está fechada */
         const alerta = window.mostrarAlerta; window.mostrarAlerta = function (t, tipo) { alerta(t, tipo); if (t && !JM.emVR && !naTelinha()) recado(t, false); };
         new MutationObserver(atualizar).observe(gid("tela"), { attributes: true, attributeFilter: ["class"] }); toque.addEventListener("change", atualizar); JM.ganchos.push(animar);

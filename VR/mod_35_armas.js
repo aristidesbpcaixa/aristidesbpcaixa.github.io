@@ -95,7 +95,7 @@
     const temLaser = () => mao.find(a => a.t === "laser") || null, ativa = () => mao[vezDe % (mao.length || 1)] || null, duas = () => mao.length === 2 && mao.every(a => a.t === "espada");
     /* quem defende é a espada que está na mão */
     const escudo = () => { const a = ativa(); return a && a.t === "espada" ? a : null; };
-    const ocupado = () => JM.boliche.jogando || JM.sinuca.jogando || JM.basquete.jogando || !!JM.cam.fixa && !JM.batalha.lutando || !!JM.emVR && (JM.xadrez.alunoNaMesa || JM.dama.alunoNaMesa) && !JM.batalha.lutando;
+    const ocupado = () => JM.boliche.jogando || JM.sinuca.jogando || JM.basquete.jogando || JM.neon.jogando || !!JM.cam.fixa && !JM.batalha.lutando || !!JM.emVR && (JM.xadrez.alunoNaMesa || JM.dama.alunoNaMesa) && !JM.batalha.lutando;
     function sacar(v) { v = !!v && mao.length > 0 && !ocupado(); if (v === sacada) return; sacada = v; segurando = defende = false; if (v) { const e = mao.find(a => a.t === "espada"); guardaV = e ? guardaDe(e) : 0; quebrado = 0; } mostrar(); avisar(); }
     /* pega ou devolve; devolve true se mudou */
     function pegar(id, fica) {

@@ -30,7 +30,7 @@
     /* BLOCO 2: CAMINHOS E OBSTÁCULOS                  */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* o que tapa tiro e visão até o alto: muro do quadro e grade do basquete [x0, z0, x1, z1, altura]; os outros móveis só até .8 m */
-    const ALTO = [[-6.35, 3.7, -1.25, 4.14, 3.4], [4.25, -11, 4.35, -5.4, 3.1], [-10, 8.9, -8.1, 11, 4]], C = .25, NX = 80, NZ = 88;
+    const ALTO = [[-6.35, 3.7, -1.25, 4.14, 3.4], [4.25, -11, 4.35, -5.4, 3.1], [-10, 8.9, -8.1, 11, 4], [-.34, 7, -.22, 11, 2.35]], C = .25, NX = 80, NZ = 88;
     let solo = null, campo = new Float32Array(NX * NZ), tCampo = 0;
     const cel = (x, z) => clamp(Math.floor((x + 10) / C), 0, NX - 1) + NX * clamp(Math.floor((z + 11) / C), 0, NZ - 1), meio = i => [(i % NX + .5) * C - 10, (Math.floor(i / NX) + .5) * C - 11];
     function medir() { solo = new Uint8Array(NX * NZ); for (let i = 0; i < NX * NZ; i++) { const [x, z] = meio(i); solo[i] = abs(x) > 9.4 || abs(z) > 10.35 || JM.salas.salao.chao.some(o => x > o[0] && x < o[2] && z > o[1] && z < o[3]) ? 1 : 0; } }

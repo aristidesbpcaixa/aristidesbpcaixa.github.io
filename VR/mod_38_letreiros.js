@@ -9,7 +9,7 @@
     const { M, T } = JM, { PI, sin, cos, qAxis, qMul, trs, X, Y, Z } = M;
     const LETREIROS = [
         ["CINEMA", "#ff4ab8", -3.1, 4.86, -10.82, 0], ["BOLICHE", "#38c8ff", -8.8, 2.36, -10.2, 0], ["ARMAS", "#38c8ff", -9.86, 3.2, 6.88, PI / 2],
-        ["FORJA", "#ff9a3a", -6.6, 3.35, 10.86, PI], ["COZINHA", "#38c8ff", -2.62, 3.35, 10.86, PI], ["HORTA", "#5aff9a", 2.62, 3.35, 10.86, PI], ["LABORATÓRIO", "#b48cff", 7.4, 3.35, 10.86, PI], ["ITENS", "#ff4ab8", 9.5, 2.3, 2.7, -PI / 2]
+        ["FORJA", "#ff9a3a", -6.6, 3.35, 10.86, PI], ["LABORATÓRIO", "#5aff9a", -2.75, 3.35, 10.86, PI], ["RITMO NEON", "#ff4ab8", 3.3, 3.35, 10.86, PI], ["ESPELHO", "#b48cff", 8, 3.05, 10.86, PI], ["ITENS", "#ff4ab8", 9.5, 2.3, 2.7, -PI / 2]
     ], H = .42, W = H * 4;
     function pintura() {
         const c = document.createElement("canvas"); c.width = 512; c.height = 128 * LETREIROS.length; const g = c.getContext("2d"); g.fillStyle = "#070a10"; g.fillRect(0, 0, c.width, c.height); g.textAlign = "center"; g.textBaseline = "middle"; if ("letterSpacing" in g) g.letterSpacing = "6px";

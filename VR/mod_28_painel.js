@@ -54,12 +54,14 @@
         { p: [-8.6, 6.7], r: 2.3, t: () => JM.armas.texto(), faz: () => JM.armas.abrir() },
         { p: [9.2, 2.7], r: 1.9, t: "Abrir o baú", faz: () => JM.armas.abrir() },
         { p: [6.8, -8.15], r: 3, t: () => JM.basquete.texto(), faz: () => JM.basquete.usar() },
+        { p: [(JM.PISTAS_RITMO[0] + JM.PISTAS_RITMO[1]) / 2, 6.1], r: 2.9, t: () => JM.neon.texto(), faz: () => JM.neon.usar() },
+        { p: [JM.ESPELHO.x, JM.ESPELHO.z - 1.9], r: 2, t: "Mudar a aparência", faz: () => JM.espelho.usar() },
         /* ainda só com o aviso: trocar por { p, r, t, faz } quando ficar pronto */
-        ...[["Forja", -7.4, 9.1, 1.9], ["Cozinha", -2.65, 8.6, 2.7], ["Horta", 2.6, 8, 2.5], ["Laboratório", 7.6, 8.4, 2.6]].map(([n, x, z, r]) => ({ p: [x, z], r, t: n, faz: () => JM.aviso(n + ": em desenvolvimento.") }))
+        ...[["Forja", -7.4, 9.1, 1.9], ["Laboratório", -2.75, 8.2, 2.4]].map(([n, x, z, r]) => ({ p: [x, z], r, t: n, faz: () => JM.aviso(n + ": em desenvolvimento.") }))
     ];
     let agora = null, texto = "";
     function perto() {
-        if (JM.boliche.jogando || JM.sinuca.jogando || JM.basquete.jogando) return null;
+        if (JM.boliche.jogando || JM.sinuca.jogando || JM.basquete.jogando || JM.neon.jogando || JM.espelho.aberto) return null;
         if (JM.batalha.lutando) return null; const pr = JM.batalha.premio; if (pr) return pr; const p = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p; let b = null, bd = 1; for (const c of COISAS) { const d = hypot(p[0] - c.p[0], p[2] - c.p[1]) / c.r; if (d < bd) { bd = d; b = c; } } return b;
     }
     function animar() {
@@ -67,7 +69,7 @@
         agora = JM.celular.arrumando ? COISAS[0] : perto(); const x = agora ? typeof agora.t === "function" ? agora.t() : agora.t : ""; if (x !== texto) { texto = x; const b = gid("bt-usar"); b.hidden = !x; b.textContent = x; JM.celular.arrumar(); }
         const mj = JM.menu.jogoAtual(), bs = gid("bt-sair"), some = !mj || mj.proprio; if (bs.hidden !== some) bs.hidden = some;
         /* o microfone aparece ao chegar perto da Flora ou da mesinha e fica até a gravação acabar */
-        const f = JM.PROF_LUGAR, junto = JM.cenario === "salao" && !JM.prof.ausente && !JM.batalha.lutando && !JM.boliche.jogando && !JM.sinuca.jogando && !JM.basquete.jogando && (hypot(JM.cam.p[0] - f[0], JM.cam.p[2] - f[2]) < (pertoDela ? 3 : 2.6) || hypot(JM.cam.p[0] - MESA[0], JM.cam.p[2] - MESA[1]) < (pertoDela ? 2.6 : 2.2)); if (junto !== pertoDela) pertoDela = junto;
+        const f = JM.PROF_LUGAR, junto = JM.cenario === "salao" && !JM.prof.ausente && !JM.batalha.lutando && !JM.boliche.jogando && !JM.sinuca.jogando && !JM.basquete.jogando && !JM.neon.jogando && !JM.espelho.aberto && (hypot(JM.cam.p[0] - f[0], JM.cam.p[2] - f[2]) < (pertoDela ? 3 : 2.6) || hypot(JM.cam.p[0] - MESA[0], JM.cam.p[2] - MESA[1]) < (pertoDela ? 2.6 : 2.2)); if (junto !== pertoDela) pertoDela = junto;
         const vm = !(junto || JM.ia.gravando || JM.celular.arrumando), hm = gid("hud-mic"); if (hm.hidden !== vm) { hm.hidden = vm; if (!vm) JM.celular.arrumar(); }
         const g = !!JM.ia.gravando; if (g !== fase) { fase = g; const b = gid("hud-mic"); b.classList.toggle("on", g); b.setAttribute("aria-pressed", g); }
         if (querFalar && document.body.classList.contains("jogando")) querFalar = 0;   /* desistiu: fechou a tela da senha */

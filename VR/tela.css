@@ -328,3 +328,5 @@
 #tela .iac-comp{padding:6px 10px 8px}
 #tela .iac-act button{font-size:13px;min-height:34px}
 #tela .iac-row textarea.digitando{outline:0}
+#ri-lista .fila{display:flex;gap:8px;margin-bottom:8px}#ri-lista .vai{flex:1;min-width:0;overflow-wrap:anywhere;text-align:left}#tela #ri-lista .vai.on{background:#1f5f86;color:#fff}#ri-lista .fila>button:not(.vai){flex:none;width:58px}
+#ri-estado{min-height:1.5em;overflow-wrap:anywhere}#tela-ritmo .bt-arq{display:flex;min-height:56px;align-items:center;justify-content:center}
