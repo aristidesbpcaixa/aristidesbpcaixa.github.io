@@ -1,6 +1,6 @@
 /* =====================================================================
    salamagia — mod_40_espelho.js
-   O espelho de verdade da estação e o canto da aparência: capuz, rosto, roupa e cor das luzes, vendo o resultado no reflexo.
+   O espelho de verdade do salão e o canto da aparência: capuz, rosto, roupa e cor das luzes, vendo o resultado no reflexo.
    - O reflexo é desenhado pelo mod_03 (refletir) com o que lista() devolve. Fora do VR aparece a sala inteira; no Quest, e na qualidade "Leve",
      só as paredes e as pessoas, para não pesar. Só é desenhado com o vidro à vista e a pessoa por perto.
    - Fora do VR: "Mudar a aparência" prende a vista no espelho e abre as opções embaixo (#apa); arrastar o dedo gira o personagem.
@@ -39,7 +39,7 @@
     JM.espelho = { z: E.z, cantos, item: null, apagado: null, ve: o => L.length > 0 && o[2] < E.z - .02, lista: () => L, escala: () => JM.emVR ? .6 : aberto && !leve() ? 1.25 : JM.opcoes.qualidade === "alta" ? 1 : .8, usar, sair, sortear, get aberto() { return aberto; } };
     JM.registrar("espelho", 97, async function () {
         JM.espelho.item = JM.adicionar(JM.mesh(b => { const x = E.x, w = E.w / 2, a = E.y0, c = E.y0 + E.h; b.mat(0xffffff, .5, 0, T.espelho).poly([[x + w, a, E.z], [x - w, a, E.z], [x - w, c, E.z], [x + w, c, E.z]], [0, 0, -1]); }), null, { nome: "vidro", cen: "salao" });
-        /* de longe, o vidro fica só com um brilho azulado */ const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), f = g.createLinearGradient(0, 0, 64, 64); f.addColorStop(0, "#1b2a3e"); f.addColorStop(.5, "#2a4058"); f.addColorStop(1, "#131d2c"); g.fillStyle = f; g.fillRect(0, 0, 64, 64); JM.espelho.apagado = JM.canvasTex(c);
+        /* de longe, o vidro fica só com um reflexo escuro */ const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), f = g.createLinearGradient(0, 0, 64, 64); f.addColorStop(0, "#211d1f"); f.addColorStop(.5, "#3a3536"); f.addColorStop(1, "#171416"); g.fillStyle = f; g.fillRect(0, 0, 64, 64); JM.espelho.apagado = JM.canvasTex(c);
         gid("apa-pronto").onclick = () => JM.menu.sairDoJogo(); gid("apa-sorte").onclick = sortear; JM.ganchos.push(animar);
     });
 })();

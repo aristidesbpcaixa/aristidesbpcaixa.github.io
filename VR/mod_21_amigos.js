@@ -6,7 +6,7 @@
    Convite por link: endereço fixo do jogo + #sala=CHAVE.   Apelido: registro 16 do banco { nome }.
    A chave da minha sala é fixa (opção "chave"): escolhida pela pessoa ou sorteada na primeira vez. As salas dos amigos em que já se entrou ficam na opção "salas".
    Uso: JM.amigos.ligado   .cabecaDe(id)   .nomeDe(id)   .enviar(obj, id)   .convidar("xadrez"|"dama"|"sinuca")
-   Mensagens (canal certo): { t: "cen", c } cenário · "conv"/"sim"/"nao" convite · "xz" xadrez (mod_13) · "da" dama (mod_31) · "si" sinuca (mod_32) · "bt" desafio (mod_36) · "arma" { l } armas na mão (mod_35) · "cine" { nome, tipo } filme passando, nome vazio = parou · "bo" boliche (mod_29) · "bk" basquete (mod_33) · "rec" recordes (mod_34) · "ri" Ritmo Neon (mod_39) · "cor" { c, x: [rosto, luz] } aparência · "site" { u } site aberto no cinema (mod_15)
+   Mensagens (canal certo): { t: "cen", c } cenário · "conv"/"sim"/"nao" convite · "xz" xadrez (mod_13) · "da" dama (mod_31) · "si" sinuca (mod_32) · "bt" desafio (mod_36) · "arma" { l } armas na mão (mod_35) · "cine" { nome, tipo } filme passando, nome vazio = parou · "bo" boliche (mod_29) · "bk" basquete (mod_33) · "rec" recordes (mod_34) · "ri" Ritmo Mágico (mod_39) · "cor" { c, x: [rosto, luz] } aparência · "site" { u } site aberto no cinema (mod_15)
    ===================================================================== */
 (function () {
     "use strict";

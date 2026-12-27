@@ -1,6 +1,6 @@
 /* =====================================================================
    salamagia — mod_39_ritmo.js
-   Ritmo Neon: cristais saem do portal no ritmo da música.
+   Ritmo Mágico: cristais saem do arco no ritmo da música.
    - No VR: uma espada de energia em cada mão. O cristal azul é da mão esquerda e o rosa é da direita: corte com um golpe de verdade.
    - No celular ou no computador: quatro trilhas. Toque na coluna quando o cristal chegar ao anel (teclas D F J K).
    - Pontos: a música inteira perfeita vale 10.000 em qualquer nível, para dar para comparar quem joga em níveis diferentes.
@@ -22,7 +22,7 @@
        i abertura · v verso · r refrão · p pausa · f final.   sem = número que decide a melodia */
     const MENOR = [0, 2, 3, 5, 7, 8, 10], DORICA = [0, 2, 3, 5, 7, 9, 10], FRIGIA = [0, 1, 3, 5, 7, 8, 10], TAXA = 32000, INICIO = .35;
     const MUSICAS = [
-        { id: "chuva", nome: "Chuva de Neon", dica: "calma", bpm: 96, tom: 45, esc: MENOR, prog: [0, 5, 2, 6], forma: "ivrvrf", sem: 11 },
+        { id: "chuva", nome: "Chuva Encantada", dica: "calma", bpm: 96, tom: 45, esc: MENOR, prog: [0, 5, 2, 6], forma: "ivrvrf", sem: 11 },
         { id: "orbita", nome: "Corrida Orbital", dica: "animada", bpm: 122, tom: 40, esc: DORICA, prog: [0, 3, 6, 4], forma: "ivrpvrrf", sem: 29 },
         { id: "plasma", nome: "Núcleo de Plasma", dica: "acelerada", bpm: 142, tom: 43, esc: FRIGIA, prog: [0, 0, 5, 1], forma: "ivvrpvrrf", sem: 53 }
     ];
@@ -129,7 +129,7 @@
         const minha = ++vez; pararSom(); mus = m; pontos = seguidas = melhor = certas = perfeitas = prox = 0; notas = []; contou = -1; novoRecorde = false; fase = "prepara"; t0 = agora() + s * 1000; entrar(p); mostrar(); const a = JM.ia.som();
         try { await new Promise(ok => setTimeout(ok, 60)); const g = await preparar(m); if (minha !== vez || !dentro()) return; dur = g.som.duration; const sem = m.sem || 7; notas = (g.P ? daPartitura(g.P, N(), sem) : dasBatidas(m.b, N(), sem)).filter(n => n.t < dur - .3); if (!notas.length) throw new Error("não achei batidas nesta música."); altura = JM.emVR && JM.cabeca ? JM.cabeca.p[1] : 1.6;
             if (!outros.size && (m.minha || !JM.amigos.quantos)) t0 = max(t0, agora() + 2600); tocar(a, g.som); fase = agora() < t0 ? "espera" : "toca"; mostrar(); if (!outros.size) diz(noVR ? "Azul: mão esquerda. Rosa: mão direita." : "Toque na coluna quando o cristal chegar ao anel.");
-        } catch (e) { if (minha !== vez) return; console.warn(e); sair(); diz("⚠️ Ritmo Neon: " + e.message); }
+        } catch (e) { if (minha !== vez) return; console.warn(e); sair(); diz("⚠️ Ritmo Mágico: " + e.message); }
     }
     function tocar(a, som) { if (!a) return; fonte = a.createBufferSource(); volume = a.createGain(); volume.gain.value = .85; fonte.buffer = som; fonte.connect(volume).connect(a.destination); const f = (t0 - agora()) / 1000; if (f >= 0) fonte.start(a.currentTime + f); else fonte.start(a.currentTime, -f); }
     function pararSom() { if (fonte) { try { fonte.stop(); } catch (e) { } fonte.disconnect(); fonte = null; } }
@@ -158,17 +158,17 @@
     /* ---- amigos: tudo conferido ---- */
     const novoAmigo = (id, v) => ({ n: JM.amigos.nomeDe(id), p: 0, c: 0, vr: !!v }), poe = (id, v) => { if (!outros.has(id)) outros.set(id, novoAmigo(id, v)); mostrar(); };
     function doAmigo(id, m) {
-        if (m.a === "abre") { const q = MUSICAS.find(x => x.id === m.m); if (!q) return; const s = clamp(+m.s || 0, 1, 20); convite = { id, m: q.id, vr: !!m.vr, ate: agora() + s * 1000 }; if (!dentro() || fase === "fim") diz("🎵 " + JM.amigos.nomeDe(id) + " vai jogar Ritmo Neon. Chegue nas pistas e entre!"); }
+        if (m.a === "abre") { const q = MUSICAS.find(x => x.id === m.m); if (!q) return; const s = clamp(+m.s || 0, 1, 20); convite = { id, m: q.id, vr: !!m.vr, ate: agora() + s * 1000 }; if (!dentro() || fase === "fim") diz("🎵 " + JM.amigos.nomeDe(id) + " vai jogar Ritmo Mágico. Chegue nas pistas e entre!"); }
         else if (m.a === "ja") { if (convite && convite.id === id) convite.ate = min(convite.ate, agora() + 3400); if ((fase === "espera" || fase === "prepara") && !sou && outros.has(id)) { const t = agora() + 3400; if (t < t0) { t0 = t; if (fase === "espera") { pararSom(); tocar(JM.ia.som(), gravadas.get(mus.id).som); } mostrar(); } } }
         else if (m.a === "entra") { if (dentro() && fase !== "fim" && !mus.minha) { poe(id, m.vr); manda({ a: "estou", vr: noVR }, id); if (sou) diz(JM.amigos.nomeDe(id) + " entrou."); } } else if (m.a === "estou") { if (dentro() && fase !== "fim") poe(id, m.vr); }
         else if (m.a === "pts") { const o = outros.get(id); if (o && Number.isInteger(m.p) && m.p >= o.p && m.p <= 10000) { o.p = m.p; o.c = Number.isInteger(m.c) && m.c >= 0 && m.c < 9999 ? m.c : 0; mostrar(); } } else if (m.a === "sai") saiu(id);
     }
-    function saiu(id) { if (id === null) { outros.clear(); convite = null; } else { if (convite && convite.id === id) convite = null; if (outros.delete(id) && dentro() && fase !== "fim") diz(JM.amigos.nomeDe(id) + " saiu do Ritmo Neon."); } mostrar(); }
+    function saiu(id) { if (id === null) { outros.clear(); convite = null; } else { if (convite && convite.id === id) convite = null; if (outros.delete(id) && dentro() && fase !== "fim") diz(JM.amigos.nomeDe(id) + " saiu do Ritmo Mágico."); } mostrar(); }
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 5: DESENHO, CORTE E TOQUE                 */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    const COR = [0x28c8ff, 0xff3ac0], FORA = trs([0, -20, 0]), LARG = { vr: [.56, .22, -.22, -.56], tela: [.48, .16, -.16, -.48] }, ZT = Z0 + .75; let itens = [], metades = [], estrada = null, aneis = [], mMetade = [], clarao = [0, 0, 0, 0], laminas = [], antes = new Map();
+    const COR = [0x3f8fd0, 0xc8568c], FORA = trs([0, -20, 0]), LARG = { vr: [.56, .22, -.22, -.56], tela: [.48, .16, -.16, -.48] }, ZT = Z0 + .75; let itens = [], metades = [], estrada = null, aneis = [], mMetade = [], clarao = [0, 0, 0, 0], laminas = [], antes = new Map();
     /* onde o cristal n está quando a música está no ponto t. A esquerda de quem olha para o portal é +x */
     function lugar(n, t) { const x = PX[pista] + (noVR ? LARG.vr : LARG.tela)[n.f], k = (n.t - t) / N().chega; return [x, noVR ? altura - (n.a ? .3 : .62) : .72, ZT + (ZP - ZT) * k]; }
     function camera() { if (!dentro() || JM.emVR) return null; const deitado = innerWidth > innerHeight, p = [PX[pista], deitado ? 1.75 : 2.05, Z0 - (deitado ? .75 : .7)], alvo = [PX[pista], deitado ? .85 : .62, ZT + 1.15], d = norm(sub(alvo, p)); return { p, q: qMul(qAxis(Y, PI), qAxis(X, Math.asin(d[1]))) }; }
@@ -193,18 +193,18 @@
             /* cristais à vista */ let k = 0; if (fase === "toca" || fase === "espera") { const ch = N().chega; for (const n of notas) { if (n.t - t > ch) break; if (n.foi === 1 || t - n.t > .3 || k >= itens.length) continue; const it = itens[k++], p = lugar(n, t), e = min(1, (ch - (n.t - t)) * 5) * (noVR ? 1 : .8); it.mesh = mCristal[n.f > 1 ? 1 : 0]; it.M = trs(p, noVR ? Q0 : qAxis(X, .75), [e, e, e]); it.hi = 0; } } for (; k < itens.length; k++) itens[k].M = FORA;
         } else for (const it of itens) if (it.M !== FORA) it.M = FORA;
         for (const m of metades) { if (m.t > .5) { m.it.M = FORA; continue; } m.t += dt; m.p = add(m.p, mul(m.v, dt)); m.v = add(m.v, [0, -5 * dt, 0]); const s = max(.01, 1 - m.t * 2) * (noVR ? 1 : .8); m.it.M = trs(m.p, qMul(qAxis(Z, m.g + (m.s > 0 ? PI : 0)), qAxis(X, m.t * 6 * m.s)), [s, s, s]); }
-        const naTela = dentro() && !noVR; estrada.oculto = !naTela; if (naTela) estrada.M = trs([PX[pista], 0, 0]); aneis.forEach((it, f) => { it.oculto = !naTela; if (!naTela) return; clarao[f] = max(0, clarao[f] - dt * 5); const e = 1 + clarao[f] * .25; it.hi = clarao[f] * .8; it.M = trs([PX[pista] + LARG.tela[f], .7, ZT], qAxis(X, PI / 2), [e, e, 1]); });
+        const naTela = dentro() && !noVR; estrada.oculto = !naTela; if (naTela) estrada.M = trs([PX[pista], 0, 0]); aneis.forEach((it, f) => { it.oculto = !naTela; if (!naTela) return; clarao[f] = max(0, clarao[f] - dt * 5); const e = 1 + clarao[f] * .25; it.hi = clarao[f] * .25; it.M = trs([PX[pista] + LARG.tela[f], .7, ZT], qAxis(X, PI / 2), [e, e, 1]); });
     }
     let mCristal = [];
     function malhas() {
         const hex = r => Array.from({ length: 6 }, (_, i) => [cos(i * PI / 3) * r, sin(i * PI / 3) * r]);
         /* a barra de dentro é deitada no azul e em pé no rosa, para quem confunde as cores */
-        mCristal = COR.map((c, i) => JM.mesh(b => { b.mat(0x1a2230, .3, .5, T.liga).ext(hex(.145), .09); b.mat(c, .4, 0, 0, .9).ring([0, 0, 0], .138, .168, .105, 6); b.mat(0xffffff, .4, 0, 0, .9); i ? b.box(0, 0, 0, .035, .19, .115, .008) : b.box(0, 0, 0, .19, .035, .115, .008); b.mat(c, .4, 0, 0, .6); for (const s of [-1, 1]) i ? b.box(s * .055, 0, 0, .014, .12, .108, .003) : b.box(0, s * .055, 0, .12, .014, .108, .003); }));
-        mMetade = COR.map(c => JM.mesh(b => { const m = hex(.15).filter(p => p[1] > -.001); b.mat(0x1a2230, .3, .5, T.liga).ext(m, .09); b.mat(c, .4, 0, 0, 1).box(0, .004, 0, .29, .02, .1, .004); }));
+        mCristal = COR.map((c, i) => JM.mesh(b => { b.mat(0x2a2230, .6, .1).ext(hex(.145), .09); b.mat(c, .35, 0, 0, .34).ring([0, 0, 0], .13, .17, .105, 6); b.mat(0xf3ecd9, .5, 0, 0, .3); i ? b.box(0, 0, 0, .035, .19, .115, .008) : b.box(0, 0, 0, .19, .035, .115, .008); b.mat(c, .4, 0, 0, .3); for (const s of [-1, 1]) i ? b.box(s * .055, 0, 0, .014, .12, .108, .003) : b.box(0, s * .055, 0, .12, .014, .108, .003); }));
+        mMetade = COR.map(c => JM.mesh(b => { const m = hex(.15).filter(p => p[1] > -.001); b.mat(0x2a2230, .6, .1).ext(m, .09); b.mat(c, .4, 0, 0, .34).box(0, .004, 0, .29, .02, .1, .004); }));
         for (let i = 0; i < 26; i++) itens.push(JM.adicionar(mCristal[0], FORA, { nome: "cristal", cen: "salao" })); for (let i = 0; i < 14; i++) metades.push({ t: 9, it: JM.adicionar(mMetade[0], FORA, { nome: "cristal", cen: "salao" }) });
         /* a estrada das quatro trilhas, só fora do VR */
-        estrada = JM.adicionar(JM.mesh(b => { const L = ZP - ZT + .7, zc = (ZP + ZT - .7) / 2; b.mat(0x0b1019, .25, .3).box(0, .6, zc, 1.32, .03, L, .004); [.65, .32, 0, -.32, -.65].forEach((x, i) => { b.mat(i < 2 ? COR[0] : i > 2 ? COR[1] : 0xc8e8ff, .4, 0, 0, i % 4 ? .35 : .9).box(x, .618, zc, i % 4 ? .008 : .022, .008, L, .002); }); b.mat(0xe8f8ff, .4, 0, 0, .9).box(0, .619, ZT, 1.3, .008, .018, .002); }), null, { nome: "estrada", cen: "salao", oculto: true });
-        for (let f = 0; f < 4; f++) aneis.push(JM.adicionar(JM.mesh(b => b.mat(COR[f > 1 ? 1 : 0], .4, 0, 0, .8).ring([0, 0, 0], .118, .14, .03, 6)), FORA, { nome: "anel", cen: "salao", oculto: true }));
+        estrada = JM.adicionar(JM.mesh(b => { const L = ZP - ZT + .7, zc = (ZP + ZT - .7) / 2; b.mat(0x3a2416, .6, 0, T.madeira).box(0, .6, zc, 1.32, .03, L, .004); [.65, .32, 0, -.32, -.65].forEach((x, i) => { b.mat(i < 2 ? COR[0] : i > 2 ? COR[1] : 0xd8c8a0, .5, 0, 0, i % 4 ? .1 : .3).box(x, .618, zc, i % 4 ? .008 : .022, .008, L, .002); }); b.mat(0xf3ecd9, .5, 0, 0, .35).box(0, .619, ZT, 1.3, .008, .018, .002); }), null, { nome: "estrada", cen: "salao", oculto: true });
+        for (let f = 0; f < 4; f++) aneis.push(JM.adicionar(JM.mesh(b => b.mat(COR[f > 1 ? 1 : 0], .4, 0, 0, .34).ring([0, 0, 0], .118, .14, .03, 6)), FORA, { nome: "anel", cen: "salao", oculto: true }));
     }
     /* o amigo que joga no Quest aparece com as duas espadas (o lugar das mãos vem no pacote de posição do mod_21) */
     function noAmigo(L, g) { const o = outros.get(g.id); if (!o || !o.vr || !g.armasVR) return false; g.armasVR.forEach((a, c) => { if (a) L.push([JM.armas.malha("espada", c ? 0xff3ac0 : 0), trs(a[0], a[1]), 0, g.cen]); }); return true; }
@@ -235,9 +235,9 @@
         const cv = JM.cv, trilha = x => clamp(Math.floor(x / innerWidth * 4), 0, 3); for (const n of ["pointerdown", "pointermove", "pointerup"]) cv.addEventListener(n, e => { if (!dentro() || JM.emVR) return; e.stopImmediatePropagation(); if (n === "pointerdown") { JM.ia.som(); toque(trilha(e.clientX), clamp((agora() - e.timeStamp) / 1000, 0, .1)); } }, true);
         addEventListener("keydown", e => { const f = ["KeyD", "KeyF", "KeyJ", "KeyK"].indexOf(e.code); if (f < 0 || e.repeat || !dentro() || JM.emVR || !document.body.classList.contains("jogando")) return; e.preventDefault(); toque(f); });
         gid("rit-sair").onclick = () => JM.menu.sairDoJogo(); gid("rit-outra").onclick = usar; gid("ri-sair").onclick = () => JM.menu.sairDoJogo(); gid("ri-jogar").onclick = jogar; for (const b of document.querySelectorAll("[data-ri-nivel]")) b.onclick = () => { JM.opcao("nivelRitmo", b.dataset.riNivel); listar(); }; const at = d => { JM.opcao("atrasoRitmo", JM.opcoes.atrasoRitmo + d); listar(); }; gid("ri-menos").onclick = () => at(-20); gid("ri-mais").onclick = () => at(20);
-        gid("ri-arquivo").onchange = e => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) acrescentar(fs); }; document.addEventListener("visibilitychange", () => { if (document.hidden && dentro() && fase !== "fim" && !JM.emVR) { sair(); diz("O Ritmo Neon parou porque o jogo saiu da tela."); } });
+        gid("ri-arquivo").onchange = e => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) acrescentar(fs); }; document.addEventListener("visibilitychange", () => { if (document.hidden && dentro() && fase !== "fim" && !JM.emVR) { sair(); diz("O Ritmo Mágico parou porque o jogo saiu da tela."); } });
     }
-    JM.neon = { usar, jogar, sair, doAmigo, saiu, noAmigo, get jogando() { return dentro(); }, get comAmigos() { return outros.size > 0; }, get poses() { if (!noVR || !dentro()) return null; const o = { d: null, e: null }; for (const [c, p, q] of laminas) o[c ? "e" : "d"] = [p, q]; return o; }, texto: () => convite && convite.ate > agora() ? "Entrar no Ritmo Neon" : "Jogar Ritmo Neon",
+    JM.neon = { usar, jogar, sair, doAmigo, saiu, noAmigo, get jogando() { return dentro(); }, get comAmigos() { return outros.size > 0; }, get poses() { if (!noVR || !dentro()) return null; const o = { d: null, e: null }; for (const [c, p, q] of laminas) o[c ? "e" : "d"] = [p, q]; return o; }, texto: () => convite && convite.ate > agora() ? "Entrar no Ritmo Mágico" : "Jogar Ritmo Mágico",
         /* para os testes */ MUSICAS, NIVEIS, partitura, gravar, pronta, daPartitura, dasBatidas, batidas, acrescentar, lugar, ponto, toque, comecarJa, vr, escolher(id) { escolhida = id; listar(); }, get notas() { return notas; }, get estado() { return { fase, pontos: total(), seguidas, melhor, certas, perfeitas, n: notas.length, dur, pista, mus: mus && mus.id, falta: (t0 - agora()) / 1000, outros: [...outros.values()], minhas: minhas.map(m => m.nome) }; }, adiantar(s) { t0 -= s * 1000; } };
     JM.registrar("ritmo", 92, async function () { malhas(); ligar(); await lerMinhas(); listar(); JM.ganchos.push(animar); });
 })();

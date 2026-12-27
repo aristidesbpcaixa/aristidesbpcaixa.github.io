@@ -6,7 +6,9 @@
      Abrir a mão ou girar o punho = cancelar.
    MENU (mão esquerda): palma virada para o rosto e pinça de polegar com indicador = abre ou esconde a telinha,
      o mesmo gesto do menu dos aplicativos do Quest.
-   ATALHO DO MICROFONE (mão esquerda): encostar o polegar na ponta do dedo médio, com os outros dedos abertos, liga o
+   IR APONTANDO (qualquer mão): encostar o polegar no dedo médio, com o indicador esticado → a seta aparece no chão, para onde o indicador aponta.
+     Girar a mão gira a seta, e é para lá que a pessoa vai ficar virada. Soltar = ir. Encostar também o indicador (os três juntos) = cancelar.
+   ATALHO DO MICROFONE (qualquer mão): encostar o polegar na ponta do dedo mínimo, com os outros dedos abertos, liga o
      microfone para falar com a professora; encostar de novo = terminei de falar.
    COM OS CONTROLES: alavanca esquerda = andar; direita para os lados = girar; para a frente = mirar e
      soltar para ir; para trás = passo para trás. Botão B ou Y = abre ou esconde a telinha. Botão A ou X = trocar de arma.
@@ -40,7 +42,7 @@
         mSeta = JM.mesh(b => b.mat(...claro).ext([[-.008, .011], [.008, .011], [0, .022]], .002));
         mPt = JM.mesh(b => b.mat(...claro).cyl([0, 0, -.001], [0, 0, .001], .006, .006, 16));
         mRay = JM.mesh(b => b.mat(...ouro).cyl([0, 0, 0], [0, 0, -1], .0016, .0006, 6));
-        /* microfone que aparece sobre a mão esquerda enquanto ele está ligado */
+        /* microfone que aparece sobre a mão que ligou, enquanto ele está ligado */
         mMic = JM.mesh(b => { b.mat(0xe01b24, .5, 0, 0, .9).cyl([0, 0, 0], [0, .02, 0], .009, .009, 16).ball([0, 0, 0], .009, 12).ball([0, .02, 0], .009, 12); b.mat(...claro).cyl([0, -.024, 0], [0, -.009, 0], .002, .002, 8).cyl([0, -.026, 0], [0, -.024, 0], .009, .009, 16); });
         /* cabo do controle, dentro da mão fechada */
         mCabo = JM.mesh(b => { b.mat(0x4a4e5a, .45, .1, 0, .03).tube([[0, 0, .045], [0, 0, .02], [0, 0, -.02], [0, 0, -.045]], [.009, .0115, .012, .012], 14); b.mat(0x6a6f7c, .4, .1, 0, .04).cyl([0, 0, -.045], [0, 0, -.054], .017, .019, 20).cyl([0, 0, -.058], [0, 0, -.068], .006, .008, 12); });
@@ -84,27 +86,47 @@
         }
     }
     /* arco parabólico da mão até o chão; devolve o destino [x,z] */
-    function arco(p0, d, cab) {
+    function arco(p0, d, cab, s = 1) {
         let v = mul(norm([d[0], min(d[1], .55), d[2]]), 5.2), p = [...p0]; const ps = [p];
         for (let i = 0; i < 75; i++) { v = [v[0], v[1] - 9.8 * .02, v[2]]; p = add(p, mul(v, .02)); p[1] = min(p[1], 3.2); if (JM.castelo.solido(p[0], p[2])) { p[0] = ps[ps.length - 1][0]; p[2] = ps[ps.length - 1][2]; v[0] = v[2] = 0; } ps.push(p); if (p[1] <= .01) break; }
         const a = dentro(p[0], p[2]);
         for (let i = 0; i < ps.length - 1; i += 2) { const s = sub(ps[i + 1], ps[i]), L = len(s); if (L > 1e-3) JM.extras.push([mDash, trs(ps[i], qFromTo([0, 0, -1], mul(s, 1 / L)), [1, 1, L])]); }
-        JM.extras.push([mAlvo, trs([a[0], .004, a[1]], qFromTo([0, 0, -1], cab.f))]); return a;
+        JM.extras.push([mAlvo, trs([a[0], .004, a[1]], qFromTo([0, 0, -1], cab.f), [s, 1, s])]); return a;
     }
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 4: MICROGESTOS (polegar sobre a lateral do indicador) */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* Ajuste fino aqui, em metros e segundos (mesmos valores do Arsenal): */
-    const G = { toca: .0035, solta: .0095, desliza: .012, toque: .009, tempo: .45, punho: 1.3, abre: 1.55, rolar: PI / 4, mic: .006, micSolta: .02, micTempo: .15, menu: .006, menuSolta: .025, menuTempo: .1 };
+    const G = { toca: .0035, solta: .0095, desliza: .012, toque: .009, tempo: .45, punho: 1.3, abre: 1.55, rolar: PI / 4, mic: .008, micSolta: .022, micTempo: .15, nav: .008, navSolta: .024, navTempo: .12, tres: .009, navMorto: .21, navGiro: 2.2, menu: .006, menuSolta: .025, menuTempo: .1 };
     const DEDOS = ["index-finger", "middle-finger", "ring-finger", "pinky-finger"];
-    /* polegar encostado no dedo médio (mão esquerda), com indicador, anelar e mínimo fora da pinça: liga ou desliga o microfone */
-    function atalhoMic(h, t, m, cv, dt) {
-        const d = m ? len(sub(t.p, m.p)) - t.r - m.r : 9, livre = !h.loc && !h.leva && !h.peca && !h.arma && !h.vr && !h.arr && !(h.pertoP && h.ponto);
+    const livreDe = h => !h.loc && !h.leva && !h.peca && !h.arma && !h.vr && !h.arr && !h.mod && !h.palma && !(h.pertoP && h.ponto);
+    /* polegar encostado no dedo mínimo, com indicador, médio e anelar abertos: liga ou desliga o microfone */
+    let micLado = "left";
+    function atalhoMic(h, t, m, cv, dt, lado) {
+        const d = m ? len(sub(t.p, m.p)) - t.r - m.r : 9;
         if (d > G.micSolta) { h.mic = 0; return; }
         if (h.mic < 0 || d > G.mic) return;   /* já disparou: só vale de novo depois de afastar os dedos */
-        if (!livre || h.pin < .03 || cv[0] < 1.4 || cv[2] < 1.4 || cv[3] < 1.3) { h.mic = 0; return; }
-        h.mic = (h.mic || 0) + dt; if (h.mic >= G.micTempo) { h.mic = -1; JM.aula.atalho(); }
+        if (!livreDe(h) || h.nav || h.pin < .03 || cv[0] < 1.4 || cv[1] < 1.4 || cv[2] < 1.3) { h.mic = 0; return; }
+        h.mic = (h.mic || 0) + dt; if (h.mic >= G.micTempo) { h.mic = -1; micLado = lado; JM.aula.atalho(); }
+    }
+    /* polegar com o dedo médio: a seta vai para onde o indicador aponta. h.nav = { t, fim (cancelado), a0 (giro da mão no começo), giro, l: [[tempo, destino, giro], …] } */
+    function navegar(h, t, I, A, K, m, cv, dt, cab, lado) {
+        const dm = m ? len(sub(t.p, m.p)) - t.r - m.r : 9, di = h.pin - t.r - I.r, pode = livreDe(h) && !JM.neon.jogando && !(JM.armas && JM.armas.ocupa(lado)); let N = h.nav;
+        if (!N) {
+            if (dm > G.navSolta) h.navSolto = true; if (!h.navSolto || dm > G.nav || !pode || di < .018 || cv[0] < 1.5 || [...maos.values()].some(o => o !== h && (o.nav || o.loc))) return;
+            N = h.nav = { t: 0, fim: false, giro: 0, l: [] }; h.navSolto = false;
+        }
+        N.t += dt; if (!N.fim && (di < G.tres || !pode)) { N.fim = true; som(200, .05); }
+        if (dm > G.navSolta) {   /* soltou: vale o lugar de um instante antes, porque abrir os dedos mexe a mão */
+            h.nav = null; h.navSolto = true; if (N.fim || !N.l.length) return; const x = N.l.find(o => o[0] >= N.t - .1) || N.l[N.l.length - 1]; teleportar(x[1]); if (viagem && abs(x[2]) > .01) viagem.g = Math.atan2(-cab.f[0], -cab.f[2]) + x[2]; return;
+        }
+        if (N.fim || N.t < G.navTempo) return;
+        const d = norm(sub(I.p, A.p)); N.dir = N.dir ? norm(mix3(N.dir, d, 1 - Math.exp(-dt * 12))) : d;
+        /* giro da mão em volta da direção do indicador; nos primeiros 12 graus nada muda, para a mão poder tremer */
+        const F = N.dir, dl = norm(cross(F, abs(F[1]) > .95 ? cab.f : Y)), al = cross(dl, F), n = norm(sub(A.p, K.p)), a = Math.atan2(dot(n, al), dot(n, dl)); if (N.a0 === undefined) { N.a0 = a; som(420, .06); }
+        const v = Math.atan2(sin(a - N.a0), cos(a - N.a0)), quer = clamp(abs(v) < G.navMorto ? 0 : (v - Math.sign(v) * G.navMorto) * G.navGiro, -PI, PI); N.giro += (quer - N.giro) * (1 - Math.exp(-dt * 14)); if (abs(N.giro) < .01 && !quer) N.giro = 0;
+        const dest = arco(I.p, F, { f: qRot(qAxis(Y, N.giro), cab.f) }, 1.5); N.l.push([N.t, dest, N.giro]); while (N.l[0][0] < N.t - .3) N.l.shift();
     }
     /* palma esquerda para o rosto + pinça com o indicador (os outros dedos abertos): abre ou esconde a telinha */
     function atalhoMenu(h, t, I, w, A, K, cv, dt, cab) {
@@ -116,14 +138,14 @@
     function gestos(fr, s, h, dt, cab, W, WQ) {
         const J = n => { const j = s.hand.get(n), p = j && fr.getJointPose(j, ref); return p && { p: W(p.transform.position), q: WQ(p.transform.orientation), r: p.radius || .008 }; };
         const w = J("wrist"), t = J("thumb-tip"), A = J("index-finger-phalanx-proximal"), B = J("index-finger-phalanx-intermediate"), C = J("index-finger-phalanx-distal"), I = J("index-finger-tip"), K = J("pinky-finger-phalanx-proximal");
-        if (!w || !t || !A || !B || !C || !I || !K) { h.loc = false; h.tq = null; h.fech = 0; return; }
+        if (!w || !t || !A || !B || !C || !I || !K) { h.loc = false; h.tq = h.nav = null; h.fech = 0; return; }
         const cv = DEDOS.map(d => { const a = J(d + "-phalanx-proximal"), b = J(d + "-tip"); return a && b ? len(sub(b.p, w.p)) / len(sub(a.p, w.p)) : 9; });
         h.dedo = I.p; h.pol = t.p; h.ponta = cv[0] > 1.55;   /* ponta do indicador e se ele está esticado (para tocar na telinha) */
         const lim = h.fech ? G.abre : G.punho, fechou = cv[1] < lim && cv[2] < lim && cv[3] < lim && cv[0] < 1.75; h.pin = len(sub(t.p, I.p));
-        if (s.handedness === "left") {
-            if (!h.loc) atalhoMenu(h, t, I, w, A, K, cv, dt, cab); else h.palma = false;
-            atalhoMic(h, t, J("middle-finger-tip"), cv, dt);
-            if (JM.ia.gravando) { const e = 1.2 + 1.3 * JM.aula.volume; JM.extras.push([mMic, trs(add(I.p, [0, .075, 0]), Q0, [e, e, e])]); }
+        if (s.handedness === "left") { if (!h.loc && !h.nav) atalhoMenu(h, t, I, w, A, K, cv, dt, cab); else h.palma = false; }
+        navegar(h, t, I, A, K, J("middle-finger-tip"), cv, dt, cab, s.handedness); atalhoMic(h, t, J("pinky-finger-tip"), cv, dt, s.handedness);
+        {
+            if (JM.ia.gravando && s.handedness === micLado) { const e = 1.2 + 1.3 * JM.aula.volume; JM.extras.push([mMic, trs(add(I.p, [0, .075, 0]), Q0, [e, e, e])]); }
         }
         h.fech = fechou ? (h.fech || 0) + dt : 0; h.aberta = fechou ? 0 : (h.aberta || 0) + dt;
         const right = s.handedness !== "left", F = norm(sub(A.p, w.p)), n = norm(sub(A.p, K.p)), La = mul(norm(cross(n, F)), right ? 1 : -1), u = norm(add(mul(norm(sub(C.p, B.p)), .6), La)), f = mul(norm(cross(u, n)), right ? 1 : -1);
@@ -135,7 +157,7 @@
         if (!h.tq) h.dir = h.dir ? norm(mix3(h.dir, alvo, 1 - Math.exp(-dt * 12))) : alvo;
         const rol = Math.asin(clamp(qRot(w.q, X)[1], -1, 1));
         if (h.loc && (h.aberta > .3 || abs(rol - h.rol0) > G.rolar)) { h.loc = false; h.tq = null; som(200, .04); }
-        let ev = null; const pode = fechou && h.fech > .18 && !h.peca && !h.leva && !h.mod && !h.arma && !h.vr && !JM.neon.jogando && !(JM.armas && JM.armas.ocupa(s.handedness));   /* segurando uma peça de xadrez, a telinha ou a arma da luta não é gesto de andar */
+        let ev = null; const pode = fechou && h.fech > .18 && !h.nav && !h.peca && !h.leva && !h.mod && !h.arma && !h.vr && !JM.neon.jogando && !(JM.armas && JM.armas.ocupa(s.handedness));   /* segurando uma peça de xadrez, a telinha ou a arma da luta não é gesto de andar */
         const rel = sub(t.p, B.p), x = dot(rel, u), y = dot(rel, f);
         if (!pode) h.tq = null;
         else if (h.tq) {
@@ -167,7 +189,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     const OSSOS = [["wrist", "thumb-metacarpal", "thumb-phalanx-proximal", "thumb-phalanx-distal", "thumb-tip"], ...DEDOS.map(d => ["wrist", d + "-metacarpal", d + "-phalanx-proximal", d + "-phalanx-intermediate", d + "-phalanx-distal", d + "-tip"])];
     function desenharMao(fr, s, h, W) {
-        const br = h.loc ? .35 : 0, P = {};
+        const br = h.loc || h.nav && !h.nav.fim ? .35 : 0, P = {};
         for (const c of OSSOS) {
             let a = null;
             for (const n of c) {
@@ -211,7 +233,7 @@
     }
     /* raio até a telinha (mod_11) ou o xadrez (mod_13); só aparece quando está apontando para um deles */
     function apontar(h) {
-        if (!JM.painelVR || h.loc || !h.rp) { h.painel = h.alca = null; return; }
+        if (!JM.painelVR || h.loc || h.nav || !h.rp) { h.painel = h.alca = null; return; }
         const L = JM.painelVR.apontar(h) || !h.alca && (!h.ponto && JM.mods && JM.mods.vivos.size && JM.mods.apontar(h) || JM.xadrez && JM.xadrez.apontar(h) || JM.dama && JM.dama.apontar(h));
         if (L) JM.extras.push([mRay, trs(h.rp, qFromTo([0, 0, -1], h.rd), [1, 1, L])]);
     }
@@ -228,7 +250,7 @@
             const g = s.gripSpace && fr.getPose(s.gripSpace, ref), r = s.targetRaySpace && fr.getPose(s.targetRaySpace, ref);
             if (r) { h.rp = W(r.transform.position); h.rd = qRot(WQ(r.transform.orientation), [0, 0, -1]); }
             if (s.hand && fr.getJointPose) { gestos(fr, s, h, dt, cab, W, WQ); const n = JM.extras.length; desenharMao(fr, s, h, W); guardarOssos(h, n); apontar(h); continue; }
-            h.fech = 0; h.loc = h.palma = false; h.dedo = null;   /* trocou a mão pelo controle: esquece os gestos */
+            h.fech = 0; h.loc = h.palma = false; h.dedo = h.nav = null;   /* trocou a mão pelo controle: esquece os gestos */
             const T0 = (g || r) && (g || r).transform; if (T0) { h.p = W(T0.position); h.q = WQ(T0.orientation); h.base = { p: h.p, f: h.rd || [0, 0, -1], u: qRot(h.q, [0, 0, -1]) }; const n = JM.extras.length; maoDoControle(s, h, dt); guardarOssos(h, n); }
             controle(s, h, dt, cab); if (!h.tp) apontar(h);
         }
@@ -242,11 +264,11 @@
     JM.loco = {
         audio, som, get viajando() { return !!viagem; },
         /* passou por uma porta: o que estava guardado vai para as medidas da sala nova (mod_22) */
-        cruzou(P, V) { if (viagem && !viagem.foi) { const a = P([viagem.a[0], 0, viagem.a[1]]); viagem.a = [a[0], a[2]]; } if (passoA) passoA.d = V(passoA.d); for (const h of maos.values()) { h.dir = h.dest = null; } },
+        cruzou(P, V) { if (viagem && !viagem.foi) { const a = P([viagem.a[0], 0, viagem.a[1]]); viagem.a = [a[0], a[2]]; } if (passoA) passoA.d = V(passoA.d); for (const h of maos.values()) { h.dir = h.dest = null; if (h.nav) h.nav.l = []; } },
         iniciar(s, r) {
             ses = s; ref = r; zerar();
             /* pinça (mãos) ou gatilho (controles) = arrastar a telinha pela alça, pegar uma peça de xadrez ou apertar na telinha; segurar e arrastar = mover a peça ou rolar */
-            s.addEventListener("selectstart", e => { const h = maos.get(e.inputSource); if (!h || h.loc || h.tp || h.palma || h.fech > 0 && h.pin > .03) return; if (JM.painelVR && JM.painelVR.agarrar(h)) return; if (JM.vr && JM.vr.pegar(h)) return; if (JM.mods && JM.mods.vivos.size && JM.mods.pegar(h)) return; if (JM.xadrez && JM.xadrez.pegar(h)) return; if (JM.dama && JM.dama.pegar(h)) return; if (JM.armas && !h.ponto && JM.armas.pinca(h)) return; if (JM.painelVR) JM.painelVR.apertar(h); });
+            s.addEventListener("selectstart", e => { const h = maos.get(e.inputSource); if (!h || h.loc || h.nav || h.tp || h.palma || h.fech > 0 && h.pin > .03) return; if (JM.painelVR && JM.painelVR.agarrar(h)) return; if (JM.vr && JM.vr.pegar(h)) return; if (JM.mods && JM.mods.vivos.size && JM.mods.pegar(h)) return; if (JM.xadrez && JM.xadrez.pegar(h)) return; if (JM.dama && JM.dama.pegar(h)) return; if (JM.armas && !h.ponto && JM.armas.pinca(h)) return; if (JM.painelVR) JM.painelVR.apertar(h); });
             for (const ev of ["select", "selectend"]) s.addEventListener(ev, e => { const h = maos.get(e.inputSource); if (!h) return; if (h.vr) { if (ev === "selectend") JM.vr.soltar(h); } else if (h.mod) JM.mods.soltar(h); else if (h.peca) { JM.xadrez.soltar(h); JM.dama.soltar(h); } else if (h.arma) JM.armas.soltaPinca(h); else if (JM.painelVR) JM.painelVR.soltar(h); });
         },
         fim() { ses = ref = null; zerar(); },

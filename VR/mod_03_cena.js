@@ -1,6 +1,6 @@
 /* =====================================================================
    salamagia — mod_03_cena.js
-   Cena: shader (metal, painéis, telas de dados, tecido, madeira), câmera de prévia na tela,
+   Cena: shader gótico (velas, pedra, veludo, madeira), câmera de prévia na tela,
    laço de desenho e sessão de VR (Meta Quest). As mãos e a locomoção ficam no mod_08_maos.js.
    Ganchos: JM.ganchos.push(function(dt, t){...}) roda a cada quadro (animações dos outros módulos).
    ===================================================================== */
@@ -25,7 +25,7 @@ float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){
  if(vM.z>22.5&&vM.z<23.5){vec3 a=texture(uX,(gl_FragCoord.xy-uVp.xy)/uVp.zw).rgb;o=vec4(a*vec3(.93,.98,1.),1.);return;} /* espelho: a imagem refletida, no mesmo ponto da tela */
  if(vM.z>10.5&&vM.z<11.5){o=vec4(texture(uX,vU).rgb*uFa,1.);return;} /* tela de cinema: a imagem como ela é, sem luz da sala */
- vec3 N=normalize(vN),V=normalize(uE-vW),C=vC,k=abs(vK),G=vec3(0.);float R=vM.x,Me=vM.y,E=vM.w;int t=int(vM.z+.5);
+ vec3 N=normalize(vN),V=normalize(uE-vW),C=vC,k=abs(vK);float R=vM.x,Me=vM.y,E=vM.w;int t=int(vM.z+.5);
  vec2 q=k.y>.6?vL.xz:(k.x>.6?vL.zy:vL.xy);
  vec4 n1=texture(uN,q*.45),n2=texture(uN,q*2.3+.37);
  if(t==1){ /* piso de lajes */
@@ -59,28 +59,6 @@ void main(){
   float g=step(abs(vU.y-.16),.014)+step(abs(vU.y-.58*(.68+.3*h2)),.012);C=mix(K,vec3(.62,.42,.12),min(g,1.)*.8)*(.7+.5*n2.r)*(.35+.65*sin(f*3.14));
   C*=1.-.94*smoothstep(-.005,.005,vU.y-(.68+.3*h2));R=.65;
  }else if(t==16){ float w=texture(uN,vL.xz*.8+uT*.03).r*texture(uN,vL.zx*1.1-uT*.024).r;C*=.5+2.2*w;R=.12;E*=.4+2.4*w;
- }else if(t==19){ /* piso de placas de metal, com partes molhadas que refletem e linhas de luz */
-  vec2 g=vL.xz/1.6,f=fract(g),w=fwidth(g);float h=hs(floor(g)),e=min(min(f.x,1.-f.x),min(f.y,1.-f.y))*1.6,px=max(w.x,w.y)*1.6;
-  C*=(.62+.45*h)*(.7+.4*n1.r)*(.88+.24*n2.r);C=mix(C*.18,C,smoothstep(.004,.012+px,e));
-  if(h>.74){float s=abs(fract(vL.x*9.)-.5);C*=mix(1.,.45+1.1*smoothstep(.12,.3,s),clamp(1.-px*4.,0.,1.));}
-  R=mix(.62,.2,smoothstep(.42,.7,n1.r));
-  vec2 k2=vL.xz/3.2+.5,d2=abs(fract(k2)-.5)*3.2,lk=floor(k2);d2=1.6-d2;float a=hs(vec2(lk.x,3.)),b=hs(vec2(lk.y,8.));
-  float lx=(1.-smoothstep(.008,.014+px,d2.x))*step(.45,a),lz=(1.-smoothstep(.008,.014+px,d2.y))*step(.55,b);
-  float p1=pow(.5+.5*sin(vL.z*.9-uT*1.6+a*30.),12.),p2=pow(.5+.5*sin(vL.x*.9+uT*1.4+b*30.),12.);
-  G+=vec3(.02,.42,.75)*lx*(.35+1.6*p1)+vec3(.75,.06,.5)*lz*(.25+1.5*p2);
- }else if(t==20){ /* parede de painéis de metal */
-  vec2 g=q/vec2(1.375,1.175),f=fract(g);vec2 id=floor(g);float h=hs(id),h2=hs(id+17.),px=max(fwidth(q.x),fwidth(q.y));vec2 m=min(f,1.-f)*vec2(1.375,1.175);float e=min(m.x,m.y);
-  C*=(.7+.5*h)*(.78+.3*n1.r)*(.85+.3*n2.r);C=mix(C*.16,C,smoothstep(.006,.016+px,e));
-  float in1=smoothstep(.12,.128+px,e);C*=mix(1.,h2>.5?.62:1.18,in1);C=mix(C,C*.35,(1.-smoothstep(.0,.007+px,abs(e-.124)))*.8);
-  if(h>.7&&h2>.4){float s=abs(fract(q.y*14.)-.5);C*=mix(1.,.35+1.2*smoothstep(.1,.35,s),in1*clamp(1.-px*9.,0.,1.));}
-  R=.5+.3*n2.r;
-  if(h2<.2){vec2 c=fract(q*vec2(9.,9.))-.5;vec2 ci=floor(q*vec2(9.,9.));float on=step(.62,hs(ci))*step(.25,fract(hs(ci+3.)*7.+uT*.35));float z=(1.-smoothstep(.1,.16,length(c)))*step(.2,e)*on;G+=mix(vec3(.05,.7,.9),vec3(1.,.45,.08),step(.75,hs(ci+9.)))*z*.8;}
-  float l1=1.-smoothstep(.012,.02+px,abs(vL.y-3.58)),l2=1.-smoothstep(.014,.024+px,abs(vL.y-.1));G+=vec3(.03,.6,1.)*l1*.9+vec3(1.,.08,.62)*l2*.8;
- }else if(t==21){ /* liga de metal escovado, dos móveis */
-  C*=(.72+.4*texture(uN,vec2(q.x*.35+q.y*.1,q.y*7.)).r)*(.8+.35*n1.r);R=min(1.,R*(.8+.4*n2.r));
- }else if(t==22){ /* tela de dados: colunas de luz que mudam sozinhas */
-  vec2 g=q*vec2(34.,17.),ci=floor(g),f=fract(g);float col=hs(vec2(ci.x,2.)),t2=floor(uT*(.6+2.*col)+col*9.),on=step(.52,hs(vec2(ci.x,ci.y+t2))),px=clamp(1.2-fwidth(g.y)*1.5,0.,1.);
-  float b=step(.18,f.x)*step(.25,f.y)*on;G+=C*mix(.28,b*(.25+.9*hs(ci+t2)),px)*1.5*E;C*=.12;E=0.;R=.3;
  }else if(t==18){ /* cúpula de estrelas: pintura mágica no teto */
   vec2 s=vec2(atan(vL.x,vL.y-1.5)*7.,vL.z*1.15);vec2 g=floor(s*3.);float h=hs(g);vec2 f=fract(s*3.)-.5-(vec2(hs(g+3.),hs(g+7.))-.5)*.6;
   float st=smoothstep(.13*h,0.,length(f))*step(.8,h)*(.55+.45*sin(uT*(1.+3.*hs(g+1.))+h*40.));float nb=texture(uN,s*.035).r*texture(uN,s*.09+.3).r;
@@ -98,9 +76,9 @@ void main(){
  L+=uAmb*ao*D*up;
  if(t==4)L+=C*pow(1.-nv,3.)*(uLC[0].rgb*.12+uAmb*2.);
  if(t==10){L=L*.3+C*E*(.7+.3*sin(uT*2.+vL.y*9.))+C*pow(1.-nv,2.)*1.1;E=0.;}
- L+=C*E*3.+G*2.4;L+=uHi*(.2+pow(1.-nv,2.)*1.1);
+ L+=C*E*3.;L+=uHi*(.2+pow(1.-nv,2.)*1.1);
  if(t==7){vec4 a=texture(uX,vU);float lum=dot(L,vec3(.33));L=a.rgb*a.rgb*(.34+lum*.8+uBr);}
- float dist=length(uE-vW);L=mix(L,vec3(.012,.017,.032),1.-exp(-dist*.045));
+ float dist=length(uE-vW);L=mix(L,vec3(.012,.01,.016),1.-exp(-dist*.05));
  L*=uFa; /* escurece no teleporte */
  L=(L*(2.51*L+.03))/(L*(2.43*L+.59)+.14);
  o=vec4(pow(clamp(L,0.,1.),vec3(1./2.2))+(n2.g-.5)/200.,1.);}`;
@@ -144,10 +122,10 @@ void main(){
     JM.quadroTex = null;   /* preenchido pelo mod_02 (ou mod_05_quadro) */
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* BLOCO 3: LUZES E DESENHO                       */
+    /* BLOCO 3: LUZES (velas) E DESENHO               */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* luzes de cada sala: até 22 de { p:[x,y,z], c:[r,g,b], fl:velocidade do tremular }, no mod_18 e no mod_23. JM.luzes = as da sala atual. */
-    const amb = [.078, .09, .122];
+    const amb = [.035, .04, .06];
     let tempo = 0, brilhoQuadro = 0;
     JM.ajustes = { brilhoQuadro: 0, penumbra: 0 };
 
@@ -157,7 +135,7 @@ void main(){
         const P = [], C = [], filme = 1 - .85 * (JM.ajustes.penumbra || 0);   /* durante o filme baixam as luzes perto do telão (cine) */
         let l = (id === JM.cenario ? JM.luzes : JM.cenarios.luzes(id)).slice(0, 22), fora = 1e9; const e = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p, longe = x => hypot(x.p[0] - e[0], x.p[2] - e[2]) - (x.r || 0);
         if (l.length > 8) { const d = l.map(longe).sort((a, b) => a - b); fora = d[BRILHAM]; }
-        for (const x of l) { const k = .72 * JM.opcoes.brilho / 100 * (x.cine ? filme : 1) * (x.fl ? 1 + .09 * sin(t * x.fl * 6 + x.p[0] * 2.3) + .05 * sin(t * x.fl * 13.1 + x.p[2] * 5.1) : 1); P.push(...x.p); C.push(x.c[0] * k, x.c[1] * k, x.c[2] * k, min(1, max(0, (fora - longe(x)) / 1.5))); }
+        for (const x of l) { const k = .72 * JM.opcoes.brilho / 100 * (x.cine ? filme : 1) * (x.fl ? 1 + .035 * sin(t * x.fl * 1.3 + x.p[0] * 2.3) + .02 * sin(t * x.fl * 2.9 + x.p[2] * 5.1) : 1); P.push(...x.p); C.push(x.c[0] * k, x.c[1] * k, x.c[2] * k, min(1, max(0, (fora - longe(x)) / 1.5))); }
         if (!l.length) { P.push(0, -50, 0); C.push(0, 0, 0, 0); } gl.uniform3fv(main.u.uLP, P); gl.uniform4fv(main.u.uLC, C); gl.uniform1i(main.u.uNL, P.length / 3);
     }
     /* textura usada pelo material T.quadro: a do quadro-negro ou a do próprio objeto (it.tex) */

@@ -1,11 +1,12 @@
 /* =====================================================================
    salamagia — mod_37_vr.js
-   O que o jogador do Quest vê e toca além da telinha: avisos no ar, plaquinhas de botão (usar o que está perto, sair do jogo, sacar a arma) e o placar do minijogo.
+   O que o jogador do Quest vê e toca além da telinha: os botões fixos dos jogos, os avisos curtos e o placar do minijogo.
    Também é daqui o "pegar, mexer e soltar" dos minijogos no VR, igual com controle (gatilho) e sem controle (pinça).
-   - Plaquinhas: tocar com a ponta do dedo, ou apontar e fazer a pinça / apertar o gatilho. Ficam à esquerda; somem com a telinha aberta e na luta.
+   - Nenhum botão flutua em volta da pessoa. Cada jogo tem um botão preso na mesa ou num bloco de pedra (JM.BOTOES, no mod_22): tocar com a ponta do dedo,
+     ou apontar e fazer a pinça / apertar o gatilho, abre a telinha na tela daquele jogo. Jogar, sair, opções e armas ficam todos na telinha (acoes).
    - Minijogo no VR: o módulo dele chama JM.vr.entrar(jogo, [x, z], rumo) e JM.vr.sair(jogo). jogo = {
        pegar(h) -> true se pegou · mexer(h, p, dt) a cada quadro · soltar(h, v, p) v = velocidade da mão, em m/s; h = null se a mão sumiu
-       placar() -> { p: [x, y, z], giro: rumo ou null (vira para quem olha), t: título, l: [linhas] } · avisoY = altura do aviso em relação aos olhos (opcional) · botoes() -> [{ t, faz }] · centro: [x, z], raio · limpo() -> true quando as plaquinhas atrapalham (opcional) }
+       placar() -> { p: [x, y, z], giro: rumo ou null (vira para quem olha), t: título, l: [linhas] } · avisoY = altura do aviso em relação aos olhos (opcional) · botoes() -> [{ t, faz }] · centro: [x, z], raio · limpo() -> true quando os botões não devem responder (opcional) }
    Uso: JM.vr.mao(h) = ponto de pegar   JM.vr.fora(jogo) = a pessoa foi embora do lugar do jogo   JM.vr.aviso(texto)
    ===================================================================== */
 (function () {
@@ -35,33 +36,61 @@
     const fora = j => jogo !== j || !JM.emVR || !JM.cabeca || JM.cenario !== "salao" || relogio - desde > 1.5 && hypot(JM.cabeca.p[0] - j.centro[0], JM.cabeca.p[2] - j.centro[1]) > j.raio;
     /* começou a pinça ou o gatilho (mod_08) */
     function pegar(h) {
-        if (h.placa >= 0 && placas[h.placa]) { h.vr = true; acionar(h.placa); return true; } if (h.ponto || h.alca || !jogo || preso) return false; const p = mao(h); if (!p || !jogo.pegar(h, p)) return false; preso = { h, p }; h.vr = true; JM.pulso(h, .4, 30); return true;
+        if (h.botao >= 0) { h.vr = true; apertar(h.botao, h); return true; } if (h.ponto || h.alca || !jogo || preso) return false; const p = mao(h); if (!p || !jogo.pegar(h, p)) return false; preso = { h, p }; h.vr = true; JM.pulso(h, .4, 30); return true;
     }
     function soltar(h) { h.vr = false; if (!preso || preso.h !== h) return; const p = mao(h) || preso.p, v = velocidade(h); preso = null; if (jogo) jogo.soltar(h, v, p); }
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* BLOCO 3: PLAQUINHAS                             */
+    /* BLOCO 3: BOTÕES FIXOS E AÇÕES DA TELINHA        */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    const PW = .34, PH = .078, VAO = .014, MAXIMO = 4; let placas = [], itens = [], cx = null, tex = null, raio = null, marca = "", lugar = null, giro = 0, apertou = 0;
-    function quais() {
-        if (!gid("tela").classList.contains("mini") || JM.batalha.lutando || jogo && jogo.limpo && jogo.limpo() || preso || relogio - apertou < .35) return []; const l = [], a = JM.menu.jogoAtual();
-        if (jogo) l.push(...jogo.botoes()); else { const c = JM.painel.perto(); if (c) l.push({ t: typeof c.t === "function" ? c.t() : c.t, faz: c.faz }); if (JM.batalha.convite && !(c && c.t && l[0].t === "Entrar na luta")) l.push({ t: "Entrar na luta", faz: JM.batalha.usar }); if (JM.armas.levando.length && !a) l.push({ t: JM.armas.sacada ? "Guardar a arma" : "Sacar a arma", faz: () => JM.armas.sacar(!JM.armas.sacada) }); if (JM.armas.sacada && JM.armas.ativa.t === "laser" && !a) l.push({ t: "Cartucho: " + JM.armas.CARTUCHOS[JM.armas.cartucho].nome, faz: JM.armas.trocarCartucho }); }
-        if (a) l.push({ t: "Sair " + a.nome, faz: () => JM.menu.sairDoJogo(), sai: true }); return l.slice(0, MAXIMO);
+    const BOT = JM.BOTOES, BW = .1, BH = .055, LONGE = 2.4; let itens = [], raio = null, apertou = -9, qual = "", marca = "";   /* BW, BH = meia largura e meia altura do botão; qual = jogo aberto na página "lugar" */
+    const TELA = { xadrez: "xadrez", dama: "dama", cinema: "cinema", aula: "aula", desafio: "desafio", armas: "armas", ritmo: "ritmo" }, DELE = { boliche: () => JM.boliche.jogando, sinuca: () => JM.sinuca.jogando, basquete: () => JM.basquete.jogando, espelho: () => JM.espelho.aberto };
+    /* os botões dormem na luta, com uma peça na mão e no meio da música */
+    const dormem = () => JM.cenario !== "salao" || JM.batalha.lutando || !!preso || !!(jogo && jogo.limpo && jogo.limpo()) || relogio - apertou < .5;
+    function apertar(i, h) {
+        const o = BOT[i]; if (!o || dormem()) return; apertou = relogio; itens[i].fundo = 1; JM.pulso(h, .6, 40); JM.armas.som(620, 620, .07, "sine", .06); JM.ia.som(); abrir(o.id);
     }
-    function pintar(on) {
-        cx.clearRect(0, 0, 640, 640); placas.forEach((b, i) => { const y = i * 160; cx.fillStyle = b.sai ? "#7a1a24" : "#1f4f70"; cx.fillRect(0, y, 640, 147); cx.strokeStyle = i === on ? "#ffffff" : b.sai ? "#ff8a7a" : "#4ac0ff"; cx.lineWidth = i === on ? 14 : 8; cx.strokeRect(6, y + 6, 628, 135); cx.fillStyle = "#f7f2e0"; cx.font = "700 56px Georgia,serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(b.t, 320, y + 76, 590); }); tex.atualizar();
+    /* telinha na página do jogo, na frente de quem apertou */
+    function abrir(id) { if (id === "armas") JM.armas.listar(); if (id === "desafio") JM.batalha.mostrar(); if (TELA[id]) JM.tela.aba(TELA[id]); else { qual = id; marca = ""; JM.tela.aba("lugar"); listar(); } JM.tela.naFrente(); }
+    const esconde = f => () => { JM.tela.esconder(true); f(); }, texto = c => typeof c.t === "function" ? c.t() : c.t;
+    const btSair = a => ({ t: "Sair " + a.nome, sai: true, faz: () => Promise.resolve(JM.menu.sairDoJogo()).then(ok => { if (ok) JM.tela.esconder(true); }) }), doJogo = () => jogo ? jogo.botoes().map(b => /^Efeito/.test(b.t) ? b : { t: b.t, faz: esconde(b.faz) }) : [];
+    /* o que dá para fazer num jogo (id) ou, sem id, agora: jogo em andamento, convite, o que está perto e a arma */
+    function acoes(id) {
+        const l = [], a = JM.menu.jogoAtual(); if (id) { if (a && DELE[id] && DELE[id]()) l.push(...doJogo(), btSair(a)); else { const c = JM.painel.COISAS.find(c => c.id === id); if (c && !a) l.push({ t: texto(c), faz: esconde(c.faz) }); else if (a) l.push(btSair(a)); } return l; }
+        if (a) l.push(...doJogo(), btSair(a)); else { const c = JM.painel.perto(); if (JM.batalha.convite) l.push({ t: "Entrar na luta", faz: esconde(JM.batalha.usar) }); if (c && c.id !== "aula" && !(JM.batalha.convite && c.id === "desafio")) l.push({ t: texto(c), faz: c.id && TELA[c.id] ? () => JM.tela.aba(TELA[c.id]) : esconde(c.faz) }); }
+        if (JM.armas.levando.length && (!a || JM.batalha.lutando)) { if (!JM.batalha.lutando) l.push({ t: JM.armas.sacada ? "Guardar a arma" : "Sacar a arma", faz: esconde(() => JM.armas.sacar(!JM.armas.sacada)) }); if (JM.armas.sacada && JM.armas.ativa && JM.armas.ativa.t === "laser") l.push({ t: "Cartucho: " + JM.armas.CARTUCHOS[JM.armas.cartucho].nome, faz: JM.armas.trocarCartucho }); }
+        return l;
     }
-    function acionar(i) { const b = placas[i]; if (!b) return; apertou = relogio; JM.armas.som(620, 620, .07, "sine", .06); JM.ia.som(); b.faz(); }
-    function animarPlacas(dt) {
-        placas = quais(); const c = JM.cabeca; if (!placas.length) { for (const it of itens) it.oculto = true; for (const h of JM.maos.values()) { h.placa = -1; h.pz = undefined; } marca = ""; return; }
-        /* à esquerda, na altura do peito; só muda de lugar quando a pessoa sai de perto ou vira, para dar tempo de tocar */
-        const f = qRot(qAxis(Y, .62), c.fh), quer = add(c.p, add(mul(f, .56), [0, -.3, 0])); if (!lugar || len(sub(quer, lugar.q)) > .38) lugar = { q: quer, p: lugar && len(sub(lugar.p, quer)) < 1.5 ? lugar.p : quer }; lugar.p = mix3(lugar.p, lugar.q, 1 - Math.exp(-dt * 9)); const v = sub(c.p, lugar.p), Q = qMul(qAxis(Y, Math.atan2(v[0], v[2])), qAxis(X, -Math.asin(clamp(v[1] / len(v), -1, 1)))); let on = -1;
-        const onde = i => add(lugar.p, qRot(Q, [0, -i * (PH + VAO), 0])), em = l => { if (abs(l[0]) > PW / 2 + .008) return -1; for (let i = 0; i < placas.length; i++) if (abs(l[1] + i * (PH + VAO)) < PH / 2 + .005) return i; return -1; };
+    /* escreve as ações na telinha, só quando mudam */
+    function listar() {
+        const n = JM.tela.atual, id = n === "lugar" ? qual : "", cx = gid(n === "lugar" ? "lug-acoes" : "ini-agora"); if (n !== "lugar" && n !== "inicio") { marca = ""; return; } const l = acoes(id), k = n + id + l.map(b => b.t).join("|"); if (k === marca) return; marca = k;
+        if (id) gid("lug-nome").textContent = (BOT.find(b => b.id === id) || { nome: "" }).nome; cx.textContent = ""; cx.hidden = !l.length; for (const a of l) { const b = document.createElement("button"); b.type = "button"; b.textContent = a.t; b.className = a.sai ? "sai" : "ok"; b.onclick = a.faz; cx.append(b); }
+    }
+    function animarBotoes(dt) {
+        if (!gid("tela").classList.contains("mini")) listar(); else marca = ""; const acorda = !dormem(), sobre = new Set();
         for (const h of JM.maos.values()) {
-            h.placa = -1; const d = ponta(h); if (d) { const l = qRot(qInv(Q), sub(d, lugar.p)), i = em(l); if (i >= 0 && abs(l[2]) < .07) { on = i; if (h.pz !== undefined && h.pz > .006 && l[2] <= .006 && len(velocidade(h)) < 1.6) { JM.pulso(h, .6, 40); h.pz = undefined; acionar(i); break; } h.pz = l[2]; continue; } } h.pz = undefined;
-            if (h.loc || h.palma || !h.rp || h.ponto || h.peca) continue; const o = qRot(qInv(Q), sub(h.rp, lugar.p)), u = qRot(qInv(Q), h.rd); if (u[2] > -.05 || o[2] < .05) continue; const t = -o[2] / u[2], i = t < 2 ? em([o[0] + u[0] * t, o[1] + u[1] * t]) : -1; if (i < 0) continue; h.placa = i; on = i; JM.extras.push([raio, trs(h.rp, qFromTo([0, 0, -1], h.rd), [1, 1, t])]);
+            h.botao = -1; const d = ponta(h); if (!acorda) { h.pz = null; continue; } let tocando = false;
+            for (let i = 0; i < BOT.length; i++) {
+                const o = BOT[i]; if (d) { const l = qRot(qInv(o.q), sub(d, o.p)); if (abs(l[0]) < BW + .015 && abs(l[1]) < BH + .015 && l[2] > -.12 && l[2] < .1) { tocando = true; sobre.add(i); if (h.pz && h.pz[0] === i && h.pz[1] > .045 && l[2] <= .045) { h.pz = null; apertar(i, h); break; } h.pz = [i, l[2]]; continue; } }
+                if (h.botao >= 0 || h.loc || h.nav || h.palma || !h.rp || h.ponto || h.alca || h.peca || h.arma || h.leva) continue; const a = qRot(qInv(o.q), sub(h.rp, o.p)), u = qRot(qInv(o.q), h.rd); if (u[2] > -.05 || a[2] < .05) continue; const t = -a[2] / u[2]; if (t > LONGE || abs(a[0] + u[0] * t) > .17 || a[1] + u[1] * t < -.08 || a[1] + u[1] * t > .2) continue; h.botao = i; sobre.add(i); JM.extras.push([raio, trs(h.rp, qFromTo([0, 0, -1], h.rd), [1, 1, t])]);
+            }
+            if (!tocando) h.pz = null;
         }
-        const k = placas.map(b => b.t).join("|") + on; if (k !== marca) { marca = k; pintar(on); } itens.forEach((it, i) => { it.oculto = i >= placas.length; if (!it.oculto) it.M = trs(onde(i), Q); });
+        itens.forEach((it, i) => { it.fundo = max(0, it.fundo - dt * 3); it.hi = sobre.has(i) ? .5 : 0; it.M = trs(add(BOT[i].p, qRot(BOT[i].q, [0, 0, -.026 * min(1, it.fundo * 2)])), BOT[i].q); });
+    }
+    /* fora do VR: tocar no botão vermelho faz o mesmo que o botão de usar, sem precisar chegar perto da mesa */
+    function toqueFora() {
+        const cv = JM.cv; let id = null, x = 0, y = 0, t0 = 0, m = 0; cv.addEventListener("pointerdown", e => { if (id !== null) return; id = e.pointerId; x = e.clientX; y = e.clientY; t0 = performance.now(); m = 0; }); cv.addEventListener("pointermove", e => { if (e.pointerId === id) m = max(m, hypot(e.clientX - x, e.clientY - y)); }); cv.addEventListener("pointercancel", e => { if (e.pointerId === id) id = null; });
+        addEventListener("pointerup", e => { if (e.pointerId !== id) return; id = null; if (e.target !== cv || JM.emVR || m > 12 || performance.now() - t0 > 450 || JM.cenario !== "salao" || JM.preso || JM.cam.fixa || JM.menu.jogoAtual() || !document.body.classList.contains("jogando")) return; const R = JM.raioTela(x, y); let b = null, bt = 3.5; for (const o of BOT) { const a = qRot(qInv(o.q), sub(R.rp, o.p)), u = qRot(qInv(o.q), R.rd); if (u[2] > -.05 || a[2] < .05) continue; const t = -a[2] / u[2]; if (t < bt && abs(a[0] + u[0] * t) < .17 && abs(a[1] + u[1] * t - .06) < .13) { bt = t; b = o; } } const c = b && JM.painel.COISAS.find(c => c.id === b.id); if (c) setTimeout(c.faz, 0); });
+    }
+    /* blocos de pedra, placas com o nome e os botões */
+    function montarBotoes() {
+        for (const o of BOT) o.q = qAxis(Y, o.g); const nomes = [...new Set(BOT.map(o => o.nome))], n = nomes.length, c = document.createElement("canvas"); c.width = 384; c.height = 128 * n; const g = c.getContext("2d"); nomes.forEach((t, i) => JM.tabuleta(g, 0, i * 128, 384, 128, t, 72));
+        JM.adicionar(JM.mesh(b => {
+            for (const [x, z] of JM.BLOCOS) { for (const y of [.29, .87]) b.mat(y < .5 ? 0x5d5a60 : 0x504d52, .92, 0, T.parede).box(x, y, z, .4, .56, .4, .012); b.mat(0x4a2c18, .6, 0, T.madeira).box(x, .58, z, .42, .05, .42, .008).box(x, 1.175, z, .44, .06, .44, .012).box(x, .03, z, .44, .06, .44, .012); }
+            for (const o of BOT) b.at(o.p, o.q, b => { b.mat(0x2d2e30, .5, .8, T.ferro).box(0, 0, .004, BW * 2 + .04, BH * 2 + .04, .02, .006); b.mat(0x4a2c18, .6, 0, T.madeira).box(0, .125, .004, .3, .1, .018, .005); const i = nomes.indexOf(o.nome); b.mat(0xffffff, .8, 0, T.quadro).poly([[-.144, .077, .0135], [.144, .077, .0135], [.144, .173, .0135], [-.144, .173, .0135]], Z, [[0, (i + 1) / n], [1, (i + 1) / n], [1, i / n], [0, i / n]]); });
+        }), null, { nome: "botoes", cen: "salao", tex: JM.canvasTex(c) });
+        const m = JM.mesh(b => { b.mat(0xa8262c, .4, .05, 0, .12).box(0, 0, .026, BW * 2, BH * 2, .036, .008); b.mat(0xffe9b4, .5, 0, 0, .3); for (const y of [-.022, 0, .022]) b.box(0, y, .0445, .07, .008, .003, .001); }); BOT.forEach(o => itens.push(Object.assign(JM.adicionar(m, trs(o.p, o.q), { nome: "botao", cen: "salao" }), { fundo: 0 })));
     }
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
@@ -76,18 +105,18 @@
         avT -= dt; avI.oculto = avT <= 0; if (avI.oculto) { avP = null; return; } const c = JM.cabeca, q = add(c.p, add(mul(c.fh, 1.35), [0, jogo && jogo.avisoY || .46, 0])); avP = avP && len(sub(avP, q)) < 2 ? mix3(avP, q, 1 - Math.exp(-dt * 5)) : q; const v = sub(c.p, avP), s = min(1, avT * 4); avI.M = trs(avP, qAxis(Y, Math.atan2(v[0], v[2])), [s, s, s]);
     }
     function animarPlacar() {
-        const o = jogo && jogo.placar(); plI.oculto = !o; if (!o) return; const v = sub(JM.cabeca.p, o.p); const e = o.esc || 1; plI.M = trs(o.p, qAxis(Y, o.giro === null ? Math.atan2(v[0], v[2]) : o.giro), [e, e, e]); const k = o.t + "|" + o.l.join("|"); if (k === plK) return; plK = k; const g = plX; g.fillStyle = "#130e18"; g.fillRect(0, 0, 1024, 512); g.strokeStyle = "#4ac0ff"; g.lineWidth = 10; g.strokeRect(6, 6, 1012, 500); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#f5d27a"; g.font = "700 84px Georgia,serif"; g.fillText(o.t, 512, 84, 960); g.fillStyle = "#f7f2e0"; g.font = "600 66px Georgia,serif"; o.l.slice(0, 5).forEach((x, i) => g.fillText(x, 512, 190 + i * 74, 960)); plTex.atualizar();
+        const o = jogo && jogo.placar(); plI.oculto = !o; if (!o) return; const v = sub(JM.cabeca.p, o.p); const e = o.esc || 1; plI.M = trs(o.p, qAxis(Y, o.giro === null ? Math.atan2(v[0], v[2]) : o.giro), [e, e, e]); const k = o.t + "|" + o.l.join("|"); if (k === plK) return; plK = k; const g = plX; g.fillStyle = "#130e18"; g.fillRect(0, 0, 1024, 512); g.strokeStyle = "#c9a24a"; g.lineWidth = 10; g.strokeRect(6, 6, 1012, 500); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#f5d27a"; g.font = "700 84px Georgia,serif"; g.fillText(o.t, 512, 84, 960); g.fillStyle = "#f7f2e0"; g.font = "600 66px Georgia,serif"; o.l.slice(0, 5).forEach((x, i) => g.fillText(x, 512, 190 + i * 74, 960)); plTex.atualizar();
     }
 
     function animar(dt) {
-        relogio += dt; if (!JM.emVR || !JM.cabeca || !JM.maos) { for (const it of [...itens, avI, plI]) it.oculto = true; preso = null; return; } lembrar();
+        relogio += dt; if (!JM.emVR || !JM.cabeca || !JM.maos) { avI.oculto = plI.oculto = true; preso = null; return; } lembrar();
         if (preso) { if (![...JM.maos.values()].includes(preso.h)) { const h = preso.h, v = velocidade(h), p = preso.p; preso = null; if (jogo) jogo.soltar(null, v, p); } else { preso.p = mao(preso.h) || preso.p; if (jogo) jogo.mexer(preso.h, preso.p, dt); } }   /* no arremesso rápido o Quest perde a mão de vista: vale como soltar */
-        animarPlacas(dt); animarAviso(dt); animarPlacar();
+        animarBotoes(dt); animarAviso(dt); animarPlacar();
     }
-    JM.vr = { entrar, sair, fora, pegar, soltar, mao, aviso, get jogo() { return jogo; }, get preso() { return preso; }, /* para os testes */ get placas() { return placas.map(b => b.t); }, acionar, get lugar() { return lugar; } };
+    JM.vr = { entrar, sair, fora, pegar, soltar, mao, aviso, get jogo() { return jogo; }, get preso() { return preso; }, /* para os testes */ acoes, abrir, apertar, get sobre() { return itens.map((x, i) => x.hi ? BOT[i].id : 0).filter(Boolean); } };
     JM.registrar("vr", 96, async function () {
         const folha = (w, h, u0, v0, u1, v1) => JM.mesh(b => b.mat(0xffffff, .5, 0, T.cinema).poly([[-w / 2, -h / 2, 0], [w / 2, -h / 2, 0], [w / 2, h / 2, 0], [-w / 2, h / 2, 0]], Z, [[u0, v1], [u1, v1], [u1, v0], [u0, v0]])), tela = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); return [x, JM.canvasTex(c)]; };
-        [cx, tex] = tela(640, 640); for (let i = 0; i < MAXIMO; i++) itens.push(JM.adicionar(folha(PW, PH, 0, i * .25, 1, i * .25 + 147 / 640), null, { nome: "vr", oculto: true, tex })); [avX, avTex] = tela(1024, 256); avI = JM.adicionar(folha(.8, .2, 0, 0, 1, 1), null, { nome: "vr", oculto: true, tex: avTex }); [plX, plTex] = tela(1024, 512); plI = JM.adicionar(folha(1.5, .75, 0, 0, 1, 1), null, { nome: "vr", oculto: true, tex: plTex });
+        montarBotoes(); toqueFora(); [avX, avTex] = tela(1024, 256); avI = JM.adicionar(folha(.8, .2, 0, 0, 1, 1), null, { nome: "vr", oculto: true, tex: avTex }); [plX, plTex] = tela(1024, 512); plI = JM.adicionar(folha(1.5, .75, 0, 0, 1, 1), null, { nome: "vr", oculto: true, tex: plTex });
         raio = JM.mesh(b => b.mat(0x4ac0ff, .5, 0, 0, .9).cyl([0, 0, 0], [0, 0, -1], .0016, .0008, 6)); JM.ganchos.push(animar);
         /* os avisos curtos do jogo (mod_27) e os alertas da telinha fechada também aparecem no ar */
         const antes = JM.aviso, erro = JM.erro, alerta = window.mostrarAlerta; JM.aviso = t => { antes(t); if (JM.emVR) aviso(t); }; JM.erro = t => { erro(t); if (JM.emVR) aviso(t); }; window.mostrarAlerta = function (t, tipo) { alerta(t, tipo); if (t && JM.emVR && gid("tela").classList.contains("mini")) aviso(t); };

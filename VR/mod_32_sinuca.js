@@ -1,7 +1,7 @@
 /* =====================================================================
    salamagia — mod_32_sinuca.js
    Sinuca de lisas e listradas (quinze bolas e a branca) na mesa do salão: contra a Flora ou contra um amigo, no celular ou no VR.
-   - No VR (vr, BLOCO 7): com a mão atrás da bola branca, pinça ou gatilho segura o taco; o taco aponta da mão para a branca; puxar para trás dá a força; soltar bate.
+   - No VR (vr, BLOCO 7): o cabo do taco fica sempre virado para quem joga: ande em volta da mesa e ele acompanha (seguirCorpo). Pinça ou gatilho segura o taco; o taco aponta da mão para a branca; puxar para trás dá a força; soltar bate.
    - Mirar: arrastar o dedo gira o taco; vista de cima: tocar no ponto. Força: puxar a barra da direita e soltar. Efeito: normal, puxar ou seguir.
    - BLOCO 1, física: bolas num plano, em passos fixos. Só usa + - * / e raiz, que dão o MESMO resultado em qualquer aparelho: por isso o amigo vê
      a mesma jogada recebendo só a tacada. s = velocidade do giro no ponto de contato (rolando sem deslizar, s = v); é daí que vem o efeito.
@@ -92,7 +92,7 @@
     const diz = t => JM.aviso(t), outro = () => rival ? nomeRival : "Flora", minha = () => dentro && J.fim === null && J.vez === EU && !sim && !espera, manda = m => { if (rival) JM.amigos.enviar(Object.assign({ t: "si" }, m), rival); }, nivel = () => JM.opcoes.sinuca;
     function iniciar(primeiro) { vez++; J = mesaNova(primeiro); sim = espera = tiro = null; forca = puxa = 0; efeito = 0; dir = [0, 1]; for (const g of giros) g.q = Q0; mostrar(); chamar(); }
     function chamar() {
-        if (!dentro || J.fim !== null) return; mirarPerto(); if (minha()) return diz(noVR ? (J.livre && !J.quebra ? "Bola na mão: pegue a branca e ponha onde quiser. Depois, " : "Sua vez: ") + "com a mão atrás da branca, faça a pinça, puxe e solte." : J.quebra ? "Você começa. Mire arrastando o dedo e puxe a barra da direita para dar a saída." : J.livre ? "Bola na mão: arraste a branca para onde quiser." : "Sua vez."); diz("Vez " + (rival ? "de " + nomeRival : "da Flora") + "."); if (!rival) vezDela();
+        if (!dentro || J.fim !== null) return; mirarPerto(); if (minha()) return diz(noVR ? (J.livre && !J.quebra ? "Bola na mão: pegue a branca e ponha onde quiser. Depois, " : "Sua vez: ") + "o taco acompanha você. Segure o cabo com a pinça ou o gatilho, puxe e solte." : J.quebra ? "Você começa. Mire arrastando o dedo e puxe a barra da direita para dar a saída." : J.livre ? "Bola na mão: arraste a branca para onde quiser." : "Sua vez."); diz("Vez " + (rival ? "de " + nomeRival : "da Flora") + "."); if (!rival) vezDela();
     }
     /* começa apontando para a bola boa mais perto */
     function mirarPerto() { const b = J.b[0]; let m = null, md = 1e9; for (const i of alvosDe(J)) { const p = J.b[i], d = (p[0] - b[0]) ** 2 + (p[1] - b[1]) ** 2 + (limpoEntre(J.b, b, p, [0, i]) ? 0 : 9); if (d < md) { md = d; m = p; } } dir = J.quebra || !m ? [0, 1] : norm2(m[0] - b[0], m[1] - b[1]); }
@@ -155,7 +155,7 @@
     }
     function animar(dt) {
         if (dentro) {
-            const l = lugar(); if (noVR ? JM.vr.fora(vr) : JM.emVR || JM.cenario !== "salao" || abs(JM.cam.p[0] - l[0]) + abs(JM.cam.p[2] - l[1]) > .6) sair(); else if (noVR) { luminaria.oculto = true; JM.prof.mesas.sinuca = !rival; } else { const c = camera(), k = 1 - Math.exp(-dt * (sim ? 4 : 9)); olho.p = mix3(olho.p, c.quer.p, k); olho.q = M.qLerp(olho.q, c.quer.q, k); luminaria.oculto = decima; JM.prof.mesas.sinuca = !rival; }
+            const l = lugar(); if (noVR ? JM.vr.fora(vr) : JM.emVR || JM.cenario !== "salao" || abs(JM.cam.p[0] - l[0]) + abs(JM.cam.p[2] - l[1]) > .6) sair(); else if (noVR) { seguirCorpo(dt); luminaria.oculto = true; JM.prof.mesas.sinuca = !rival; } else { const c = camera(), k = 1 - Math.exp(-dt * (sim ? 4 : 9)); olho.p = mix3(olho.p, c.quer.p, k); olho.q = M.qLerp(olho.q, c.quer.q, k); luminaria.oculto = decima; JM.prof.mesas.sinuca = !rival; }
             if (espera && performance.now() > espera.ate) concluir(espera.pos, espera.ev);
         }
         if (sim) {
@@ -204,6 +204,8 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* seg = { r0: menor distância da mão até a branca, f: força, l: últimas miras } ou { branca: true }. PUXO = metros para a força toda */
     const PUXO = .32, naMesa = p => { const l = qRot(qInv(QB), [p[0] - 3.95, 0, p[2] + 2.05]); return [l[0], l[2]]; };
+    /* sem segurar o taco: ele aponta da pessoa para a branca. Bem em cima da bola (menos de 25 cm) não há direção, então fica como está */
+    function seguirCorpo(dt) { if (seg || !minha() || !JM.cabeca) return; const b = J.b[0], [x, z] = naMesa(JM.cabeca.p), dx = b[0] - x, dz = b[1] - z, d = sqrt(dx * dx + dz * dz); if (d < .25) return; const k = 1 - Math.exp(-dt * 10), u = [dx / d, dz / d]; if (dir[0] * u[0] + dir[1] * u[1] < -.6) { dir = u; return; } dir = norm2(dir[0] + (u[0] - dir[0]) * k, dir[1] + (u[1] - dir[1]) * k); }
     const vr = {
         centro: [3.95, -2.05], raio: 3.3,
         pegar(h, p) { if (!minha()) return false; const b = J.b[0], [x, z] = naMesa(p), d = sqrt((x - b[0]) ** 2 + (z - b[1]) ** 2); seg = J.livre && d < .13 && abs(p[1] - ALT) < .25 ? { branca: true } : { r0: d, f: 0, l: [] }; return true; },
@@ -213,7 +215,7 @@
         },
         /* vale a mira de um instante antes: abrir os dedos sempre mexe um pouco a mão */
         soltar(h) { const s = seg; seg = null; forca = 0; if (!s || s.branca || !h || !minha() || !s.l.length) return; const [d, f] = s.l[max(0, s.l.length - 6)]; if (f < .05) return diz("Puxe a mão para trás, para longe da branca, antes de soltar."); dir = d; JM.pulso(h, .3 + f * .7, 50); bater(f); },
-        placar() { const on = J.b.map((p, i) => i && p ? i : 0).filter(Boolean), c = JM.cabeca.p, d = norm2(3.95 - c[0], -2.05 - c[2]); return { p: [3.95 + d[0] * 1.5, 1.95, -2.05 + d[1] * 1.5], giro: null, t: J.fim !== null ? (J.fim === EU ? "Você venceu!" : outro() + " venceu") : sim ? "Sinuca" : J.vez === EU ? "Sua vez" : "Vez: " + outro(), l: [EU, 1 - EU].map(i => { const g = J.g[i], n = g ? on.filter(b => tipo(b) === g).length : 0; return (i === EU ? "Você" : outro()) + (g ? " (" + NOME[g] + "): " + (n ? "faltam " + n : "falta a 8") : ""); }).concat(seg && !seg.branca ? ["Força: " + Math.round(forca * 100) + "%"] : []) }; },
+        placar() { const on = J.b.map((p, i) => i && p ? i : 0).filter(Boolean); return { p: [3.95, 2.1, -2.05], esc: .62, giro: null, t: J.fim !== null ? (J.fim === EU ? "Você venceu!" : outro() + " venceu") : sim ? "Sinuca" : J.vez === EU ? "Sua vez" : "Vez: " + outro(), l: [EU, 1 - EU].map(i => { const g = J.g[i], n = g ? on.filter(b => tipo(b) === g).length : 0; return (i === EU ? "Você" : outro()) + (g ? " (" + NOME[g] + "): " + (n ? "faltam " + n : "falta a 8") : ""); }).concat(seg && !seg.branca ? ["Força: " + Math.round(forca * 100) + "%"] : []) }; },
         botoes: () => (J.fim !== null ? ["sin-mais"] : minha() ? ["sin-efeito"] : []).map(i => ({ t: gid(i).textContent, faz: () => gid(i).click() }))
     };
     JM.sinuca = { vr, usar, sair, comRival, doRival, semRival, get rival() { return rival; }, get jogando() { return dentro; }, texto: () => J.n && J.fim === null ? "Continuar a sinuca" : "Jogar sinuca", /* para os testes */ nova, passo, posicoes, evento, julgar, mesaNova, escolher, get J() { return J; }, set J(x) { J = x; marca = ""; mostrar(); }, get dir() { return dir; }, set dir(d) { dir = d; }, tacar, get estado() { return { minha: minha(), sim: !!sim, espera: !!espera, vez: J.vez, EU, n: J.n, fim: J.fim, g: J.g, livre: J.livre }; } };

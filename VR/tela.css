@@ -159,8 +159,6 @@
 /* escondida: sobra só o botão, na mesma posição que o mod_11 recorta para o VR */
 #tela.mini:not(.emvr){display:none}
 #tela.emvr.mini>*{display:none!important}
-#tela.emvr.mini>#mini-abrir{display:block!important;position:absolute;left:180px;top:430px;width:260px;height:76px;font-size:24px}
-#tela #mini-abrir{display:none}
 @media(max-width:700px){#tela{right:8px;top:8px;width:calc(100vw - 16px);height:calc(100dvh - var(--base,0px) - 12px)}}
 /* ---- PARTE 2: classes da Configuração (mod_03_agente.js) ---- */
 #palco,#palco *,#palco ::before,#palco ::after{box-sizing:border-box;border:0 solid #e5e7eb}
@@ -330,3 +328,6 @@
 #tela .iac-row textarea.digitando{outline:0}
 #ri-lista .fila{display:flex;gap:8px;margin-bottom:8px}#ri-lista .vai{flex:1;min-width:0;overflow-wrap:anywhere;text-align:left}#tela #ri-lista .vai.on{background:#1f5f86;color:#fff}#ri-lista .fila>button:not(.vai){flex:none;width:58px}
 #ri-estado{min-height:1.5em;overflow-wrap:anywhere}#tela-ritmo .bt-arq{display:flex;min-height:56px;align-items:center;justify-content:center}
+
+/* ações do jogo na telinha do VR (mod_37) */
+#tela .acoes{display:grid;gap:10px;margin:0 0 14px}#tela .acoes[hidden]{display:none}#tela .acoes button{min-height:72px;font-size:24px}#tela .acoes .sai{background:#7a1a24;color:#fff}

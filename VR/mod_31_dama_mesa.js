@@ -152,7 +152,7 @@
         const solta = e => { if (e.pointerId !== id) return; id = null; e.stopImmediatePropagation(); if (e.type === "pointercancel") largar(); else soltar(h); }; cv.addEventListener("pointerup", solta, true); cv.addEventListener("pointercancel", solta, true);
     }
     function irParaMesa() {
-        JM.cenarios.ir("dama", { lugar: [OX, OZ + .86 * EU, EU > 0 ? 0 : PI] }); botoes(); comecar(); refaz = true; if (!JM.emVR) { Object.assign(JM.cam, { yaw: EU > 0 ? 0 : PI, pit: -.68, fixa: 1.55 }); JM.cam.p = [OX, 1.55, OZ + .86 * EU]; JM.tela.esconder(true); }
+        JM.cenarios.ir("dama", { lugar: [OX, OZ + .86 * EU, EU > 0 ? 0 : PI] }); botoes(); comecar(); refaz = true; if (!JM.emVR) { Object.assign(JM.cam, { yaw: EU > 0 ? 0 : PI, pit: -.68, fixa: 1.55 }); JM.cam.p = [OX, 1.55, OZ + .86 * EU]; } JM.tela.esconder(true);
         const c = " Você joga com as " + corEu() + "."; dizer(acabou ? "A partida acabou. Toque em Nova partida." : jogo.v * EU > 0 ? "Sua vez: toque numa peça." + (feitos.length ? "" : c) : (rival ? "Vez de " + nomeRival + "." + c : "A Flora está pensando…"));
     }
     /* levanta da mesa. Com amigo, a partida acaba; com a Flora ela fica guardada e continua ao voltar */

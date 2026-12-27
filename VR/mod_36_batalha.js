@@ -1,7 +1,7 @@
 /* =====================================================================
    salamagia — mod_36_batalha.js
    O Desafio da Flora: no próprio salão, ela vira bruxa (vestido preto, chapéu e foice; o desenho é do mod_04), lança os feitiços da antiga arena
-   e acorda os dois guardiões de metal (no código, armaduras) que ficam entre o cinema e o basquete. Os jogadores lutam com as armas do mod_35. A luta é programada, sem IA.
+   e dá vida às duas armaduras que ficam entre o cinema e o basquete. Os jogadores lutam com as armas do mod_35. A luta é programada, sem IA.
    - Quem começa é o dono da luta: só no aparelho dele a Flora e as armaduras pensam. Os amigos recebem o estado 10 vezes por segundo.
      Cada aparelho decide se o PRÓPRIO jogador foi atingido, e avisa ao dono quando a própria arma acertou alguém.
    - Venceu: cada jogador ganha a própria arma mágica, que já fica guardada no baú e aparece flutuando onde ela caiu.
@@ -53,12 +53,12 @@
     /* BLOCO 3: ARMADURAS, TIROS E EFEITOS             */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* pés em y = 0; quadril em .85; ombros em 1.32; olha para +Z, como antes no salão */
-    const FERRO = b => b.mat(0x4a5360, .3, .8, T.liga), ESCURO = b => b.mat(0x181c23, .45, .6, T.liga), LUZ = b => b.mat(0xff3a5a, .4, 0, 0, .8);
+    const FERRO = b => b.mat(0x8c929a, .3, .9, T.ferro), ESCURO = b => b.mat(0x2d2e30, .5, .8, T.ferro);
     const PECAS = {
-        tronco(b) { FERRO(b).lathe([0, .8, 0], Y, [[0, .17], [.12, .15], [.34, .2], [.5, .19], [.58, .08]], 18).lathe([0, 1.4, 0], Y, [[0, .07], [.05, .11], [.2, .12], [.3, .08], [.34, .01]], 16); for (const s of [-1, 1]) b.ball([s * .25, 1.31, 0], .095, 12); b.mat(0x101014, .8).box(0, 1.54, .11, .15, .025, .03); LUZ(b).cyl([0, .92, 0], [0, .94, 0], .158, .16, 18, 0).box(0, 1.2, .198, .05, .05, .008, .002); ESCURO(b).box(0, 1.24, -.2, .26, .3, .1, .02); for (const s of [-1, 1]) b.box(s * .1, 1.72, -.02, .02, .16, .05, .004); },
+        tronco(b) { FERRO(b).lathe([0, .8, 0], Y, [[0, .17], [.12, .15], [.34, .2], [.5, .19], [.58, .08]], 18).lathe([0, 1.4, 0], Y, [[0, .07], [.05, .11], [.2, .12], [.3, .08], [.34, .01]], 16); for (const s of [-1, 1]) b.ball([s * .25, 1.31, 0], .095, 12); b.mat(0x101014, .8).box(0, 1.54, .11, .15, .025, .03); b.mat(0xc9a24a, .35, .8).cyl([0, .92, 0], [0, .95, 0], .158, .16, 18, 0); b.mat(0x7a2238, 1, 0, T.veludo).lathe([0, 1.72, -.02], Y, [[0, .02], [.1, .045], [.2, .01]], 8); },
         perna(b) { FERRO(b).lathe([0, 0, 0], [0, -1, 0], [[0, .09], [.37, .08], [.45, .065], [.79, .06], [.85, .07]], 12).ball([0, -.4, .02], .078, 10).box(0, -.81, .06, .13, .08, .24, .025); },
         esq(b) { FERRO(b).cyl([0, 0, 0], [.02, -.42, .05], .055, .048, 10).ball([.02, -.42, .05], .055, 10).cyl([.02, -.42, .05], [-.08, -.44, .26], .046, .042, 10).ball([-.09, -.44, .28], .05, 8); },
-        dir(b) { FERRO(b).cyl([0, 0, 0], [-.02, -.42, .05], .055, .048, 10).ball([-.02, -.42, .05], .055, 10).cyl([-.02, -.42, .05], [.06, -.44, .26], .046, .042, 10).ball([.07, -.44, .28], .05, 8); ESCURO(b).cyl([.07, -1.3, .28], [.07, .95, .28], .018, .018, 8); FERRO(b).lathe([.07, .93, .28], Y, [[0, .024], [.05, .045], [.32, .002]], 8); b.at([.07, .8, .28], qAxis(Y, -PI / 2), b => { b.ext([[.01, -.06], [.2, -.16], [.25, 0], [.2, .16], [.01, .06]], .016); LUZ(b).ext([[.2, -.16], [.25, 0], [.2, .16], [.215, .17], [.275, 0], [.215, -.17]], .01); }); ESCURO(b).cyl([.07, .7, .28], [.07, .9, .28], .026, .026, 8); },
+        dir(b) { FERRO(b).cyl([0, 0, 0], [-.02, -.42, .05], .055, .048, 10).ball([-.02, -.42, .05], .055, 10).cyl([-.02, -.42, .05], [.06, -.44, .26], .046, .042, 10).ball([.07, -.44, .28], .05, 8); b.mat(0x4a2c18, .6, 0, T.madeira).cyl([.07, -1.3, .28], [.07, .95, .28], .018, .018, 8); FERRO(b).lathe([.07, .93, .28], Y, [[0, .024], [.05, .045], [.32, .002]], 8); b.at([.07, .8, .28], qAxis(Y, -PI / 2), b => b.ext([[.01, -.06], [.2, -.16], [.25, 0], [.2, .16], [.01, .06]], .016)); ESCURO(b).cyl([.07, .7, .28], [.07, .9, .28], .026, .026, 8); },
         olhos: b => b.mat(0xff3a5a, .4, 0, 0, 1.6).box(0, 1.54, .128, .13, .014, .006, .001)
     };
     let mP = null, corpos = [], bolas = {}, voos = [], faiscas = [], runas = {}, runa = null, disco = null, minha = null, premio = null, raioLuz = null, raios = [];
@@ -206,7 +206,7 @@
         if (e.est === "pisca") { if (!e.fez && e.t > .3) { e.fez = true; const l = []; for (let k = 0; k < 60; k++) { const x = entre(-7, 8), z = entre(-9, 9), d = hypot(x - P.p[0], z - P.p[2]); if (d > 4 && d < 8 && !solo[cel(x, z)] && ve([x, 1.4, z], P.p)) l.push([x, z]); } if (l.length) [e.x, e.z] = sorteio(l); } if (e.t > .8) { troca(e, "anda"); e.pensa = .7; } return; }
         /* apanhou muito de perto: some e aparece longe */
         if (e.perto > 55) { e.perto = 0; troca(e, "pisca"); explodir([e.x, 1.1, e.z], 0xb48cff, 14); return; }
-        /* chama os guardiões: logo no começo e de tempos em tempos */
+        /* chama as armaduras: logo no começo e de tempos em tempos */
         tChama -= dt; const pe = I.slice(1).filter(a => a.est !== "dorme").length, quer = e.v < e.m * .55 || N.armad > 1 ? 2 : N.armad; if (tChama <= 0 && pe < quer && I.slice(1).some(a => a.est === "dorme" && a.esfria <= 0)) { tChama = pe ? 6 : 3; troca(e, "chama"); SONS.chama(); falar("chama"); return; }
         /* distância boa: de 3 a 6 metros, vendo o jogador */
         virar(e, g, dt * 4); if (e.avanca > 0) { e.avanca -= dt; andar(e, [P.p[0], P.p[2]], 3.6 * dt); if (P.d < 2.1 && vista) { e.avanca = 0; troca(e, "golpe"); } else if (e.avanca <= 0) e.pensa = .5; return; }
@@ -288,7 +288,7 @@
     }
     function pintarVR() {
         const F = "Georgia,serif"; cx.fillStyle = "#150d1c"; cx.fillRect(0, 0, 1024, 256); cx.textBaseline = "middle"; if (!I[0]) return; for (const [x, n, k, cor] of [[30, "VOCÊ", vida / VIDA, "#4fd07a"], [534, "FLORA", I[0].v / I[0].m, "#c060e0"]]) { cx.fillStyle = "#f7f2e0"; cx.font = "bold 44px " + F; cx.textAlign = "left"; cx.fillText(n, x, 44); cx.fillStyle = "#3a2a44"; cx.fillRect(x, 76, 460, 44); cx.fillStyle = cor; cx.fillRect(x, 76, 460 * clamp(k, 0, 1), 44); }
-        cx.fillStyle = "#f5d27a"; cx.font = "bold 46px " + F; cx.textAlign = "center"; const g = [1, 2].filter(i => bativel(I[i])).length; cx.fillText(fase === "conta" ? "Prepare-se" : pausado() ? "Em pausa: feche a telinha" : caido > 0 ? outros.size ? "Você volta em " + Math.ceil(caido) : "Você caiu" : g ? "Guardiões de pé: " + g : preso > 0 ? "Você está lento" : "Lute!", 512, 188, 980); texVR.atualizar();
+        cx.fillStyle = "#f5d27a"; cx.font = "bold 46px " + F; cx.textAlign = "center"; const g = [1, 2].filter(i => bativel(I[i])).length; cx.fillText(fase === "conta" ? "Prepare-se" : pausado() ? "Em pausa: feche a telinha" : caido > 0 ? outros.size ? "Você volta em " + Math.ceil(caido) : "Você caiu" : g ? "Armaduras de pé: " + g : preso > 0 ? "Você está lento" : "Lute!", 512, 188, 980); texVR.atualizar();
     }
     function mostrar() {
         gid("bat").hidden = !dentro(); document.body.classList.toggle("lutando", dentro()); marca = ""; const l = gid("bat-amigos"); l.textContent = ""; if (dentro()) for (const o of outros.values()) { const s = document.createElement("span"); s.textContent = o.n + ": " + (o.v > 0 ? Math.ceil(o.v) : "caído"); s.classList.toggle("caido", o.v <= 0); l.append(s); }

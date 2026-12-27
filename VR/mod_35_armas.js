@@ -36,7 +36,7 @@
         eco: { nome: "do Eco", p: "a", cor: 0xb48cff, diz: "às vezes o golpe se repete sozinho" },
         olho: { nome: "do Falcão", p: "a", cor: 0xfff2b8, diz: "um em cada quatro acertos vale o dobro" },
         vento: { nome: "do Vento", p: "a", cor: 0x9affc8, diz: "ataca mais rápido e você anda mais rápido" },
-        ferro: { nome: "Quebra-Ferro", p: "a", cor: 0xc8ccd4, diz: "tira 50% a mais dos guardiões" },
+        ferro: { nome: "Quebra-Ferro", p: "a", cor: 0xc8ccd4, diz: "tira 50% a mais das armaduras" },
         espelho: { nome: "do Espelho", p: "e", cor: 0xe8f0ff, diz: "a lâmina devolve os feitiços para a Flora" },
         espinho: { nome: "dos Espinhos", p: "e", cor: 0x6ad05a, diz: "machuca quem bate na sua defesa" },
         muralha: { nome: "da Muralha", p: "e", cor: 0xd8a860, diz: "a defesa aguenta 60% a mais" },

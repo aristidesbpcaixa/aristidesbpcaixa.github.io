@@ -3,7 +3,7 @@
    Menu do jogo, fora do VR: tela inicial (Jogar), pausa (Continuar), opções e os avisos curtos no alto da tela.
    O jogo abre aqui e NÃO pede senha. A senha só aparece no painel da mesinha (mod_28), onde ficam a IA, o chat, as Fontes, os mods e o backup.
    Telas de jogo que já existiam (amigos, mapa, xadrez, cinema, aula, desafio, armas) moram na telinha (#tela) e abrem com a cara do menu: JM.tela.jogo(nome, voltarAoMenu).
-   No VR nada disto aparece: lá ficam a telinha flutuante (mod_11; as opções vêm de opcoesVR) e as plaquinhas do mod_37.
+   No VR nada disto aparece: lá ficam a telinha flutuante (mod_11; as opções vêm de opcoesVR) e os botões fixos do mod_37.
    Opção nova: regra e valor padrão no mod_26_opcoes.js, linha em PAGINAS aqui.
    Uso: JM.menu.abrir()  .fechar()  .aberto  .titulo  .atualizar()  .recado(texto, erro)
    ===================================================================== */
