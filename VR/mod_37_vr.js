@@ -44,30 +44,42 @@
     /* BLOCO 3: BOTÕES FIXOS E AÇÕES DA TELINHA        */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     const BOT = JM.BOTOES, BW = .1, BH = .055, LONGE = 2.4; let itens = [], raio = null, apertou = -9, qual = "", marca = "";   /* BW, BH = meia largura e meia altura do botão; qual = jogo aberto na página "lugar" */
-    const TELA = { xadrez: "xadrez", dama: "dama", cinema: "cinema", aula: "aula", desafio: "desafio", armas: "armas", ritmo: "ritmo" }, DELE = { boliche: () => JM.boliche.jogando, sinuca: () => JM.sinuca.jogando, basquete: () => JM.basquete.jogando, espelho: () => JM.espelho.aberto };
+    const TELA = { xadrez: "xadrez", dama: "dama", cinema: "cinema", aula: "aula", desafio: "desafio", armas: "armas", ritmo: "ritmo", espelho: "personagem" }, DELE = { boliche: () => JM.boliche.jogando, sinuca: () => JM.sinuca.jogando, basquete: () => JM.basquete.jogando, espelho: () => JM.espelho.aberto };
     /* os botões dormem na luta, com uma peça na mão e no meio da música */
     const dormem = () => JM.cenario !== "salao" || JM.batalha.lutando || !!preso || !!(jogo && jogo.limpo && jogo.limpo()) || relogio - apertou < .5;
     function apertar(i, h) {
         const o = BOT[i]; if (!o || dormem()) return; apertou = relogio; itens[i].fundo = 1; JM.pulso(h, .6, 40); JM.armas.som(620, 620, .07, "sine", .06); JM.ia.som(); abrir(o.id);
     }
-    /* telinha na página do jogo, na frente de quem apertou */
-    function abrir(id) { if (id === "armas") JM.armas.listar(); if (id === "desafio") JM.batalha.mostrar(); if (TELA[id]) JM.tela.aba(TELA[id]); else { qual = id; marca = ""; JM.tela.aba("lugar"); listar(); } JM.tela.naFrente(); }
+    /* página de um jogo na telinha (menu ☰, Início e botões fixos), dentro ou fora do VR */
+    function pagina(id) { if (id === "desafio") JM.batalha.mostrar(); if (TELA[id]) return JM.tela.aba(TELA[id]); qual = id; marca = ""; JM.tela.aba("lugar"); listar(); }
+    const abrir = id => { pagina(id); JM.tela.naFrente(); };   /* na frente de quem apertou o botão */
+    const SOBRE = { boliche: "Dez rodadas, com ou sem amigos. No VR, pegue a bola e lance de verdade.", sinuca: "Lisas e listradas contra a Flora ou um amigo. No VR, o cabo do taco acompanha você: segure, puxe para trás e solte.", basquete: "Sessenta segundos de arremessos. Com amigos, todos jogam ao mesmo tempo." };
     const esconde = f => () => { JM.tela.esconder(true); f(); }, texto = c => typeof c.t === "function" ? c.t() : c.t;
     const btSair = a => ({ t: "Sair " + a.nome, sai: true, faz: () => Promise.resolve(JM.menu.sairDoJogo()).then(ok => { if (ok) JM.tela.esconder(true); }) }), doJogo = () => jogo ? jogo.botoes().map(b => /^Efeito/.test(b.t) ? b : { t: b.t, faz: esconde(b.faz) }) : [];
     /* o que dá para fazer num jogo (id) ou, sem id, agora: jogo em andamento, convite, o que está perto e a arma */
     function acoes(id) {
-        const l = [], a = JM.menu.jogoAtual(); if (id) { if (a && DELE[id] && DELE[id]()) l.push(...doJogo(), btSair(a)); else { const c = JM.painel.COISAS.find(c => c.id === id); if (c && !a) l.push({ t: texto(c), faz: esconde(c.faz) }); else if (a) l.push(btSair(a)); } return l; }
+        const l = [], a = JM.menu.jogoAtual(); if (id) { if (a && DELE[id] && DELE[id]()) l.push(...doJogo(), btSair(a)); else { const c = JM.painel.COISAS.find(c => c.id === id); if (c) l.push({ t: "▶ " + texto(c), faz: async () => { if (JM.menu.jogoAtual() && !await JM.menu.sairDoJogo()) return; JM.tela.esconder(true); c.faz(); } }); } return l; }
         if (a) l.push(...doJogo(), btSair(a)); else { const c = JM.painel.perto(); if (JM.batalha.convite) l.push({ t: "Entrar na luta", faz: esconde(JM.batalha.usar) }); if (c && c.id !== "aula" && !(JM.batalha.convite && c.id === "desafio")) l.push({ t: texto(c), faz: c.id && TELA[c.id] ? () => JM.tela.aba(TELA[c.id]) : esconde(c.faz) }); }
-        if (JM.armas.levando.length && (!a || JM.batalha.lutando)) { if (!JM.batalha.lutando) l.push({ t: JM.armas.sacada ? "Guardar a arma" : "Sacar a arma", faz: esconde(() => JM.armas.sacar(!JM.armas.sacada)) }); if (JM.armas.sacada && JM.armas.ativa && JM.armas.ativa.t === "laser") l.push({ t: "Cartucho: " + JM.armas.CARTUCHOS[JM.armas.cartucho].nome, faz: JM.armas.trocarCartucho }); }
+        return l.concat(daArma());
+    }
+    function daArma() {
+        const l = [], a = JM.menu.jogoAtual(); if (JM.armas.levando.length && (!a || JM.batalha.lutando)) { if (!JM.batalha.lutando) l.push({ t: JM.armas.sacada ? "Guardar a arma" : "Sacar a arma", faz: esconde(() => JM.armas.sacar(!JM.armas.sacada)) }); if (JM.armas.sacada && JM.armas.ativa && JM.armas.ativa.t === "laser") l.push({ t: "Cartucho: " + JM.armas.CARTUCHOS[JM.armas.cartucho].nome, faz: JM.armas.trocarCartucho }); }
         return l;
     }
     /* escreve as ações na telinha, só quando mudam */
+    const CAIXA = { inicio: "ini-agora", lugar: "lug-acoes", armas: "arm-acoes" };
     function listar() {
-        const n = JM.tela.atual, id = n === "lugar" ? qual : "", cx = gid(n === "lugar" ? "lug-acoes" : "ini-agora"); if (n !== "lugar" && n !== "inicio") { marca = ""; return; } const l = acoes(id), k = n + id + l.map(b => b.t).join("|"); if (k === marca) return; marca = k;
-        if (id) gid("lug-nome").textContent = (BOT.find(b => b.id === id) || { nome: "" }).nome; cx.textContent = ""; cx.hidden = !l.length; for (const a of l) { const b = document.createElement("button"); b.type = "button"; b.textContent = a.t; b.className = a.sai ? "sai" : "ok"; b.onclick = a.faz; cx.append(b); }
+        const n = JM.tela.atual, id = n === "lugar" ? qual : "", cx = CAIXA[n] && gid(CAIXA[n]); if (!cx) { marca = ""; return; } const l = n === "armas" ? daArma() : acoes(id), k = n + id + l.map(b => b.t).join("|") + (id ? JM.opcoes.sinuca + JM.opcoes.recorde + JM.opcoes.cesta : ""); if (k === marca) return; marca = k;
+        if (id) { const nome = (BOT.find(b => b.id === id) || { nome: "" }).nome; gid("tela-nome").textContent = nome; gid("lug-sobre").textContent = SOBRE[id] || ""; const rec = id === "boliche" ? JM.opcoes.recorde : id === "basquete" ? JM.opcoes.cesta : 0; gid("lug-recorde").textContent = rec ? "Seu recorde: " + rec + "." : ""; gid("lug-sinuca").hidden = id !== "sinuca"; for (const b of document.querySelectorAll("[data-si-nivel]")) { b.classList.toggle("on", b.dataset.siNivel === JM.opcoes.sinuca); b.setAttribute("aria-pressed", b.dataset.siNivel === JM.opcoes.sinuca); } }
+        cx.textContent = ""; cx.hidden = !l.length; for (const a of l) { const b = document.createElement("button"); b.type = "button"; b.textContent = a.t; b.className = a.sai ? "sai" : "ok"; b.onclick = a.faz; cx.append(b); }
+    }
+    /* começar outro jogo, ou viajar pelo mapa, no meio de um: primeiro sai do atual */
+    const TROCA = { "xq-ir": "do xadrez", "da-ir": "da dama", "ri-jogar": "do ritmo", "de-ir": "da luta" };
+    function trocarDeJogo(e) {
+        const b = e.target.closest("[data-cenario]," + Object.keys(TROCA).map(i => "#" + i).join()), a = b && JM.menu.jogoAtual(); if (!a || a.nome === TROCA[b.id]) return; e.preventDefault(); e.stopPropagation(); Promise.resolve(JM.menu.sairDoJogo()).then(ok => { if (ok) b.click(); });
     }
     function animarBotoes(dt) {
-        if (!gid("tela").classList.contains("mini")) listar(); else marca = ""; const acorda = !dormem(), sobre = new Set();
+        const acorda = !dormem(), sobre = new Set();
         for (const h of JM.maos.values()) {
             h.botao = -1; const d = ponta(h); if (!acorda) { h.pz = null; continue; } let tocando = false;
             for (let i = 0; i < BOT.length; i++) {
@@ -109,14 +121,14 @@
     }
 
     function animar(dt) {
-        relogio += dt; if (!JM.emVR || !JM.cabeca || !JM.maos) { avI.oculto = plI.oculto = true; preso = null; return; } lembrar();
+        relogio += dt; if (!gid("tela").classList.contains("mini")) listar(); else marca = ""; if (!JM.emVR || !JM.cabeca || !JM.maos) { avI.oculto = plI.oculto = true; preso = null; return; } lembrar();
         if (preso) { if (![...JM.maos.values()].includes(preso.h)) { const h = preso.h, v = velocidade(h), p = preso.p; preso = null; if (jogo) jogo.soltar(null, v, p); } else { preso.p = mao(preso.h) || preso.p; if (jogo) jogo.mexer(preso.h, preso.p, dt); } }   /* no arremesso rápido o Quest perde a mão de vista: vale como soltar */
         animarBotoes(dt); animarAviso(dt); animarPlacar();
     }
-    JM.vr = { entrar, sair, fora, pegar, soltar, mao, aviso, get jogo() { return jogo; }, get preso() { return preso; }, /* para os testes */ acoes, abrir, apertar, get sobre() { return itens.map((x, i) => x.hi ? BOT[i].id : 0).filter(Boolean); } };
+    JM.vr = { entrar, sair, fora, pegar, soltar, mao, aviso, get jogo() { return jogo; }, get preso() { return preso; }, /* para os testes */ acoes, abrir, pagina, apertar, get sobre() { return itens.map((x, i) => x.hi ? BOT[i].id : 0).filter(Boolean); } };
     JM.registrar("vr", 96, async function () {
         const folha = (w, h, u0, v0, u1, v1) => JM.mesh(b => b.mat(0xffffff, .5, 0, T.cinema).poly([[-w / 2, -h / 2, 0], [w / 2, -h / 2, 0], [w / 2, h / 2, 0], [-w / 2, h / 2, 0]], Z, [[u0, v1], [u1, v1], [u1, v0], [u0, v0]])), tela = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); return [x, JM.canvasTex(c)]; };
-        montarBotoes(); toqueFora(); [avX, avTex] = tela(1024, 256); avI = JM.adicionar(folha(.8, .2, 0, 0, 1, 1), null, { nome: "vr", oculto: true, tex: avTex }); [plX, plTex] = tela(1024, 512); plI = JM.adicionar(folha(1.5, .75, 0, 0, 1, 1), null, { nome: "vr", oculto: true, tex: plTex });
+        montarBotoes(); toqueFora(); gid("tela").addEventListener("click", trocarDeJogo, true); gid("tela").addEventListener("click", e => { const b = e.target.closest("[data-lugar]"); if (b) { JM.tela.menu(false); pagina(b.dataset.lugar); } }); for (const b of document.querySelectorAll("[data-si-nivel]")) b.onclick = () => { JM.opcao("sinuca", b.dataset.siNivel); listar(); }; [avX, avTex] = tela(1024, 256); avI = JM.adicionar(folha(.8, .2, 0, 0, 1, 1), null, { nome: "vr", oculto: true, tex: avTex }); [plX, plTex] = tela(1024, 512); plI = JM.adicionar(folha(1.5, .75, 0, 0, 1, 1), null, { nome: "vr", oculto: true, tex: plTex });
         raio = JM.mesh(b => b.mat(0x4ac0ff, .5, 0, 0, .9).cyl([0, 0, 0], [0, 0, -1], .0016, .0008, 6)); JM.ganchos.push(animar);
         /* os avisos curtos do jogo (mod_27) e os alertas da telinha fechada também aparecem no ar */
         const antes = JM.aviso, erro = JM.erro, alerta = window.mostrarAlerta; JM.aviso = t => { antes(t); if (JM.emVR) aviso(t); }; JM.erro = t => { erro(t); if (JM.emVR) aviso(t); }; window.mostrarAlerta = function (t, tipo) { alerta(t, tipo); if (t && JM.emVR && gid("tela").classList.contains("mini")) aviso(t); };

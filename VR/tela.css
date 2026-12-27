@@ -22,7 +22,7 @@
 #tela-barra .barra-btn{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;font-size:12px;font-weight:700;line-height:1.1;opacity:.75;border-radius:8px}
 #tela-barra .barra-btn span{font-size:19px;line-height:1}
 #tela-barra .barra-btn.ativo{opacity:1;background:#16a34a}
-#tela-barra .rola{order:9;height:44px;min-width:44px;font-size:18px;background:#475569;border-radius:8px}
+#tela #tela-topo .rola{min-height:40px;width:52px;padding:0;font-size:18px;background:#475569;color:#fff;border:0}
 #tela-barra [data-clique]{order:10}
 #tela.teclando #tela-barra{display:none}
 #tela-menu-fundo{position:absolute;inset:0;z-index:24;background:rgba(0,0,0,.5)}
@@ -66,8 +66,13 @@
 #tela-login .link{justify-self:center;border:0;background:none;text-decoration:underline;font-size:15px}
 #tela .grade{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 #tela .grade button{min-height:66px;font-size:20px}
-#opc-vr{display:grid;gap:18px}#opc-vr .tons{grid-template-columns:repeat(8,minmax(0,1fr))}#opc-vr .outra{display:none}#tela #opc-vr .tons button{min-height:58px;padding:0;background:var(--c)}
-#tela #opc-vr button[aria-pressed=true]:not([data-c]){background:#1f5f86}#tela-inicio .aj{margin:12px 0 0;font-weight:400;font-size:16px}
+.linhas{display:grid;gap:18px}#tela.emvr .linhas .tons{grid-template-columns:repeat(8,minmax(0,1fr))}#tela.emvr .linhas .outra{display:none}#tela .linhas .tons button{min-height:52px;padding:0;background:var(--c)}
+#tela .linhas button[aria-pressed=true]:not([data-c]){background:#1f5f86}.linhas .duas{display:grid;grid-template-columns:1fr 1fr;gap:10px}.linhas .rot{margin:6px 0 -6px!important;font-size:21px}#tela .linhas .fraco{justify-self:start;background:transparent;font-size:15px}
+.op .reg{grid-column:1/-1;display:flex;gap:8px;align-items:center}.op .reg input{flex:1;min-width:0}#tela .op .reg .bl{flex:none;width:56px;padding:0;font-size:24px}
+/* em Personagem a telinha ocupa meia tela e o jogador aparece na outra metade */
+#tela.meia:not(.emvr){top:auto;bottom:8px;height:54dvh}@media(min-aspect-ratio:1/1){#tela.meia:not(.emvr){top:8px;height:auto;right:auto;left:8px;margin:0;width:50vw}}
+#tela .tela-pag>h2:first-child{display:none}#tela-login form h2{display:block}#tela-topo{border-bottom:1.5px solid var(--linha)}#cine-login{margin-bottom:12px}#lug-sinuca .niveis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#tela #login-pular{background:transparent}
+#tela-inicio .aj{margin:12px 0 0;font-weight:400;font-size:16px}
 #tela-dama #da-estado,#tela-xadrez #xq-estado{min-height:2.7em}
 #tela .rot{margin:14px 0 6px;color:#f5d27a}
 #tela-amigos #am-estado{min-height:1.35em;overflow-wrap:anywhere}
@@ -183,21 +188,21 @@
 :where(#chat-flut-painel) :is(button,input,select,textarea){margin:0;padding:0;min-height:0;font:inherit;color:inherit;border-radius:0}
 :where(#chat-flut-painel) :is(p,h1,h2,h3,h4,h5,h6,pre,ol,ul){margin:0;padding:0;max-width:none}
 /* ===== Chat do Agente de IA ===== */
-#ia-sub-chat{--iac-bg:#faf9f5;--iac-ink:#1f1e1d;--iac-mute:#6b6a68;--iac-line:#e5e2d9;--iac-user:#efece3;--iac-accent:#c96442}
+#ia-sub-chat{--iac-bg:#c9ccd1;--iac-ink:#14161a;--iac-mute:#3d434c;--iac-line:#a9aeb7;--iac-user:#b3b8c1;--iac-accent:#c96442}
 #ia-sub-chat .iac-card{background:var(--iac-bg);border:1px solid var(--iac-line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;color:var(--iac-ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #ia-sub-chat .iac-card.iac-drop{outline:2px dashed var(--iac-accent);outline-offset:-6px}
-#ia-sub-chat .iac-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--iac-line);background:#fff}
-#ia-sub-chat .iac-top select{flex:1;min-width:160px;border:1px solid var(--iac-line);border-radius:10px;padding:8px 10px;font-size:13px;background:#fff;color:var(--iac-ink)}
-#ia-sub-chat .iac-btn{border:1px solid var(--iac-line);background:#fff;color:var(--iac-ink);border-radius:10px;padding:8px 11px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
-#ia-sub-chat .iac-btn:hover{background:#f3f1ea}
-#ia-sub-chat .iac-status{margin:0;padding:6px 14px;font-size:12px;color:var(--iac-mute);background:#fff;border-bottom:1px solid var(--iac-line)}
+#ia-sub-chat .iac-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--iac-line);background:#dcdfe3}
+#ia-sub-chat .iac-top select{flex:1;min-width:160px;border:1px solid var(--iac-line);border-radius:10px;padding:8px 10px;font-size:13px;background:#dcdfe3;color:var(--iac-ink)}
+#ia-sub-chat .iac-btn{border:1px solid var(--iac-line);background:#dcdfe3;color:var(--iac-ink);border-radius:10px;padding:8px 11px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+#ia-sub-chat .iac-btn:hover{background:#bfc3ca}
+#ia-sub-chat .iac-status{margin:0;padding:6px 14px;font-size:12px;color:var(--iac-mute);background:#dcdfe3;border-bottom:1px solid var(--iac-line)}
 #ia-sub-chat .iac-status:empty{display:none}
-#ia-sub-chat .iac-ctx{background:#fff;border-bottom:1px solid var(--iac-line);font-size:12px;color:var(--iac-ink)}
+#ia-sub-chat .iac-ctx{background:#dcdfe3;border-bottom:1px solid var(--iac-line);font-size:12px;color:var(--iac-ink)}
 #ia-sub-chat .iac-ctx summary{padding:9px 14px;cursor:pointer;color:var(--iac-mute);font-weight:600}
 #ia-sub-chat .iac-ctx-body{padding:2px 14px 12px;display:flex;flex-direction:column;gap:9px}
 #ia-sub-chat .iac-ctx-body label{display:flex;align-items:center;gap:8px;cursor:pointer}
 #ia-sub-chat .iac-ctx-body input[type=checkbox]{width:16px;height:16px;flex:none}
-#ia-sub-chat .iac-ctx-body select{border:1px solid var(--iac-line);border-radius:8px;padding:4px 6px;font-size:12px;background:#fff}
+#ia-sub-chat .iac-ctx-body select{border:1px solid var(--iac-line);border-radius:8px;padding:4px 6px;font-size:12px;background:#dcdfe3}
 
 #ia-sub-chat .iac-msgs{position:relative;height:min(64vh,620px);min-height:320px;overflow-y:auto;padding:20px 14px;scroll-behavior:smooth}
 @supports (height:1dvh){#ia-sub-chat .iac-msgs{height:min(64dvh,620px)}}
@@ -208,14 +213,14 @@
 #ia-sub-chat .iac-empty h3{margin:10px 0 6px;font-size:22px;font-weight:600;color:var(--iac-ink)}
 #ia-sub-chat .iac-empty p{margin:0 0 14px;font-size:13.5px;line-height:1.55}
 #ia-sub-chat .iac-sug{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-#ia-sub-chat .iac-sug button{border:1px solid var(--iac-line);background:#fff;color:var(--iac-ink);border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer}
-#ia-sub-chat .iac-sug button:hover{background:#f3f1ea}
+#ia-sub-chat .iac-sug button{border:1px solid var(--iac-line);background:#dcdfe3;color:var(--iac-ink);border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer}
+#ia-sub-chat .iac-sug button:hover{background:#bfc3ca}
 
 #ia-sub-chat .iac-user-wrap{align-self:flex-end;max-width:88%;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 #ia-sub-chat .iac-user{background:var(--iac-user);border-radius:18px;padding:10px 15px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
 #ia-sub-chat .iac-anexos{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 #ia-sub-chat .iac-anexos img{width:auto;height:auto;max-width:180px;max-height:140px;border-radius:12px;border:1px solid var(--iac-line)}
-#ia-sub-chat .iac-fchip{background:#fff;border:1px solid var(--iac-line);border-radius:10px;padding:6px 10px;font-size:12px}
+#ia-sub-chat .iac-fchip{background:#dcdfe3;border:1px solid var(--iac-line);border-radius:10px;padding:6px 10px;font-size:12px}
 
 #ia-sub-chat .iac-bot{display:flex;gap:10px;align-items:flex-start}
 #ia-sub-chat .iac-av{flex:none;width:26px;height:26px;border-radius:50%;background:var(--iac-accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;margin-top:1px}
@@ -224,7 +229,7 @@
 #ia-sub-chat .iac-err .iac-md{color:#b42318}
 #ia-sub-chat .iac-act{display:flex;flex-wrap:wrap;gap:2px;margin-top:6px}
 #ia-sub-chat .iac-act button{border:0;background:transparent;color:var(--iac-mute);font-size:12px;padding:5px 9px;border-radius:8px;cursor:pointer}
-#ia-sub-chat .iac-act button:hover{background:#efece3;color:var(--iac-ink)}
+#ia-sub-chat .iac-act button:hover{background:#b9bec6;color:var(--iac-ink)}
 #ia-sub-chat .iac-act button.on{color:var(--iac-accent);font-weight:700}
 #ia-sub-chat .iac-act button[hidden]{display:none}
 #ia-sub-chat .iac-typing{display:flex;gap:5px;padding:10px 0}
@@ -247,18 +252,18 @@
 #ia-sub-chat .iac-md li{margin:.3em 0}
 #ia-sub-chat .iac-md li>ul,#ia-sub-chat .iac-md li>ol{margin:.3em 0 .3em}
 #ia-sub-chat .iac-md strong{font-weight:650}
-#ia-sub-chat .iac-md a{color:#b4532a;text-decoration:underline;word-break:break-all}
+#ia-sub-chat .iac-md a{color:#8a3410;text-decoration:underline;word-break:break-all}
 #ia-sub-chat .iac-md hr{border:0;border-top:1px solid var(--iac-line);margin:1.1em 0;height:0}
 #ia-sub-chat .iac-md blockquote{margin:0 0 .85em;padding:.1em 1em;border-left:3px solid #d8d4c5;color:var(--iac-mute)}
 #ia-sub-chat .iac-md code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-#ia-sub-chat .iac-md :not(pre)>code{background:#efece3;padding:.12em .4em;border-radius:6px;font-size:.88em}
+#ia-sub-chat .iac-md :not(pre)>code{background:#b9bec6;padding:.12em .4em;border-radius:6px;font-size:.88em}
 #ia-sub-chat .iac-tw{overflow-x:auto;margin:0 0 .9em;border:1px solid var(--iac-line);border-radius:10px}
 #ia-sub-chat .iac-md table{border-collapse:collapse;font-size:13.5px;width:max-content;min-width:100%}
 #ia-sub-chat .iac-md th,#ia-sub-chat .iac-md td{border:0;border-bottom:1px solid var(--iac-line);padding:7px 11px;text-align:left;vertical-align:top}
-#ia-sub-chat .iac-md th{background:#f3f1ea;font-weight:650}
+#ia-sub-chat .iac-md th{background:#bfc3ca;font-weight:650}
 #ia-sub-chat .iac-md tr:last-child td{border-bottom:0}
 
-#ia-sub-chat .iac-svg{margin:.6em 0;background:#fff;border:1px solid var(--iac-line);border-radius:12px;padding:10px;text-align:center}
+#ia-sub-chat .iac-svg{margin:.6em 0;background:#dcdfe3;border:1px solid var(--iac-line);border-radius:12px;padding:10px;text-align:center}
 #ia-sub-chat .iac-svg img{max-width:100%;height:auto;display:block;margin:0 auto}
 #ia-sub-chat .iac-svgdl{font-size:12px;color:var(--iac-mute);text-decoration:underline}
 #ia-sub-chat .iac-svgcod summary{cursor:pointer;font-size:12px;color:var(--iac-mute);margin:4px 0}
@@ -270,11 +275,11 @@
 #ia-sub-chat .iac-code pre code{background:none;padding:0;font-size:inherit;color:inherit}
 
 #ia-sub-chat .iac-comp{padding:8px 12px 12px;background:var(--iac-bg)}
-#ia-sub-chat .iac-box{max-width:760px;margin:0 auto;background:#fff;border:1px solid var(--iac-line);border-radius:22px;padding:8px 8px 8px 10px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+#ia-sub-chat .iac-box{max-width:760px;margin:0 auto;background:#dcdfe3;border:1px solid var(--iac-line);border-radius:22px;padding:8px 8px 8px 10px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
 #ia-sub-chat .iac-box:focus-within{border-color:#c4bfae}
 #ia-sub-chat .iac-chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 2px 8px}
 #ia-sub-chat .iac-chips[hidden]{display:none}
-#ia-sub-chat .iac-chip{position:relative;display:flex;align-items:center;gap:8px;background:#f3f1ea;border:1px solid var(--iac-line);border-radius:12px;padding:4px 28px 4px 4px;font-size:12px;max-width:230px}
+#ia-sub-chat .iac-chip{position:relative;display:flex;align-items:center;gap:8px;background:#bfc3ca;border:1px solid var(--iac-line);border-radius:12px;padding:4px 28px 4px 4px;font-size:12px;max-width:230px}
 #ia-sub-chat .iac-chip img{width:42px;height:42px;object-fit:cover;border-radius:8px}
 #ia-sub-chat .iac-chip .iac-fic{width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-size:22px}
 #ia-sub-chat .iac-chip-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -283,7 +288,7 @@
 #ia-sub-chat .iac-row textarea{flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;font-size:15px;line-height:1.5;padding:8px 4px;max-height:160px;height:40px;font-family:inherit;color:var(--iac-ink)}
 #ia-sub-chat .iac-ic{flex:none;width:38px;height:38px;border-radius:50%;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px}
 #ia-sub-chat .iac-attach{background:transparent;color:var(--iac-mute)}
-#ia-sub-chat .iac-attach:hover{background:#efece3}
+#ia-sub-chat .iac-attach:hover{background:#b9bec6}
 #ia-sub-chat .iac-send{background:var(--iac-accent);color:#fff;font-weight:700;font-size:17px}
 #ia-sub-chat .iac-send:disabled{opacity:.4;cursor:not-allowed}
 #ia-sub-chat .iac-hint{max-width:760px;margin:6px auto 0;text-align:center;font-size:11px;color:var(--iac-mute)}
@@ -296,15 +301,15 @@
 #ia-sub-chat .iac-editar{align-self:flex-end;border:0;background:transparent;color:var(--iac-mute);font-size:11px;padding:3px 6px;cursor:pointer}
 #ia-sub-chat .iac-editar:hover{color:var(--iac-ink);text-decoration:underline}
 #ia-sub-chat .iac-btns-bar{max-width:760px;margin:8px auto 0;display:flex;justify-content:center;gap:6px}
-#ia-sub-chat .iac-act-btn{border:1px solid var(--iac-line);background:#fff;color:var(--iac-ink);border-radius:10px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
-#ia-sub-chat .iac-act-btn:hover:not(:disabled){background:#f3f1ea}
+#ia-sub-chat .iac-act-btn{border:1px solid var(--iac-line);background:#dcdfe3;color:var(--iac-ink);border-radius:10px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+#ia-sub-chat .iac-act-btn:hover:not(:disabled){background:#bfc3ca}
 #ia-sub-chat .iac-act-btn:disabled{opacity:.45;cursor:not-allowed}
 #ia-sub-chat .iac-act-btn.salvar{background:#0f6b4c;border-color:#0f6b4c;color:#fff}
 #ia-sub-chat .iac-send.parando{background:#b42318}
-#ia-sub-chat .iac-busca-bar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:#fff;border-bottom:1px solid var(--iac-line)}
+#ia-sub-chat .iac-busca-bar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:#dcdfe3;border-bottom:1px solid var(--iac-line)}
 #ia-sub-chat .iac-busca-bar[hidden]{display:none}
-#ia-sub-chat .iac-busca-bar input{flex:1;min-width:0;border:1px solid var(--iac-line);border-radius:8px;padding:5px 8px;font-size:12px;background:#faf9f5;color:var(--iac-ink)}
-#ia-sub-chat .iac-busca-bar button{border:1px solid var(--iac-line);background:#fff;color:var(--iac-ink);border-radius:6px;padding:4px 7px;font-size:11px;font-weight:700;cursor:pointer}
+#ia-sub-chat .iac-busca-bar input{flex:1;min-width:0;border:1px solid var(--iac-line);border-radius:8px;padding:5px 8px;font-size:12px;background:#d2d5da;color:var(--iac-ink)}
+#ia-sub-chat .iac-busca-bar button{border:1px solid var(--iac-line);background:#dcdfe3;color:var(--iac-ink);border-radius:6px;padding:4px 7px;font-size:11px;font-weight:700;cursor:pointer}
 #ia-sub-chat .iac-busca-info{font-size:11px;color:var(--iac-mute);white-space:nowrap}
 #ia-sub-chat .iac-match{outline:1px dashed var(--iac-accent);outline-offset:3px;border-radius:12px}
 #ia-sub-chat .iac-match-atual{outline:2px solid var(--iac-accent);outline-offset:3px;border-radius:12px}
@@ -312,7 +317,7 @@
 #ia-sub-chat mark.iac-hl.atual{background:#fb923c;color:#fff}
 
 /* ---- Chat flutuante (Zero Trust: z-index abaixo do #lock 100010) ---- */
-#chat-flut-painel{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;background:#f3f4f6;color:#1f2937}
+#chat-flut-painel{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;background:#c9ccd1;color:#1f2937}
 #chat-flut-painel.aberto{display:flex}
 #chat-flut-painel>*{width:100%;max-width:56rem;margin-left:auto;margin-right:auto}
 #chat-flut-painel #ia-sub-chat{flex:1;display:flex;min-height:0}
@@ -331,3 +336,5 @@
 
 /* ações do jogo na telinha do VR (mod_37) */
 #tela .acoes{display:grid;gap:10px;margin:0 0 14px}#tela .acoes[hidden]{display:none}#tela .acoes button{min-height:72px;font-size:24px}#tela .acoes .sai{background:#7a1a24;color:#fff}
+
+#lug-sobre{margin-top:14px!important;font-weight:400;font-size:16px}#tela-cinema>.fila{margin-bottom:12px}#cine-login .ok{min-height:52px}#cine-login .aj{margin:0 0 8px!important}

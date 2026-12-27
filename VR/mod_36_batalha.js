@@ -302,6 +302,6 @@
     };
     JM.registrar("batalha", 90, async function () {
         malhas(); const c = document.createElement("canvas"); c.width = 1024; c.height = 256; cx = c.getContext("2d"); texVR = JM.canvasTex(c); quadroVR = JM.adicionar(JM.mesh(b => b.mat(0xffffff, .5, 0, T.cinema).poly([[-.36, -.09, 0], [.36, -.09, 0], [.36, .09, 0], [-.36, .09, 0]], Z, [[0, 1], [1, 1], [1, 0], [0, 0]])), null, { nome: "batalha vr", oculto: true, tex: texVR });
-        JM.ganchos.push(animar); gid("de-ir").onclick = () => { JM.tela.esconder(true); if (!dentro()) usar(); }; gid("de-sair").onclick = () => { sair(); JM.tela.esconder(true); }; gid("de-armas").onclick = () => { A.listar(); JM.tela.aba("armas"); }; for (const b of document.querySelectorAll("[data-de-nivel]")) b.onclick = () => { JM.opcao("nivelFlora", +b.dataset.deNivel); mostrar(); }; mostrar();
+        JM.ganchos.push(animar); gid("de-ir").onclick = () => { JM.tela.esconder(true); if (dentro()) return; if (A.ativa) JM.cenarios.ir("desafio"); usar(); };   /* de qualquer canto do salão: vai até as armaduras e começa */ gid("de-sair").onclick = () => { sair(); JM.tela.esconder(true); }; gid("de-armas").onclick = () => { A.listar(); JM.tela.aba("armas"); }; for (const b of document.querySelectorAll("[data-de-nivel]")) b.onclick = () => { JM.opcao("nivelFlora", +b.dataset.deNivel); mostrar(); }; mostrar();
     });
 })();

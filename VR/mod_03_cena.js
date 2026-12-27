@@ -265,7 +265,7 @@ void main(){
     let media = .012, calma = 0;
     function aliviar(dt, ly) { media += (dt - media) * .03; calma += dt; if (calma < 4 || media < .0175 || JM.fundura < 2) return; JM.fundura--; calma = 0; try { ly.fixedFoveation = 1; } catch (e) { } }
     function quadroVR(t, fr) {
-        if (!ses) return; ses.requestAnimationFrame(quadroVR);
+        if (!ses) return; ses.requestAnimationFrame(quadroVR); rig.p[1] = JM.opcoes.alturaVR / 100;
         const dt = ant ? min(.05, (t - ant) / 1000) : .011; ant = t; const po = fr.getViewerPose(ref); if (!po) return;
         const hp = po.transform.position, ho = po.transform.orientation;
         const olhar = () => { const q = qAxis(M.Y, rig.yaw), f = qRot(qMul(q, [ho.x, ho.y, ho.z, ho.w]), [0, 0, -1]), fh = norm([f[0], 0, f[2]]); return JM.cabeca = { p: add(rig.p, qRot(q, [hp.x, hp.y, hp.z])), olhar: f, f: fh, fh, q: qMul(q, [ho.x, ho.y, ho.z, ho.w]) }; };

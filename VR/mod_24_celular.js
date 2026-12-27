@@ -52,7 +52,7 @@
     function ver() { const v = document.body.classList.contains("jogando") && document.body.classList.contains("toque") || arrumando; const a = gid("alavanca"); if (a.hidden === v) { a.hidden = !v; for (const k of ["pular", "agachar", "correr"]) gid(BOTOES[k]).hidden = !v; if (!v) solta(); } if (v) arrumar(); }
     let antesDe = null;
     function personalizar(v, desfaz) {
-        if (v) antesDe = JSON.stringify(O.lugares); else if (desfaz) JM.opcao("lugares", JSON.parse(antesDe)); arrumando = v; document.body.classList.toggle("arrumando", v); gid("arrumar").hidden = !v; if (JM.armas) JM.armas.mostrar(); if (v) { JM.menu.fechar(); document.body.classList.add("jogando"); } else JM.menu.abrir("opcoes"); ver(); arrumar();
+        if (v) antesDe = JSON.stringify(O.lugares); else if (desfaz) JM.opcao("lugares", JSON.parse(antesDe)); arrumando = v; document.body.classList.toggle("arrumando", v); gid("arrumar").hidden = !v; if (JM.armas) JM.armas.mostrar(); if (v) { JM.menu.fechar(); document.body.classList.add("jogando"); } else JM.tela.sistema("opcoes"); ver(); arrumar();
     }
     function arrastar() {
         let g = null; const h = gid("hud");

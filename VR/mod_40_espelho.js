@@ -32,7 +32,7 @@
     }
     function camera() { if (!aberto || JM.emVR) return null; const d = innerWidth > innerHeight; return { p: [E.x, 1.62, E.z - (d ? 1.35 : 1.25)], q: qMul(qAxis(Y, PI), qAxis(X, d ? -.2 : -.2)), desvio: d ? [.5, 0] : [0, .5] }; }
     function usar() {
-        if (JM.emVR) return JM.tela.jogo("opcoes"); if (aberto) return; aberto = true; JM.preso = true; JM.camera = camera; JM.cam.fixa = null; JM.cam.p = [E.x, JM.cam.p[1], E.z - 1.3]; JM.cam.yaw = PI; JM.cam.pit = 0; document.body.classList.add("bolando", "espelhando"); JM.tela.esconder(true); JM.menu.aparencia(gid("apa-linhas")); gid("apa").hidden = false; gid("apa-linhas").scrollTop = 0;
+        if (JM.emVR) return JM.tela.jogo("personagem"); if (aberto) return; aberto = true; JM.preso = true; JM.camera = camera; JM.cam.fixa = null; JM.cam.p = [E.x, JM.cam.p[1], E.z - 1.3]; JM.cam.yaw = PI; JM.cam.pit = 0; document.body.classList.add("bolando", "espelhando"); JM.tela.esconder(true); JM.menu.aparencia(gid("apa-linhas")); gid("apa").hidden = false; gid("apa-linhas").scrollTop = 0;
     }
     function sair() { if (!aberto) return; aberto = false; JM.preso = false; JM.camera = null; JM.cam.yaw = PI; JM.cam.pit = 0; JM.cam.p = [E.x, JM.cam.p[1], E.z - 1.9]; document.body.classList.remove("bolando", "espelhando"); gid("apa").hidden = true; }
     function sortear() { const s = l => l[Math.random() * l.length | 0], cor = () => s([0x2f6fb0, 0x24406e, 0xa82a30, 0x3c8a4a, 0x7a3c90, 0xd08a2a, 0xe6dfcf, 0x1d1b22, 0x146a64, 0x5c1f3a]); JM.opcao("chapeu", cor()); JM.opcao("camisa", cor()); JM.opcao("baixo", cor()); JM.opcao("rosto", s(["nada", "oculos", "visor", "mascara"])); JM.opcao("luz", s([0x20c0f0, 0xff2aa0, 0x5aff9a, 0xffa030, 0x8fa0b4])); JM.menu.aparencia(gid("apa-linhas")); }
