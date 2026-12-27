@@ -75,6 +75,7 @@
     function jogoAtual() {
         if (JM.batalha.lutando) return { nome: "da luta", amigo: JM.batalha.comAmigos, sair: JM.batalha.sair }; if (JM.boliche.jogando) return { nome: "do boliche", amigo: JM.boliche.comAmigos, sair: JM.boliche.sair, proprio: true }; if (JM.sinuca.jogando) return { nome: "da sinuca", amigo: !!JM.sinuca.rival, sair: JM.sinuca.sair, proprio: true };
         if (JM.campo.lutando) return { nome: "da luta", amigo: false, sair: JM.campo.fugir };
+        if (JM.corrida.jogando) return { nome: "da corrida", amigo: JM.corrida.comAmigos, sair: () => JM.corrida.sair("Você saiu da corrida.") };
         if (JM.arena.lutando || JM.arena.rival) return { nome: "do duelo", amigo: !!JM.arena.rival, sair: JM.arena.parar };
         if (JM.basquete.jogando) return { nome: "do basquete", amigo: JM.basquete.comAmigos, sair: JM.basquete.sair, proprio: true };
         if (JM.neon.jogando) return { nome: "do ritmo", amigo: JM.neon.comAmigos, sair: JM.neon.sair, proprio: true }; if (JM.espelho.aberto) return { nome: "do espelho", amigo: false, sair: JM.espelho.sair, proprio: true };

@@ -196,3 +196,8 @@ body.ritmando #msg{top:30%;bottom:auto}
 #apa-linhas{overflow-y:auto;display:grid;align-content:start;gap:16px;padding:4px 6px 14px 2px}
 body.espelhando #msg{display:none}
 @media(min-aspect-ratio:1/1){#apa{top:0;right:auto;width:min(48vw,460px);height:auto;border-top:0;border-right:2px solid var(--portal)}}
+/* corrida de cavalos (mod_45) */
+#cor{position:fixed;inset:0;z-index:15;pointer-events:none;text-align:center;font-family:Georgia,serif;text-shadow:0 1px 3px #000}#cor[hidden],body:not(.jogando) #cor{display:none}
+#cor>b,#cor>span{position:absolute;left:84px;right:76px;color:#fff}#cor>b{top:max(14px,env(safe-area-inset-top));font-size:20px;color:var(--dourado)}#cor>span{top:calc(max(14px,env(safe-area-inset-top)) + 28px);font:700 16px/1.25 Georgia,serif}
+body.correndo #msg{top:calc(max(14px,env(safe-area-inset-top)) + 66px)}
+#cor-conta{position:absolute;left:0;right:0;top:26%;margin:0;font:700 clamp(44px,14vw,84px)/1.1 Georgia,serif;color:var(--dourado);text-shadow:0 3px 0 #3a2208,0 0 14px #000}
