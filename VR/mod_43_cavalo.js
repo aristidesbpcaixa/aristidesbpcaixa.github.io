@@ -90,7 +90,7 @@
     /* BLOCO 4: MONTAR, DESCER E GUIAR                 */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     function montar(c) {
-        if (montado || !c || c.modo === "monta" || JM.cenario !== "fora" || JM.batalha.lutando || JM.emVR && JM.loco.viajando) return; montado = c; noQuest = !!JM.emVR; galopa = false; ordem = null; Object.assign(c, { modo: "monta", v: 0, t: 0, fase: 0, meu: true, de: null, alvo: null }); JM.cam.correndo = JM.cam.agachado = false; JM.celular.ver(); relincho(c);
+        if (montado || !c || c.modo === "monta" || JM.cenario !== "fora" || JM.batalha.lutando || JM.campo.lutando || JM.emVR && JM.loco.viajando) return; montado = c; noQuest = !!JM.emVR; galopa = false; ordem = null; Object.assign(c, { modo: "monta", v: 0, t: 0, fase: 0, meu: true, de: null, alvo: null }); JM.cam.correndo = JM.cam.agachado = false; JM.celular.ver(); relincho(c);
         if (noQuest) { const alto = max(.3, OLHOS - JM.cabeca.p[1]), h = [...JM.maos.values()].some(h => h.dedo); JM.loco.ir(c.x, c.z, c.a + PI, () => { if (montado === c) JM.sela = alto; }); JM.aviso(h ? "Encoste o dedão no dedo médio e aponte: mais alto, mais rápido. Solte para parar." : "Alavanca esquerda guia, A ou X galopa. Aponte para o cavalo e aperte o gatilho para descer."); }
         else { JM.sela = OLHOS - (JM.opcoes.altura / 100 - .12); Object.assign(JM.cam, { fixa: null, yaw: volta1(c.a + PI), pit: -.12 }); JM.cam.p = [c.x, JM.cam.p[1], c.z]; JM.aviso("A alavanca guia o cavalo e o botão de correr faz galopar."); }
         avisar(c);

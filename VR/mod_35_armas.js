@@ -1,7 +1,7 @@
 /* =====================================================================
    salamagia — mod_35_armas.js
    Armas: a parede ao lado da forja (duas espadas de energia e uma arma laser), as armas mágicas ganhas da Flora (ficam no baú de itens), os encantamentos,
-   a arma na mão e os botões Atacar, Defender (ou Cartucho) e Trocar. Quem é atingido, e o que acontece com ele, é com o mod_36_batalha.js.
+   a arma na mão e os botões Atacar, Defender (ou Cartucho) e Trocar. Quem é atingido, e o que acontece com ele, é com o mod_36_batalha.js (no salão) ou o mod_44_acampamentos.js (lá fora).
    - Cada um carrega no máximo LIMITE armas, e só uma laser. A espada também defende: a lâmina para golpes e feitiços pela frente. Com duas espadas, os golpes saem mais rápido.
    - A arma laser é uma só; o CARTUCHO muda o tiro (rifle, escopeta, metralhadora) e o cano. Cartucho novo: linha em CARTUCHOS, um desenho em CANO e a ponta em PONTA.
    - Pegar: tocar na arma pendurada (no VR, pinça perto dela) ou a tela "armas".
@@ -95,19 +95,20 @@
     const temLaser = () => mao.find(a => a.t === "laser") || null, ativa = () => mao[vezDe % (mao.length || 1)] || null, duas = () => mao.length === 2 && mao.every(a => a.t === "espada");
     /* quem defende é a espada que está na mão */
     const escudo = () => { const a = ativa(); return a && a.t === "espada" ? a : null; };
-    const ocupado = () => JM.boliche.jogando || JM.sinuca.jogando || JM.basquete.jogando || JM.neon.jogando || !!JM.cam.fixa && !JM.batalha.lutando || !!JM.emVR && (JM.xadrez.alunoNaMesa || JM.dama.alunoNaMesa) && !JM.batalha.lutando;
+    const LU = () => JM.cenario === "fora" && JM.campo || JM.batalha;   /* quem cuida dos golpes: os acampamentos (mod_44) ou o Desafio (mod_36) */
+    const ocupado = () => JM.cenario === "fora" && (!!JM.cavalos.montado || JM.arena.lutando || !!JM.arena.rival) || JM.boliche.jogando || JM.sinuca.jogando || JM.basquete.jogando || JM.neon.jogando || !!JM.cam.fixa && !LU().lutando || !!JM.emVR && (JM.xadrez.alunoNaMesa || JM.dama.alunoNaMesa) && !LU().lutando;
     function sacar(v) { v = !!v && mao.length > 0 && !ocupado(); if (v === sacada) return; sacada = v; segurando = defende = false; if (v) { const e = mao.find(a => a.t === "espada"); guardaV = e ? guardaDe(e) : 0; quebrado = 0; } mostrar(); avisar(); }
     /* pega ou devolve; devolve true se mudou */
     function pegar(id, fica) {
-        const a = acha(id); if (!a) return false; const i = mao.indexOf(a); if (i >= 0) { if (fica) return true; if (JM.batalha.lutando) { JM.aviso("Não dá para largar uma arma no meio da luta."); return false; } mao.splice(i, 1); vezDe = 0; gravar(); JM.aviso(nome(a) + ": devolvida."); if (!mao.length) sacar(false); mudou(); return true; }
-        if (JM.batalha.lutando && !fica) { JM.aviso("Escolha as armas antes da luta."); return false; }
+        const a = acha(id); if (!a) return false; const i = mao.indexOf(a); if (i >= 0) { if (fica) return true; if (LU().lutando) { JM.aviso("Não dá para largar uma arma no meio da luta."); return false; } mao.splice(i, 1); vezDe = 0; gravar(); JM.aviso(nome(a) + ": devolvida."); if (!mao.length) sacar(false); mudou(); return true; }
+        if (LU().lutando && !fica) { JM.aviso("Escolha as armas antes da luta."); return false; }
         if (a.t === "laser" && temLaser()) { JM.aviso("Você já carrega uma arma laser. Devolva a outra primeiro."); return false; } if (mao.length >= LIMITE) { JM.aviso("Você já carrega duas armas (" + mao.map(nome).join(" e ") + "). Devolva uma primeiro."); return false; }
         mao.push(a); vezDe = duas() ? 0 : mao.length - 1; gravar(); som(620, 900, .14, "triangle", .09); JM.aviso(nome(a) + ": " + (mao.length < LIMITE ? "cabe mais uma arma." : "suas duas mãos estão cheias.")); mudou(); sacar(true); if (JM.emVR) JM.pulso(PRI(), .6, 60); return true;
     }
     function guardar(a) { if (!boa(a)) return false; if (bau.length >= CHEIO) { JM.aviso("O baú está cheio. Descarte uma arma para guardar a nova."); return false; } if (!bau.some(b => b.id === a.id)) bau.unshift(a); gravar(); mudou(); return true; }
-    async function descartar(a) { if (JM.batalha.lutando || !await JM.tela.perguntar({ texto: "Jogar fora a " + nome(a) + "?\n\nNão dá para desfazer.", ok: "Jogar fora" })) return; bau = bau.filter(b => b !== a); mao = mao.filter(b => b !== a); vezDe = 0; if (!mao.length) sacar(false); gravar(); mudou(); }
+    async function descartar(a) { if (LU().lutando || !await JM.tela.perguntar({ texto: "Jogar fora a " + nome(a) + "?\n\nNão dá para desfazer.", ok: "Jogar fora" })) return; bau = bau.filter(b => b !== a); mao = mao.filter(b => b !== a); vezDe = 0; if (!mao.length) sacar(false); gravar(); mudou(); }
     /* troca a arma da vez; fora da luta, depois da última vem "guardar" */
-    function trocar() { if (!mao.length) return; const n = duas() ? 1 : mao.length; segurando = defende = false; if (!sacada) { vezDe = 0; sacar(true); } else if (vezDe + 1 < n) vezDe++; else { vezDe = 0; if (!JM.batalha.lutando) sacar(false); } cd = max(cd, .2); golpeT = 9; som(420, 560, .08, "triangle", .06); mostrar(); avisar(); }
+    function trocar() { if (!mao.length) return; const n = duas() ? 1 : mao.length; segurando = defende = false; if (!sacada) { vezDe = 0; sacar(true); } else if (vezDe + 1 < n) vezDe++; else { vezDe = 0; if (!LU().lutando) sacar(false); } cd = max(cd, .2); golpeT = 9; som(420, 560, .08, "triangle", .06); mostrar(); avisar(); }
     /* outro cartucho: outro tiro */
     function trocarCartucho() { const a = ativa(); if (!sacada || !a || a.t !== "laser") return; cart = ORDEM[(ORDEM.indexOf(cart) + 1) % ORDEM.length]; cd = max(cd, .3); golpeT = 9; som(300, 900, .1, "square", .04); setTimeout(() => som(180, 120, .06, "square", .05), 90); if (JM.emVR) { JM.pulso(PRI(), .6, 50); JM.pulso(SEC(), .6, 50); JM.aviso("Cartucho: " + CARTUCHOS[cart].nome); } mostrar(); avisar(); }
 
@@ -115,14 +116,14 @@
     /* BLOCO 4: ATACAR E DEFENDER                      */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     const som = (de, ate, d, tipo, g) => { const a = JM.ia.som(); if (!a) return; const t = a.currentTime, o = a.createOscillator(), v = a.createGain(); o.type = tipo || "sine"; o.frequency.setValueAtTime(de, t); o.frequency.exponentialRampToValueAtTime(max(20, ate), t + d); v.gain.setValueAtTime(g || .12, t); v.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(v).connect(a.destination); o.start(t); o.stop(t + d + .02); };
-    const pode = () => sacada && !defende && cd <= 0 && !JM.batalha.caido && !JM.batalha.pausado && ativa();
+    const pode = () => sacada && !defende && cd <= 0 && !LU().caido && !LU().pausado && ativa();
     function apertar() { if (!sacada && mao.length) return trocar(); if (!ativa()) return; JM.ia.som(); segurando = true; bater(); }
     function soltar() { segurando = false; }
     /* vr = { o, d }: de onde e para onde, quando a mira é a mão */
     function bater(vr) {
         const a = pode(); if (!a) return false; const t = ficha(a); cd = espera(a) * (duas() ? .6 : 1); golpeT = 0; golpeD = min(.34, cd * .8); if (duas()) ladoE = !ladoE; atacou = .35;
         if (a.t === "espada") { som(520, 160, .16, "triangle", .05); som(130, 90, .2, "sawtooth", .03); if (!vr) corte = { a, t: .09 }; }
-        else { som(...t.som); JM.batalha.atirar(a, pontaDe(), vr); if (navigator.vibrate && JM.opcoes.vibrar) try { navigator.vibrate(10); } catch (e) { } }
+        else { som(...t.som); LU().atirar(a, pontaDe(), vr); if (navigator.vibrate && JM.opcoes.vibrar) try { navigator.vibrate(10); } catch (e) { } }
         return true;
     }
     function defender(v) { v = !!v && sacada && !!escudo() && quebrado <= 0; if (v === defende) return; defende = v; if (v) segurando = false; }
@@ -173,10 +174,10 @@
     }
     let mira = [0, 0, -1], cdL = { d: 0, e: 0 };
     /* golpe de verdade: a lâmina precisa vir rápido */
-    function varrer(k, a, base, ponta, dt) { cdL[k] -= dt; const solo = qRot(qAxis(Y, -JM.rig.yaw), sub(ponta, JM.rig.p)), p = antP[k]; antP[k] = solo; if (!p || dt <= 0) return; const v = len(sub(solo, p)) / dt;   /* em relação ao chão do jogador: andar ou girar não é golpear */ if (v > 2.4 && v < 40 && cdL[k] <= 0 && !JM.batalha.caido && JM.batalha.lamina(a, base, ponta)) { cdL[k] = .32; atacou = .3; JM.pulso(k === "d" ? PRI() : SEC(), .9, 70); som(520, 160, .14, "triangle", .06); } }
+    function varrer(k, a, base, ponta, dt) { cdL[k] -= dt; const solo = qRot(qAxis(Y, -JM.rig.yaw), sub(ponta, JM.rig.p)), p = antP[k]; antP[k] = solo; if (!p || dt <= 0) return; const v = len(sub(solo, p)) / dt;   /* em relação ao chão do jogador: andar ou girar não é golpear */ if (v > 2.4 && v < 40 && cdL[k] <= 0 && !LU().caido && LU().lamina(a, base, ponta)) { cdL[k] = .32; atacou = .3; JM.pulso(k === "d" ? PRI() : SEC(), .9, 70); som(520, 160, .14, "triangle", .06); } }
     /* pinça ou gatilho (mod_08) */
     function pinca(h) {
-        const p = h.dedo || h.base && h.base.p; if (!p || JM.cenario !== "salao") return false; for (const a of naParede) if (hypot(p[0] - a.c[0], max(0, abs(p[1] - a.c[1]) - a.h), max(0, abs(p[2] - a.c[2]) - a.w)) < .2) { pegar(a.id); return true; } const longe = !h.dedo || h.pin < .04 ? !JM.batalha.lutando && !h.ponto && h.rp && tocada(h) : null; if (longe) { pegar(longe.id); return true; } if (JM.batalha.apanhar(p)) return true; if (!sacada) return false; const a = ativa(); if (!a) return false;
+        const p = h.dedo || h.base && h.base.p; if (!p) return false; const noSalao = JM.cenario === "salao"; if (noSalao) for (const a of naParede) if (hypot(p[0] - a.c[0], max(0, abs(p[1] - a.c[1]) - a.h), max(0, abs(p[2] - a.c[2]) - a.w)) < .2) { pegar(a.id); return true; } const longe = !noSalao ? null : !h.dedo || h.pin < .04 ? !LU().lutando && !h.ponto && h.rp && tocada(h) : null; if (longe) { pegar(longe.id); return true; } if (LU().apanhar(p)) return true; if (!sacada) return false; const a = ativa(); if (!a) return false;
         /* a outra mão: perto da arma laser, troca o cartucho; longe, troca de arma */
         if (h.lado === SEC()) { const outra = mao.length > 1 && !duas(); if (a.t === "laser" && (!outra || naMaoVR.d && len(sub(p, add(naMaoVR.d[0], mul(mira, .17)))) < .3)) { trocarCartucho(); return true; } if (outra) { trocar(); return true; } return false; }
         if (a.t !== "laser") return false; segurando = true; h.arma = true; atirarVR(h); return true;
@@ -187,14 +188,14 @@
     /* mira das armas de tiro no VR: um anel onde o tiro vai bater, dourado quando pega em alguém */
     let miraOn = false, miraAlvo = false, pontoVR = null;
     function miraVR(a) {
-        const v = sacada && a && a.t === "laser" && ficha(a).v; pontoVR.oculto = !v || !naMaoVR.d || !miraO; if (pontoVR.oculto) return; const x = JM.batalha.apontado(miraO, mira, v); let p = x && x.q; if (!p) { p = miraO; for (let i = 0; i < 60; i++) { const n = add(p, mul(mira, .2)); if (i > 4 && JM.batalha.solido(n)) break; p = n; } } const d = sub(JM.cabeca.p, p), s = clamp(len(d) * .022, .02, .16); pontoVR.mesh = x ? pontoVR.sim : pontoVR.nao; pontoVR.M = trs(p, qFromTo(Z, norm(d)), [s, s, s]);
+        const v = sacada && a && a.t === "laser" && ficha(a).v; pontoVR.oculto = !v || !naMaoVR.d || !miraO; if (pontoVR.oculto) return; const x = LU().apontado(miraO, mira, v); let p = x && x.q; if (!p) { p = miraO; for (let i = 0; i < 60; i++) { const n = add(p, mul(mira, .2)); if (i > 4 && LU().solido(n)) break; p = n; } } const d = sub(JM.cabeca.p, p), s = clamp(len(d) * .022, .02, .16); pontoVR.mesh = x ? pontoVR.sim : pontoVR.nao; pontoVR.M = trs(p, qFromTo(Z, norm(d)), [s, s, s]);
     }
     function animar(dt) {
-        if (JM.batalha.pausado) dt = 0; if (corte && (corte.t -= dt) <= 0) { const a = corte.a; corte = null; if (sacada) JM.batalha.cortar(a); }   /* a lâmina chega um instante depois do toque */
-        if (cd > 0) cd -= dt; if (golpeT < 9) golpeT += dt; if (atacou > 0) atacou -= dt; if (sacada && (ocupado() || JM.cenario !== "salao")) sacar(false); const e = mao.find(a => a.t === "espada");
+        if (LU().pausado) dt = 0; if (corte && (corte.t -= dt) <= 0) { const a = corte.a; corte = null; if (sacada) LU().cortar(a); }   /* a lâmina chega um instante depois do toque */
+        if (cd > 0) cd -= dt; if (golpeT < 9) golpeT += dt; if (atacou > 0) atacou -= dt; if (sacada && ocupado()) sacar(false); const e = mao.find(a => a.t === "espada");
         if (quebrado > 0) { if ((quebrado -= dt) <= 0 && e) guardaV = guardaDe(e) * .5; } else if (e && sacada && !defende) guardaV = min(guardaDe(e), guardaV + dt * guardaDe(e) * .22);
         if (segurando && !JM.emVR && !document.body.classList.contains("jogando")) segurando = false; if (segurando) { if (JM.emVR) { const h = maoDoLado(PRI()); if (sacada && h && h.arma) atirarVR(h); else segurando = false; } else bater(); }
-        const at = ativa(), tiro = sacada && !JM.emVR && at && at.t === "laser", vejo = tiro || sacada && !JM.emVR && JM.batalha.lutando; if (vejo !== miraOn) { miraOn = vejo; document.body.classList.toggle("mirando", vejo); } if (vejo) { gid("mira").classList.toggle("tiro", tiro); const x = tiro && !!JM.batalha.apontado(JM.cam.p, qRot(qMul(qAxis(Y, JM.cam.yaw), qAxis(X, JM.cam.pit)), [0, 0, -1]), ficha(at).v); if (x !== miraAlvo) { miraAlvo = x; gid("mira").classList.toggle("alvo", x); } }
+        const at = ativa(), tiro = sacada && !JM.emVR && at && at.t === "laser", vejo = tiro || sacada && !JM.emVR && LU().lutando; if (vejo !== miraOn) { miraOn = vejo; document.body.classList.toggle("mirando", vejo); } if (vejo) { gid("mira").classList.toggle("tiro", tiro); const x = tiro && !!LU().apontado(JM.cam.p, qRot(qMul(qAxis(Y, JM.cam.yaw), qAxis(X, JM.cam.pit)), [0, 0, -1]), ficha(at).v); if (x !== miraAlvo) { miraAlvo = x; gid("mira").classList.toggle("alvo", x); } }
         naMaoVR = { d: null, e: null }; const L = []; if (sacada && !(JM.menu.aberto && !JM.emVR)) {
             if (JM.emVR) { if (JM.cabeca) montarVR(L, dt); }
             else { const v = JM.vista, pe = JM.cam.y + (JM.sela ? JM.cavalos.SELA : 0); if (v && v.fora) pontaMundo = montar(L, { p: [JM.cam.p[0], pe, JM.cam.p[2]], q: qAxis(Y, JM.cam.yaw) }, [.222, .868 * (JM.cam.p[1] - pe - .13) / 1.4, -.13], [-.222, .868 * (JM.cam.p[1] - pe - .13) / 1.4, -.13], meuEstado()) || pontaMundo; else { const x = min(.24, .5 * (JM.cv.clientWidth / JM.cv.clientHeight) * .62), S = meuEstado(); S.fp = true; pontaMundo = montar(L, { p: JM.cam.p, q: qMul(qAxis(Y, JM.cam.yaw), qAxis(X, JM.cam.pit)) }, [x, -.3, -.56], [-x, -.3, -.56], S) || JM.cam.p; } }
@@ -216,7 +217,7 @@
     function tocada({ rp, rd }) { let b = null, bd = .2; if (rd[0] > -.05) return null; const t = (QUADRO.x + .05 - rp[0]) / rd[0]; if (t < 0 || t > 4.2) return null; const p = add(rp, mul(rd, t)); for (const a of naParede) { const d = hypot(max(0, abs(p[1] - a.c[1]) - a.h), max(0, abs(p[2] - a.c[2]) - a.w)); if (d < bd) { bd = d; b = a; } } return b; }
     function toque() {
         const cv = JM.cv; let id = null, x = 0, y = 0, t0 = 0, m = 0; cv.addEventListener("pointerdown", e => { if (id !== null) return; id = e.pointerId; x = e.clientX; y = e.clientY; t0 = performance.now(); m = 0; }); cv.addEventListener("pointermove", e => { if (e.pointerId === id) m = max(m, hypot(e.clientX - x, e.clientY - y)); });
-        for (const n of ["pointerup", "pointercancel"]) addEventListener(n, e => { if (e.pointerId !== id) return; id = null; if (n === "pointercancel" || e.target !== cv || JM.emVR || m > 12 || performance.now() - t0 > 450 || JM.cenario !== "salao" || JM.batalha.lutando || !document.body.classList.contains("jogando")) return; const a = tocada(JM.raioTela(x, y)); if (a) pegar(a.id); });
+        for (const n of ["pointerup", "pointercancel"]) addEventListener(n, e => { if (e.pointerId !== id) return; id = null; if (n === "pointercancel" || e.target !== cv || JM.emVR || m > 12 || performance.now() - t0 > 450 || JM.cenario !== "salao" || LU().lutando || !document.body.classList.contains("jogando")) return; const a = tocada(JM.raioTela(x, y)); if (a) pegar(a.id); });
     }
     const avisar = () => { if (JM.amigos.quantos) JM.amigos.enviar({ t: "arma", l: resumo() }); };
     function mudou() { avisar(); listar(); mostrar(); }
@@ -225,9 +226,9 @@
         const d = el("div", "arma r" + a.r), tem = mao.includes(a), t = el("p", "arma-n", nome(a)), b = el("button", tem ? "ok" : "", tem ? "Devolver" : "Levar"), f = el("div", "fila"); d.append(t, el("p", "arma-d", numeros(a))); if (a.r) { t.style.color = RARO[a.r].cor; for (const x of efeitos(a)) d.append(el("p", "arma-e", x)); } else d.append(el("p", "arma-e", TIPOS[a.t].sobre)); b.type = "button"; b.onclick = () => pegar(a.id); f.append(b);
         if (a.r) { const j = el("button", "", "Jogar fora"); j.type = "button"; j.onclick = () => descartar(a); f.append(j); } d.append(f); return d;
     }
-    function listar() { const m = gid("arm-mao"), p = gid("arm-parede"), b = gid("arm-bau"); m.textContent = mao.length ? "Você leva: " + mao.map(nome).join(" e ") + "." : "Você não leva nenhuma arma. Pode levar duas."; p.textContent = ""; p.append(...PAREDE.map(cartao)); b.textContent = ""; if (bau.length) b.append(...bau.map(cartao)); else b.append(el("p", "aj", "Vazio. Vença a Flora para ganhar uma arma mágica.")); }
+    function listar() { const m = gid("arm-mao"), p = gid("arm-parede"), b = gid("arm-bau"); m.textContent = mao.length ? "Você leva: " + mao.map(nome).join(" e ") + "." : "Você não leva nenhuma arma. Pode levar duas."; p.textContent = ""; p.append(...PAREDE.map(cartao)); b.textContent = ""; if (bau.length) b.append(...bau.map(cartao)); else b.append(el("p", "aj", "Vazio. Vença a Flora ou um acampamento para ganhar uma arma mágica.")); }
     function mostrar() {
-        document.body.classList.toggle("armado", sacada); const a = ativa(), l = a && a.t === "laser", B = gid("bt-trocar"), so = !mao.length; B.hidden = so || !sacada && ocupado() || sacada && JM.batalha.lutando && (mao.length < 2 || duas()); B.textContent = !sacada ? "Sacar arma" : duas() || vezDe + 1 >= mao.length ? JM.batalha.lutando ? "Trocar" : "Guardar" : mao[vezDe + 1].t === "laser" ? "Laser" : "Espada";
+        document.body.classList.toggle("armado", sacada); const a = ativa(), l = a && a.t === "laser", B = gid("bt-trocar"), so = !mao.length; B.hidden = so || !sacada && ocupado() || sacada && LU().lutando && (mao.length < 2 || duas()); B.textContent = !sacada ? "Sacar arma" : duas() || vezDe + 1 >= mao.length ? LU().lutando ? "Trocar" : "Guardar" : mao[vezDe + 1].t === "laser" ? "Laser" : "Espada";
         gid("bt-atacar").hidden = !sacada || !a; gid("bt-atacar").firstElementChild.textContent = l ? "Atirar" : "Atacar"; const d = gid("bt-defender"), n = l ? CARTUCHOS[cart].nome : "Defender"; d.hidden = !sacada || !a; d.classList.toggle("cartucho", !!l); d.lastElementChild.textContent = n === "Metralhadora" ? "Metralha" : n; d.setAttribute("aria-label", l ? "Cartucho: " + n + ". Toque para trocar" : "Defender: segure");
     }
     function botoes() {
@@ -237,7 +238,7 @@
         addEventListener("keydown", e => { if (!vale(e)) return; if (e.code === "KeyF") apertar(); else if (e.code === "KeyG") segundo(); else if (e.code === "KeyQ") trocar(); }); addEventListener("keyup", e => { if (e.code === "KeyF") soltar(); else if (e.code === "KeyG") defender(false); });
     }
     JM.armas = {
-        /* no VR, a mão que segura a arma da luta não faz o gesto de andar */ ocupa: lado => !!(JM.emVR && sacada && JM.batalha.lutando && lado === PRI()), get mirando() { return miraOn; }, get posesVR() { return JM.emVR && sacada ? naMaoVR : null; }, TIPOS, CARTUCHOS, ENCANTOS, RARO, PAREDE, malha, visual, ficha, trocarCartucho, som, poder, nome, danoDe, corDe, numeros, efeitos, sortear, guardar, pegar, sacar, trocar, apertar, soltar, defender, aparar, pinca, soltaPinca, resumo, certoResumo, noAmigo, avisar, mostrar, listar, avisarPara: id => JM.amigos.enviar({ t: "arma", l: resumo() }, id),
+        /* no VR, a mão que segura a arma da luta não faz o gesto de andar */ ocupa: lado => !!(JM.emVR && sacada && LU().lutando && lado === PRI()), get mirando() { return miraOn; }, get posesVR() { return JM.emVR && sacada ? naMaoVR : null; }, TIPOS, CARTUCHOS, ENCANTOS, RARO, PAREDE, malha, visual, ficha, trocarCartucho, som, poder, nome, danoDe, corDe, numeros, efeitos, sortear, guardar, pegar, sacar, trocar, apertar, soltar, defender, aparar, pinca, soltaPinca, resumo, certoResumo, noAmigo, avisar, mostrar, listar, avisarPara: id => JM.amigos.enviar({ t: "arma", l: resumo() }, id),
         get ativa() { return ativa(); }, get cartucho() { return cart; }, get laser() { return temLaser(); }, get escudo() { return escudo(); }, get duas() { return duas(); }, get levando() { return mao; }, get bau() { return bau; }, get sacada() { return sacada; }, get defendendo() { return defende; }, get gestoAtual() { return defende ? 2 : atacou > 0 ? 1 : 0; }, cheiaGuarda() { const e = mao.find(a => a.t === "espada"); guardaV = e ? guardaDe(e) : 0; quebrado = 0; }, texto: () => "Escolher armas", abrir: () => { listar(); JM.tela.jogo("armas"); }
     };
     JM.registrar("armas", 89, async function () {

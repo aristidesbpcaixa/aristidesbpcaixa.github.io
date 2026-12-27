@@ -36,7 +36,7 @@
     const fora = j => jogo !== j || !JM.emVR || !JM.cabeca || JM.cenario !== "salao" || relogio - desde > 1.5 && hypot(JM.cabeca.p[0] - j.centro[0], JM.cabeca.p[2] - j.centro[1]) > j.raio;
     /* começou a pinça ou o gatilho (mod_08) */
     function pegar(h) {
-        if (h.botao >= 0) { h.vr = true; apertar(h.botao, h); return true; } if (h.ponto || h.alca || preso) return false; if (JM.cenario === "fora") return JM.arena.lutando && JM.arena.pegar(h) || JM.cavalos.pegar(h) || JM.arena.pegar(h) || !JM.cavalos.montado && JM.coleta.pegar(h) ? h.vr = true : false; if (!jogo) return false; const p = mao(h); if (!p || !jogo.pegar(h, p)) return false; preso = { h, p }; h.vr = true; JM.pulso(h, .4, 30); return true;
+        if (h.botao >= 0) { h.vr = true; apertar(h.botao, h); return true; } if (h.ponto || h.alca || preso) return false; if (JM.cenario === "fora" && JM.campo.pegar(h)) return h.vr = true; if (JM.cenario === "fora" && (JM.campo.lutando || JM.armas.sacada && h.lado === (JM.opcoes.canhoto ? "left" : "right"))) return false;   /* a mão da arma é só da arma */ if (JM.cenario === "fora") return JM.arena.lutando && JM.arena.pegar(h) || JM.cavalos.pegar(h) || JM.arena.pegar(h) || !JM.cavalos.montado && JM.coleta.pegar(h) ? h.vr = true : false; if (!jogo) return false; const p = mao(h); if (!p || !jogo.pegar(h, p)) return false; preso = { h, p }; h.vr = true; JM.pulso(h, .4, 30); return true;
     }
     function soltar(h) { h.vr = false; if (h.traco) return JM.arena.soltar(h); if (!preso || preso.h !== h) return; const p = mao(h) || preso.p, v = velocidade(h); preso = null; if (jogo) jogo.soltar(h, v, p); }
 
@@ -47,7 +47,7 @@
     const TELA = { xadrez: "xadrez", dama: "dama", cinema: "cinema", aula: "aula", desafio: "desafio", arena: "arena", armas: "armas", ritmo: "ritmo", espelho: "personagem" }, DELE = { boliche: () => JM.boliche.jogando, sinuca: () => JM.sinuca.jogando, basquete: () => JM.basquete.jogando, espelho: () => JM.espelho.aberto };
     /* os botões dormem na luta, com uma peça na mão e no meio da música */
     const aqui = o => (o.cen || "salao") === JM.cenario;
-    const dormem = () => JM.batalha.lutando || JM.arena.lutando || !!preso || !!(jogo && jogo.limpo && jogo.limpo()) || relogio - apertou < .5;
+    const dormem = () => JM.batalha.lutando || JM.campo.lutando || JM.arena.lutando || !!preso || !!(jogo && jogo.limpo && jogo.limpo()) || relogio - apertou < .5;
     function apertar(i, h) {
         const o = BOT[i]; if (!o || dormem()) return; apertou = relogio; itens[i].fundo = 1; JM.pulso(h, .6, 40); JM.armas.som(620, 620, .07, "sine", .06); JM.ia.som(); if (o.id === "porta") return JM.cenarios.ir(o.cen ? "circulo" : "portao"); abrir(o.id);
     }
@@ -64,7 +64,7 @@
         return l.concat(daArma());
     }
     function daArma() {
-        const l = [], a = JM.menu.jogoAtual(); if (JM.armas.levando.length && (!a || JM.batalha.lutando)) { if (!JM.batalha.lutando) l.push({ t: JM.armas.sacada ? "Guardar a arma" : "Sacar a arma", faz: esconde(() => JM.armas.sacar(!JM.armas.sacada)) }); if (JM.armas.sacada && JM.armas.ativa && JM.armas.ativa.t === "laser") l.push({ t: "Cartucho: " + JM.armas.CARTUCHOS[JM.armas.cartucho].nome, faz: JM.armas.trocarCartucho }); }
+        const l = [], a = JM.menu.jogoAtual(); if (JM.armas.levando.length && (!a || JM.batalha.lutando || JM.campo.lutando)) { if (!JM.batalha.lutando && !JM.campo.lutando) l.push({ t: JM.armas.sacada ? "Guardar a arma" : "Sacar a arma", faz: esconde(() => JM.armas.sacar(!JM.armas.sacada)) }); if (JM.armas.sacada && JM.armas.ativa && JM.armas.ativa.t === "laser") l.push({ t: "Cartucho: " + JM.armas.CARTUCHOS[JM.armas.cartucho].nome, faz: JM.armas.trocarCartucho }); }
         return l;
     }
     /* escreve as ações na telinha, só quando mudam */
