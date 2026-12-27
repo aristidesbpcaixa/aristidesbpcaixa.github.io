@@ -217,7 +217,7 @@ void main(){
     /* altura dos olhos, agachar, pular e o balanço do passo */
     let passo = 0;
     function corpo(dt, andou) {
-        const O = JM.opcoes, chao = cam.y <= 0; if (andou) cam.fixa = null; const alvo = cam.fixa || (O.altura / 100 - .12) * (cam.agachado ? .6 : 1); cam.h += (alvo - cam.h) * (1 - Math.exp(-dt * 12));
+        const O = JM.opcoes, chao = cam.y <= 0; if (andou) cam.fixa = null; const alvo = cam.fixa || (O.altura / 100 - .12) * (cam.agachado ? .6 : 1) + (JM.sela || 0); cam.h += (alvo - cam.h) * (1 - Math.exp(-dt * 12));
         if (cam.pular && chao && !cam.fixa) { cam.vy = 3.3; cam.y = .001; } cam.pular = false; if (cam.y > 0) { cam.vy -= 9.8 * dt; cam.y = max(0, cam.y + cam.vy * dt); }
         passo += andou * 5.2; cam.p[1] = cam.h + cam.y + (O.balanco && chao && andou ? sin(passo) * .022 : 0);
     }
@@ -225,11 +225,12 @@ void main(){
     function olhar(t) {
         const jogo = JM.camera && !(JM.menu && JM.menu.aberto) && JM.camera(t); if (jogo) return jogo;   /* um jogo do salão (mod_29) escolhe a vista */
         const m = JM.menu && JM.menu.vista(t); if (m && m.p) return m; const n = m && m.visao || (cam.fixa || JM.batalha && JM.batalha.lutando || JM.armas && JM.armas.mirando ? 1 : JM.opcoes.visao), q = camQ(), desvio = m && m.desvio; if (n === 1) return { p: cam.p, q, desvio };
-        const g = n === 3 ? qMul(qAxis(M.Y, cam.yaw + PI), qAxis(M.X, -cam.pit)) : q, tras = qRot(g, [0, 0, 1]), S = JM.castelo.SALAS[JM.cenario], ini = add(cam.p, [0, n === 3 ? 0 : .15, 0]); let d = 0; for (; d < 2.3; d += .1) { const x = add(ini, mul(tras, d + .1)); if (abs(x[0]) > S.W - .3 || abs(x[2]) > S.D - .3 || x[1] < .2 || x[1] > S.H1 || S.cheio && S.cheio(x[0], x[2])) break; } return { p: add(ini, mul(tras, d)), q: g, fora: d > .5, desvio };
+        const g = n === 3 ? qMul(qAxis(M.Y, cam.yaw + PI), qAxis(M.X, -cam.pit)) : q, tras = qRot(g, [0, 0, 1]), S = JM.castelo.SALAS[JM.cenario], ini = add(cam.p, [0, n === 3 ? 0 : .15, 0]); let d = 0; const ate = JM.sela ? 4 : 2.3; for (; d < ate; d += .1) { const x = add(ini, mul(tras, d + .1)); if (abs(x[0]) > S.W - .3 || abs(x[2]) > S.D - .3 || x[1] < .2 || x[1] > S.H1 || S.cheio && S.cheio(x[0], x[2])) break; } return { p: add(ini, mul(tras, d)), q: g, fora: d > .5, desvio };
     }
     function telaQuadro(dt, t) {
         JM.castelo.cruzar(cam.p); const pausa = JM.menu && JM.menu.aberto, f = qRot(qAxis(M.Y, cam.yaw), [0, 0, -1]), r = [-f[2], 0, f[0]], J = JM.direcional, a = (tec.KeyW || tec.ArrowUp ? 1 : 0) - (tec.KeyS || tec.ArrowDown ? 1 : 0) + J.y, b = (tec.KeyD || tec.ArrowRight ? 1 : 0) - (tec.KeyA || tec.ArrowLeft ? 1 : 0) + J.x, l = hypot(a, b); let andou = 0;
-        if (l > .05 && !pausa && !JM.preso) { const d = mul(add(mul(f, a), mul(r, b)), dt * 2.4 * (JM.cenario === "fora" ? 1.5 : 1) * (JM.ritmo || 1) * (cam.agachado ? .5 : cam.correndo ? 1.9 : 1) / max(1, l)), [x, z] = JM.castelo.andar(cam.p, d[0], d[2]); cam.p = [cam.p[0] + x, cam.p[1], cam.p[2] + z]; andou = hypot(d[0], d[2]); }
+        if (JM.cavalos && JM.cavalos.montado) JM.cavalos.naTela(dt, pausa ? 0 : a, pausa ? 0 : b);
+        else if (l > .05 && !pausa && !JM.preso) { const d = mul(add(mul(f, a), mul(r, b)), dt * 2.4 * (JM.cenario === "fora" ? 1.5 : 1) * (JM.ritmo || 1) * (cam.agachado ? .5 : cam.correndo ? 1.9 : 1) / max(1, l)), [x, z] = JM.castelo.andar(cam.p, d[0], d[2]); cam.p = [cam.p[0] + x, cam.p[1], cam.p[2] + z]; andou = hypot(d[0], d[2]); }
         corpo(dt, andou); const v = JM.vista = olhar(t);
         preparaQuadro(dt, t);
         const dpr = min(devicePixelRatio || 1, { baixa: 1, media: 1.75, alta: 3 }[JM.opcoes.qualidade]), w = cv.clientWidth * dpr | 0, h = cv.clientHeight * dpr | 0; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
@@ -272,7 +273,7 @@ void main(){
     let media = .012, calma = 0;
     function aliviar(dt, ly) { media += (dt - media) * .03; calma += dt; if (calma < 4 || media < .0175 || JM.fundura < 2) return; JM.fundura--; calma = 0; try { ly.fixedFoveation = 1; } catch (e) { } }
     function quadroVR(t, fr) {
-        if (!ses) return; ses.requestAnimationFrame(quadroVR); rig.p[1] = JM.opcoes.alturaVR / 100;
+        if (!ses) return; ses.requestAnimationFrame(quadroVR); rig.p[1] = JM.opcoes.alturaVR / 100 + (JM.sela || 0);
         const dt = ant ? min(.05, (t - ant) / 1000) : .011; ant = t; const po = fr.getViewerPose(ref); if (!po) return;
         const hp = po.transform.position, ho = po.transform.orientation;
         const olhar = () => { const q = qAxis(M.Y, rig.yaw), f = qRot(qMul(q, [ho.x, ho.y, ho.z, ho.w]), [0, 0, -1]), fh = norm([f[0], 0, f[2]]); return JM.cabeca = { p: add(rig.p, qRot(q, [hp.x, hp.y, hp.z])), olhar: f, f: fh, fh, q: qMul(q, [ho.x, ho.y, ho.z, ho.w]) }; };

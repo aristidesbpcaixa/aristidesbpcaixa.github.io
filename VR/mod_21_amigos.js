@@ -96,8 +96,8 @@
             const ve = !!g.p && ja - g.visto < 6000, olho = g.cen ? JM.castelo.converter(eu, JM.cenario, g.cen) : eu; for (const it of g.itens) it.oculto = !ve; if (g.alvoO[0].length || g.alvoO[1].length) g.itens[3].oculto = true;   /* quem usa o Quest já mostra as próprias mãos */
             if (g.som) g.som.volume = g.mudo ? 0 : ve ? clamp(1.25 - len(sub(g.p, olho)) * .06, .3, 1) : .8; if (!ve) continue;
             g.p = mix3(g.p, g.alvoP, k); g.q = qLerp(g.q, g.alvoQ, k); { const n = g.alvoA, a = g.armasVR; g.armasVR = n && n.map((w, i) => w && a && a[i] ? [mix3(a[i][0], w[0], k), qLerp(a[i][1], w[1], k)] : w); } g.alvoO.forEach((o, h) => { const v = g.ossos[h]; g.ossos[h] = v && v.length === o.length ? o.map(([a, c], i) => [mix3(v[i][0], a, k), mix3(v[i][1], c, k)]) : o; });
-            const f = qRot(g.q, [0, 0, -1]), rumo = Math.atan2(-f[0], -f[2]); let d = rumo - g.giro; d -= 2 * PI * Math.round(d / (2 * PI)); g.giro += d * (1 - Math.exp(-dt * 4)); const alto = max(.5, g.p[1] - .13), tras = qRot(qAxis(Y, g.giro), [0, 0, .04]);
-            g.itens[0].M = trs(add(g.p, qRot(g.q, [0, 0, .06])), g.q); g.itens[1].M = trs([g.p[0] + tras[0], 0, g.p[2] + tras[2]], qAxis(Y, g.giro), [1, alto / 1.4, 1]); g.itens[3].M = g.itens[1].M;
+            const f = qRot(g.q, [0, 0, -1]), rumo = Math.atan2(-f[0], -f[2]); let d = rumo - g.giro; d -= 2 * PI * Math.round(d / (2 * PI)); g.giro += d * (1 - Math.exp(-dt * 4)); const pe = JM.cavalos.base(g.id), alto = max(.5, g.p[1] - pe - .13), tras = qRot(qAxis(Y, g.giro), [0, 0, .04]);
+            g.itens[0].M = trs(add(g.p, qRot(g.q, [0, 0, .06])), g.q); g.itens[1].M = trs([g.p[0] + tras[0], pe, g.p[2] + tras[2]], qAxis(Y, g.giro), [1, alto / 1.4, 1]); g.itens[3].M = g.itens[1].M;
             const n = add(g.p, [0, .5, 0]), v = sub(olho, n), e = clamp(len(v) * .45, 1, 2.2); g.itens[2].M = trs(n, qAxis(Y, Math.atan2(v[0], v[2])), [e, e, e]); desenharMaos(g, L); if (!JM.neon.noAmigo(L, g) && g.armas) JM.armas.noAmigo(L, g.armas, g, alto / 1.4, dt);
         }
         JM.visitas = L; if ((tEnvio -= dt) <= 0) { tEnvio = 1 / 15; if (gente.size) rede.rapido(empacotar()); } if (ultCen !== JM.cenario) { ultCen = JM.cenario; mostrar(); }
@@ -116,9 +116,9 @@
         if (rede) return; if (!window.RTCPeerConnection) return mostrarAlerta("Este navegador não liga aparelhos direto (WebRTC).", "erro"); if (!await lerNome()) return; JM.ia.som(); dono = souDono; codigo = cod; ultCen = ""; dizer("Ligando…");
         entrou = false; rede = SalaRede.abrir({
             codigo, dono, nome, info: () => ({ c: JM.cenario }), aoEstado(t, erro) { dizer(t, erro); if (erro) mostrarAlerta(t, "erro"); }, aoOla(i) { entrou = true; if (i && CENS.includes(i.c)) JM.cenarios.ir(i.c); },
-            aoEntrar(p) { chegou(p); if (p.dono && !dono) lembrar(codigo, p.nome); JM.cinema.sala(p.id); JM.boliche.entrou(p.id); JM.placares.entrou(p.id); JM.batalha.abriuPara(p.id); JM.armas.avisarPara(p.id); enviar({ t: "cor", c: lista(minhas()), x: extra(minhas()) }, p.id); mostrarAlerta(p.nome + (p.dono ? " recebeu você na sala." : " entrou na sala.")); JM.ia.som(); mostrar(); }, aoSair(p) { JM.batalha.saiu(p.id); JM.boliche.saiu(p.id); JM.basquete.saiu(p.id); JM.neon.saiu(p.id); JM.placares.saiu(p.id); saiu(p); JM.cinema.saiu(p.id); }, aoFilme(p) { JM.cinema.trilha(p.id); }, aoMsg: receber, aoDado: desempacotar,
+            aoEntrar(p) { chegou(p); if (p.dono && !dono) lembrar(codigo, p.nome); JM.cinema.sala(p.id); JM.boliche.entrou(p.id); JM.placares.entrou(p.id); JM.batalha.abriuPara(p.id); JM.armas.avisarPara(p.id); enviar({ t: "cor", c: lista(minhas()), x: extra(minhas()) }, p.id); mostrarAlerta(p.nome + (p.dono ? " recebeu você na sala." : " entrou na sala.")); JM.ia.som(); mostrar(); }, aoSair(p) { JM.cavalos.saiu(p.id); JM.batalha.saiu(p.id); JM.boliche.saiu(p.id); JM.basquete.saiu(p.id); JM.neon.saiu(p.id); JM.placares.saiu(p.id); saiu(p); JM.cinema.saiu(p.id); }, aoFilme(p) { JM.cinema.trilha(p.id); }, aoMsg: receber, aoDado: desempacotar,
             aoVoz(p, s) { const liga = () => { const g = gente.get(p.id); if (!g) return setTimeout(() => { if (rede && rede.pares.has(p.id)) liga(); }, 200); g.som = g.som || new Audio(); g.som.srcObject = s; g.som.play().catch(e => console.warn("voz:", e)); }; liga(); },
-            aoFim() { rede = null; JM.batalha.saiu(null); JM.boliche.saiu(null); JM.basquete.saiu(null); JM.neon.saiu(null); JM.placares.saiu(null); JM.cinema.saiu(null); convite = null; codigo = ""; ligarMic(false); }
+            aoFim() { rede = null; JM.cavalos.saiu(null); JM.batalha.saiu(null); JM.boliche.saiu(null); JM.basquete.saiu(null); JM.neon.saiu(null); JM.placares.saiu(null); JM.cinema.saiu(null); convite = null; codigo = ""; ligarMic(false); }
         });
         mostrar(); await ligarMic(true);
     }
@@ -145,7 +145,7 @@
         const g = gente.get(p.id); if (!g) return;
         if (m.t === "cine") return JM.cinema.chegou(p.id, g.nome, g.dono, SalaRede.texto(m.nome, 120)); if (m.t === "site") return g.mudo ? null : JM.cinema.convidado(g.nome, m.u);
         if (m.t === "ri") return JM.neon.doAmigo(p.id, m); if (m.t === "bk") return JM.basquete.doAmigo(p.id, m); if (m.t === "rec") return JM.placares.doAmigo(p.id, g.nome, m); if (m.t === "cor") return vestir(g, m.c, Array.isArray(m.x) ? m.x : null);
-        if (m.t === "bo") return JM.boliche.doAmigo(p.id, m);
+        if (m.t === "bo") return JM.boliche.doAmigo(p.id, m); if (m.t === "cv") return JM.cavalos.doAmigo(p.id, m);
         if (m.t === "xz") return JM.xadrez.doRival(p.id, m); if (m.t === "da") return JM.dama.doRival(p.id, m); if (m.t === "si") return JM.sinuca.doRival(p.id, m); if (m.t === "bt") return JM.batalha.doAmigo(p.id, m); if (m.t === "arma") { g.armas = JM.armas.certoResumo(m.l); return; }
         if (m.t === "conv" && JOGO[m.j]) {
             const n = String(m.n || "").slice(0, 12); if (!livre() || convite || g.mudo) return enviar({ t: "nao", n, o: 1 }, p.id); convite = { n, id: p.id };

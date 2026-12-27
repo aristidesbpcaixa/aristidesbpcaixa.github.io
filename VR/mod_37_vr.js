@@ -36,7 +36,7 @@
     const fora = j => jogo !== j || !JM.emVR || !JM.cabeca || JM.cenario !== "salao" || relogio - desde > 1.5 && hypot(JM.cabeca.p[0] - j.centro[0], JM.cabeca.p[2] - j.centro[1]) > j.raio;
     /* começou a pinça ou o gatilho (mod_08) */
     function pegar(h) {
-        if (h.botao >= 0) { h.vr = true; apertar(h.botao, h); return true; } if (h.ponto || h.alca || preso) return false; if (JM.cenario === "fora") return JM.coleta.pegar(h) ? h.vr = true : false; if (!jogo) return false; const p = mao(h); if (!p || !jogo.pegar(h, p)) return false; preso = { h, p }; h.vr = true; JM.pulso(h, .4, 30); return true;
+        if (h.botao >= 0) { h.vr = true; apertar(h.botao, h); return true; } if (h.ponto || h.alca || preso) return false; if (JM.cenario === "fora") return JM.cavalos.pegar(h) || !JM.cavalos.montado && JM.coleta.pegar(h) ? h.vr = true : false; if (!jogo) return false; const p = mao(h); if (!p || !jogo.pegar(h, p)) return false; preso = { h, p }; h.vr = true; JM.pulso(h, .4, 30); return true;
     }
     function soltar(h) { h.vr = false; if (!preso || preso.h !== h) return; const p = mao(h) || preso.p, v = velocidade(h); preso = null; if (jogo) jogo.soltar(h, v, p); }
 

@@ -32,7 +32,7 @@
     /* o = { lugar: [x, z, rumo], refazer: true = constrói os móveis de novo } */
     function ir(id, o) {
         o = o || {}; const L = LUGARES[id]; if (L) { id = L.sala; o = Object.assign({ lugar: L.lugar, pit: L.pit }, o); } const c = LISTA[id]; if (!c) return;
-        const troca = id !== JM.cenario || o.refazer; if (!troca && !o.lugar) return; const l = o.lugar || chegada(id), mudar = () => { if (o.refazer) desmontar(id); if (troca) aplicar(id); };
+        const troca = id !== JM.cenario || o.refazer; if (!troca && !o.lugar) return; if (JM.cavalos) JM.cavalos.largar(); const l = o.lugar || chegada(id), mudar = () => { if (o.refazer) desmontar(id); if (troca) aplicar(id); };
         if (JM.emVR && JM.loco) JM.loco.ir(l[0], l[1], l[2] || 0, troca ? mudar : undefined); else { mudar(); camera(l, o.lugar ? o.pit : c.pit); JM.fade = 0; clarear = .25; }
     }
     async function restaurar(id) {

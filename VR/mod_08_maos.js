@@ -75,6 +75,7 @@
             const [a, c] = JM.castelo.andar(cab.p, ...anda); anda = null; rig.p[0] += a; rig.p[2] += c;
         }
         if (passoA) { const a = min(1, passoA.t / .16); passoA.t += dt; const b = min(1, passoA.t / .16); rig.p = add(rig.p, mul(passoA.d, b - a)); if (b >= 1) passoA = null; }
+        if (JM.cavalos.montado) { passoA = null; JM.cavalos.noVR(dt); }
         if (viagem) {
             viagem.t += dt;
             if (viagem.t < .09) JM.fade = 1 - viagem.t / .09;
@@ -123,6 +124,7 @@
         }
         if (N.fim || N.t < G.navTempo) return;
         const d = norm(sub(I.p, A.p)); N.dir = N.dir ? norm(mix3(N.dir, d, 1 - Math.exp(-dt * 12))) : d;
+        if (JM.cavalos.montado) { if (!N.l.r) { N.l.r = 1; som(420, .06); } JM.cavalos.redea(N.dir); JM.extras.push([mDash, trs(I.p, qFromTo([0, 0, -1], N.dir), [1, 1, .35])]); return; }   /* montado: a mão guia o cavalo, sem teleporte */
         /* giro da mão em volta da direção do indicador; nos primeiros 12 graus nada muda, para a mão poder tremer */
         const F = N.dir, dl = norm(cross(F, abs(F[1]) > .95 ? cab.f : Y)), al = cross(dl, F), n = norm(sub(A.p, K.p)), a = Math.atan2(dot(n, al), dot(n, dl)); if (N.a0 === undefined) { N.a0 = a; som(420, .06); }
         const v = Math.atan2(sin(a - N.a0), cos(a - N.a0)), quer = clamp(abs(v) < G.navMorto ? 0 : (v - Math.sign(v) * G.navMorto) * G.navGiro, -PI, PI); N.giro += (quer - N.giro) * (1 - Math.exp(-dt * 14)); if (abs(N.giro) < .01 && !quer) N.giro = 0;
@@ -167,6 +169,7 @@
         }
         else if (h.solto && d < G.toca && h.pin > .022) h.tq = { x, y, dx: 0, dy: 0, m: 0, t: 0 };
         h.solto = pode && d > G.solta ? true : h.tq ? false : h.solto && pode;
+        if (ev && JM.cavalos.montado) { if (ev === "esq") girar(PI / 4); else if (ev === "dir") girar(-PI / 4); h.ultEv = ev; ev = null; } if (JM.cavalos.montado) h.loc = false;
         if (ev) {
             if (!h.loc) { if (ev === "toque") { h.loc = true; h.rol0 = rol; som(420, .06); } }
             else {
@@ -220,7 +223,10 @@
     }
     function controle(s, h, dt, cab) {
         const gp = s.gamepad; if (!gp) return;
-        const x = gp.axes[2] || 0, y = gp.axes[3] || 0, by = !!(gp.buttons[5] && gp.buttons[5].pressed); if (by && !h.by) { som(480, .07); JM.tela.alternar(); } h.by = by; const ax = !!(gp.buttons[4] && gp.buttons[4].pressed); if (ax && !h.ax && JM.armas && JM.cenario === "salao") JM.armas.trocar(); h.ax = ax;   /* B ou Y: abre ou esconde a telinha; A ou X: troca, saca ou guarda a arma */
+        const x = gp.axes[2] || 0, y = gp.axes[3] || 0, by = !!(gp.buttons[5] && gp.buttons[5].pressed); if (by && !h.by) { som(480, .07); JM.tela.alternar(); } h.by = by; const ax = !!(gp.buttons[4] && gp.buttons[4].pressed); if (ax && !h.ax) { if (JM.cavalos.montado) JM.cavalos.galope(); else if (JM.armas && JM.cenario === "salao") JM.armas.trocar(); } h.ax = ax;   /* B ou Y: abre ou esconde a telinha; A ou X: troca, saca ou guarda a arma */
+        if (JM.cavalos.montado) {   /* esquerda guia o cavalo, direita vira a vista */
+            h.tp = 0; if (s.handedness === "left") { if (hypot(x, y) > .15) { const f = cab.f; JM.cavalos.puxar(add(mul(f, -y), mul([-f[2], 0, f[0]], x)), hypot(x, y)); } } else if (!h.gir && abs(x) > .7) { h.gir = 1; girar(-Math.sign(x) * PI / 4); } else if (hypot(x, y) < .4) h.gir = 0; return;
+        }
         if (s.handedness === "left") {
             if (hypot(x, y) > .15) { const f = cab.f, d = mul(add(mul(f, -y), mul([-f[2], 0, f[0]], x)), dt * 1.8 * (JM.ritmo || 1)); anda = [d[0], d[2]]; }
         } else {
