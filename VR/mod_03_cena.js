@@ -20,11 +20,14 @@ void main(){vec4 w=uM*vec4(p,1.);vW=w.xyz;vN=mat3(uM)*n;vL=p;vK=n;vC=c;vM=m;vU=u
     const FS = `#version 300 es
 precision highp float;
 in vec3 vW,vN,vL,vC,vK;in vec2 vU;flat in vec4 vM;out vec4 o;
-uniform vec3 uE,uLP[22],uAmb;uniform vec4 uLC[22];uniform int uNL;uniform float uT,uBr,uFa;uniform vec3 uHi;uniform vec2 uBox;uniform sampler2D uN,uX;uniform vec4 uVp;
+uniform vec3 uE,uLP[22],uAmb;uniform vec4 uLC[22];uniform int uNL;uniform float uT,uBr,uFa;uniform vec3 uHi;uniform vec2 uBox;uniform vec3 uSd,uSc;uniform vec4 uNe;uniform sampler2D uN,uX;uniform vec4 uVp;
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){
  if(vM.z>22.5&&vM.z<23.5){vec3 a=texture(uX,(gl_FragCoord.xy-uVp.xy)/uVp.zw).rgb;o=vec4(a*vec3(.93,.98,1.),1.);return;} /* espelho: a imagem refletida, no mesmo ponto da tela */
  if(vM.z>10.5&&vM.z<11.5){o=vec4(texture(uX,vU).rgb*uFa,1.);return;} /* tela de cinema: a imagem como ela é, sem luz da sala */
+ if(vM.z>24.5){ /* céu do fim da tarde */
+  vec3 d=normalize(vL);float h=clamp(d.y,0.,1.);vec3 a=mix(vec3(.93,.79,.6),vec3(.36,.56,.78),smoothstep(0.,.55,h));float s=max(dot(d,uSd),0.);a+=vec3(.5,.36,.16)*pow(s,14.)+vec3(.5,.45,.3)*smoothstep(.9985,.9992,s);
+  vec2 q=d.xz/(h+.22);float n=texture(uN,q*.09+uT*.0006).r*.65+texture(uN,q*.23-uT*.0004).r*.35;a=mix(a,vec3(1.,.95,.87),smoothstep(.5,.78,n)*smoothstep(.03,.25,h)*.75);o=vec4(min(a,1.)*uFa,1.);return;}
  vec3 N=normalize(vN),V=normalize(uE-vW),C=vC,k=abs(vK);float R=vM.x,Me=vM.y,E=vM.w;int t=int(vM.z+.5);
  vec2 q=k.y>.6?vL.xz:(k.x>.6?vL.zy:vL.xy);
  vec4 n1=texture(uN,q*.45),n2=texture(uN,q*2.3+.37);
@@ -58,6 +61,7 @@ void main(){
   vec3 K=h<.22?vec3(.3,.03,.04):h<.42?vec3(.04,.16,.08):h<.6?vec3(.05,.09,.24):h<.78?vec3(.24,.13,.05):h<.9?vec3(.3,.2,.06):vec3(.16,.05,.18);
   float g=step(abs(vU.y-.16),.014)+step(abs(vU.y-.58*(.68+.3*h2)),.012);C=mix(K,vec3(.62,.42,.12),min(g,1.)*.8)*(.7+.5*n2.r)*(.35+.65*sin(f*3.14));
   C*=1.-.94*smoothstep(-.005,.005,vU.y-(.68+.3*h2));R=.65;
+ }else if(t==24){vec3 a=texture(uX,vU).rgb;C=a*a*(.62+.5*n1.r)*(.72+.56*n2.r);R=1.;
  }else if(t==16){ float w=texture(uN,vL.xz*.8+uT*.03).r*texture(uN,vL.zx*1.1-uT*.024).r;C*=.5+2.2*w;R=.12;E*=.4+2.4*w;
  }else if(t==18){ /* cúpula de estrelas: pintura mágica no teto */
   vec2 s=vec2(atan(vL.x,vL.y-1.5)*7.,vL.z*1.15);vec2 g=floor(s*3.);float h=hs(g);vec2 f=fract(s*3.)-.5-(vec2(hs(g+3.),hs(g+7.))-.5)*.6;
@@ -69,6 +73,7 @@ void main(){
   L+=D*I;if(uLC[i].w<=0.)continue; /* as luzes longe do jogador clareiam, mas não dão brilho: custa menos */
   vec3 H=normalize(ln+V);float nh=max(dot(N,H),0.);L+=F0*I*uLC[i].w*pow(nh,max(2./(R*R+.02)-1.,1.))*(1.-R*.6)*.7;
  }
+ if(uSc.r>0.)L+=D*uSc*max(dot(N,uSd),0.);
  /* oclusão aproximada da sala: cantos e junto ao chão ficam mais escuros */
  vec3 ed=min(vec3(vW.x+uBox.x,uBox.x-vW.x,vW.z+uBox.y),vec3(1.));float ed2=min(uBox.y-vW.z,1.);
  float ao=(.62+.38*smoothstep(0.,.5,min(ed.x,ed.y)))*(.62+.38*smoothstep(0.,.5,min(ed.z,ed2)))*(.6+.4*smoothstep(0.,.5,vW.y));
@@ -78,7 +83,7 @@ void main(){
  if(t==10){L=L*.3+C*E*(.7+.3*sin(uT*2.+vL.y*9.))+C*pow(1.-nv,2.)*1.1;E=0.;}
  L+=C*E*3.;L+=uHi*(.2+pow(1.-nv,2.)*1.1);
  if(t==7){vec4 a=texture(uX,vU);float lum=dot(L,vec3(.33));L=a.rgb*a.rgb*(.34+lum*.8+uBr);}
- float dist=length(uE-vW);L=mix(L,vec3(.012,.01,.016),1.-exp(-dist*.05));
+ float dist=length(uE-vW);L=mix(L,uNe.rgb,1.-exp(-dist*uNe.a));
  L*=uFa; /* escurece no teleporte */
  L=(L*(2.51*L+.03))/(L*(2.43*L+.59)+.14);
  o=vec4(pow(clamp(L,0.,1.),vec3(1./2.2))+(n2.g-.5)/200.,1.);}`;
@@ -131,6 +136,8 @@ void main(){
 
     /* todas as luzes da sala clareiam (até 22). Só as BRILHAM mais perto do jogador dão reflexo, que é a parte cara; a que está para sair da lista já chega sem reflexo, então nada pisca. */
     const BRILHAM = 4;
+    /* luz geral, sol e névoa da sala: dia = { sol, cor, amb, nevoa } em JM.salas (mod_41); sem dia, a penumbra do castelo */
+    function usarDia(id) { const d = JM.salas[id].dia, u = main.u, k = JM.opcoes.brilho / 100; gl.uniform3fv(u.uAmb, (d ? d.amb : amb).map(v => v * k)); gl.uniform3fv(u.uSd, d ? d.sol : [0, 1, 0]); gl.uniform3fv(u.uSc, d ? d.cor.map(v => v * k) : [0, 0, 0]); gl.uniform4fv(u.uNe, d ? d.nevoa : [.012, .01, .016, .05]); }
     function usarLuzes(t, id) {
         const P = [], C = [], filme = 1 - .85 * (JM.ajustes.penumbra || 0);   /* durante o filme baixam as luzes perto do telão (cine) */
         let l = (id === JM.cenario ? JM.luzes : JM.cenarios.luzes(id)).slice(0, 22), fora = 1e9; const e = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p, longe = x => hypot(x.p[0] - e[0], x.p[2] - e[2]) - (x.r || 0);
@@ -147,7 +154,7 @@ void main(){
         for (const s of vis) {
             const aqui = !s.rel, S = JM.castelo.SALAS[s.id], x0 = Math.floor(V[0] + (s.r[0] + 1) / 2 * V[2]), y0 = Math.floor(V[1] + (s.r[1] + 1) / 2 * V[3]);
             gl.scissor(x0, y0, max(1, Math.ceil((s.r[2] - s.r[0]) / 2 * V[2]) + 1), max(1, Math.ceil((s.r[3] - s.r[1]) / 2 * V[3]) + 1));
-            gl.uniformMatrix4fv(u.uVP, false, aqui ? VP : mm(VP, s.rel)); gl.uniform3fv(u.uE, s.olho); gl.uniform2f(u.uBox, S.W, S.D); usarLuzes(tempo, s.id);
+            gl.uniformMatrix4fv(u.uVP, false, aqui ? VP : mm(VP, s.rel)); gl.uniform3fv(u.uE, s.olho); gl.uniform2f(u.uBox, S.W, S.D); usarDia(s.id); usarLuzes(tempo, s.id);
             for (const it of JM.cena) {
                 if (it.oculto || (it.cen ? !it.cen.includes(s.id) : !aqui)) continue;
                 gl.uniformMatrix4fv(u.uM, false, it.M); gl.uniform3fv(u.uHi, it.hi ? [.9 * it.hi, .55 * it.hi, .04 * it.hi] : [0, 0, 0]);
@@ -172,7 +179,7 @@ void main(){
         const w = max(16, Math.round(V[0] * E.escala())), h = max(16, Math.round(V[1] * E.escala())); let R = refl[k]; if (!R) { R = refl[k] = { t: gl.createTexture(), f: gl.createFramebuffer(), d: gl.createRenderbuffer(), w: 0, h: 0 }; }
         gl.bindFramebuffer(gl.FRAMEBUFFER, R.f); if (R.w !== w || R.h !== h) { R.w = w; R.h = h; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, R.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, R.t, 0); gl.bindRenderbuffer(gl.RENDERBUFFER, R.d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, R.d); }
         usarTex(JM.quadroTex, JM.ajustes.brilhoQuadro); const z = E.z, Q = mm(VP, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 2 * z, 1]), pl = [0, 0, -.2, .2 * z]; for (let j = 0; j < 4; j++) Q[4 * j + 2] = pl[j] - Q[4 * j + 3];
-        const u = main.u, S = JM.castelo.SALAS.salao; gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.frontFace(gl.CW); gl.uniformMatrix4fv(u.uVP, false, Q); gl.uniform3fv(u.uE, [eye[0], eye[1], 2 * z - eye[2]]); gl.uniform2f(u.uBox, S.W, S.D); usarLuzes(tempo, "salao");
+        const u = main.u, S = JM.castelo.SALAS.salao; gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.frontFace(gl.CW); gl.uniformMatrix4fv(u.uVP, false, Q); gl.uniform3fv(u.uE, [eye[0], eye[1], 2 * z - eye[2]]); gl.uniform2f(u.uBox, S.W, S.D); usarDia("salao"); usarLuzes(tempo, "salao");
         for (const [m, Mx, tex] of E.lista()) { gl.uniformMatrix4fv(u.uM, false, Mx); gl.uniform3fv(u.uHi, [0, 0, 0]); if (tex) usarTex(tex, 0); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); if (tex) usarTex(JM.quadroTex, JM.ajustes.brilhoQuadro); }
         gl.frontFace(gl.CCW); feito[k] = true;
     }
@@ -218,16 +225,16 @@ void main(){
     function olhar(t) {
         const jogo = JM.camera && !(JM.menu && JM.menu.aberto) && JM.camera(t); if (jogo) return jogo;   /* um jogo do salão (mod_29) escolhe a vista */
         const m = JM.menu && JM.menu.vista(t); if (m && m.p) return m; const n = m && m.visao || (cam.fixa || JM.batalha && JM.batalha.lutando || JM.armas && JM.armas.mirando ? 1 : JM.opcoes.visao), q = camQ(), desvio = m && m.desvio; if (n === 1) return { p: cam.p, q, desvio };
-        const g = n === 3 ? qMul(qAxis(M.Y, cam.yaw + PI), qAxis(M.X, -cam.pit)) : q, tras = qRot(g, [0, 0, 1]), S = JM.castelo.SALAS[JM.cenario], ini = add(cam.p, [0, n === 3 ? 0 : .15, 0]); let d = 0; for (; d < 2.3; d += .1) { const x = add(ini, mul(tras, d + .1)); if (abs(x[0]) > S.W - .3 || abs(x[2]) > S.D - .3 || x[1] < .2 || x[1] > S.H1) break; } return { p: add(ini, mul(tras, d)), q: g, fora: d > .5, desvio };
+        const g = n === 3 ? qMul(qAxis(M.Y, cam.yaw + PI), qAxis(M.X, -cam.pit)) : q, tras = qRot(g, [0, 0, 1]), S = JM.castelo.SALAS[JM.cenario], ini = add(cam.p, [0, n === 3 ? 0 : .15, 0]); let d = 0; for (; d < 2.3; d += .1) { const x = add(ini, mul(tras, d + .1)); if (abs(x[0]) > S.W - .3 || abs(x[2]) > S.D - .3 || x[1] < .2 || x[1] > S.H1 || S.cheio && S.cheio(x[0], x[2])) break; } return { p: add(ini, mul(tras, d)), q: g, fora: d > .5, desvio };
     }
     function telaQuadro(dt, t) {
         JM.castelo.cruzar(cam.p); const pausa = JM.menu && JM.menu.aberto, f = qRot(qAxis(M.Y, cam.yaw), [0, 0, -1]), r = [-f[2], 0, f[0]], J = JM.direcional, a = (tec.KeyW || tec.ArrowUp ? 1 : 0) - (tec.KeyS || tec.ArrowDown ? 1 : 0) + J.y, b = (tec.KeyD || tec.ArrowRight ? 1 : 0) - (tec.KeyA || tec.ArrowLeft ? 1 : 0) + J.x, l = hypot(a, b); let andou = 0;
-        if (l > .05 && !pausa && !JM.preso) { const d = mul(add(mul(f, a), mul(r, b)), dt * 2.4 * (JM.ritmo || 1) * (cam.agachado ? .5 : cam.correndo ? 1.9 : 1) / max(1, l)), [x, z] = JM.castelo.andar(cam.p, d[0], d[2]); cam.p = [cam.p[0] + x, cam.p[1], cam.p[2] + z]; andou = hypot(d[0], d[2]); }
+        if (l > .05 && !pausa && !JM.preso) { const d = mul(add(mul(f, a), mul(r, b)), dt * 2.4 * (JM.cenario === "fora" ? 1.5 : 1) * (JM.ritmo || 1) * (cam.agachado ? .5 : cam.correndo ? 1.9 : 1) / max(1, l)), [x, z] = JM.castelo.andar(cam.p, d[0], d[2]); cam.p = [cam.p[0] + x, cam.p[1], cam.p[2] + z]; andou = hypot(d[0], d[2]); }
         corpo(dt, andou); const v = JM.vista = olhar(t);
         preparaQuadro(dt, t);
         const dpr = min(devicePixelRatio || 1, { baixa: 1, media: 1.75, alta: 3 }[JM.opcoes.qualidade]), w = cv.clientWidth * dpr | 0, h = cv.clientHeight * dpr | 0; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
         const fov = abertura();
-        const P = persp(fov, w / h, .03, 45); if (v.desvio) { P[8] = -v.desvio[0]; P[9] = -v.desvio[1]; } const VP = mm(P, viewOf(v.p, v.q)); refletir(VP, v.p, [w, h], 0);
+        const P = persp(fov, w / h, .03, 220); if (v.desvio) { P[8] = -v.desvio[0]; P[9] = -v.desvio[1]; } const VP = mm(P, viewOf(v.p, v.q)); refletir(VP, v.p, [w, h], 0);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); vidro(0, [0, 0, w, h]); desenhaCena(VP, v.p, [0, 0, w, h]);
     }
     let laco = 0; const pedirTela = () => { cancelAnimationFrame(laco); laco = requestAnimationFrame(tela); };   /* sempre um laço só */
@@ -248,7 +255,7 @@ void main(){
             s.addEventListener("end", () => { if (ses !== s) return; ses = JM.sessao = null; JM.emVR = false; if (JM.loco) JM.loco.fim(); if (bt) bt.textContent = "Entrar em VR"; ant = 0; pedirTela(); });
             try { await gl.makeXRCompatible(); } catch (e) { }
             const ly = new XRWebGLLayer(s, gl, { antialias: true, framebufferScaleFactor: 1.0 }); try { ly.fixedFoveation = .5; } catch (e) { }
-            await s.updateRenderState({ baseLayer: ly, depthNear: .03, depthFar: 45 }); ref = await s.requestReferenceSpace("local-floor");
+            await s.updateRenderState({ baseLayer: ly, depthNear: .03, depthFar: 220 }); ref = await s.requestReferenceSpace("local-floor");
             rig.p = [cam.p[0], 0, cam.p[2]]; rig.yaw = cam.yaw; ant = 0; JM.emVR = true; JM.fundura = 5; media = .012; calma = 0;
             if (JM.loco) JM.loco.iniciar(s, ref);
             if (bt) bt.textContent = "Sair do VR";

@@ -1,7 +1,7 @@
 /* =====================================================================
    salamagia — mod_18_cenarios.js
-   Troca de sala. Hoje só existe o Salão das Sombras, mas o motor aceita outras (minijogos em mapas separados). O que há em cada uma está no mod_23_salao.js (JM.salas e JM.lugares); as paredes, no mod_22_castelo.js.
-   O jogador sempre nasce em cima do círculo de teletransporte do salão. Cada mod pertence à sala em que foi ligado (mod_16).
+   Troca de sala. Hoje são o Salão das Sombras e a área externa (mod_41_fora.js), ligados pela porta do castelo. O que há em cada uma está no mod_23_salao.js (JM.salas e JM.lugares); as paredes, no mod_22_castelo.js.
+   O jogador sempre nasce diante da porta do castelo, no salão. Cada mod pertence à sala em que foi ligado (mod_16).
    - Objeto da cena com  cen: "salao"  pertence a essa sala; sem cen, acompanha o jogador (mod_03_cena).
    - Restaurar: desliga os mods da sala e constrói os móveis de novo a partir do código, que nenhum mod alcança.
    Uso: JM.cenarios.ir(id)  id = sala ("salao") ou lugar do salão ("jogos", "cinema", "forja"…)   .restaurar(id)   .nome(id)   .temQuadro(id)
@@ -46,7 +46,9 @@
     /* BLOCO 2: REGISTRO                               */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     JM.cenario = INICIO;
-    JM.cenarios = { LISTA, LUGARES, ir, luzes: id => LISTA[id].luzes, restaurar, temQuadro: id => !!(LISTA[id || JM.cenario] || {}).quadro, nome: id => (LISTA[id] || {}).nome || "", descricao: () => LISTA[JM.cenario].nome + ", " + LISTA[JM.cenario].sobre, livre: () => LISTA[JM.cenario].livre };
+    /* quase tudo se joga no salão: quem está lá fora é levado para dentro antes. Resolve quando a sala já trocou. */
+    async function noSalao() { if (JM.cenario === INICIO) return; ir("circulo"); for (let i = 0; i < 60 && JM.cenario !== INICIO; i++) await new Promise(ok => setTimeout(ok, 30)); if (JM.emVR) await new Promise(ok => setTimeout(ok, 260)); }
+    JM.cenarios = { LISTA, LUGARES, ir, noSalao, luzes: id => LISTA[id].luzes, restaurar, temQuadro: id => !!(LISTA[id || JM.cenario] || {}).quadro, nome: id => (LISTA[id] || {}).nome || "", descricao: () => LISTA[JM.cenario].nome + ", " + LISTA[JM.cenario].sobre, livre: () => LISTA[JM.cenario].livre };
     JM.registrar("cenarios", 86, async function () {
         for (const id in LISTA) { preparar(id); await new Promise(ok => setTimeout(ok, 0)); } aplicar(INICIO); camera(LISTA[INICIO].chega, LISTA[INICIO].pit);
         JM.ganchos.push(dt => { if (clarear > 0) { clarear -= dt; JM.fade = JM.emVR ? JM.fade : Math.min(1, 1 - Math.max(0, clarear) / .25); } });

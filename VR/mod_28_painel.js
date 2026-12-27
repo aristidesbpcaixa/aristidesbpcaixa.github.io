@@ -44,6 +44,7 @@
     /* p = [x, z], r = de quantos metros; t = texto do botão (ou função); faz = ação */
     const COISAS = [
         { p: [-4.95, 1.55], r: 1.35, t: "Usar o painel", faz: () => JM.tela.painel() },
+        { id: "porta", p: [9.2, -1.6], r: 1.9, t: "Sair do castelo", faz: () => JM.cenarios.ir("portao") },
         { id: "xadrez", p: JM.MESA_XADREZ, r: 1.9, t: () => JM.cam.fixa || JM.emVR && JM.xadrez.alunoNaMesa ? "Opções do xadrez" : "Jogar xadrez", faz: () => JM.cam.fixa || JM.emVR && JM.xadrez.alunoNaMesa ? JM.tela.jogo("xadrez") : gid("xq-ir").click() },
         { id: "cinema", p: [-3.1, -5.6], r: 3.2, t: () => gid("cine-controles").hidden ? "Escolher um filme" : "Controlar o filme", faz: () => JM.tela.jogo("cinema") },
         { id: "aula", p: [-2.9, 1.7], r: 1.9, t: "Aula com a Flora", faz: () => JM.tela.jogo("aula") },
@@ -59,17 +60,18 @@
         /* ainda só com o aviso: trocar por { p, r, t, faz } quando ficar pronto */
         ...[["Forja", -7.4, 9.1, 1.9], ["Laboratório", -2.75, 8.2, 2.4]].map(([n, x, z, r]) => ({ p: [x, z], r, t: n, faz: () => JM.aviso(n + ": em desenvolvimento.") }))
     ];
+    const ENTRAR = { id: "porta", t: "Entrar no castelo", faz: () => JM.cenarios.ir("circulo") };
     let agora = null, texto = "";
     function perto() {
         if (JM.boliche.jogando || JM.sinuca.jogando || JM.basquete.jogando || JM.neon.jogando || JM.espelho.aberto) return null;
-        if (JM.batalha.lutando) return null; const pr = JM.batalha.premio; if (pr) return pr; const p = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p; let b = null, bd = 1; for (const c of COISAS) { const d = hypot(p[0] - c.p[0], p[2] - c.p[1]) / c.r; if (d < bd) { bd = d; b = c; } } return b;
+        if (JM.batalha.lutando) return null; const pr = JM.batalha.premio; if (pr) return pr; const p = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p; if (JM.cenario === "fora") return hypot(p[0] - 13.4, p[2] + 1.35) < 4 ? ENTRAR : JM.coleta.perto(); let b = null, bd = 1; for (const c of COISAS) { const d = hypot(p[0] - c.p[0], p[2] - c.p[1]) / c.r; if (d < bd) { bd = d; b = c; } } return b;
     }
     function animar() {
         const t = JM.emVR ? JM.tela.tex : JM.tela.fotografada && JM.banco.aberto ? JM.tela.tex : capaT; if (vidro.tex !== t) vidro.tex = t; if (JM.emVR) return;
         agora = JM.celular.arrumando ? COISAS[0] : perto(); const x = agora ? typeof agora.t === "function" ? agora.t() : agora.t : ""; if (x !== texto) { texto = x; const b = gid("bt-usar"); b.hidden = !x; b.textContent = x; JM.celular.arrumar(); }
         const mj = JM.menu.jogoAtual(), bs = gid("bt-sair"), some = !mj || mj.proprio; if (bs.hidden !== some) bs.hidden = some;
         /* o microfone aparece ao chegar perto da Flora ou da mesinha e fica até a gravação acabar */
-        const f = JM.PROF_LUGAR, junto = JM.cenario === "salao" && !JM.prof.ausente && !JM.batalha.lutando && !JM.boliche.jogando && !JM.sinuca.jogando && !JM.basquete.jogando && !JM.neon.jogando && !JM.espelho.aberto && (hypot(JM.cam.p[0] - f[0], JM.cam.p[2] - f[2]) < (pertoDela ? 3 : 2.6) || hypot(JM.cam.p[0] - MESA[0], JM.cam.p[2] - MESA[1]) < (pertoDela ? 2.6 : 2.2)); if (junto !== pertoDela) pertoDela = junto;
+        const f = JM.PROF_LUGAR, junto = !JM.prof.ausente && !JM.batalha.lutando && !JM.boliche.jogando && !JM.sinuca.jogando && !JM.basquete.jogando && !JM.neon.jogando && !JM.espelho.aberto && (hypot(JM.cam.p[0] - f[0], JM.cam.p[2] - f[2]) < (pertoDela ? 3 : 2.6) || JM.cenario === "salao" && hypot(JM.cam.p[0] - MESA[0], JM.cam.p[2] - MESA[1]) < (pertoDela ? 2.6 : 2.2)); if (junto !== pertoDela) pertoDela = junto;
         const vm = !(junto || JM.ia.gravando || JM.celular.arrumando), hm = gid("hud-mic"); if (hm.hidden !== vm) { hm.hidden = vm; if (!vm) JM.celular.arrumar(); }
         const g = !!JM.ia.gravando; if (g !== fase) { fase = g; const b = gid("hud-mic"); b.classList.toggle("on", g); b.setAttribute("aria-pressed", g); }
         if (querFalar && document.body.classList.contains("jogando")) querFalar = 0;   /* desistiu: fechou a tela da senha */

@@ -141,7 +141,7 @@
             boliche(b); cinema(b); basquete(b); sinuca(b); dama(b); bau(b); forja(b); laboratorio(b); ritmo(b); aparencia(b); for (const [x, z, a, y] of TOCHAS) tocha(b, x, y || 2.35, z, a);
             /* 5. muro do quadro */ BLOCO(b).box(-3.8, 1.6, 7.42, 4.9, 3.2, .4, .03); ROCHA(b).box(-3.8, 3.26, 7.42, 5.1, .14, .52, .03); for (const s of [-1, 1]) { b.box(-3.8 + s * 2.5, 1.7, 7.42, .34, 3.4, .5, .03); b.lathe([-3.8 + s * 2.5, 3.4, 7.42], Y, [[0, .2], [.08, .22], [.14, .1], [.3, .13], [.42, .002]], 10); } for (let i = 0; i < 5; i++) JM.moveis.vela(b, -5.4 + i * .8, 3.33, 7.42, .1 + .05 * (i % 3), .03);
             estandarte(b, -4.9, 3, 7.63, 0, 0x3a1a4a, 1); estandarte(b, -2.7, 3, 7.63, 0, 0x5a1220, 3);
-            roda(b, -3.1, 3.9, 1.5, 7.4, 1.7); roda(b, 0, 3.9, 10.2, 7.5, 1.4); pedestal(b, 1.35, -7); pedestal(b, 3.2, -7); estandarte(b, 2.25, 4.3, -7.44, 0, 0x27304a, 0); for (const [z, c, n] of [[5.6, 0x5a1220, 3], [6.9, 0x27304a, 0]]) estandarte(b, -9.93, 3.7, z, PI / 2, c, n); estandarte(b, 9.93, 3.7, 4.4, -PI / 2, 0x3a1a4a, 1); estandarte(b, 9.93, 3.7, 2.125, -PI / 2, 0x27304a, 0);
+            roda(b, -3.1, 3.9, 1.5, 7.4, 1.7); roda(b, 0, 3.9, 10.2, 7.5, 1.4); pedestal(b, 1.35, -7); pedestal(b, 3.2, -7); estandarte(b, 2.25, 4.3, -7.44, 0, 0x27304a, 0); for (const [z, c, n] of [[5.6, 0x5a1220, 3], [6.9, 0x27304a, 0]]) estandarte(b, -9.93, 3.7, z, PI / 2, c, n); estandarte(b, 9.93, 3.7, 4.4, -PI / 2, 0x3a1a4a, 1);
         });
         JM.moveis.quadro(b);
     }
@@ -152,7 +152,7 @@
         corpo(.25, 13.9, 6.25, 14.5), corpo(6.4, 13.8, 7.05, 14.5), corpo(9.3, 10.85, 9.9, 13.25), corpo(1.05, -7.5, 1.65, -6.75), corpo(2.9, -7.5, 3.5, -6.75), ...JM.BLOCOS.map(([x, z]) => [x - .21 - F, z - .21 - F, x + .21 + F, z + .21 + F])];
     /* até 22 luzes; as 4 mais perto do jogador também dão reflexo (mod_03_cena). r = metros a mais nessa escolha; cine = baixa durante o filme */
     const LUZES = [...TOCHAS.map(([x, z, a, y], i) => luz(x + sin(a) * .4, (y || 2.35) + .25, z + cos(a) * .4, TOCHA, 1.5 + i * .13, i ? null : { cine: true })), luz(-3.1, 4.1, 1.5, [9, 4.9, 1.9], 1, { r: 2, cine: true }), luz(0, 4.1, 10.2, [8, 4.4, 1.7], 1.1, { r: 1.5 }), luz(3.95, 1.75, 1.45, [2.6, 1.7, .7], .7, { r: .5 }), luz(1.5, 2.15, 6.1, [2.4, 1.6, .7], .8), luz(5.3, 2.15, 6.1, [2.4, 1.6, .7], .7), luz(-3.8, 3, 5.7, [4, 3.1, 1.8], .9, { r: 1 }),
-        luz(-9, 1.35, 13, FOGO, 2, { r: 1 }), luz(3.3, 2.3, 12.4, [4.2, 2.7, 1.2], .8, { r: .5 }), luz(-2.75, 1.25, 11.9, [.7, 3.4, 1.4], .6, { r: .5 }), luz(8, 2.5, 12.9, [4.6, 3.5, 2.2], .5, { r: 1 }), luz(8.85, .9, 2.3, [.7, 2.2, 3.8], .5, { r: 1 }), luz(-3.1, 2.4, -5.4, [2.2, 2.6, 4.6], .2, { r: 1 }), luz(-8.8, 1.9, -5.6, [2.6, 1, .3], 1.7), luz(8.2, 3.3, -4.65, [4.6, 2.5, 1], 1.2)];
+        luz(-9, 1.35, 13, FOGO, 2, { r: 1 }), luz(3.3, 2.3, 12.4, [4.2, 2.7, 1.2], .8, { r: .5 }), luz(-2.75, 1.25, 11.9, [.7, 3.4, 1.4], .6, { r: .5 }), luz(8, 2.5, 12.9, [4.6, 3.5, 2.2], .5, { r: 1 }), luz(9.2, 2.9, 2.125, [3, 2, 1], .5, { r: 1 }), luz(-3.1, 2.4, -5.4, [2.2, 2.6, 4.6], .2, { r: 1 }), luz(-8.8, 1.9, -5.6, [2.6, 1, .3], 1.7), luz(8.2, 3.3, -4.65, [4.6, 2.5, 1], 1.2)];
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 5: A SALA E OS LUGARES DO SALÃO            */
@@ -161,13 +161,13 @@
     const C = JM.CIRCULOS.salao;
     JM.salas = {
         salao: { nome: "Salão das Sombras", quadro: true, chega: [C.p[0], C.p[1], PI / 2], pit: -.03, prof: [-1.4, 0, 2.62, PI], chao: CHAO, luzes: LUZES, montar: salao,
-            sobre: "um grande salão de pedra à luz de tochas, com telão de cinema, quadro verde, mesa de xadrez, mesa de dama, sinuca, pista de boliche, cesta de basquete, forja com uma parede de armas (espadas de energia e arma laser), laboratório de poções ao lado da forja, duas pistas do jogo de ritmo Ritmo Mágico, um espelho para mudar a aparência, baú de itens, duas armaduras e um círculo mágico no chão, onde os jogadores chegam",
+            sobre: "um grande salão de pedra à luz de tochas, com telão de cinema, quadro verde, mesa de xadrez, mesa de dama, sinuca, pista de boliche, cesta de basquete, forja com uma parede de armas (espadas de energia e arma laser), laboratório de poções ao lado da forja, duas pistas do jogo de ritmo Ritmo Mágico, um espelho para mudar a aparência, baú de itens, duas armaduras e a porta do castelo, que leva para a área externa",
             livre: "O salão vai de x=-10 a 10 e de z=-11 a 11. A praça livre para mods fica em volta de (-3.1, 0, -2), com raio de 1,5 m." }
     };
     /* atalhos do mapa e do menu: lugar = [x, z, rumo] nas medidas da sala; aba = tela que abre junto */
     const L = (nome, x, z, rumo, pit, aba) => ({ nome, sala: "salao", lugar: [x, z + DZ, rumo], pit: pit || 0, aba });
     JM.lugares = {
-        circulo: L("Círculo mágico", C.p[0], C.p[1] - DZ, PI / 2), aula: L("Quadro verde", -3.7, 3.2, PI, .04, "aula"), jogos: L("Xadrez", 1.5, 7.45, 0, -.42, "xadrez"), cinema: L("Telão de cinema", -3.1, -.6, 0, .1, "cinema"), dama: L("Dama", 5.3, 7.45, 0, -.42, "dama"), sinuca: L("Sinuca", 1.9, 1.45, -PI / 2, -.22), boliche: L("Boliche", -8.8, 4.1, 0, -.08),
+        circulo: L("Porta do castelo", C.p[0], C.p[1] - DZ, PI / 2), aula: L("Quadro verde", -3.7, 3.2, PI, .04, "aula"), jogos: L("Xadrez", 1.5, 7.45, 0, -.42, "xadrez"), cinema: L("Telão de cinema", -3.1, -.6, 0, .1, "cinema"), dama: L("Dama", 5.3, 7.45, 0, -.42, "dama"), sinuca: L("Sinuca", 1.9, 1.45, -PI / 2, -.22), boliche: L("Boliche", -8.8, 4.1, 0, -.08),
         basquete: L("Cesta de basquete", 5.6, -4.65, -PI / 2, .22), bau: L("Baú de itens", 8, 6.2, -PI / 2, -.35, "armas"), armas: L("Parede de armas", -7.4, 10.38, PI / 2, -.02), desafio: L("Armaduras", 2.25, -4.6, 0, -.05, "desafio"), forja: L("Forja", -6.6, 10.5, PI * .78, -.12), laboratorio: L("Laboratório", -2.9, 9.9, PI, -.1), ritmo: L("Ritmo Mágico", 3.3, 7.6, PI, -.02, "ritmo"), espelho: L("Espelho", 8, 12.2, PI, -.04)
     };
 })();

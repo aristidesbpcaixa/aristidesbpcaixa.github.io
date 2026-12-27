@@ -87,8 +87,8 @@
     }
     /* arco parabólico da mão até o chão; devolve o destino [x,z] */
     function arco(p0, d, cab, s = 1) {
-        let v = mul(norm([d[0], min(d[1], .55), d[2]]), 5.2), p = [...p0]; const ps = [p];
-        for (let i = 0; i < 75; i++) { v = [v[0], v[1] - 9.8 * .02, v[2]]; p = add(p, mul(v, .02)); p[1] = min(p[1], 3.2); if (JM.castelo.solido(p[0], p[2])) { p[0] = ps[ps.length - 1][0]; p[2] = ps[ps.length - 1][2]; v[0] = v[2] = 0; } ps.push(p); if (p[1] <= .01) break; }
+        let v = mul(norm([d[0], min(d[1], .55), d[2]]), JM.cenario === "fora" ? 8.6 : 5.2), p = [...p0]; const ps = [p];
+        for (let i = 0; i < 75; i++) { v = [v[0], v[1] - 9.8 * .02, v[2]]; p = add(p, mul(v, .02)); if (JM.cenario !== "fora") p[1] = min(p[1], 3.2); if (JM.castelo.solido(p[0], p[2])) { p[0] = ps[ps.length - 1][0]; p[2] = ps[ps.length - 1][2]; v[0] = v[2] = 0; } ps.push(p); if (p[1] <= .01) break; }
         const a = dentro(p[0], p[2]);
         for (let i = 0; i < ps.length - 1; i += 2) { const s = sub(ps[i + 1], ps[i]), L = len(s); if (L > 1e-3) JM.extras.push([mDash, trs(ps[i], qFromTo([0, 0, -1], mul(s, 1 / L)), [1, 1, L])]); }
         JM.extras.push([mAlvo, trs([a[0], .004, a[1]], qFromTo([0, 0, -1], cab.f), [s, 1, s])]); return a;

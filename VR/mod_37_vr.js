@@ -36,7 +36,7 @@
     const fora = j => jogo !== j || !JM.emVR || !JM.cabeca || JM.cenario !== "salao" || relogio - desde > 1.5 && hypot(JM.cabeca.p[0] - j.centro[0], JM.cabeca.p[2] - j.centro[1]) > j.raio;
     /* começou a pinça ou o gatilho (mod_08) */
     function pegar(h) {
-        if (h.botao >= 0) { h.vr = true; apertar(h.botao, h); return true; } if (h.ponto || h.alca || !jogo || preso) return false; const p = mao(h); if (!p || !jogo.pegar(h, p)) return false; preso = { h, p }; h.vr = true; JM.pulso(h, .4, 30); return true;
+        if (h.botao >= 0) { h.vr = true; apertar(h.botao, h); return true; } if (h.ponto || h.alca || preso) return false; if (JM.cenario === "fora") return JM.coleta.pegar(h) ? h.vr = true : false; if (!jogo) return false; const p = mao(h); if (!p || !jogo.pegar(h, p)) return false; preso = { h, p }; h.vr = true; JM.pulso(h, .4, 30); return true;
     }
     function soltar(h) { h.vr = false; if (!preso || preso.h !== h) return; const p = mao(h) || preso.p, v = velocidade(h); preso = null; if (jogo) jogo.soltar(h, v, p); }
 
@@ -46,9 +46,10 @@
     const BOT = JM.BOTOES, BW = .1, BH = .055, LONGE = 2.4; let itens = [], raio = null, apertou = -9, qual = "", marca = "";   /* BW, BH = meia largura e meia altura do botão; qual = jogo aberto na página "lugar" */
     const TELA = { xadrez: "xadrez", dama: "dama", cinema: "cinema", aula: "aula", desafio: "desafio", armas: "armas", ritmo: "ritmo", espelho: "personagem" }, DELE = { boliche: () => JM.boliche.jogando, sinuca: () => JM.sinuca.jogando, basquete: () => JM.basquete.jogando, espelho: () => JM.espelho.aberto };
     /* os botões dormem na luta, com uma peça na mão e no meio da música */
-    const dormem = () => JM.cenario !== "salao" || JM.batalha.lutando || !!preso || !!(jogo && jogo.limpo && jogo.limpo()) || relogio - apertou < .5;
+    const aqui = o => (o.cen || "salao") === JM.cenario;
+    const dormem = () => JM.batalha.lutando || !!preso || !!(jogo && jogo.limpo && jogo.limpo()) || relogio - apertou < .5;
     function apertar(i, h) {
-        const o = BOT[i]; if (!o || dormem()) return; apertou = relogio; itens[i].fundo = 1; JM.pulso(h, .6, 40); JM.armas.som(620, 620, .07, "sine", .06); JM.ia.som(); abrir(o.id);
+        const o = BOT[i]; if (!o || dormem()) return; apertou = relogio; itens[i].fundo = 1; JM.pulso(h, .6, 40); JM.armas.som(620, 620, .07, "sine", .06); JM.ia.som(); if (o.id === "porta") return JM.cenarios.ir(o.cen ? "circulo" : "portao"); abrir(o.id);
     }
     /* página de um jogo na telinha (menu ☰, Início e botões fixos), dentro ou fora do VR */
     function pagina(id) { if (id === "desafio") JM.batalha.mostrar(); if (TELA[id]) return JM.tela.aba(TELA[id]); qual = id; marca = ""; JM.tela.aba("lugar"); listar(); }
@@ -58,8 +59,8 @@
     const btSair = a => ({ t: "Sair " + a.nome, sai: true, faz: () => Promise.resolve(JM.menu.sairDoJogo()).then(ok => { if (ok) JM.tela.esconder(true); }) }), doJogo = () => jogo ? jogo.botoes().map(b => /^Efeito/.test(b.t) ? b : { t: b.t, faz: esconde(b.faz) }) : [];
     /* o que dá para fazer num jogo (id) ou, sem id, agora: jogo em andamento, convite, o que está perto e a arma */
     function acoes(id) {
-        const l = [], a = JM.menu.jogoAtual(); if (id) { if (a && DELE[id] && DELE[id]()) l.push(...doJogo(), btSair(a)); else { const c = JM.painel.COISAS.find(c => c.id === id); if (c) l.push({ t: "▶ " + texto(c), faz: async () => { if (JM.menu.jogoAtual() && !await JM.menu.sairDoJogo()) return; JM.tela.esconder(true); c.faz(); } }); } return l; }
-        if (a) l.push(...doJogo(), btSair(a)); else { const c = JM.painel.perto(); if (JM.batalha.convite) l.push({ t: "Entrar na luta", faz: esconde(JM.batalha.usar) }); if (c && c.id !== "aula" && !(JM.batalha.convite && c.id === "desafio")) l.push({ t: texto(c), faz: c.id && TELA[c.id] ? () => JM.tela.aba(TELA[c.id]) : esconde(c.faz) }); }
+        const l = [], a = JM.menu.jogoAtual(); if (id) { if (a && DELE[id] && DELE[id]()) l.push(...doJogo(), btSair(a)); else { const c = JM.painel.COISAS.find(c => c.id === id); if (c) l.push({ t: "▶ " + texto(c), faz: async () => { if (JM.menu.jogoAtual() && !await JM.menu.sairDoJogo()) return; JM.tela.esconder(true); if (JM.cenario !== "salao") await JM.cenarios.noSalao(); c.faz(); } }); } return l; }
+        if (a) l.push(...doJogo(), btSair(a)); else { const c = JM.painel.perto(); if (JM.batalha.convite) l.push({ t: "Entrar na luta", faz: esconde(() => JM.cenarios.noSalao().then(JM.batalha.usar)) }); if (c && c.id !== "aula" && !(JM.batalha.convite && c.id === "desafio")) l.push({ t: texto(c), faz: c.id && TELA[c.id] ? () => JM.tela.aba(TELA[c.id]) : esconde(c.faz) }); }
         return l.concat(daArma());
     }
     function daArma() {
@@ -76,14 +77,14 @@
     /* começar outro jogo, ou viajar pelo mapa, no meio de um: primeiro sai do atual */
     const TROCA = { "xq-ir": "do xadrez", "da-ir": "da dama", "ri-jogar": "do ritmo", "de-ir": "da luta" };
     function trocarDeJogo(e) {
-        const b = e.target.closest("[data-cenario]," + Object.keys(TROCA).map(i => "#" + i).join()), a = b && JM.menu.jogoAtual(); if (!a || a.nome === TROCA[b.id]) return; e.preventDefault(); e.stopPropagation(); Promise.resolve(JM.menu.sairDoJogo()).then(ok => { if (ok) b.click(); });
+        const b = e.target.closest("[data-cenario]," + Object.keys(TROCA).map(i => "#" + i).join()), a = b && JM.menu.jogoAtual(); if (b && b.id && TROCA[b.id] && JM.cenario === "fora") { e.preventDefault(); e.stopPropagation(); JM.cenarios.noSalao().then(() => b.click()); return; } if (!a || a.nome === TROCA[b.id]) return; e.preventDefault(); e.stopPropagation(); Promise.resolve(JM.menu.sairDoJogo()).then(ok => { if (ok) b.click(); });
     }
     function animarBotoes(dt) {
         const acorda = !dormem(), sobre = new Set();
         for (const h of JM.maos.values()) {
             h.botao = -1; const d = ponta(h); if (!acorda) { h.pz = null; continue; } let tocando = false;
             for (let i = 0; i < BOT.length; i++) {
-                const o = BOT[i]; if (d) { const l = qRot(qInv(o.q), sub(d, o.p)); if (abs(l[0]) < BW + .015 && abs(l[1]) < BH + .015 && l[2] > -.12 && l[2] < .1) { tocando = true; sobre.add(i); if (h.pz && h.pz[0] === i && h.pz[1] > .045 && l[2] <= .045) { h.pz = null; apertar(i, h); break; } h.pz = [i, l[2]]; continue; } }
+                const o = BOT[i]; if (!aqui(o)) continue; if (d) { const l = qRot(qInv(o.q), sub(d, o.p)); if (abs(l[0]) < BW + .015 && abs(l[1]) < BH + .015 && l[2] > -.12 && l[2] < .1) { tocando = true; sobre.add(i); if (h.pz && h.pz[0] === i && h.pz[1] > .045 && l[2] <= .045) { h.pz = null; apertar(i, h); break; } h.pz = [i, l[2]]; continue; } }
                 if (h.botao >= 0 || h.loc || h.nav || h.palma || !h.rp || h.ponto || h.alca || h.peca || h.arma || h.leva) continue; const a = qRot(qInv(o.q), sub(h.rp, o.p)), u = qRot(qInv(o.q), h.rd); if (u[2] > -.05 || a[2] < .05) continue; const t = -a[2] / u[2]; if (t > LONGE || abs(a[0] + u[0] * t) > .17 || a[1] + u[1] * t < -.08 || a[1] + u[1] * t > .2) continue; h.botao = i; sobre.add(i); JM.extras.push([raio, trs(h.rp, qFromTo([0, 0, -1], h.rd), [1, 1, t])]);
             }
             if (!tocando) h.pz = null;
@@ -93,16 +94,16 @@
     /* fora do VR: tocar no botão vermelho faz o mesmo que o botão de usar, sem precisar chegar perto da mesa */
     function toqueFora() {
         const cv = JM.cv; let id = null, x = 0, y = 0, t0 = 0, m = 0; cv.addEventListener("pointerdown", e => { if (id !== null) return; id = e.pointerId; x = e.clientX; y = e.clientY; t0 = performance.now(); m = 0; }); cv.addEventListener("pointermove", e => { if (e.pointerId === id) m = max(m, hypot(e.clientX - x, e.clientY - y)); }); cv.addEventListener("pointercancel", e => { if (e.pointerId === id) id = null; });
-        addEventListener("pointerup", e => { if (e.pointerId !== id) return; id = null; if (e.target !== cv || JM.emVR || m > 12 || performance.now() - t0 > 450 || JM.cenario !== "salao" || JM.preso || JM.cam.fixa || JM.menu.jogoAtual() || !document.body.classList.contains("jogando")) return; const R = JM.raioTela(x, y); let b = null, bt = 3.5; for (const o of BOT) { const a = qRot(qInv(o.q), sub(R.rp, o.p)), u = qRot(qInv(o.q), R.rd); if (u[2] > -.05 || a[2] < .05) continue; const t = -a[2] / u[2]; if (t < bt && abs(a[0] + u[0] * t) < .17 && abs(a[1] + u[1] * t - .06) < .13) { bt = t; b = o; } } const c = b && JM.painel.COISAS.find(c => c.id === b.id); if (c) setTimeout(c.faz, 0); });
+        addEventListener("pointerup", e => { if (e.pointerId !== id) return; id = null; if (e.target !== cv || JM.emVR || m > 12 || performance.now() - t0 > 450 || JM.preso || JM.cam.fixa || JM.menu.jogoAtual() || !document.body.classList.contains("jogando")) return; const R = JM.raioTela(x, y); let b = null, bt = 3.5; for (const o of BOT) { if (!aqui(o)) continue; const a = qRot(qInv(o.q), sub(R.rp, o.p)), u = qRot(qInv(o.q), R.rd); if (u[2] > -.05 || a[2] < .05) continue; const t = -a[2] / u[2]; if (t < bt && abs(a[0] + u[0] * t) < .17 && abs(a[1] + u[1] * t - .06) < .13) { bt = t; b = o; } } if (b && b.cen) return void setTimeout(() => JM.cenarios.ir("circulo"), 0); const c = b && JM.painel.COISAS.find(c => c.id === b.id); if (c) setTimeout(c.faz, 0); });
     }
     /* blocos de pedra, placas com o nome e os botões */
     function montarBotoes() {
         for (const o of BOT) o.q = qAxis(Y, o.g); const nomes = [...new Set(BOT.map(o => o.nome))], n = nomes.length, c = document.createElement("canvas"); c.width = 384; c.height = 128 * n; const g = c.getContext("2d"); nomes.forEach((t, i) => JM.tabuleta(g, 0, i * 128, 384, 128, t, 72));
-        JM.adicionar(JM.mesh(b => {
-            for (const [x, z] of JM.BLOCOS) { for (const y of [.29, .87]) b.mat(y < .5 ? 0x5d5a60 : 0x504d52, .92, 0, T.parede).box(x, y, z, .4, .56, .4, .012); b.mat(0x4a2c18, .6, 0, T.madeira).box(x, .58, z, .42, .05, .42, .008).box(x, 1.175, z, .44, .06, .44, .012).box(x, .03, z, .44, .06, .44, .012); }
-            for (const o of BOT) b.at(o.p, o.q, b => { b.mat(0x2d2e30, .5, .8, T.ferro).box(0, 0, .004, BW * 2 + .04, BH * 2 + .04, .02, .006); b.mat(0x4a2c18, .6, 0, T.madeira).box(0, .125, .004, .3, .1, .018, .005); const i = nomes.indexOf(o.nome); b.mat(0xffffff, .8, 0, T.quadro).poly([[-.144, .077, .0135], [.144, .077, .0135], [.144, .173, .0135], [-.144, .173, .0135]], Z, [[0, (i + 1) / n], [1, (i + 1) / n], [1, i / n], [0, i / n]]); });
-        }), null, { nome: "botoes", cen: "salao", tex: JM.canvasTex(c) });
-        const m = JM.mesh(b => { b.mat(0xa8262c, .4, .05, 0, .12).box(0, 0, .026, BW * 2, BH * 2, .036, .008); b.mat(0xffe9b4, .5, 0, 0, .3); for (const y of [-.022, 0, .022]) b.box(0, y, .0445, .07, .008, .003, .001); }); BOT.forEach(o => itens.push(Object.assign(JM.adicionar(m, trs(o.p, o.q), { nome: "botao", cen: "salao" }), { fundo: 0 })));
+        const texN = JM.canvasTex(c); for (const [cen, blocos] of [["salao", JM.BLOCOS], ["fora", [JM.BLOCO_FORA]]]) JM.adicionar(JM.mesh(b => {
+            for (const [x, z] of blocos) { for (const y of [.29, .87]) b.mat(y < .5 ? 0x5d5a60 : 0x504d52, .92, 0, T.parede).box(x, y, z, .4, .56, .4, .012); b.mat(0x4a2c18, .6, 0, T.madeira).box(x, .58, z, .42, .05, .42, .008).box(x, 1.175, z, .44, .06, .44, .012).box(x, .03, z, .44, .06, .44, .012); }
+            for (const o of BOT) if ((o.cen || "salao") === cen) b.at(o.p, o.q, b => { b.mat(0x2d2e30, .5, .8, T.ferro).box(0, 0, .004, BW * 2 + .04, BH * 2 + .04, .02, .006); b.mat(0x4a2c18, .6, 0, T.madeira).box(0, .125, .004, .3, .1, .018, .005); const i = nomes.indexOf(o.nome); b.mat(0xffffff, .8, 0, T.quadro).poly([[-.144, .077, .0135], [.144, .077, .0135], [.144, .173, .0135], [-.144, .173, .0135]], Z, [[0, (i + 1) / n], [1, (i + 1) / n], [1, i / n], [0, i / n]]); });
+        }), null, { nome: "botoes", cen, tex: texN });
+        const m = JM.mesh(b => { b.mat(0xa8262c, .4, .05, 0, .12).box(0, 0, .026, BW * 2, BH * 2, .036, .008); b.mat(0xffe9b4, .5, 0, 0, .3); for (const y of [-.022, 0, .022]) b.box(0, y, .0445, .07, .008, .003, .001); }); BOT.forEach(o => itens.push(Object.assign(JM.adicionar(m, trs(o.p, o.q), { nome: "botao", cen: o.cen || "salao" }), { fundo: 0 })));
     }
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */

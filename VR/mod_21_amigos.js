@@ -12,7 +12,7 @@
     "use strict";
     if (!window.JM || !JM.gl || !window.SalaRede) return;
     const { M, T } = JM, { sin, cos, PI, min, max, abs, add, sub, mul, dot, len, norm, mix3, clamp, qAxis, qMul, qRot, qLerp, qNorm, trs, X, Y, Z, Q0 } = M, gid = i => document.getElementById(i);
-    const CENS = ["aula", "jogos", "cinema", "arena", "patio", "corrO", "corrL", "ginasio", "biblioteca", "boliche", "masmorra", "salao", "estufa", "cozinha", "laboratorio", "dormitorio"],   /* a ordem vai no pacote de posição: só acrescentar no fim */
+    const CENS = ["aula", "jogos", "cinema", "arena", "patio", "corrO", "corrL", "ginasio", "biblioteca", "boliche", "masmorra", "salao", "estufa", "cozinha", "laboratorio", "dormitorio", "fora"],   /* a ordem vai no pacote de posição: só acrescentar no fim */
         CORES = [0x2f6fb0, 0x3c8a4a, 0xb0622a, 0x8a3c90], ENDERECO = "https://aristidesbpcaixa.github.io/VR/sala_de_magia.html#sala=";
     let rede = null, dono = false, codigo = "", nome = "", micro = null, micLigado = false, convite = null, ocupado = "", ultCen = "", tEnvio = 0, entrou = false, calado = false;
     const gente = new Map();   /* id -> visitante na cena */
@@ -67,17 +67,17 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 2: POSIÇÃO, 15 VEZES POR SEGUNDO          */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* pacote: [1, cenário, ato (0 parado, 1 atacando, 2 defendendo), ossos da mão 1, ossos da mão 2, armas do VR (1 = tem a da mão principal, 2 = tem a da outra)] e depois números de 16 bits: cabeça (3), rumo (4), sem uso (3), ossos (2 pontos cada) e, para cada arma, lugar (3) e giro (4) */
+    /* pacote: [1, cenário, ato (0 parado, 1 atacando, 2 defendendo), ossos da mão 1, ossos da mão 2, armas do VR (1 = tem a da mão principal, 2 = tem a da outra)] e depois números de 16 bits: cabeça (3), rumo (4), ponto de referência em metros inteiros, somado a todos os lugares (3; um número de 16 bits só alcança 8 m), ossos (2 pontos cada) e, para cada arma, lugar (3) e giro (4) */
     const K = 4000, POSE = 13;
     const camQ = () => qMul(qAxis(Y, JM.cam.yaw), qAxis(X, JM.cam.pit));
     function empacotar() {
         const vr = JM.emVR && JM.cabeca && JM.cabeca.q, p = vr ? JM.cabeca.p : JM.cam.p, q = vr ? JM.cabeca.q : camQ(), m = vr && JM.maos ? [...JM.maos.values()].filter(h => h.ossos && h.ossos.length).slice(0, 2).map(h => h.ossos.slice(0, 40)) : [], n = (m[0] || []).length + (m[1] || []).length, av = JM.neon.poses || JM.armas.posesVR, as = av ? [av.d, av.e] : [null, null], na = as.filter(Boolean).length;
-        const b = new ArrayBuffer(6 + 2 * (10 + n * 6 + na * 7)); new Uint8Array(b, 0, 6).set([1, max(0, CENS.indexOf(JM.cenario)), JM.armas.gestoAtual, (m[0] || []).length, (m[1] || []).length, (as[0] ? 1 : 0) + (as[1] ? 2 : 0)]); const v = new Int16Array(b, 6); let i = 0; const poe = (l, k) => { for (const x of l) v[i++] = clamp(Math.round(x * k), -32767, 32767); };
-        poe(p, K); poe(q, 32000); poe([0, 0, 0], K); for (const o of m) for (const [a, c] of o) { poe(a, K); poe(c, K); } for (const a of as) if (a) { poe(a[0], K); poe(a[1], 32000); } return b;
+        const b = new ArrayBuffer(6 + 2 * (10 + n * 6 + na * 7)); new Uint8Array(b, 0, 6).set([1, max(0, CENS.indexOf(JM.cenario)), JM.armas.gestoAtual, (m[0] || []).length, (m[1] || []).length, (as[0] ? 1 : 0) + (as[1] ? 2 : 0)]); const v = new Int16Array(b, 6), B = [p[0], 0, p[2]].map(x => abs(x) > 6 ? Math.round(x) : 0), de = x => sub(x, B); let i = 0; const poe = (l, k) => { for (const x of l) v[i++] = clamp(Math.round(x * k), -32767, 32767); };
+        poe(de(p), K); poe(q, 32000); poe(B, 1); for (const o of m) for (const [a, c] of o) { poe(de(a), K); poe(de(c), K); } for (const a of as) if (a) { poe(de(a[0]), K); poe(a[1], 32000); } return b;
     }
     function desempacotar(p, b) {
         const g = gente.get(p.id); if (!g || b.byteLength < 26 || b.byteLength % 2) return; const c = new Uint8Array(b, 0, 6), v = new Int16Array(b, 6); if (c[0] !== 1 || c[1] >= CENS.length || c[3] > 40 || c[4] > 40 || c[5] > 3 || v.length !== 10 + (c[3] + c[4]) * 6 + ((c[5] & 1) + (c[5] >> 1)) * 7) return;
-        const l3 = i => [v[i] / K, v[i + 1] / K, v[i + 2] / K], q = [v[3], v[4], v[5], v[6]].map(x => x / 32000); if (abs(Math.hypot(...q) - 1) > .1) return; if (!JM.castelo.SALAS[CENS[c[1]]]) { g.visto = 0; return; }   /* amigo em versão antiga, numa sala que não existe mais */
+        if (abs(v[7]) > 80 || abs(v[8]) > 80 || abs(v[9]) > 80) return; const l3 = i => [v[i] / K + v[7], v[i + 1] / K + v[8], v[i + 2] / K + v[9]], q = [v[3], v[4], v[5], v[6]].map(x => x / 32000); if (abs(Math.hypot(...q) - 1) > .1) return; if (!JM.castelo.SALAS[CENS[c[1]]]) { g.visto = 0; return; }   /* amigo em versão antiga, numa sala que não existe mais */
         const de = g.cen, muda = de !== CENS[c[1]];
         g.cen = CENS[c[1]]; g.visto = performance.now(); g.alvoP = l3(0); g.alvoQ = qNorm(q); let i = 10; g.alvoO = [c[3], c[4]].map(n => Array.from({ length: n }, () => { const o = [l3(i), l3(i + 3)]; i += 6; return o; })); { const w = [1, 2].map(b => { if (!(c[5] & b)) return null; const o = [l3(i), qNorm([v[i + 3], v[i + 4], v[i + 5], v[i + 6]].map(x => x / 32000))]; i += 7; return o[1].every(Number.isFinite) ? o : null; }); g.alvoA = c[5] ? w : null; }
         if (!g.p) { g.p = g.alvoP; g.q = g.alvoQ; }
@@ -140,7 +140,7 @@
         const id = Math.random().toString(36).slice(2, 10); convite = { n: id, j, meu: true }; enviar({ t: "conv", j, n: id }); dizer("Convite enviado: " + JOGO[j] + ". Esperando…"); setTimeout(() => { if (convite && convite.n === id) { convite = null; dizer("Ninguém aceitou o convite."); } }, 40000);
     }
     /* quem convida joga primeiro */
-    function comecar(j, id, lado) { convite = null; if (JM.boliche.jogando) JM.boliche.sair(); if (JM.sinuca.jogando) JM.sinuca.sair(); if (JM.basquete.jogando) JM.basquete.sair(); if (JM.neon.jogando) JM.neon.sair(); if (JM.espelho.aberto) JM.espelho.sair(); const n = nomeDe(id); dizer(({ xadrez: "Xadrez", dama: "Dama", sinuca: "Sinuca" })[j] + " com " + n + "."); if (j === "xadrez") JM.xadrez.comRival(id, n, lado); else if (j === "dama") JM.dama.comRival(id, n, lado); else JM.sinuca.comRival(id, n, lado); mostrar(); }
+    async function comecar(j, id, lado) { convite = null; if (JM.cenario !== "salao") { await JM.cenarios.noSalao(); if (!gente.has(id)) return; } if (JM.boliche.jogando) JM.boliche.sair(); if (JM.sinuca.jogando) JM.sinuca.sair(); if (JM.basquete.jogando) JM.basquete.sair(); if (JM.neon.jogando) JM.neon.sair(); if (JM.espelho.aberto) JM.espelho.sair(); const n = nomeDe(id); dizer(({ xadrez: "Xadrez", dama: "Dama", sinuca: "Sinuca" })[j] + " com " + n + "."); if (j === "xadrez") JM.xadrez.comRival(id, n, lado); else if (j === "dama") JM.dama.comRival(id, n, lado); else JM.sinuca.comRival(id, n, lado); mostrar(); }
     async function receber(p, m) {
         const g = gente.get(p.id); if (!g) return;
         if (m.t === "cine") return JM.cinema.chegou(p.id, g.nome, g.dono, SalaRede.texto(m.nome, 120)); if (m.t === "site") return g.mudo ? null : JM.cinema.convidado(g.nome, m.u);

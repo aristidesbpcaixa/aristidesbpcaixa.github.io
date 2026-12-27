@@ -37,10 +37,10 @@
 #tela-menu .cen button:last-child{width:48px;padding:0;text-align:center;font-size:20px;background:#475569;color:#fff}
 #tela-menu button.aqui{background:#c9a24a;color:#1a1206}
 /* mapa do castelo: três alas lado a lado */
-#mapa{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
-#mapa>div{display:flex;flex-direction:column;gap:8px;min-width:0}
-#mapa button{flex:1;min-height:58px;padding:4px 6px;font-size:16px;line-height:1.2;overflow-wrap:anywhere}
-#mapa button.aqui{background:#c9a24a;color:#1a1206}
+#tela-mapa .mapa{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+#tela-mapa .mapa>div{display:flex;flex-direction:column;gap:8px;min-width:0}
+#tela-mapa .mapa button{flex:1;min-height:58px;padding:4px 6px;font-size:16px;line-height:1.2;overflow-wrap:anywhere}
+#tela-mapa .mapa button.aqui{background:#c9a24a;color:#1a1206}
 #tela-mapa .aj{font-weight:400;font-size:15px}
 #menu-mods{flex:none;display:flex;flex-direction:column;gap:8px}
 #menu-mods:empty{display:none}
@@ -95,6 +95,7 @@
 #tela-armas #arm-desafio,#tela-desafio #de-sair{width:100%;min-height:58px;margin-top:10px}
 #tela-desafio .aj,#tela-armas .aj{margin:12px 0 0;font-weight:400;font-size:15px}
 .armas{display:grid;gap:10px}
+#arm-mochila{display:flex;flex-wrap:wrap;gap:8px}#arm-mochila span{padding:8px 12px;border-radius:4px;background:#232126;color:#f3ecd9;font-weight:700;font-size:16px}#tela-mapa h2{margin-top:6px}@media(max-width:480px){#tela-mapa .mapa button{font-size:14px}}
 .arma{padding:12px;border:2px solid #0d0c0f;border-left:6px solid #77737d;border-radius:4px;background:#232126;color:#f3ecd9}
 .arma.r1{border-left-color:#6ab8ff}.arma.r2{border-left-color:#c98aff}.arma.r3{border-left-color:#ffb84a}
 #tela .arma p{margin:0 0 4px}#tela .arma .arma-n{font-size:19px;font-weight:700}#tela .arma .arma-e{font-weight:400;font-size:15px}

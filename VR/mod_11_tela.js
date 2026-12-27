@@ -22,7 +22,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     let novo = false, atual = "login", configPronta = false;
     /* telas de jogo: não precisam de senha e, fora do VR, abrem com a cara do menu */
-    const DE_JOGO = { inicio: "Início", personagem: "Personagem", opcoes: "Opções do jogo", amigos: "Jogar com amigos", mapa: "Mapa do salão", xadrez: "Xadrez", dama: "Dama", desafio: "Desafio da Flora", armas: "Inventário", cinema: "Cinema", aula: "Aula com a Flora", ritmo: "Ritmo Mágico", lugar: "Jogo" }, NOMES = Object.assign({ login: "Entrar", chat: "Chat", config: "Configurações", fontes: "Fontes e Skills", projetos: "Meus projetos", backup: "Backup" }, DE_JOGO);
+    const DE_JOGO = { inicio: "Início", personagem: "Personagem", opcoes: "Opções do jogo", amigos: "Jogar com amigos", mapa: "Mapa", xadrez: "Xadrez", dama: "Dama", desafio: "Desafio da Flora", armas: "Inventário", cinema: "Cinema", aula: "Aula com a Flora", ritmo: "Ritmo Mágico", lugar: "Jogo" }, NOMES = Object.assign({ login: "Entrar", chat: "Chat", config: "Configurações", fontes: "Fontes e Skills", projetos: "Meus projetos", backup: "Backup" }, DE_JOGO);
     let semSenha = false, depois = null;   /* semSenha = a pessoa preferiu só jogar; depois = página que se abre ao entrar */
     const trancada = () => !JM.banco.aberto && !semSenha;
     const PAGINAS = ["login", "inicio", "personagem", "opcoes", "aula", "xadrez", "dama", "cinema", "desafio", "armas", "mapa", "amigos", "ritmo", "lugar", "projetos", "backup", "config"], doAgente = n => n === "config" || n === "fontes";

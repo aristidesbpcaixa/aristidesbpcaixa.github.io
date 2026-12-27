@@ -36,7 +36,7 @@
     /* BLOCO 2: TEXTURAS DO SHADER E CONSTRUTOR DE GEOMETRIA */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* Índice do material usado no shader (4º número de mat()): */
-    const T = { liso: 0, piso: 1, parede: 2, madeira: 3, veludo: 4, ferro: 5, papel: 6, quadro: 7, pedra: 8, chama: 9, vidro: 10, cinema: 11, xadrez: 12, grama: 13, tabua: 14, livros: 15, agua: 16, estrelas: 18, placa: 19, painel: 20, liga: 21, dados: 22, espelho: 23 };
+    const T = { liso: 0, piso: 1, parede: 2, madeira: 3, veludo: 4, ferro: 5, papel: 6, quadro: 7, pedra: 8, chama: 9, vidro: 10, cinema: 11, xadrez: 12, grama: 13, tabua: 14, livros: 15, agua: 16, estrelas: 18, placa: 19, painel: 20, liga: 21, dados: 22, espelho: 23, terreno: 24, ceu: 25 };
 
     class B {
         constructor() { this.v = []; this.i = []; this.n = 0; this.M = trs([0, 0, 0]); this.c = [1, 1, 1]; this.m = [.5, 0, 0, 0]; }
@@ -48,7 +48,7 @@
             const c = cross(sub(ps[1], ps[0]), sub(ps[2], ps[0]));
             if (dot(c, n) < 0) { ps = [...ps].reverse(); uv = uv && [...uv].reverse(); }
             const k = ps.map((p, i) => this.vx(p, n, uv ? uv[i][0] : 0, uv ? uv[i][1] : 0));
-            for (let i = 2; i < k.length; i++) this.tri(k[0], k[i - 1], k[i]);
+            for (let i = 2; i < k.length; i++) this.tri(k[0], k[i - 1], k[i]); return this;
         }
         box(x, y, z, w, h, d, b = .004) {
             const H = [w / 2, h / 2, d / 2]; b = min(b, ...H.map(q => q * .9)); const C = [x, y, z], S = [-1, 1];
