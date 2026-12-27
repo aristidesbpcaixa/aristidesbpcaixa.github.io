@@ -72,4 +72,5 @@ Jogos WebXR para o Meta Quest 3, na pasta `VR/` do repositório `aristidesbpcaix
 - Nome de versão: `nome_vDDMMAAHHMM.tipo` (horário de Belém). Ex.: `arsenal_v2312262143.html`.
 - Sala de Magia: janelas sempre com cortinas fechadas, sem ambiente externo.
 - Ao mudar um módulo, atualizar o `?v=` dele na página do jogo, para o Quest não abrir a versão antiga.
+- Licença: todos os direitos reservados desde 27/12/2026 (`LICENSE`; antes era MIT). Só a pasta `voz/` é GPL-3.0, de outros autores: não apagar o `COPYING`.
 - O repositório é público: nunca colocar chaves de IA ou senhas nos arquivos.
