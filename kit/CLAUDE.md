@@ -11,5 +11,5 @@ Jogo-base em three.js (WebGL + WebXR) para celular, PC (terceira pessoa) e Meta 
 ## Regras
 - Bloco novo: pasta em `blocos/`, classe com `static id, nome, icone, descricao, cor, area, limite`, uma linha no `catalogo.js` e as linhas dele no `importmap`. Não mexer no núcleo por causa de um bloco; se faltar uma porta, criar uma que sirva para todos.
 - Medidas do bloco em metros; a frente é +z. `obstaculos` e `pisos` nas medidas do bloco.
-- VR: nada de botões flutuando em volta da pessoa; botões vermelhos presos no bloco. Pinça = pegar e apertar; dedão + dedo médio = andar para onde a mão aponta. Bordas escurecem ao andar (conforto). Sem luz piscando.
+- VR: nada de botões flutuando em volta da pessoa; botões vermelhos presos no bloco. Pinça = pegar e apertar; dedão + dedo médio = andar para onde a mão aponta; dedão + anelar = andar para trás; mão fechada com o polegar na lateral do indicador = mira, teleporte, giro e passo (`Gestos.js`, os mesmos valores da Sala de Magia; não mexer nos números sem ele testar no Quest). Bordas escurecem ao andar (conforto). Sem luz piscando.
 - Repositório público: nenhuma chave ou senha. Só modelos com licença que permita ficar aqui (CC0, MIT); somar em `LICENCAS.txt`.
