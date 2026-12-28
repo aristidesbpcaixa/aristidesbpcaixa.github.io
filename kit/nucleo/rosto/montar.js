@@ -4,7 +4,7 @@
    Medidas da geometria parada: x = lado, z = altura (chão em 0), -y = frente, em centímetros.
    Só faz contas (não usa a página nem a cena), por isso a pintura roda em segundo plano, no oficina.js. Fotos e texturas entram como { data, width, height }.
    ===================================================================== */
-import { PARES, PERFIL, CRANIO } from "./aristides.js";
+import { PARES, AJUSTE, PERFIL, CRANIO } from "./aristides.js";
 const lim = (x, a, b) => x < a ? a : x > b ? b : x, suave = (a, b, x) => { x = lim((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 /* chapa fina: passa pelos pontos dados e fica lisa no resto */
 export function chapa(P, V, macio = .02) {
@@ -26,6 +26,8 @@ export function deformar(M) {
         /* o crânio: cada ponto acima das sobrancelhas e atrás das orelhas vai para a forma redonda */
         const K = CRANIO, X = r[i * 3], Y = r[i * 3 + 1] - K.y, Z = r[i * 3 + 2] - K.z, lo = 169.3 - 7 * suave(2, 6, y), wk = suave(lo, lo + 2.2 + 2 * suave(2, 6, y), z) * (1 - ORELHA(x, y, z)); if (wk > 0) { const q = 2.35, g = Math.pow(Math.pow(Math.hypot(X / K.l, Y / (Y < 0 ? K.f : K.t)), q) + Math.pow(Math.abs(Z) / (Z < 0 ? K.b : K.c), q), 1 / q) || 1, e = 1 + (1 / g - 1) * wk; r[i * 3] = X * e; r[i * 3 + 1] = Y * e + K.y; r[i * 3 + 2] = Z * e + K.z; }
     }
+    /* acerto fino, medido na foto dele: cada ponto [x, z] do rosto já pronto anda [lado, frente, altura] em milímetros */
+    if (AJUSTE.length) { const p = [], v = []; for (const [x, z, a, b, c] of AJUSTE) for (const l of x > .15 ? [-1, 1] : [1]) { p.push([x * l, z]); v.push([x > .15 ? a * l / 10 : 0, b / 10, c / 10]); } const g = chapa(p, v, 2), t = [0, 0, 0], ol = [-1, 1].map(l => g(l * 3.35, 168.5, []).slice()); for (const i of usa) { let w = 1, d; if (ehOlho(M.uv[i * 2], M.uv[i * 2 + 1])) d = ol[M.pos[i * 3] < 0 ? 0 : 1]; else { const y = r[i * 3 + 1], z = r[i * 3 + 2]; w = (1 - suave(-6, -.5, y)) * suave(151, 156, z) * (1 - suave(174, 179.5, z)); if (!w) continue; d = g(r[i * 3], z, t); } for (let k = 0; k < 3; k++) r[i * 3 + k] += lim(d[k], -.9, .9) * w; } }
     /* a luz segue a forma nova: a direção de cada ponto gira o mesmo tanto que as faces giraram */
     const soma = p => { const m = new Map(), k = i => Math.round(M.pos[i * 3] * 200) + "," + Math.round(M.pos[i * 3 + 1] * 200) + "," + Math.round(M.pos[i * 3 + 2] * 200); for (let t = 0; t < M.tri.length; t += 3) { const [a, b, c] = [M.tri[t] * 3, M.tri[t + 1] * 3, M.tri[t + 2] * 3], ax = p[b] - p[a], ay = p[b + 1] - p[a + 1], az = p[b + 2] - p[a + 2], bx = p[c] - p[a], by = p[c + 1] - p[a + 1], bz = p[c + 2] - p[a + 2], q = [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx]; for (let e = 0; e < 3; e++) { const h = k(M.tri[t + e]), l = m.get(h) || [0, 0, 0]; l[0] += q[0]; l[1] += q[1]; l[2] += q[2]; m.set(h, l); } } return i => { const l = m.get(k(i)), d = Math.hypot(...l) || 1; return l.map(v => v / d); }; }, A = soma(M.pos), B = soma(r);
     for (const i of usa) { if (ehOlho(M.uv[i * 2], M.uv[i * 2 + 1])) continue; const a = A(i), b = B(i), q = [0, 1, 2].map(k => n[i * 3 + k] + b[k] - a[k]), d = Math.hypot(...q) || 1; for (let k = 0; k < 3; k++) n[i * 3 + k] = q[k] / d; } return { pos: r, nor: n };
