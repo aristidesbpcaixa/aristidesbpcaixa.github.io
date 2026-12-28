@@ -1,0 +1,44 @@
+/* =====================================================================
+   kit — nucleo/Maos.js
+   As mãos no VR, com rastreio de mão ou com controle. Cada mão tem:
+     lado · ponta (do dedo indicador) · pinca (entre o dedão e o indicador) · aponta e raio · segura (apertando agora) · andando · vel (m/s) · vibrar()
+   Pinça (dedão + indicador) ou gatilho = pegar e apertar. Dedão + dedo médio = andar para onde a mão aponta.
+   ===================================================================== */
+import { Vector3, Quaternion, Line, BufferGeometry, Float32BufferAttribute, LineBasicMaterial, Mesh, SphereGeometry, MeshBasicMaterial, CapsuleGeometry, MeshStandardMaterial, XRHandModelFactory } from "three";
+const v = new Vector3(), w = new Vector3(), q = new Quaternion();
+
+class Mao {
+    constructor(i, jogo) { this.i = i; this.jogo = jogo; this.lado = i ? "right" : "left"; this.ponta = new Vector3(0, -9, 0); this.pinca = new Vector3(0, -9, 0); this.origem = new Vector3(); this.aponta = new Vector3(0, 0, -1); this.vel = new Vector3(); this.hist = []; this.segura = false; this.andando = false; this.ativa = false; this.leva = null; this.gatilho = false; this.alavanca = null; }
+    vibrar(f, ms) { try { const h = this.fonte && this.fonte.gamepad && this.fonte.gamepad.hapticActuators; if (h && h[0]) h[0].pulse(f, ms); } catch (e) { } }
+}
+export class Maos {
+    constructor(jogo) { this.jogo = jogo; this.lista = [new Mao(0, jogo), new Mao(1, jogo)]; }
+    montar(carregador) {
+        const xr = this.jogo.renderizador.xr, rig = this.jogo.jogador.rig, fab = new XRHandModelFactory(); fab.setPath("modelos/maos/");
+        for (const h of this.lista) {
+            h.junta = xr.getHand(h.i); h.punho = xr.getControllerGrip(h.i); h.mira = xr.getController(h.i); rig.add(h.junta, h.punho, h.mira); h.junta.add(fab.createHandModel(h.junta, "mesh"));
+            const c = new Mesh(new CapsuleGeometry(.018, .09, 6, 12).rotateX(Math.PI / 2 - .6), new MeshStandardMaterial({ color: 0x24282d, roughness: .5 })); h.punho.add(c); h.cabo = c;
+            h.mira.addEventListener("connected", e => { h.fonte = e.data; h.lado = e.data.handedness === "none" ? h.lado : e.data.handedness; }); h.mira.addEventListener("disconnected", () => { h.fonte = null; h.gatilho = false; });
+            for (const [n, x] of [["selectstart", true], ["selectend", false], ["squeezestart", true], ["squeezeend", false]]) h.mira.addEventListener(n, () => { if (h.fonte && !h.fonte.hand) h.gatilho = x; });
+            h.linha = new Line(new BufferGeometry().setAttribute("position", new Float32BufferAttribute([0, 0, 0, 0, 0, -1], 3)), new LineBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: .7 })); h.bolinha = new Mesh(new SphereGeometry(.012, 10, 8), new MeshBasicMaterial({ color: 0xffe2a0 })); for (const o of [h.linha, h.bolinha]) { o.visible = false; o.frustumCulled = false; this.jogo.cena.add(o); }
+        }
+    }
+    animar(dt) {
+        for (const h of this.lista) {
+            const f = h.fonte, J = h.junta.joints || {}, comMao = !!(f && f.hand), jp = (n, s) => J[n] && J[n].visible !== false ? s.setFromMatrixPosition(J[n].matrixWorld) : null; h.ativa = false; h.alavanca = null; h.cabo.visible = !!f && !comMao; let segura = false, anda = false;
+            if (!this.jogo.emVR || !f) { this.fim(h); continue; }
+            if (comMao) {
+                const I = jp("index-finger-tip", h.ponta), D = jp("thumb-tip", v); if (!I || !D || !J["index-finger-tip"].visible) { this.fim(h); continue; } h.ativa = true; const di = I.distanceTo(D); h.pinca.copy(I).lerp(D, .5); const m = jp("middle-finger-tip", w), dm = m ? m.distanceTo(D) : 1;
+                segura = h.segura ? di < .042 : di < .02 && di < dm && !h.andando; anda = h.andando ? dm < .045 && !h.segura : dm < .022 && dm < di - .008 && !h.segura; const p = jp("wrist", v), k = jp("middle-finger-phalanx-proximal", w); if (p && k) { h.origem.copy(k); h.aponta.copy(k).sub(p).normalize(); }
+            } else {
+                h.ativa = true; h.mira.getWorldPosition(h.origem); h.aponta.set(0, 0, -1).applyQuaternion(h.mira.getWorldQuaternion(q)); h.punho.getWorldPosition(h.pinca).addScaledVector(h.aponta, .06); h.ponta.copy(h.origem).addScaledVector(h.aponta, .02); segura = h.gatilho; const g = f.gamepad; if (g && g.axes.length >= 4) h.alavanca = { x: g.axes[2], y: g.axes[3] };
+            }
+            /* velocidade da mão nos últimos 90 ms, descontando o andar */
+            const r = this.jogo.jogador.rig.position; h.hist.push([this.jogo.t, h.pinca.clone().sub(r)]); while (h.hist.length > 2 && this.jogo.t - h.hist[0][0] > .09) h.hist.shift(); const a = h.hist[0], z = h.hist[h.hist.length - 1]; if (z[0] > a[0]) h.vel.copy(z[1]).sub(a[1]).divideScalar(z[0] - a[0]);
+            h.andando = anda; const antes = h.segura; h.segura = segura; this.jogo.mirar(h); if (segura && !antes) { h.leva = this.jogo.pegar(h); if (h.leva) h.vibrar(.4, 40); } else if (!segura && antes && h.leva) { const l = h.leva; h.leva = null; l.soltar(h); } if (h.leva) h.leva.mexer(h, dt);
+        }
+    }
+    fim(h) { h.ativa = h.segura = h.andando = false; h.hist.length = 0; h.linha.visible = h.bolinha.visible = false; h.ponta.y = h.pinca.y = -9; if (h.leva) { const l = h.leva; h.leva = null; if (l.perdeu) l.perdeu(h); else l.soltar(h); } }
+    /* mostra o raio até a distância d; null esconde */
+    raio(h, d) { h.linha.visible = h.bolinha.visible = d !== null; if (d === null) return; h.linha.position.copy(h.origem); h.linha.quaternion.setFromUnitVectors(v.set(0, 0, -1), h.aponta); h.linha.scale.set(1, 1, d); h.bolinha.position.copy(h.origem).addScaledVector(h.aponta, d); }
+}

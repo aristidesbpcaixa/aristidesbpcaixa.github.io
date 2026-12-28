@@ -1,0 +1,49 @@
+/* =====================================================================
+   kit — nucleo/Bloco.js
+   A classe mãe de todos os blocos. Um bloco é um objeto completo: tem a própria aparência, regras, botões e memória.
+   Bloco novo: class MeuBloco extends Bloco { … } numa pasta em blocos/, e uma linha em blocos/catalogo.js. Nada mais precisa mudar.
+
+   O bloco só conversa com o jogo por estas portas:
+     static id, nome, icone, descricao, cor      como ele aparece no baú
+     static area = { x0, x1, z0, z1 }            quanto chão ocupa, em metros. A frente (por onde a pessoa chega) é o lado +z
+     static limite                                quantos podem existir ao mesmo tempo
+     async montar()                               cria as malhas dentro de this.raiz
+     animar(dt, t)                                a cada quadro
+     acoes(p)                                     botões para quem está em p (lugar da pessoa nas medidas do bloco): [{ texto, faz }]
+     obstaculos, pisos                            [x0, x1, z0, z1] onde não se anda · [x0, x1, z0, z1, altura] onde se sobe
+     pegar(mao)                                   no VR: devolve { mexer(mao, dt), soltar(mao) } se a mão pegou algo, senão null
+     botao(...)                                   botão vermelho de verdade: dedo no VR, toque no celular, clique no PC
+     ocupado                                      true durante uma partida: não dá para guardar
+     guardar() / ler(d)                           memória do bloco (JSON), salva neste aparelho
+     sair()                                       a pessoa saiu da partida
+   E usa do jogo: jogo.aviso(t), jogo.placar(…), jogo.som, jogo.jogador, jogo.camera, jogo.emVR
+   ===================================================================== */
+import { Group, Vector3, Quaternion } from "three";
+import { BotaoFisico } from "kit/BotaoFisico";
+
+export class Bloco {
+    static id = "bloco"; static nome = "Bloco"; static icone = "📦"; static descricao = ""; static cor = 0x8a5a30;
+    static area = { x0: -1, x1: 1, z0: -1, z1: 1 }; static limite = 3;
+
+    constructor(jogo) { this.jogo = jogo; this.raiz = new Group(); this.obstaculos = []; this.pisos = []; this.botoes = []; this.uid = Math.random().toString(36).slice(2, 9); }
+    get classe() { return this.constructor; }
+    async montar() { }
+    animar() { }
+    acoes() { return []; }
+    pegar() { return null; }
+    get ocupado() { return false; }
+    guardar() { return {}; }
+    ler() { }
+    sair() { }
+
+    /* lugar do mundo <-> medidas do bloco */
+    paraLocal(v, saida = new Vector3()) { return this.raiz.worldToLocal(saida.copy(v)); }
+    paraMundo(v, saida = new Vector3()) { return this.raiz.localToWorld(saida.copy(v)); }
+    direcaoLocal(v, saida = new Vector3()) { return saida.copy(v).applyQuaternion(this.raiz.getWorldQuaternion(new Quaternion()).invert()); }
+    get rumo() { return this.raiz.rotation.y; }
+
+    botao(texto, x, y, z, faz, giro = 0) { const b = new BotaoFisico(texto, faz); b.position.set(x, y, z); b.rotation.y = giro; this.raiz.add(b); this.botoes.push(b); return b; }
+
+    /* tira da cena e libera a memória do aparelho */
+    desmontar() { this.raiz.removeFromParent(); this.raiz.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); } }); }
+}
