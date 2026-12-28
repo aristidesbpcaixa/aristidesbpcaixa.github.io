@@ -51,7 +51,7 @@ export class Tabuleiro extends Mesa {
         poe(this.gCasa, this.mSel, this.pre[this.pre.length - 1], .001); const vi = new Set(); for (const l of this.cabem()) for (const s of new Set([l.cam[this.pre.length], l.cam[l.cam.length - 1]])) if (!vi.has(s)) { vi.add(s); poe(this.pecas.has(s) ? this.gAro : this.gPonto, this.mVai, s, .0014); }
     }
     escrever() {
-        const J = this.jogo, meu = this.dentro && this.e.v === this.cor, l = this.e.v > 0 ? 0 : 1, quem = this.nomeDo(l), alguem = this.dentro || this.cadeiras.some(Boolean); this.quadro.escrever([this.acabou ? this.acabou.curto : !alguem ? this.hist.length > 1 ? "PARTIDA GUARDADA" : this.classe.nome.toUpperCase() : meu ? this.aviso() || "SUA VEZ" : quem === "Computador" ? "COMPUTADOR PENSANDO" : "VEZ DE " + quem.toUpperCase()]);
+        const J = this.jogo, meu = this.dentro && this.e.v === this.cor, l = this.e.v > 0 ? 0 : 1, quem = this.nomeDo(l), alguem = this.dentro || this.cadeiras.some(Boolean); this.quadro.visible = this.s > 0; this.quadro.escrever([this.acabou ? this.acabou.curto : !alguem ? this.hist.length > 1 ? "PARTIDA GUARDADA" : this.classe.nome.toUpperCase() : meu ? this.aviso() || "SUA VEZ" : quem === "Computador" ? "COMPUTADOR PENSANDO" : "VEZ DE " + quem.toUpperCase()]);
         if (this.dentro) J.placar({ titulo: this.acabou ? this.acabou.t : (meu ? "Sua vez, de " + (l ? "pretas" : "brancas") : "Vez de " + (quem === "Computador" ? "computador" : quem)).replace("Vez de computador", "Vez do computador") + (this.aviso() ? " · " + this.aviso().toLowerCase() : ""), celas: this.rival ? [0, 1].map(i => ({ m: i ? "Pretas" : "Brancas", t: this.nomeDo(i), agora: i === l && !this.acabou })) : [] });
     }
     /* o lado que acabou de jogar venceu: [texto, curto, venceu] */

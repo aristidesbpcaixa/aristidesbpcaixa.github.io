@@ -8,7 +8,7 @@
    Tudo o que chega é conferido antes de usar.
    ===================================================================== */
 import { Vector3, Quaternion, Mesh, PlaneGeometry, MeshBasicMaterial, MathUtils } from "three";
-import { abrir, novoCodigo, limpar, valido, texto, MAX } from "kit/Rede"; import { Boneco } from "kit/Boneco"; import { textura } from "kit/Modelar"; import { aoTocar } from "kit/Jogo";
+import { abrir, novoCodigo, limpar, valido, texto, MAX } from "kit/Rede"; import { Boneco, cavalgar, NA_SELA } from "kit/Boneco"; import { textura } from "kit/Modelar"; import { aoTocar } from "kit/Jogo";
 const GUARDA = "kitblocos_amigos", N = 21, CORES = ["#ffffff", "#8fc3ff", "#ffb3a0", "#b8f0a8"], v = new Vector3(), w = new Vector3(), q = new Quaternion(), num = (x, m) => Number.isFinite(x) && Math.abs(x) <= m;
 
 export class Amigos {
@@ -52,16 +52,16 @@ export class Amigos {
     /* ---------------- corpos ---------------- */
     lugar(p, buf) { const o = this.pessoas.get(p.id); if (!o || buf.byteLength !== N * 4) return; const a = new Float32Array(buf); if (a[0] !== 1 || !a.every(x => num(x, 1000))) return; const antes = o.d; o.d = a; o.v = performance.now(); if (!antes) o.pos.set(a[1], a[2], a[3]); }
     meuLugar() {
-        const J = this.jogo, j = J.jogador, a = new Float32Array(N); a[0] = 1; a[1] = j.pos.x; a[2] = j.pos.y; a[3] = j.pos.z; a[4] = J.emVR ? j.rumo + Math.PI : j.corpo.rotation.y; a[5] = J.emVR ? j.velVR || 0 : Math.hypot(j.vel.x, j.vel.z) + (j.passo || 0); a[6] = J.emVR ? 1 : 0; J.camera.getWorldPosition(v); J.camera.getWorldQuaternion(q); if (!J.emVR) v.copy(j.pos).setY(j.pos.y + 1.62); a.set([v.x, v.y, v.z, q.x, q.y, q.z, q.w], 7);
-        if (J.emVR) for (const h of J.maos.lista) a.set(h.ativa ? h.pinca.toArray() : [0, -9, 0], h.lado === "left" ? 14 : 17); a[20] = j.sentado || 0; return a;
+        const J = this.jogo, j = J.jogador, a = new Float32Array(N); a[0] = 1; a[1] = j.pos.x; a[2] = j.monta ? 0 : j.pos.y; a[3] = j.pos.z; a[4] = j.monta ? j.monta.a : J.emVR ? j.rumo + Math.PI : j.corpo.rotation.y; a[5] = J.emVR ? j.velVR || 0 : Math.hypot(j.vel.x, j.vel.z) + (j.passo || 0); a[6] = J.emVR ? 1 : 0; J.camera.getWorldPosition(v); J.camera.getWorldQuaternion(q); if (!J.emVR) v.copy(j.pos).setY(j.pos.y + 1.62); a.set([v.x, v.y, v.z, q.x, q.y, q.z, q.w], 7);
+        if (J.emVR) for (const h of J.maos.lista) a.set(h.ativa ? h.pinca.toArray() : [0, -9, 0], h.lado === "left" ? 14 : 17); a[20] = j.monta ? 2 : 0; return a;
     }
     /* cabeça do amigo, no mundo */
     cabeca(id) { const o = this.pessoas.get(id); return o && o.d ? o.cab : null; }
     animar(dt) {
         if (!this.rede) return; if (this.pessoas.size && (this.t += dt) > .066) { this.t = 0; this.rede.rapido(this.meuLugar().buffer); } const J = this.jogo; J.camera.getWorldPosition(w);
         for (const o of this.pessoas.values()) {
-            const a = o.d, b = o.b; b.visible = o.nome.visible = !!a && Math.hypot(o.pos.x - w.x, o.pos.z - w.z) > .42; if (!a) continue; const k = 1 - Math.exp(-dt * 12), vr = a[6] > .5; v.set(a[1], a[2], a[3]); if (v.distanceTo(o.pos) > 4) o.pos.copy(v); else o.pos.lerp(v, k); o.cab.set(a[7], a[8], a[9]).add(o.pos).sub(v); o.vel = MathUtils.lerp(o.vel, a[5], k); b.position.copy(o.pos); if (a[20]) b.position.y += a[20]; const g = a[4] - b.rotation.y; b.rotation.y += Math.atan2(Math.sin(g), Math.cos(g)) * k; b.animar(dt, a[20] ? 0 : o.vel);
-            if (vr) for (const [l, i] of [["e", 14], ["d", 17]]) if (a[i + 1] > -5) b.alcancar(l, v.set(a[i], a[i + 1], a[i + 2])); if (o.pose) o.pose(b, dt); o.nome.position.set(o.pos.x, o.pos.y + 2.05 + a[20], o.pos.z); o.nome.lookAt(w); if (o.audio) o.audio.volume = MathUtils.clamp(1.15 - w.distanceTo(o.pos) / 30, .15, 1);
+            const a = o.d, b = o.b; b.visible = o.nome.visible = !!a && Math.hypot(o.pos.x - w.x, o.pos.z - w.z) > .42; if (!a) continue; const k = 1 - Math.exp(-dt * 12), vr = a[6] > .5; v.set(a[1], a[2], a[3]); if (v.distanceTo(o.pos) > 4) o.pos.copy(v); else o.pos.lerp(v, k); o.cab.set(a[7], a[8], a[9]).add(o.pos).sub(v); o.vel = MathUtils.lerp(o.vel, a[5], k); b.position.copy(o.pos); const mont = a[20] === 2; if (mont) { b.position.x += Math.sin(a[4]) * NA_SELA.z; b.position.z += Math.cos(a[4]) * NA_SELA.z; b.position.y += NA_SELA.y; } const g = a[4] - b.rotation.y; b.rotation.y += Math.atan2(Math.sin(g), Math.cos(g)) * k; b.animar(dt, mont ? 0 : o.vel); if (mont) cavalgar(b);
+            if (vr) for (const [l, i] of [["e", 14], ["d", 17]]) if (a[i + 1] > -5) b.alcancar(l, v.set(a[i], a[i + 1], a[i + 2])); if (o.pose) o.pose(b, dt); o.nome.position.set(o.pos.x, o.pos.y + (mont ? 2.75 : 2.05), o.pos.z); o.nome.lookAt(w); if (o.audio) o.audio.volume = MathUtils.clamp(1.15 - w.distanceTo(o.pos) / 30, .15, 1);
         }
     }
 

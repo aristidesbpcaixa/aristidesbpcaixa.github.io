@@ -34,14 +34,15 @@ export class Tela {
     porPerto(d = .82, lado = .5) { const J = this.jogo; J.camera.getWorldPosition(v); const r = J.jogador.rumo + lado; this.raiz.position.set(v.x - Math.sin(r) * d, Math.max(.85, v.y - .32), v.z - Math.cos(r) * d); this.encarar(); this.foi = J.jogador.pos.clone(); }
     noJogo(b) { const C = b.classe, l = C.lugarVR || C.lugar || [0, 0], g = this.lugares[C.id], p = Array.isArray(g) && g.length === 3 && g.every(Number.isFinite) ? g : b.telaVR || C.telaVR || [l[0] - .74, 1.2 + (b.chao || 0), l[1] - .72]; b.paraMundo(this.raiz.position.set(...p), this.raiz.position); this.encarar(); }
     animar(dt) {
-        const J = this.jogo; if (!J.emVR) return; const P = J.partida, dono = this.chamada ? "chamada" : P || (J.painelAberto ? "painel" : J.agora.length ? J.agora.de || "perto" : null); this.t += dt;
+        const J = this.jogo; if (!J.emVR) return; const P = J.partida, dono = this.chamada ? "chamada" : (P && !P.classe.semTela ? P : null) || (J.painelAberto ? "painel" : J.agora.length ? J.agora.de || "perto" : null); this.t += dt;
         if (dono !== this.dono && !this.arrasta) { const antes = this.dono; this.dono = dono; if (P && dono === P) { this.noJogo(P); this.espera = .25; } else if (dono && !(antes && dono === "painel")) this.porPerto(); this.sujo = true; }
         /* logo depois de entrar no jogo a pessoa é levada para o lugar dela: vira a tela de novo para ela */
         if (this.espera > 0 && (this.espera -= dt) <= 0 && P) this.encarar(); if (this.chamada && !J.painelAberto) { this.chamada = false; }
         if (dono && dono !== P && !this.arrasta && this.foi && J.jogador.pos.distanceTo(this.foi) > 1.5) this.porPerto();
-        const vis = !!dono; this.raiz.visible = vis; this.haste.visible = this.pe.visible = vis && this.raiz.position.y > .4; if (!vis) return; const tit = gid("tv-titulo"), nome = P ? P.classe.nome : "Kit de Blocos"; if (tit.textContent !== nome) tit.textContent = nome; gid("tv-sair").hidden = !P && !J.mao; if (this.escreve && !this.escreve.isConnected) this.teclar(null);
+        const segue = dono && dono === P && P.telaAgora ? P.telaAgora(this.raiz.position) : null; this.raiz.scale.setScalar(segue || 1); if (segue) this.encarar();
+        const vis = !!dono; this.raiz.visible = vis; this.haste.visible = this.pe.visible = vis && !segue && this.raiz.position.y > .4; if (!vis) return; const tit = gid("tv-titulo"), nome = P ? P.classe.nome : "Kit de Blocos"; if (tit.textContent !== nome) tit.textContent = nome; gid("tv-sair").hidden = !P && !J.mao; if (this.escreve && !this.escreve.isConnected) this.teclar(null);
         const vivo = document.querySelector("#tela-vr input[type=range]"); if (vivo && this.t > .5) this.sujo = true; if (this.sujo && this.t > .09) { this.sujo = false; this.t = 0; this.pintar(); }
-        const p = this.raiz.position, chao = J.piso(p), h = p.y - this.alt / 2000 - chao; if (h > .05) { this.haste.position.set(p.x, chao + h / 2, p.z); this.haste.scale.y = h; this.pe.position.set(p.x, chao + .009, p.z); } else this.haste.visible = this.pe.visible = false;
+        const p = this.raiz.position, chao = J.piso(p), h = p.y - this.alt / 2000 - chao; if (h > .05 && !segue) { this.haste.position.set(p.x, chao + h / 2, p.z); this.haste.scale.y = h; this.pe.position.set(p.x, chao + .009, p.z); } else this.haste.visible = this.pe.visible = false;
     }
 
     /* ---------------- desenhar o HTML ---------------- */
@@ -64,7 +65,7 @@ export class Tela {
 
     /* ---------------- apontar, apertar, rolar e arrastar ---------------- */
     ponto(p) { return { x: p.x * 1000 + L / 2, y: this.alt / 2 - p.y * 1000 }; }
-    raio(h) { if (!this.visivel || !this.alt) return null; const o = this.raiz.worldToLocal(v.copy(h.origem)), d = w.copy(h.aponta).applyQuaternion(q.copy(this.raiz.quaternion).invert()); if (d.z > -.04 || o.z < .02) return null; const t = -o.z / d.z, p = this.ponto({ x: o.x + d.x * t, y: o.y + d.y * t }); if (t > 6 || p.x < 0 || p.x > L || p.y < 0 || p.y > this.alt) return null; h.telaP = p; this.passar(p); return t; }
+    raio(h) { if (!this.visivel || !this.alt) return null; const o = this.raiz.worldToLocal(v.copy(h.origem)), d = w.copy(h.aponta).applyQuaternion(q.copy(this.raiz.quaternion).invert()); if (d.z > -.04 || o.z < .02) return null; const t = -o.z / d.z, p = this.ponto({ x: o.x + d.x * t, y: o.y + d.y * t }); if (t > 6 || p.x < 0 || p.x > L || p.y < 0 || p.y > this.alt) return null; h.telaP = p; this.passar(p); return t * this.raiz.scale.x; }
     /* o dedo atravessou o vidro? */
     tocar(h) { if (!this.visivel || !this.alt) return; const o = this.raiz.worldToLocal(v.copy(h.ponta)), p = this.ponto(o), dentro = p.x > 0 && p.x < L && p.y > 0 && p.y < this.alt && o.z > -.07 && o.z < .1, antes = this.dedo.get(h); if (!dentro) { this.dedo.delete(h); return; } h.pertoTela = true; this.passar(p); if (antes > .012 && o.z <= .012) { h.vibrar(.5, 30); this.clicar(this.em(p)); } this.dedo.set(h, o.z); }
     em(p) {
@@ -74,7 +75,7 @@ export class Tela {
     clicar(e, p) { if (!e || e.disabled) return; this.jogo.som.clique(); if (e.tagName === "INPUT" && e.type !== "range") { if (e.type === "file") return; return this.teclar(e); } if (e.tagName === "BUTTON") e.click(); }
     pegar(h) {
         const p0 = { ...h.telaP }, e = this.em(p0), rola = this.el.querySelector("#painel section"); h.vibrar(.4, 25);
-        if (e && e.id === "tv-topo") { const d = this.raio(h) || .8, dq = this.raiz.position.clone().sub(v.copy(h.origem).addScaledVector(h.aponta, d)); this.arrasta = true; return { mexer: () => { this.raiz.position.copy(h.origem).addScaledVector(h.aponta, d).add(dq); this.raiz.position.y = Math.max(.5, this.raiz.position.y); this.encarar(); }, soltar: () => this.guardarLugar(), perdeu: () => { this.arrasta = false; } }; }
+        if (e && e.id === "tv-topo" && !(this.jogo.partida && this.jogo.partida.telaAgora)) { const d = this.raio(h) || .8, dq = this.raiz.position.clone().sub(v.copy(h.origem).addScaledVector(h.aponta, d)); this.arrasta = true; return { mexer: () => { this.raiz.position.copy(h.origem).addScaledVector(h.aponta, d).add(dq); this.raiz.position.y = Math.max(.5, this.raiz.position.y); this.encarar(); }, soltar: () => this.guardarLugar(), perdeu: () => { this.arrasta = false; } }; }
         const range = e && e.type === "range", por = p => { const r = e.getBoundingClientRect(), k = Math.max(0, Math.min(1, (p.x + this.ox - r.left - 10) / (r.width - 20))); e.value = +e.min + k * (e.max - e.min); e.dispatchEvent(new Event("input", { bubbles: true })); this.sujo = true; }; if (range) por(p0); let y = p0.y, rolou = false;
         return { mexer: () => { if (this.raio(h) === null) return; const p = h.telaP; if (range) return por(p); if (rola && !rolou && Math.abs(p.y - p0.y) > 16) rolou = true; if (rolou && rola) { rola.scrollTop += y - p.y; this.sujo = true; } y = p.y; }, soltar: () => { if (!range && !rolou) this.clicar(e); }, perdeu() { } };
     }

@@ -19,7 +19,7 @@ class Fantasma extends Group {
 }
 
 export class Jogo {
-    constructor(catalogo) { this.catalogo = catalogo; this.blocos = []; this.t = 0; this.emVR = false; this.mao = null; this.partida = null; this.agora = []; this.som = new Som(); this.painelAberto = false; }
+    constructor(catalogo) { this.catalogo = catalogo; this.blocos = []; this.t = 0; this.emVR = false; this.mao = null; this.partida = null; this.agora = [], this.prim = 0; this.som = new Som(); this.painelAberto = false; }
     async montar(andou = () => { }) {
         const r = this.renderizador = new WebGLRenderer({ canvas: gid("tela"), antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: !!window.TESTE }); r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = .62; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; r.xr.enabled = true; r.xr.setReferenceSpaceType("local-floor"); this.cena = new Scene(); this.camera = new PerspectiveCamera(58, 1, .05, 1000); this.camera.position.set(0, 1.6, 4);
         this.carregador = new GLTFLoader(); this.controles = new Controles(this); this.jogador = new Jogador(this); this.cenario = new Cenario(this); this.maos = new Maos(this); this.tela = new Tela(this); this.amigos = new Amigos(this); andou(.15); await new Promise(ok => setTimeout(ok, 30)); this.cenario.montar(); andou(.45); await this.jogador.montar(this.carregador); andou(.8); this.maos.montar(this.carregador); this.tela.montar(); this.controles.ligar(r.domElement); this.montarVR();
@@ -74,17 +74,17 @@ export class Jogo {
 
     /* ---------------- botões da tela ---------------- */
     acoesAgora() {
-        if (this.painelAberto) return []; if (this.partida) return [...this.partida.acoesPartida ? this.partida.acoesPartida() : [], ...this.partida.opcoes()]; const p = this.jogador.pos; if (this.mao) return this.mao.vr && !this.mao.livre ? [] : [{ texto: "Soltar aqui", faz: () => this.soltar() }, { texto: "Devolver", faz: () => { this.largar(); this.som.pegar(); } }];
+        if (this.painelAberto) return []; if (this.partida) { const l = this.partida.acoesPartida ? this.partida.acoesPartida() : [], n = l.length; l.push(...this.partida.opcoes()); l.n = n; return l; } const p = this.jogador.pos; if (this.mao) return this.mao.vr && !this.mao.livre ? [] : [{ texto: "Soltar aqui", faz: () => this.soltar() }, { texto: "Devolver", faz: () => { this.largar(); this.som.pegar(); } }];
         const longe = b => { const a = b.classe.area; b.paraLocal(p, v); return Math.hypot(v.x - Math.max(a.x0, Math.min(a.x1, v.x)), v.z - Math.max(a.z0, Math.min(a.z1, v.z))); };
-        for (const b of this.blocos.map(b => [longe(b), b]).sort((a, b) => a[0] - b[0]).map(x => x[1])) { if (b.nasce !== undefined) continue; const l = b.acoes(b.paraLocal(p, v)); if (l.length) { l.push(...b.opcoes()); if (!b.classe.fixo && !b.ocupado) l.push({ texto: "Guardar no baú", faz: () => this.recolher(b) }); l.de = b.uid; return l; } } return [];
+        for (const b of this.blocos.map(b => [longe(b), b]).sort((a, b) => a[0] - b[0]).map(x => x[1])) { if (b.nasce !== undefined) continue; const l = b.acoes(b.paraLocal(p, v)); if (l.length) { l.n = l.length; l.push(...b.opcoes()); if (!b.classe.fixo && !b.ocupado) l.push({ texto: "Guardar no baú", faz: () => this.recolher(b) }); l.de = b.uid; return l; } } return [];
     }
     mostrarAcoes() {
-        const l = this.agora = this.acoesAgora(), pc = document.body.classList.contains("pc") && !this.emVR, resto = l.length > 3 ? l.length - 2 : l.length > 2 ? 1 : 0, k = l.map(a => a.texto).join("|") + pc + this.emVR + !!this.mao + !!this.partida + this.painelAberto; if (k === this.marca) return; this.marca = k; const por = (b, t, x) => { b.textContent = t; if (pc) { const c = document.createElement("kbd"); c.textContent = x; b.append(c); } };
-        [["bt-usar", 0, "E"], ["bt-outro", 1, "G"]].forEach(([i, n, t]) => { const b = gid(i); b.hidden = !l[n]; if (l[n]) por(b, l[n].texto, t); }); const m = gid("bt-mais"); m.hidden = !resto || this.emVR; if (resto) por(m, resto > 1 ? "Opções" : l[2].texto, "O");
+        const l = this.agora = this.acoesAgora(), pc = document.body.classList.contains("pc") && !this.emVR, n = this.emVR ? 2 : Math.min(2, l.n === undefined ? l.length : l.n), resto = Math.max(0, l.length - n), k = l.map(a => a.texto).join("|") + pc + this.emVR + !!this.mao + !!this.partida + this.painelAberto + n; this.prim = n; if (k === this.marca) return; this.marca = k; const por = (b, t, x) => { b.textContent = t; if (pc) { const c = document.createElement("kbd"); c.textContent = x; b.append(c); } };
+        const i2 = i => i < n ? l[i] : null; [["bt-usar", 0, "E"], ["bt-outro", 1, "G"]].forEach(([i, n, t]) => { const b = gid(i), a = i2(n); b.hidden = !a; if (a) por(b, a.texto, t); }); const m = gid("bt-mais"); m.hidden = !resto || this.emVR; if (resto) por(m, resto > 1 ? "Opções" : l[n].texto, "O");
         /* no VR há espaço: todos os botões aparecem */
         const x = gid("extras"); x.textContent = ""; if (this.emVR) for (const a of l.slice(2)) { const b = document.createElement("button"); b.type = "button"; b.textContent = a.texto; aoTocar(b, a.faz); x.append(b); } gid("bt-girar").hidden = !this.mao; gid("bt-sair").hidden = !this.partida; const c = document.body.classList; c.toggle("partida", !!this.partida); c.toggle("livre", !!this.partida && !!this.partida.classe.livre); c.toggle("levando", !!this.mao);
     }
-    maisOpcoes() { const l = this.agora.slice(2); if (l.length === 1) return l[0].faz(); if (!l.length) return; this.painel({ nome: "Opções", faz: c => { for (const a of l) { const b = document.createElement("button"); b.type = "button"; b.className = "opcao"; b.textContent = a.texto; aoTocar(b, () => { this.painel(null); a.faz(); }); c.append(b); } } }); }
+    maisOpcoes() { const l = this.agora.slice(this.prim); if (l.length === 1) return l[0].faz(); if (!l.length) return; this.painel({ nome: "Opções", faz: c => { for (const a of l) { const b = document.createElement("button"); b.type = "button"; b.className = "opcao"; b.textContent = a.texto; aoTocar(b, () => { this.painel(null); a.faz(); }); c.append(b); } } }); }
     /* o menu, igual nos três aparelhos */
     menu() {
         this.painel({ nome: "Menu", faz: c => {
@@ -96,7 +96,7 @@ export class Jogo {
         const pc = document.body.classList.contains("pc"), l = this.emVR ? [["Pegar e apertar", "pinça com o indicador, ou o gatilho"], ["Andar", "dedão no dedo médio, ou a alavanca esquerda"], ["Andar para trás", "dedão no anelar"], ["Virar", "alavanca direita"], ["Saltar para um ponto", "mão fechada, toque o polegar na lateral do indicador"], ["Menu", "botão B ou Y, ou a palma esquerda para o rosto e pinça"], ["Mover esta tela", "segure a barra de cima e arraste"]] : pc ? [["Andar", "W A S D ou setas"], ["Olhar", "mouse (clique para prender, Esc para soltar)"], ["Correr", "Shift"], ["Pular", "Espaço"], ["Usar", "E"], ["Segunda ação", "G"], ["Opções", "O"], ["Menu", "M"], ["Tela cheia", "F"], ["Sair do jogo", "Esc"], ["Esconder a ajuda", "H"]] : [["Andar", "círculo da esquerda; empurre até o fim para correr"], ["Olhar", "arraste a tela"], ["Usar", "botão amarelo"], ["Escolher um jogo", "chegue perto do baú, ou Menu e Jogos"]];
         this.painel({ nome: "Como jogar", faz: c => { const d = document.createElement("dl"); for (const [a, b] of l) { const t = document.createElement("dt"), x = document.createElement("dd"); t.textContent = a; x.textContent = b; d.append(t, x); } c.append(d); } });
     }
-    fazer(i) { if (this.agora[i]) this.agora[i].faz(); }
+    fazer(i) { if (i < this.prim && this.agora[i]) this.agora[i].faz(); }
     voltar() { if (this.painelAberto) this.painel(null); else if (this.partida) this.partida.sair(); else if (this.mao) this.largar(); }
     /* toque ou clique no mundo: aperta o botão vermelho que estiver ali */
     tocarTela(x, y) { if (this.partida || this.mao) return true; const r = this.rc || (this.rc = new Raycaster()); r.setFromCamera(new Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), this.camera); for (const b of this.blocos) if (b.tocado && b.tocado(r)) return true; return false; }
