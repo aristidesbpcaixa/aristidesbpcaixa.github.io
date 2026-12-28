@@ -32,7 +32,9 @@ export class Tela {
     encarar() { this.jogo.camera.getWorldPosition(v); this.raiz.lookAt(v); }
     /* na frente da pessoa, um pouco para a esquerda e abaixo dos olhos */
     porPerto(d = .82, lado = .5) { const J = this.jogo; J.camera.getWorldPosition(v); const r = J.jogador.rumo + lado; this.raiz.position.set(v.x - Math.sin(r) * d, Math.max(.85, v.y - .32), v.z - Math.cos(r) * d); this.encarar(); this.foi = J.jogador.pos.clone(); }
-    noJogo(b) { const C = b.classe, l = C.lugarVR || C.lugar || [0, 0], g = this.lugares[C.id], p = Array.isArray(g) && g.length === 3 && g.every(Number.isFinite) ? g : b.telaVR || C.telaVR || [l[0] - .74, 1.2 + (b.chao || 0), l[1] - .72]; b.paraMundo(this.raiz.position.set(...p), this.raiz.position); this.encarar(); }
+    noJogo(b) { const C = b.classe, l = C.lugarVR || C.lugar || [0, 0], g = this.lugares[C.id], p = Array.isArray(g) && g.length === 3 && g.every(Number.isFinite) ? g : b.telaVR || C.telaVR || [l[0] - .74, 1.2 + (b.chao || 0), l[1] - .72]; const o = this.oposto(b); b.paraMundo(this.raiz.position.set(p[0] * o, p[1], p[2] * o), this.raiz.position); this.encarar(); }
+    /* quem se senta do outro lado da mesa vê a tela no mesmo lugar, só que espelhado */
+    oposto(b) { return b.assento && Math.abs(b.assento()[2] || 0) > 2 ? -1 : 1; }
     animar(dt) {
         const J = this.jogo; if (!J.emVR) return; const P = J.partida, dono = this.chamada ? "chamada" : (P && !P.classe.semTela ? P : null) || (J.painelAberto ? "painel" : J.agora.length ? J.agora.de || "perto" : null); this.t += dt;
         if (dono !== this.dono && !this.arrasta) { const antes = this.dono; this.dono = dono; if (P && dono === P) { this.noJogo(P); this.espera = .25; } else if (dono && !(antes && dono === "painel")) this.porPerto(); this.sujo = true; }
@@ -79,6 +81,6 @@ export class Tela {
         const range = e && e.type === "range", por = p => { const r = e.getBoundingClientRect(), k = Math.max(0, Math.min(1, (p.x + this.ox - r.left - 10) / (r.width - 20))); e.value = +e.min + k * (e.max - e.min); e.dispatchEvent(new Event("input", { bubbles: true })); this.sujo = true; }; if (range) por(p0); let y = p0.y, rolou = false;
         return { mexer: () => { if (this.raio(h) === null) return; const p = h.telaP; if (range) return por(p); if (rola && !rolou && Math.abs(p.y - p0.y) > 16) rolou = true; if (rolou && rola) { rola.scrollTop += y - p.y; this.sujo = true; } y = p.y; }, soltar: () => { if (!range && !rolou) this.clicar(e); }, perdeu() { } };
     }
-    guardarLugar() { this.arrasta = false; this.foi = this.jogo.jogador.pos.clone(); const P = this.jogo.partida; if (!P) return; this.lugares[P.classe.id] = P.paraLocal(this.raiz.position, v).toArray().map(x => +x.toFixed(3)); try { localStorage.setItem(GUARDA, JSON.stringify(this.lugares)); } catch (e) { } }
+    guardarLugar() { this.arrasta = false; this.foi = this.jogo.jogador.pos.clone(); const P = this.jogo.partida; if (!P) return; this.lugares[P.classe.id] = P.paraLocal(this.raiz.position, v).multiply(w.set(this.oposto(P), 1, this.oposto(P))).toArray().map(x => +x.toFixed(3)); try { localStorage.setItem(GUARDA, JSON.stringify(this.lugares)); } catch (e) { } }
     fimDoQuadro() { if (this.sobre && this.passou !== this.jogo.t) { this.sobre = null; this.sujo = true; } }
 }
