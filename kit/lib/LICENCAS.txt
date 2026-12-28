@@ -28,4 +28,5 @@ SOFTWARE.
 
 ------------------------------------------------------------
 
-modelos/aristides/rosto.jpg: rosto do Aristides, criador do jogo, feito de fotos dele. Não faz parte das licenças livres acima.
+4) modelos/pessoas/ — corpos, rostos, peles, cabelos e roupas do MakeHuman e da comunidade dele, com licença CC0 1.0 (domínio público): MPFB2 / MakeHuman (https://github.com/makehumancommunity/mpfb2), peças de Margaret Toigo, Cortu, Rehman Polanski, culturalibre e sonntag78. Embalados pelo projeto humanforge (https://github.com/abdulrehman043/humanforge).
+5) nucleo/pessoa/ — partes adaptadas do código do humanforge. MIT. Copyright (c) 2026 humanforge contributors. Vale para ele o mesmo texto da licença MIT acima, com esse aviso de copyright.

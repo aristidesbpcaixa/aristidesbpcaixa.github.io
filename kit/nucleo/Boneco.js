@@ -10,7 +10,7 @@ const v = new Vector3(), Y = new Vector3(0, 1, 0);
 
 
 /* sentado no cavalo: pernas abertas nos estribos e mãos nas rédeas. j = Jogador ou Boneco */
-export function cavalgar(j, balanco = 0) { const O = n => j.modelo.getObjectByName("Bip01_" + n); for (const [l, s, a] of [["R", 1, "d"], ["L", -1, "e"]]) { const c = O(l + "_Thigh"), k = O(l + "_Calf"), p = O(l + "_Foot"), t = O(l + "_Toe0"); if (!c || !k || !p) return; virarOsso(c, k, j.frente(s * .62, -.5 + balanco, .62)); virarOsso(k, p, j.frente(s * .12, -1, -.3)); if (t) virarOsso(p, t, j.frente(s * .2, -.12, 1)); j.apontar(a, 0, j.frente(s * .2, -.9, .32)); j.apontar(a, 1, j.frente(-s * .3, .02 - balanco, 1)); } }
+export function cavalgar(j, balanco = 0) { const O = n => j.modelo.getObjectByName("Bip01_" + n), quadril = j.modelo.getObjectByName("Bip01"); /* gente alta ou baixa: o quadril fica sempre na mesma altura da sela */ if (quadril) quadril.position.y = 89.5 - (j.modelo.userData.sela || 0) * 100; for (const [l, s, a] of [["R", 1, "d"], ["L", -1, "e"]]) { const c = O(l + "_Thigh"), k = O(l + "_Calf"), p = O(l + "_Foot"), t = O(l + "_Toe0"); if (!c || !k || !p) return; virarOsso(c, k, j.frente(s * .62, -.5 + balanco, .62)); virarOsso(k, p, j.frente(s * .12, -1, -.3)); if (t) virarOsso(p, t, j.frente(s * .2, -.12, 1)); j.apontar(a, 0, j.frente(s * .2, -.9, .32)); j.apontar(a, 1, j.frente(-s * .3, .02 - balanco, 1)); } }
 /* altura do corpo sobre a sela, e recuo */
 export const NA_SELA = { y: .7, z: -.1 };
 
