@@ -32,3 +32,5 @@ SOFTWARE.
 5) nucleo/pessoa/ — partes adaptadas do código do humanforge. MIT. Copyright (c) 2026 humanforge contributors. Vale para ele o mesmo texto da licença MIT acima, com esse aviso de copyright.
 
 6) modelos/zumbis/ — feitos por ferramentas/fazer_zumbis.js a partir das pessoas do item 4 (MakeHuman, CC0) e de animações do Microsoft Rocketbox (MIT, texto da licença acima). As armas são código deste projeto.
+
+7) modelos/sons/ — sons de armas reais da "Free Firearm Sound Library", de Ben Jaszczak, com licença CC0 1.0 (domínio público), pela cópia https://github.com/buddingmonkey/FreeFirearmsSFXLibrary. Cortados e misturados por ferramentas/fazer_tiros.py.

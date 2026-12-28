@@ -12,7 +12,10 @@ Jogo-base em three.js (WebGL + WebXR) para celular, PC (terceira pessoa) e Meta 
 - `nucleo/armas.js`: as armas, feitas por código, sem marca nem nome real. `nucleo/Arsenal.js`: a arma que a pessoa leva, o tiro e o que os amigos veem. Um bloco recebe tiros por `tiro(o, d, max)` e `miras()`. Jogo que usa a arma: `static armado = true`; nos outros ela some da mão.
 - `blocos/invasao/`: `campo.js` (caminho dos zumbis, sem cena), `horda.js` (desenha muitos zumbis de uma vez), `Invasao.js`. `modelos/zumbis/` sai de `ferramentas/fazer_zumbis.js`.
 
+- `modelos/sons/`: tiros e peças gravados (CC0), feitos por `ferramentas/fazer_tiros.py`. `Som.gravado(nome, volume, espera, perto)` toca; sem o arquivo, vale o som feito na hora.
+
 ## Regras
+- Mira no celular: botão de tiro com `arrasta: true` gira a vista com o mesmo dedo. O tiro vai no centro da tela, com ajuda pequena; o coice sobe a vista e a pessoa compensa.
 - Tiro não machuca pessoas. Clarão do tiro fraco, nada piscando.
 - Peso: `Jogo.aliviar` não desenha o que, de longe, seria um grão (camada 5). Caminhos e lugar dos blocos vão para `Cenario.mapa`, visto de cima; a grama e o chão leem dali.
 - No VR a invasão mostra vida e balas no pulso esquerdo; a tela só aparece quando há botão para apertar.
