@@ -3,7 +3,7 @@
    Jogar com amigos: Quest, celular e PC na mesma sala, até 4 pessoas. A ligação é do Rede.js; aqui ficam a sala, os corpos, a voz e os recados dos blocos.
    - A chave da sala é da pessoa e fica no aparelho. Convite: endereço com #sala=CHAVE.
    - O mapa é o do dono da sala: quem entra vê os jogos dele, e volta ao próprio mapa quando sai. Todos podem pôr e guardar jogos.
-   - Recados (canal certo): "mapa" { l } · "por" { o } · "tira" { u } · "b" { u, m } (do bloco u para o mesmo bloco no outro aparelho)
+   - Recados (canal certo): "mapa" { l } · "por" { o } · "tira" { u } · "eu" { id, i, n, s } (aparência, em pedaços) · "b" { u, m } (do bloco u para o mesmo bloco no outro aparelho)
      Lugar de cada um (canal veloz), 15 vezes por segundo: [1, x, y, z, rumo, velocidade, vr, cabeça x y z, giro x y z w, mão esquerda x y z, mão direita x y z, sentado]
    Tudo o que chega é conferido antes de usar.
    ===================================================================== */
@@ -29,9 +29,9 @@ export class Amigos {
     limparMapa() { const J = this.jogo; if (J.partida) J.partida.sair(); J.largar(); for (const b of J.blocos.filter(b => !b.classe.fixo)) J.recolher(b, true); }
     chegou(p) {
         const b = new Boneco(this.jogo), i = this.pessoas.size + 1; b.pintar(CORES[i % CORES.length]); b.visible = false; this.jogo.cena.add(b); const nome = new Mesh(new PlaneGeometry(.7, .14), new MeshBasicMaterial({ transparent: true, depthWrite: false, map: textura(640, 128, g => { g.fillStyle = "#12161bcc"; g.beginPath(); g.roundRect(4, 4, 632, 120, 40); g.fill(); g.fillStyle = "#fff6e0"; g.font = "bold 66px system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(p.nome, 320, 68, 590); }, true, false) })); nome.renderOrder = 4; this.jogo.cena.add(nome); this.pessoas.set(p.id, { par: p, b, nome, d: null, vel: 0, pos: new Vector3(), cab: new Vector3(0, 1.6, 0) });
-        this.jogo.aviso(p.nome + " entrou."); this.jogo.som.festa(); if (!this.visitante) this.enviar({ t: "mapa", l: this.jogo.blocos.filter(b => !b.classe.fixo).map(b => this.dados(b)) }, p.id); this.mostrar();
+        this.jogo.aviso(p.nome + " entrou."); this.jogo.som.festa(); if (this.jogo.aparencia.eu) this.mandarEu(p.id); if (!this.visitante) this.enviar({ t: "mapa", l: this.jogo.blocos.filter(b => !b.classe.fixo).map(b => this.dados(b)) }, p.id); this.mostrar();
     }
-    foi(p) { const o = this.pessoas.get(p.id); if (!o) return; this.pessoas.delete(p.id); o.b.desmontar(); o.nome.removeFromParent(); o.nome.geometry.dispose(); o.nome.material.map.dispose(); o.nome.material.dispose(); if (o.audio) { o.audio.srcObject = null; o.audio.remove(); } for (const x of this.jogo.blocos) x.amigoSaiu(o.par); this.jogo.aviso(o.par.nome + " saiu."); this.mostrar(); }
+    foi(p) { const o = this.pessoas.get(p.id); if (!o) return; this.pessoas.delete(p.id); o.b.vezVestir = -1; this.jogo.aparencia.despir(o.b, true); o.b.desmontar(); o.nome.removeFromParent(); o.nome.geometry.dispose(); o.nome.material.map.dispose(); o.nome.material.dispose(); if (o.audio) { o.audio.srcObject = null; o.audio.remove(); } for (const x of this.jogo.blocos) x.amigoSaiu(o.par); this.jogo.aviso(o.par.nome + " saiu."); this.mostrar(); }
 
     /* ---------------- recados ---------------- */
     enviar(m, id) { if (this.rede) this.rede.enviar(m, id); }
@@ -39,12 +39,19 @@ export class Amigos {
     dados(b) { return { id: b.classe.id, uid: b.uid, x: b.raiz.position.x, z: b.raiz.position.z, giro: b.raiz.rotation.y, dados: b.guardar() }; }
     pos(b) { if (this.rede && !this.recebendo) this.enviar({ t: "por", o: this.dados(b) }); }
     tirou(b) { if (this.rede) this.enviar({ t: "tira", u: b.uid }); }
-    async por(o, novo) { const J = this.jogo, C = o && J.catalogo.find(c => c.id === o.id); if (!C || ![o.x, o.z, o.giro].every(x => num(x, 500)) || !/^[a-z0-9]{3,12}$/.test(o.uid) || J.blocos.some(b => b.uid === o.uid) || J.blocos.length > 16) return; const b = await J.colocar(C, { x: o.x, z: o.z, giro: o.giro, uid: o.uid, dados: o.dados && typeof o.dados === "object" ? o.dados : null }, false); if (novo) { b.nasce = 0; b.raiz.scale.setScalar(.02); J.som.soltar(); } this.jogo.salvar(); }
+    async por(o, novo) { const J = this.jogo, C = o && J.catalogo.find(c => c.id === o.id); if (!C || ![o.x, o.z, o.giro].every(x => num(x, 500)) || !/^[a-z0-9]{3,12}$/.test(o.uid) || J.blocos.some(b => b.uid === o.uid) || J.blocos.length > 16) return; const b = await J.colocar(C, { x: o.x, z: o.z, giro: o.giro, uid: o.uid, dados: o.dados && typeof o.dados === "object" ? o.dados : null }, false); J.arrumarFixos(); if (novo) { b.nasce = 0; b.raiz.scale.setScalar(.02); J.som.soltar(); } this.jogo.salvar(); }
+    /* a aparência de cada um. oferta = "use este personagem no seu aparelho" */
+    mandarEu(id, oferta) { if (this.rede && this.pessoas.size) for (const m of this.jogo.aparencia.pedacos(oferta)) this.enviar(m, id); }
+    async chegouEu(p, m) {
+        const o = this.pessoas.get(p.id), A = this.jogo.aparencia, r = o && A.juntar(o, m); if (!r) return; if (!r.oferta) { o.eu = r.eu; if (r.eu) await A.vestir(o.b, r.eu); else { A.despir(o.b); o.b.pintar(CORES[1]); } return; }
+        this.oferta = { de: p.nome, eu: r.eu }; if (this.jogo.partida || this.jogo.painelAberto) this.jogo.aviso(p.nome + " mandou um personagem. Está no Menu, em Meu personagem."); else this.verOferta();
+    }
+    verOferta() { const f = this.oferta; if (!f) return; const J = this.jogo; J.painel({ nome: "Personagem de " + f.de, faz: c => { const p = document.createElement("p"), l = document.createElement("div"); p.className = "nota"; p.textContent = f.de + " mandou o personagem dele para este aparelho. Usar no lugar do seu?"; l.className = "linha"; for (const [t, k, x] of [["Usar", "jogar", () => { J.painel(null); J.aparencia.mudar(f.eu).then(() => { J.aviso("Personagem trocado."); this.mandarEu(); }); }], ["Não usar", "", () => J.painel(null)]]) { const b = document.createElement("button"); b.type = "button"; b.className = k; b.textContent = t; aoTocar(b, () => { this.oferta = null; x(); }); l.append(b); } c.append(p, l); } }); }
     /* uma coisa de cada vez: montar um bloco demora, e os recados dele têm de esperar */
     ouvir(p, m) { this.fila = (this.fila || Promise.resolve()).then(() => this.tratar(p, m)).catch(e => console.warn("amigos:", e)); }
     async tratar(p, m) {
         const J = this.jogo; if (m.t === "mapa" && p.dono && this.visitante && Array.isArray(m.l)) { this.limparMapa(); this.trocou = true; for (const o of m.l.slice(0, 15)) await this.por(o, false); J.aviso("Você está no mapa de " + p.nome + "."); this.mandarOi(); }
-        else if (m.t === "oi") { for (const x of J.blocos) x.amigoEntrou(p); } else if (m.t === "por") await this.por(m.o, true); else if (m.t === "tira") { const b = J.blocos.find(b => b.uid === m.u); if (b) J.recolher(b, true); } else if (m.t === "b") { const b = J.blocos.find(b => b.uid === m.u); if (b && m.m && typeof m.m === "object") b.receber(m.m, p.id); }
+        else if (m.t === "oi") { for (const x of J.blocos) x.amigoEntrou(p); } else if (m.t === "por") await this.por(m.o, true); else if (m.t === "tira") { const b = J.blocos.find(b => b.uid === m.u); if (b) J.recolher(b, true); } else if (m.t === "b") { const b = J.blocos.find(b => b.uid === m.u); if (b && m.m && typeof m.m === "object") b.receber(m.m, p.id); } else if (m.t === "eu") this.chegouEu(p, m).catch(e => console.warn("aparência:", e));
     }
     /* mapa montado: quem está jogando conta como está a partida */
     mandarOi() { this.enviar({ t: "oi" }); }

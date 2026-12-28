@@ -4,7 +4,7 @@
    Trocar o personagem = outro .glb em MODELO. O kit conhece dois esqueletos pelos nomes dos ossos (OSSOS); outro esqueleto: somar uma linha.
    As animações do arquivo precisam se chamar parado, andar e correr (ANDA = velocidade natural de cada uma, em m/s).
    ===================================================================== */
-import { Group, Vector3, Quaternion, Matrix4, AnimationMixer, MathUtils } from "three";
+import { Group, Vector3, Quaternion, Matrix4, AnimationMixer, MathUtils, Skeleton } from "three";
 
 const MODELO = "modelos/pessoa.glb", ANDA = { andar: 1.01, correr: 2.88 }, RAIO = .28, Y = new Vector3(0, 1, 0);
 const OSSOS = [{ d: ["Bip01_R_UpperArm", "Bip01_R_Forearm", "Bip01_R_Hand", "Bip01_R_Finger2"], e: ["Bip01_L_UpperArm", "Bip01_L_Forearm", "Bip01_L_Hand", "Bip01_L_Finger2"] }, { d: ["mixamorigRightArm", "mixamorigRightForeArm", "mixamorigRightHand", "mixamorigRightHandMiddle1"], e: ["mixamorigLeftArm", "mixamorigLeftForeArm", "mixamorigLeftHand", "mixamorigLeftHandMiddle1"] }];
@@ -16,11 +16,15 @@ export function virarOsso(x, y, dir, forca = 1) { x.updateWorldMatrix(true, true
 export function misturar(A, v, dt, chao = true) { const andar = MathUtils.clamp(v / 1.1, 0, 1), corre = MathUtils.clamp((v - 2.1) / 1.4, 0, 1), k = 1 - Math.exp(-dt * 10), poe = (n, w) => A[n] && A[n].setEffectiveWeight(MathUtils.lerp(A[n].getEffectiveWeight(), w, k)); poe("parado", 1 - andar); poe("andar", andar * (1 - corre)); poe("correr", corre); if (A.andar) A.andar.setEffectiveTimeScale(chao ? MathUtils.clamp(v / ANDA.andar, .7, 2) : .15); if (A.correr) A.correr.setEffectiveTimeScale(chao ? MathUtils.clamp(v / ANDA.correr, .7, 1.7) : .15); }
 export const acharBracos = s => { const acha = n => s.getObjectByName(n), l = OSSOS.find(o => acha(o.d[0])); return l && { d: l.d.map(acha), e: l.e.map(acha) }; };
 
+/* cópia com esqueleto próprio */
+export function copiar(orig) { const c = orig.clone(true), de = [], para = []; orig.traverse(o => de.push(o)); c.traverse(o => para.push(o)); const mapa = new Map(de.map((o, i) => [o, para[i]])); de.forEach((o, i) => { if (!o.isSkinnedMesh) return; const n = para[i]; n.skeleton = new Skeleton(o.skeleton.bones.map(b => mapa.get(b)), o.skeleton.boneInverses); n.bindMatrix.copy(o.bindMatrix); }); return c; }
+
 export class Jogador {
     /* pos = pés; rumo = para onde a vista aponta (0 = -z); corpo.rotation.y = para onde o corpo aponta */
     constructor(jogo) { this.jogo = jogo; this.pos = new Vector3(0, 0, 0); this.rumo = 0; this.inclina = -.16; this.vel = new Vector3(); this.vy = 0; this.chao = true; this.corpo = new Group(); this.rig = new Group(); this.preso = false; this.pose = null; this.vista = new Vector3(); this.olha = null; this.alt = 0; this.dist = 3.1; }
     async montar(carregador) {
         const { cena, camera } = this.jogo; this.rig.add(camera); cena.add(this.rig, this.corpo); const g = await carregador.loadAsync(MODELO); this.modelo = g.scene; this.animacoes = g.animations; this.corpo.add(g.scene); g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; for (const m of [].concat(o.material)) { m.envMapIntensity = .8; if (m.map) m.map.anisotropy = 8; } } });
+        this.molde = copiar(g.scene); /* o personagem original: é dele que saem os outros */
         this.mixer = new AnimationMixer(g.scene); this.anim = {}; for (const c of g.animations) { const k = this.mixer.clipAction(c); k.play(); k.setEffectiveWeight(c.name === "parado" ? 1 : 0); this.anim[c.name] = k; }
         this.braco = acharBracos(g.scene);
     }

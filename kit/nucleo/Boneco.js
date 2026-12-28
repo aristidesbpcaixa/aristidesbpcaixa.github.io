@@ -4,12 +4,10 @@
      const b = new Boneco(jogo); b.position…; b.animar(dt, velocidade); b.apontar("d", 0, direção); b.vestir("Bip01_Head", objeto)
    vestir() prende uma peça (armadura, chapéu) num osso; a peça é feita nas medidas do corpo em pé, de frente para +z.
    ===================================================================== */
-import { Group, AnimationMixer, Skeleton, Vector3 } from "three";
-import { virarOsso, misturar, acharBracos } from "kit/Jogador";
+import { Group, AnimationMixer, Vector3 } from "three";
+import { virarOsso, misturar, acharBracos, copiar } from "kit/Jogador";
 const v = new Vector3(), Y = new Vector3(0, 1, 0);
 
-/* cópia com esqueleto próprio */
-function copiar(orig) { const c = orig.clone(true), de = [], para = []; orig.traverse(o => de.push(o)); c.traverse(o => para.push(o)); const mapa = new Map(de.map((o, i) => [o, para[i]])); de.forEach((o, i) => { if (!o.isSkinnedMesh) return; const n = para[i]; n.skeleton = new Skeleton(o.skeleton.bones.map(b => mapa.get(b)), o.skeleton.boneInverses); n.bindMatrix.copy(o.bindMatrix); }); return c; }
 
 /* sentado no cavalo: pernas abertas nos estribos e mãos nas rédeas. j = Jogador ou Boneco */
 export function cavalgar(j, balanco = 0) { const O = n => j.modelo.getObjectByName("Bip01_" + n); for (const [l, s, a] of [["R", 1, "d"], ["L", -1, "e"]]) { const c = O(l + "_Thigh"), k = O(l + "_Calf"), p = O(l + "_Foot"), t = O(l + "_Toe0"); if (!c || !k || !p) return; virarOsso(c, k, j.frente(s * .62, -.5 + balanco, .62)); virarOsso(k, p, j.frente(s * .12, -1, -.3)); if (t) virarOsso(p, t, j.frente(s * .2, -.12, 1)); j.apontar(a, 0, j.frente(s * .2, -.9, .32)); j.apontar(a, 1, j.frente(-s * .3, .02 - balanco, 1)); } }
@@ -17,8 +15,9 @@ export function cavalgar(j, balanco = 0) { const O = n => j.modelo.getObjectByNa
 export const NA_SELA = { y: .7, z: -.1 };
 
 export class Boneco extends Group {
-    constructor(jogo, { corpo = true } = {}) {
-        super(); const j = jogo.jogador; this.modelo = copiar(j.modelo); this.add(this.modelo); this.modelo.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.visible = corpo; } }); this.mixer = new AnimationMixer(this.modelo); this.anim = {}; for (const c of j.animacoes) { const k = this.mixer.clipAction(c); k.play(); k.setEffectiveWeight(c.name === "parado" ? 1 : 0); k.time = Math.random() * c.duration; this.anim[c.name] = k; } this.braco = acharBracos(this.modelo);
+    /* igual = com a aparência do jogador; sem isso, o personagem original */
+    constructor(jogo, { corpo = true, igual = false } = {}) {
+        super(); const j = jogo.jogador; this.modelo = copiar(igual ? j.modelo : j.molde); this.add(this.modelo); this.modelo.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.visible = corpo; } }); this.mixer = new AnimationMixer(this.modelo); this.anim = {}; for (const c of j.animacoes) { const k = this.mixer.clipAction(c); k.play(); k.setEffectiveWeight(c.name === "parado" ? 1 : 0); k.time = Math.random() * c.duration; this.anim[c.name] = k; } this.braco = acharBracos(this.modelo);
     }
     osso(n) { return this.modelo.getObjectByName(n); }
     /* cor da roupa e da pele, sem mexer no modelo dos outros */

@@ -6,7 +6,8 @@
    ===================================================================== */
 import { Group, Vector3, Quaternion, MeshStandardMaterial, MathUtils } from "three";
 const DEDOS = ["thumb", "index-finger", "middle-finger", "ring-finger", "pinky-finger"], q = new Quaternion(), v = new Vector3();
-export const pele = () => new MeshStandardMaterial({ color: 0x7a4c36, roughness: .62, envMapIntensity: .6 });
+/* a pele das mãos do jogador: uma só, para mudar de cor junto com o personagem (Aparencia.js) */
+export const MAOS = new MeshStandardMaterial({ color: 0x7a4c36, roughness: .62, envMapIntensity: .6 }); MAOS.userData.original = 0x7a4c36; export const pele = () => MAOS;
 
 export class MaoControle extends Group {
     constructor(carregador, lado) { super(); this.dobra = [.3, .3, .5, .5, .5]; this.lado = ""; this.carregador = carregador; if (lado) this.trocar(lado); }

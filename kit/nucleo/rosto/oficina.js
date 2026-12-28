@@ -1,0 +1,3 @@
+/* kit — nucleo/rosto/oficina.js: faz as contas do montar.js em segundo plano, para o jogo não engasgar. Recado: { id, faz, com: [...] } -> { id, r } ou { id, erro } */
+const pronto = import("./montar.js" + self.location.search); let fila = Promise.resolve();
+self.onmessage = e => { const { id, faz, com } = e.data; fila = fila.then(async () => { try { const m = await pronto, r = m[faz](...com), l = []; const b = r && (r.buffer || r.d && r.d.buffer); if (b && faz !== "preparar") l.push(b); self.postMessage({ id, r }, l); } catch (x) { self.postMessage({ id, erro: String(x && x.message || x) }); } }); };
