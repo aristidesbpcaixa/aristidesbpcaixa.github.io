@@ -20,6 +20,7 @@
      acoesPartida()                               botões da tela durante a partida : [{ texto, faz }]. Os dois primeiros ficam à mostra
      static mini()                                miniatura para o baú (um Object3D de qualquer tamanho)
      guardar() / ler(d)                           memória do bloco (JSON), salva neste aparelho
+     tiro(o, d, max) · miras()                    levar tiros da arma que a pessoa carrega (nucleo/Arsenal.js)
      sair()                                       a pessoa saiu da partida
    E usa do jogo: jogo.aviso(t), jogo.placar(…), jogo.forca(…), jogo.painel(…), jogo.som, jogo.jogador, jogo.camera, jogo.emVR
    ===================================================================== */

@@ -36,7 +36,7 @@ export class Tela {
     /* quem se senta do outro lado da mesa vê a tela no mesmo lugar, só que espelhado */
     oposto(b) { return b.assento && Math.abs(b.assento()[2] || 0) > 2 ? -1 : 1; }
     animar(dt) {
-        const J = this.jogo; if (!J.emVR) return; const P = J.partida, dono = this.chamada ? "chamada" : (P && !P.classe.semTela ? P : null) || (J.painelAberto ? "painel" : J.agora.length ? J.agora.de || "perto" : null); this.t += dt;
+        const J = this.jogo; if (!J.emVR) return; const P = J.partida, dono = this.chamada ? "chamada" : (P && !P.classe.semTela ? P : null) || (J.painelAberto ? "painel" : (P ? J.agora.n > 0 : J.agora.length) ? J.agora.de || "perto" : null); this.t += dt;
         if (dono !== this.dono && !this.arrasta) { const antes = this.dono; this.dono = dono; if (P && dono === P) { this.noJogo(P); this.espera = .25; } else if (dono && !(antes && dono === "painel")) this.porPerto(); this.sujo = true; }
         /* logo depois de entrar no jogo a pessoa é levada para o lugar dela: vira a tela de novo para ela */
         if (this.espera > 0 && (this.espera -= dt) <= 0 && P) this.encarar(); if (this.chamada && !J.painelAberto) { this.chamada = false; }

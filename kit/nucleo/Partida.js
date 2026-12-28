@@ -13,6 +13,7 @@ export class Partida extends Bloco {
     static lugarVR = null;       /* o mesmo no VR, se for outro */
     static mostraCorpo = false;  /* o personagem aparece durante a partida (fora do VR)? */
     static livre = false;        /* a pessoa anda durante a partida (batalha)? A câmera e os controles continuam os de sempre */
+    static armado = false;       /* a arma do estande continua na mão neste jogo? this.semTiro = true segura os tiros */
     static mira = false;         /* mostra o pontinho da mira no meio da tela? */
     constructor(jogo) { super(jogo); this.dentro = false; this.nivel = "facil"; this.olha = { p: new Vector3(), alvo: new Vector3(), k: 5 }; this.juntos = new Map(); }
     get ocupado() { return this.dentro; }

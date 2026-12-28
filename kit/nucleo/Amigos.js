@@ -29,9 +29,9 @@ export class Amigos {
     limparMapa() { const J = this.jogo; if (J.partida) J.partida.sair(); J.largar(); for (const b of J.blocos.filter(b => !b.classe.fixo)) J.recolher(b, true); }
     chegou(p) {
         const b = new Boneco(this.jogo), n = this.pessoas.size; b.visible = false; this.jogo.aparencia.vestir(b, this.jogo.aparencia.outro(n)).catch(e => console.warn("aparência:", e)); this.jogo.cena.add(b); const nome = new Mesh(new PlaneGeometry(.7, .14), new MeshBasicMaterial({ transparent: true, depthWrite: false, map: textura(640, 128, g => { g.fillStyle = "#12161bcc"; g.beginPath(); g.roundRect(4, 4, 632, 120, 40); g.fill(); g.fillStyle = "#fff6e0"; g.font = "bold 66px system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(p.nome, 320, 68, 590); }, true, false) })); nome.renderOrder = 4; this.jogo.cena.add(nome); this.pessoas.set(p.id, { par: p, b, n, nome, d: null, vel: 0, pos: new Vector3(), cab: new Vector3(0, 1.6, 0) });
-        this.jogo.aviso(p.nome + " entrou."); this.jogo.som.festa(); if (this.jogo.aparencia.eu) this.mandarEu(p.id); if (!this.visitante) this.enviar({ t: "mapa", l: this.jogo.blocos.filter(b => !b.classe.fixo).map(b => this.dados(b)) }, p.id); this.mostrar();
+        this.jogo.aviso(p.nome + " entrou."); this.jogo.som.festa(); if (this.jogo.aparencia.eu) this.mandarEu(p.id); this.jogo.arsenal.contarPara(p.id); if (!this.visitante) this.enviar({ t: "mapa", l: this.jogo.blocos.filter(b => !b.classe.fixo).map(b => this.dados(b)) }, p.id); this.mostrar();
     }
-    foi(p) { const o = this.pessoas.get(p.id); if (!o) return; this.pessoas.delete(p.id); o.b.vezVestir = -1; this.jogo.aparencia.despir(o.b, true); o.b.desmontar(); o.nome.removeFromParent(); o.nome.geometry.dispose(); o.nome.material.map.dispose(); o.nome.material.dispose(); if (o.audio) { o.audio.srcObject = null; o.audio.remove(); } for (const x of this.jogo.blocos) x.amigoSaiu(o.par); this.jogo.aviso(o.par.nome + " saiu."); this.mostrar(); }
+    foi(p) { const o = this.pessoas.get(p.id); if (!o) return; this.pessoas.delete(p.id); this.jogo.arsenal.largou(p.id); o.b.vezVestir = -1; this.jogo.aparencia.despir(o.b, true); o.b.desmontar(); o.nome.removeFromParent(); o.nome.geometry.dispose(); o.nome.material.map.dispose(); o.nome.material.dispose(); if (o.audio) { o.audio.srcObject = null; o.audio.remove(); } for (const x of this.jogo.blocos) x.amigoSaiu(o.par); this.jogo.aviso(o.par.nome + " saiu."); this.mostrar(); }
 
     /* ---------------- recados ---------------- */
     enviar(m, id) { if (this.rede) this.rede.enviar(m, id); }
@@ -39,15 +39,15 @@ export class Amigos {
     dados(b) { return { id: b.classe.id, uid: b.uid, x: b.raiz.position.x, z: b.raiz.position.z, giro: b.raiz.rotation.y, dados: b.guardar() }; }
     pos(b) { if (this.rede && !this.recebendo) this.enviar({ t: "por", o: this.dados(b) }); }
     tirou(b) { if (this.rede) this.enviar({ t: "tira", u: b.uid }); }
-    async por(o, novo) { const J = this.jogo, C = o && J.catalogo.find(c => c.id === o.id); if (!C || ![o.x, o.z, o.giro].every(x => num(x, 500)) || !/^[a-z0-9]{3,12}$/.test(o.uid) || J.blocos.some(b => b.uid === o.uid) || J.blocos.length > 16) return; const b = await J.colocar(C, { x: o.x, z: o.z, giro: o.giro, uid: o.uid, dados: o.dados && typeof o.dados === "object" ? o.dados : null }, false); J.arrumarFixos(); if (novo) { b.nasce = 0; b.raiz.scale.setScalar(.02); J.som.soltar(); } this.jogo.salvar(); }
+    async por(o, novo) { const J = this.jogo, C = o && J.catalogo.find(c => c.id === o.id); if (!C || ![o.x, o.z, o.giro].every(x => num(x, 500)) || !/^[a-z0-9]{3,12}$/.test(o.uid) || J.blocos.some(b => b.uid === o.uid) || J.blocos.length > 34) return; const b = await J.colocar(C, { x: o.x, z: o.z, giro: o.giro, uid: o.uid, dados: o.dados && typeof o.dados === "object" ? o.dados : null }, false); J.arrumarFixos(); if (novo) { b.nasce = 0; b.raiz.scale.setScalar(.02); J.som.soltar(); } this.jogo.salvar(); }
     /* a aparência de cada um */
     mandarEu(id) { if (this.rede && this.pessoas.size) this.enviar({ t: "eu", e: this.jogo.aparencia.eu }, id); }
     async chegouEu(p, m) { const o = this.pessoas.get(p.id); if (!o) return; o.eu = conferir(m.e); await this.jogo.aparencia.vestir(o.b, o.eu || this.jogo.aparencia.outro(o.n)); }
     /* uma coisa de cada vez: montar um bloco demora, e os recados dele têm de esperar */
     ouvir(p, m) { this.fila = (this.fila || Promise.resolve()).then(() => this.tratar(p, m)).catch(e => console.warn("amigos:", e)); }
     async tratar(p, m) {
-        const J = this.jogo; if (m.t === "mapa" && p.dono && this.visitante && Array.isArray(m.l)) { this.limparMapa(); this.trocou = true; for (const o of m.l.slice(0, 15)) await this.por(o, false); J.aviso("Você está no mapa de " + p.nome + "."); this.mandarOi(); }
-        else if (m.t === "oi") { for (const x of J.blocos) x.amigoEntrou(p); } else if (m.t === "por") await this.por(m.o, true); else if (m.t === "tira") { const b = J.blocos.find(b => b.uid === m.u); if (b) J.recolher(b, true); } else if (m.t === "b") { const b = J.blocos.find(b => b.uid === m.u); if (b && m.m && typeof m.m === "object") b.receber(m.m, p.id); } else if (m.t === "eu") this.chegouEu(p, m).catch(e => console.warn("aparência:", e));
+        const J = this.jogo; if (m.t === "mapa" && p.dono && this.visitante && Array.isArray(m.l)) { this.limparMapa(); this.trocou = true; for (const o of m.l.slice(0, 30)) await this.por(o, false); J.aviso("Você está no mapa de " + p.nome + "."); this.mandarOi(); }
+        else if (m.t === "oi") { for (const x of J.blocos) x.amigoEntrou(p); } else if (m.t === "por") await this.por(m.o, true); else if (m.t === "tira") { const b = J.blocos.find(b => b.uid === m.u); if (b) J.recolher(b, true); } else if (m.t === "b") { const b = J.blocos.find(b => b.uid === m.u); if (b && m.m && typeof m.m === "object") b.receber(m.m, p.id); } else if (m.t === "arma" || m.t === "tiro") J.arsenal.ouvir(p.id, m); else if (m.t === "eu") this.chegouEu(p, m).catch(e => console.warn("aparência:", e));
     }
     /* mapa montado: quem está jogando conta como está a partida */
     mandarOi() { this.enviar({ t: "oi" }); }
@@ -64,7 +64,7 @@ export class Amigos {
         if (!this.rede) return; if (this.pessoas.size && (this.t += dt) > .066) { this.t = 0; this.rede.rapido(this.meuLugar().buffer); } const J = this.jogo; J.camera.getWorldPosition(w);
         for (const o of this.pessoas.values()) {
             const a = o.d, b = o.b; b.visible = o.nome.visible = !!a && Math.hypot(o.pos.x - w.x, o.pos.z - w.z) > .42; if (!a) continue; const k = 1 - Math.exp(-dt * 12), vr = a[6] > .5; v.set(a[1], a[2], a[3]); if (v.distanceTo(o.pos) > 4) o.pos.copy(v); else o.pos.lerp(v, k); o.cab.set(a[7], a[8], a[9]).add(o.pos).sub(v); o.vel = MathUtils.lerp(o.vel, a[5], k); b.position.copy(o.pos); const mont = a[20] === 2; if (mont) { b.position.x += Math.sin(a[4]) * NA_SELA.z; b.position.z += Math.cos(a[4]) * NA_SELA.z; b.position.y += NA_SELA.y; } const g = a[4] - b.rotation.y; b.rotation.y += Math.atan2(Math.sin(g), Math.cos(g)) * k; b.animar(dt, mont ? 0 : o.vel); if (mont) cavalgar(b);
-            if (vr) for (const [l, i] of [["e", 14], ["d", 17]]) if (a[i + 1] > -5) b.alcancar(l, v.set(a[i], a[i + 1], a[i + 2])); if (o.pose) o.pose(b, dt); o.nome.position.set(o.pos.x, o.pos.y + (mont ? 2.75 : 2.05), o.pos.z); o.nome.lookAt(w); if (o.audio) o.audio.volume = MathUtils.clamp(1.15 - w.distanceTo(o.pos) / 30, .15, 1);
+            if (vr) for (const [l, i] of [["e", 14], ["d", 17]]) if (a[i + 1] > -5) b.alcancar(l, v.set(a[i], a[i + 1], a[i + 2])); if (!mont) J.arsenal.noAmigo(o.par.id, b, dt, vr && a[18] > -5 ? new Vector3(a[17], a[18], a[19]) : null); if (o.pose) o.pose(b, dt); o.nome.position.set(o.pos.x, o.pos.y + (mont ? 2.75 : 2.05), o.pos.z); o.nome.lookAt(w); if (o.audio) o.audio.volume = MathUtils.clamp(1.15 - w.distanceTo(o.pos) / 30, .15, 1);
         }
     }
 

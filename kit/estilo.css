@@ -70,3 +70,10 @@ body:not(.vr) .abas{position:sticky;top:0;z-index:1;background:#1a2027;padding:8
 #tela-vr .amostras .amostra{width:56px;height:56px;min-height:0}#tela-vr .amostras .ficha,#tela-vr .abas button{min-height:54px;font-size:18px}#tela-vr .abas [aria-pressed=true],#tela-vr .ficha[aria-pressed=true]{background:var(--ouro);color:#1c1406}
 /* celular deitado: sobra pouca altura, então só as abas ficam presas */
 @media (max-height:420px){.cel.lateral:not(.vr) #painel header{position:static}.cel.lateral:not(.vr) .abas{top:0;padding:6px 0}}
+
+/* arma na mão: balas à direita, borda escura quando a pessoa se fere */
+#balas{position:fixed;right:18px;bottom:112px;margin:0;padding:8px 14px;border-radius:12px;background:var(--fundo);display:flex;align-items:baseline;gap:4px;pointer-events:none}#balas[hidden]{display:none}#balas b{font-size:26px;min-width:1.2em;text-align:right}#balas span{font-size:15px;opacity:.75}#balas small{font-size:13px;margin-left:6px;opacity:.85}
+.cel:not(.vr) #balas{right:calc(var(--r) + 104px);bottom:calc(var(--b) + 104px);padding:3px 9px;background:#0d111573}.cel:not(.vr) #balas b{font-size:18px}.cel:not(.vr) #balas span{font-size:12px}.cel:not(.vr) #balas small{display:none}
+#dor{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at center,#0000 52%,#4a0c08b0 100%)}
+.escolhe{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}.escolhe button[aria-pressed=true]{background:var(--ouro);color:#1c1406}
+#painel .presa{position:sticky;bottom:0;margin:0;padding:8px 0 4px;background:inherit}.presa .jogar{background:var(--ouro);color:#1c1406;box-shadow:0 0 0 6px #1b222b}
