@@ -94,7 +94,7 @@ def main(saida):
         Vs.append(np.array(v)); Us.append(np.array(u)); Ns.append(np.array(nn)); Fs.append(np.array(f) + n); Ws.append(np.array(w)); Cs.append(np.tile([col, 0, 1.], (len(v), 1))); n += len(v); nh += len(f)
     def osP(t): return [("peito", max(0, 1 - t * 4)), ("pescoco1", max(0, min(t * 4, 1) - max(0, t * 3 - 1.2))), ("pescoco2", max(0, min(1, t * 3 - 1.2) - max(0, t * 5 - 4))), ("cabeca", max(0, min(1, t * 5 - 4)))]
     for i in range(120):
-        t = i / 119 * .95; p = cr(t); s = 1 if r.random() < .82 else -1; c = .2 + .2 * r.random() - .1 * abs(t - .5); pts = [p + (s * (.018 + .1 * np.sin(k * 1.35) + .014 * r.random()), .022 + .035 * np.sin(k * 3.1) - c * k ** 1.35, -.02 * k + .02 * r.normal() * k) for k in np.linspace(0, 1, 6)]
+        t = i / 119 * .95; p = cr(t); s = 1 if r.random() < .82 else -1; c = .2 + .2 * r.random() - .1 * abs(t - .5); pts = [p + (s * (.05 * min(1, k * 5) - .034 + .1 * np.sin(k * 1.35) + .014 * r.random()), .026 + .033 * np.sin(k * 3.1) - c * k ** 1.35, -.02 * k + .02 * r.normal() * k) for k in np.linspace(0, 1, 6)]
         for j, q in enumerate(pts):  # não entra no pescoço
             for _ in range(4):
                 d = forma(q[None])[0]

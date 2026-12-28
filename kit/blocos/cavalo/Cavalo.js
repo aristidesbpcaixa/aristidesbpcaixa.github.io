@@ -35,9 +35,9 @@ m.caixa(mad, 1.6, .3, -1.74, 1.3, .46, .06, .01).caixa(mad, 1.6, .3, -1.36, 1.3,
     sair() { if (!this.dentro) return; const J = this.jogo; this.dentro = false; J.partida = null; this.m.descer(); this.modo = "espera"; this.solto = ESPERA; J.placar(null); this.mandar({ k: "desce", l: this.m.lugar }); }
     pegar(h) { if (!this.jogo.emVR || this.dentro || this.de || this.jogo.partida || !this.m) return null; v.set(this.m.x, 1.5, this.m.z); if (h.pinca.distanceTo(v) < .75) this.jogar(); return null; }
     /* no VR a tela fica presa ao lado do pescoço, sem tampar a frente */
-    telaAgora(p) { const m = this.m, s = Math.sin(m.a), c = Math.cos(m.a); p.set(m.x + c * .8 + s * .75, 1.75, m.z - s * .8 + c * .75); return .55; }
+    telaAgora(p) { const m = this.m, s = Math.sin(m.a), c = Math.cos(m.a); p.set(m.x + c * 1 + s * .7, 2, m.z - s * 1 + c * .7); return .6; }
     receber(m, de) {
-        if (m.k === "monta" && !this.dentro) { this.de = de; this.modo = "amigo"; this.alvo = null; this.m.come = 0; } else if (m.k === "cv" && lugarBom(m.l)) { if (this.de === de) this.alvo = m.l; else if (!this.dentro) { this.de = de; this.modo = "amigo"; this.alvo = m.l; } } else if (m.k === "desce" && this.de === de) { this.de = null; this.modo = "espera"; this.solto = ESPERA; } else if (m.k === "cor" && PELAGENS[m.c]) { this.cor = m.c; this.criar(); }
+        if (m.k === "monta" && !this.dentro) { this.de = de; this.modo = "amigo"; this.alvo = null; this.m.come = 0; } else if (m.k === "cv" && lugarBom(m.l)) { if (this.de === de) this.alvo = m.l; else if (!this.dentro) { this.de = de; this.modo = "amigo"; this.alvo = m.l; } } else if (m.k === "desce" && this.de === de) { if (lugarBom(m.l)) { [this.m.x, this.m.z, this.m.a] = m.l; this.m.v = 0; } this.de = null; this.modo = "espera"; this.solto = ESPERA; } else if (m.k === "cor" && PELAGENS[m.c]) { this.cor = m.c; this.criar(); }
     }
     amigoSaiu(p) { if (this.de === p.id) { this.de = null; this.modo = "espera"; this.solto = 2; } }
     animar(dt) {

@@ -56,7 +56,7 @@ export class Corrida extends Partida {
     acoesPartida() { return this.fase === "fim" ? [{ texto: "Correr de novo", faz: () => this.outra() }] : []; }
     outra() { if (this.outros.size) this.mandar({ k: "vai" }); this.comecar(); }
     opcoes() { return [{ texto: this.textoNivel(), faz: () => this.trocarNivel() }, ...(this.dentro && this.outros.size ? [{ texto: "Largar todos juntos", faz: () => this.outra() }] : this.dentro ? [{ texto: "Começar de novo", faz: () => this.comecar() }] : [])]; }
-    telaAgora(p) { const m = this.m, s = sin(m.a), c = cos(m.a); p.set(m.x + c * .85 + s * .85, 1.8, m.z - s * .85 + c * .85); return .6; }
+    telaAgora(p) { const m = this.m, s = sin(m.a), c = cos(m.a); p.set(m.x + c * 1 + s * .7, 2, m.z - s * 1 + c * .7); return .6; }
 
     /* ---------------- amigos ---------------- */
     avisar(ja) { if (!this.amigos.length || !ja && (this.te = (this.te || 0) + this.dt) < .1) return; this.te = 0; this.mandar({ k: "cr", l: this.m.lugar, s: +this.prog.toFixed(1), f: this.meuFim, v: this.vaga }); }

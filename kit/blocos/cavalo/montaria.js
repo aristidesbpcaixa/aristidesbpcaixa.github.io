@@ -12,7 +12,7 @@ export const PASSO = 1.6, TROTE = 3.6, TOPO = 7.5;
 
 export class Montaria {
     constructor(jogo, corpo, x = 0, z = 0, a = 0) { this.jogo = jogo; this.corpo = corpo; this.x = x; this.z = z; this.a = a; this.v = 0; this.quer = null; this.recuo = NA_SELA.z; this.sobe = NA_SELA.y; this.em = false; this.come = 0; this.por(); }
-    por() { this.corpo.position.set(this.x, this.y || 0, this.z); this.corpo.rotation.y = this.a; }
+    por() { this.corpo.position.set(this.x, 0, this.z); this.corpo.rotation.y = this.a; }
     subir() { const J = this.jogo, j = J.jogador; this.em = true; this.ant = null; j.monta = this; j.passoVR = j.viagem = null; if (!J.emVR) { j.primeira = false; j.rumo = this.a + Math.PI; j.inclina = -.2; j.corpo.visible = true; } }
     descer() { const J = this.jogo, j = J.jogador; if (!this.em) return; this.em = false; j.monta = null; j.velVR = 0; v.set(this.x + Math.cos(this.a) * .95, 0, this.z - Math.sin(this.a) * .95); J.barrar(v, .3); v.y = J.piso(v); if (J.emVR) j.rig.position.y = v.y; j.ir(v, J.emVR ? j.rumo : this.a + Math.PI); if (!J.emVR) j.primeira = false; }
     pose() { cavalgar(this.jogo.jogador, Math.sin(this.corpo.fase * 12.57) * .02 * Math.min(1, Math.abs(this.v) / 3)); }
