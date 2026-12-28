@@ -2,6 +2,6 @@
 import { Jogo } from "kit/Jogo"; import { Bau } from "kit/bau/Bau"; import { CATALOGO } from "kit/catalogo";
 const gid = i => document.getElementById(i), anda = k => { gid("carga-barra").style.width = Math.round(k * 100) + "%"; };
 (async () => {
-    try { const jogo = new Jogo(CATALOGO); await jogo.montar(anda); await jogo.colocar(Bau, { x: 0, z: -3.2 }, false); await jogo.lerSalvo(); jogo.jogador.ir(jogo.jogador.pos.set(0, 0, 0).clone(), 0); anda(1); if (window.TESTE) window.JOGO = jogo; jogo.iniciar(); setTimeout(() => { gid("carga").hidden = true; jogo.aviso("Vá até o baú e pegue um bloco."); }, 250); }
+    try { const jogo = new Jogo(CATALOGO); await jogo.montar(anda); await jogo.colocar(Bau, { x: 0, z: -3.2 }, false); await jogo.lerSalvo(); jogo.jogador.ir(jogo.jogador.pos.set(0, 0, 0).clone(), 0); anda(1); if (window.TESTE) window.JOGO = jogo; jogo.iniciar(); setTimeout(() => { gid("carga").hidden = true; jogo.aviso("Vá até o baú e pegue um jogo."); jogo.amigos.convite(); }, 250); }
     catch (e) { console.error(e); gid("carga-texto").textContent = "Não deu para abrir o jogo: " + (e.message || e) + ". Recarregue a página."; }
 })();

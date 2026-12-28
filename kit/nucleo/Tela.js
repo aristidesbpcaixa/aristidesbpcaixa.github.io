@@ -1,0 +1,83 @@
+/* =====================================================================
+   kit — nucleo/Tela.js
+   A tela do jogo no VR: a mesma do celular (placar, avisos, botões, listas), desenhada num quadro 3D. Não há botões soltos no cenário.
+   Ela usa o HTML de verdade: ao entrar no VR, #placar, #aviso, #lado e #painel vão para dentro de #tela-vr; ao sair, voltam. O que um bloco põe
+   na tela do celular aparece aqui sozinho. 1 pixel do HTML = 1 milímetro.
+   Lugar: durante um jogo, fica ao lado, no ponto Classe.telaVR = [x, y, z] (medidas do bloco), sempre de frente para a pessoa; fora de jogo, aparece quando
+   há algo para fazer perto. A barra de cima arrasta (o lugar fica guardado) e o botão − encolhe. Botão B ou Y, ou a pinça com a palma esquerda para o rosto, chama o menu.
+   Apontar e apertar (pinça ou gatilho), ou tocar com o dedo.
+   ===================================================================== */
+import { Group, Mesh, PlaneGeometry, BoxGeometry, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, CanvasTexture, SRGBColorSpace, Vector3, Quaternion, LinearFilter } from "three";
+const gid = i => document.getElementById(i), L = 560, AMAX = 840, E = 2, v = new Vector3(), w = new Vector3(), q = new Quaternion(), GUARDA = "kitblocos_tela", PARTES = ["placar", "aviso", "painel", "lado"], LETRAS = ["1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+
+export class Tela {
+    constructor(jogo) { this.jogo = jogo; this.sujo = true; this.t = 0; this.chamada = false; this.dono = null; this.dedo = new Map(); try { this.lugares = JSON.parse(localStorage.getItem(GUARDA)) || {}; } catch (e) { this.lugares = {}; } }
+    montar() {
+        const c = this.c = document.createElement("canvas"); c.width = L * E; c.height = AMAX * E; this.g = c.getContext("2d"); const t = this.tx = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.generateMipmaps = false; t.minFilter = LinearFilter; t.anisotropy = 4;
+        const r = this.raiz = new Group(), fer = new MeshStandardMaterial({ color: 0x23282e, metalness: .85, roughness: .38 }); this.folha = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: t, transparent: true, toneMapped: false })); this.folha.position.z = .009; this.moldura = new Mesh(new BoxGeometry(1, 1, .014), fer); this.haste = new Mesh(new CylinderGeometry(.011, .011, 1, 14), fer); this.pe = new Mesh(new CylinderGeometry(.13, .15, .018, 32), fer); for (const m of [this.moldura, this.haste, this.pe]) { m.castShadow = true; m.receiveShadow = true; } r.add(this.folha, this.moldura); r.visible = this.haste.visible = this.pe.visible = false; this.jogo.cena.add(r, this.haste, this.pe);
+        const el = this.el = gid("tela-vr"); this.corpo = gid("tv-corpo"); this.casas = PARTES.map(i => { const e = gid(i); return { e, pai: e.parentNode, antes: e.nextSibling }; });
+        new MutationObserver(() => { this.sujo = true; }).observe(el, { subtree: true, childList: true, attributes: true, characterData: true }); el.addEventListener("input", () => { this.sujo = true; });
+        const cl = (i, f) => { gid(i).onclick = f; }; cl("tv-menu", () => this.jogo.painelAberto ? this.jogo.painel(null) : this.jogo.menu()); cl("tv-sair", () => this.jogo.voltar()); cl("tv-encolher", () => { el.classList.toggle("mini"); });
+        const te = this.teclado = gid("tv-teclado"); for (const l of LETRAS) { const d = document.createElement("div"); for (const x of l) this.tecla(d, x, () => this.digitar(x.toLowerCase())); te.append(d); } const d = document.createElement("div"); this.tecla(d, "Apagar", () => this.digitar(null)); this.tecla(d, "Espaço", () => this.digitar(" ")); this.tecla(d, "Pronto", () => { const i = this.escreve; this.teclar(null); if (i && i.form) i.form.requestSubmit(); }); te.append(d);
+    }
+    tecla(pai, t, f) { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; pai.append(b); }
+    teclar(i) { if (this.escreve) this.escreve.classList.remove("escreve"); this.escreve = i; if (i) i.classList.add("escreve"); this.teclado.hidden = !i; }
+    digitar(x) { const i = this.escreve; if (!i || !i.isConnected) return this.teclar(null); i.value = x === null ? i.value.slice(0, -1) : (i.value + x).slice(0, i.maxLength > 0 ? i.maxLength : 80); i.dispatchEvent(new Event("input", { bubbles: true })); }
+    /* entrou ou saiu do VR */
+    ligar(sim) { if (sim) for (const c of this.casas) this.corpo.append(c.e); else { for (const c of this.casas.slice().reverse()) c.pai.insertBefore(c.e, c.antes && c.antes.parentNode === c.pai ? c.antes : null); this.teclar(null); } this.el.hidden = !sim; this.chamada = false; this.dono = null; this.el.classList.remove("mini"); if (!sim) this.raiz.visible = this.haste.visible = this.pe.visible = false; this.sujo = true; }
+    get visivel() { return this.raiz.visible; }
+    alternar() { if (this.visivel && (this.chamada || this.jogo.painelAberto)) { this.chamada = false; this.jogo.painel(null); } else { this.chamada = true; this.dono = null; this.el.classList.remove("mini"); this.jogo.menu(); } this.jogo.som.clique(); }
+
+    /* ---------------- lugar ---------------- */
+    encarar() { this.jogo.camera.getWorldPosition(v); this.raiz.lookAt(v); }
+    /* na frente da pessoa, um pouco para a esquerda e abaixo dos olhos */
+    porPerto(d = .82, lado = .5) { const J = this.jogo; J.camera.getWorldPosition(v); const r = J.jogador.rumo + lado; this.raiz.position.set(v.x - Math.sin(r) * d, Math.max(.85, v.y - .32), v.z - Math.cos(r) * d); this.encarar(); this.foi = J.jogador.pos.clone(); }
+    noJogo(b) { const C = b.classe, l = C.lugarVR || C.lugar || [0, 0], g = this.lugares[C.id], p = Array.isArray(g) && g.length === 3 && g.every(Number.isFinite) ? g : b.telaVR || C.telaVR || [l[0] - .74, 1.2 + (b.chao || 0), l[1] - .72]; b.paraMundo(this.raiz.position.set(...p), this.raiz.position); this.encarar(); }
+    animar(dt) {
+        const J = this.jogo; if (!J.emVR) return; const P = J.partida, dono = this.chamada ? "chamada" : P || (J.painelAberto ? "painel" : J.agora.length ? J.agora.de || "perto" : null); this.t += dt;
+        if (dono !== this.dono && !this.arrasta) { const antes = this.dono; this.dono = dono; if (P && dono === P) { this.noJogo(P); this.espera = .25; } else if (dono && !(antes && dono === "painel")) this.porPerto(); this.sujo = true; }
+        /* logo depois de entrar no jogo a pessoa é levada para o lugar dela: vira a tela de novo para ela */
+        if (this.espera > 0 && (this.espera -= dt) <= 0 && P) this.encarar(); if (this.chamada && !J.painelAberto) { this.chamada = false; }
+        if (dono && dono !== P && !this.arrasta && this.foi && J.jogador.pos.distanceTo(this.foi) > 1.5) this.porPerto();
+        const vis = !!dono; this.raiz.visible = vis; this.haste.visible = this.pe.visible = vis && this.raiz.position.y > .4; if (!vis) return; const tit = gid("tv-titulo"), nome = P ? P.classe.nome : "Kit de Blocos"; if (tit.textContent !== nome) tit.textContent = nome; gid("tv-sair").hidden = !P && !J.mao; if (this.escreve && !this.escreve.isConnected) this.teclar(null);
+        const vivo = document.querySelector("#tela-vr input[type=range]"); if (vivo && this.t > .5) this.sujo = true; if (this.sujo && this.t > .09) { this.sujo = false; this.t = 0; this.pintar(); }
+        const p = this.raiz.position, chao = J.piso(p), h = p.y - this.alt / 2000 - chao; if (h > .05) { this.haste.position.set(p.x, chao + h / 2, p.z); this.haste.scale.y = h; this.pe.position.set(p.x, chao + .009, p.z); } else this.haste.visible = this.pe.visible = false;
+    }
+
+    /* ---------------- desenhar o HTML ---------------- */
+    pintar() {
+        const g = this.g, R = this.el.getBoundingClientRect(), A = Math.min(AMAX, Math.ceil(R.height)); this.ox = R.left; this.oy = R.top; g.setTransform(E, 0, 0, E, 0, 0); g.clearRect(0, 0, L, AMAX); g.save(); this.no(this.el); g.restore(); this.tx.needsUpdate = true;
+        if (A !== this.alt) { this.alt = A; this.tx.repeat.set(1, A / AMAX); this.tx.offset.set(0, 1 - A / AMAX); this.folha.scale.set(L / 1000, A / 1000, 1); this.moldura.scale.set(L / 1000 + .012, A / 1000 + .012, 1); }
+    }
+    no(e) {
+        const s = getComputedStyle(e); if (s.display === "none" || s.visibility === "hidden") return; const r = e.getBoundingClientRect(); if (!r.width && !r.height) return; const g = this.g, x = r.left - this.ox, y = r.top - this.oy, a = +s.opacity; if (a < .02) return; g.save(); g.globalAlpha *= a;
+        const raio = Math.min(parseFloat(s.borderTopLeftRadius) * (s.borderTopLeftRadius.endsWith("%") ? r.width / 100 : 1) || 0, r.width / 2, r.height / 2), forma = m => { g.beginPath(); g.roundRect(x + m, y + m, Math.max(0, r.width - m * 2), Math.max(0, r.height - m * 2), Math.max(0, raio - m)); };
+        if (s.backgroundColor !== "rgba(0, 0, 0, 0)") { g.fillStyle = s.backgroundColor; forma(0); g.fill(); } if (e === this.sobre) { g.fillStyle = "#ffffff26"; forma(0); g.fill(); } const b = parseFloat(s.borderTopWidth); if (b > 0 && s.borderTopStyle !== "none") { g.strokeStyle = s.borderTopColor; g.lineWidth = b; forma(b / 2); g.stroke(); } if (e.classList.contains("escreve")) { g.strokeStyle = "#f0bc5a"; g.lineWidth = 3; forma(2); g.stroke(); }
+        if (e.tagName === "IMG") { if (e.complete && e.naturalWidth) { forma(0); g.clip(); g.drawImage(e, x, y, r.width, r.height); } }
+        else if (e.tagName === "CANVAS") g.drawImage(e, x, y, r.width, r.height);
+        else if (e.tagName === "INPUT") { if (e.type === "range") { const k = (e.value - e.min) / (e.max - e.min || 1), m = y + r.height / 2; g.fillStyle = "#ffffff40"; g.beginPath(); g.roundRect(x, m - 4, r.width, 8, 4); g.fill(); g.fillStyle = "#f0bc5a"; g.beginPath(); g.roundRect(x, m - 4, r.width * k, 8, 4); g.fill(); g.beginPath(); g.arc(x + 10 + (r.width - 20) * k, m, 11, 0, 7); g.fill(); } else if (e.type !== "file") { g.beginPath(); g.rect(x, y, r.width, r.height); g.clip(); g.font = s.font; g.textBaseline = "middle"; g.fillStyle = e.value ? s.color : "#ffffff80"; g.fillText(e.value || e.placeholder, x + 14, y + r.height / 2); } }
+        else { if (/auto|scroll|hidden/.test(s.overflowY)) { g.beginPath(); g.rect(x, y, r.width, r.height); g.clip(); } for (const f of e.childNodes) if (f.nodeType === 1) this.no(f); else if (f.nodeType === 3 && f.data.trim()) this.letras(f, s); if (e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(s.overflowY)) { const h = r.height * e.clientHeight / e.scrollHeight; g.fillStyle = "#ffffff66"; g.beginPath(); g.roundRect(x + r.width - 7, y + r.height * e.scrollTop / e.scrollHeight, 5, h, 3); g.fill(); } }
+        g.restore();
+    }
+    /* cada palavra no lugar em que o navegador a pôs */
+    letras(n, s) { const g = this.g, o = document.createRange(), re = /\S+/g; g.font = s.font; g.fillStyle = s.color; g.textBaseline = "middle"; g.textAlign = "left"; let m; while ((m = re.exec(n.data))) { o.setStart(n, m.index); o.setEnd(n, m.index + m[0].length); const r = o.getBoundingClientRect(); if (r.width) g.fillText(s.textTransform === "uppercase" ? m[0].toUpperCase() : m[0], r.left - this.ox, r.top - this.oy + r.height / 2 + 1, r.width + 2); } }
+
+    /* ---------------- apontar, apertar, rolar e arrastar ---------------- */
+    ponto(p) { return { x: p.x * 1000 + L / 2, y: this.alt / 2 - p.y * 1000 }; }
+    raio(h) { if (!this.visivel || !this.alt) return null; const o = this.raiz.worldToLocal(v.copy(h.origem)), d = w.copy(h.aponta).applyQuaternion(q.copy(this.raiz.quaternion).invert()); if (d.z > -.04 || o.z < .02) return null; const t = -o.z / d.z, p = this.ponto({ x: o.x + d.x * t, y: o.y + d.y * t }); if (t > 6 || p.x < 0 || p.x > L || p.y < 0 || p.y > this.alt) return null; h.telaP = p; this.passar(p); return t; }
+    /* o dedo atravessou o vidro? */
+    tocar(h) { if (!this.visivel || !this.alt) return; const o = this.raiz.worldToLocal(v.copy(h.ponta)), p = this.ponto(o), dentro = p.x > 0 && p.x < L && p.y > 0 && p.y < this.alt && o.z > -.07 && o.z < .1, antes = this.dedo.get(h); if (!dentro) { this.dedo.delete(h); return; } h.pertoTela = true; this.passar(p); if (antes > .012 && o.z <= .012) { h.vibrar(.5, 30); this.clicar(this.em(p)); } this.dedo.set(h, o.z); }
+    em(p) {
+        const X = p.x + this.ox, Y = p.y + this.oy, dentro = (e) => { const r = e.getBoundingClientRect(); return X >= r.left && X <= r.right && Y >= r.top && Y <= r.bottom; }; let a = null; for (const e of this.el.querySelectorAll("button,input,a,#tv-topo")) { if (!e.getClientRects().length || !dentro(e)) continue; const c = e.closest("#painel section"); if (c && !dentro(c)) continue; a = e; } return a;
+    }
+    passar(p) { const e = this.em(p), s = e && e.id !== "tv-topo" ? e : null; this.passou = this.jogo.t; if (s !== this.sobre) { this.sobre = s; this.sujo = true; } }
+    clicar(e, p) { if (!e || e.disabled) return; this.jogo.som.clique(); if (e.tagName === "INPUT" && e.type !== "range") { if (e.type === "file") return; return this.teclar(e); } if (e.tagName === "BUTTON") e.click(); }
+    pegar(h) {
+        const p0 = { ...h.telaP }, e = this.em(p0), rola = this.el.querySelector("#painel section"); h.vibrar(.4, 25);
+        if (e && e.id === "tv-topo") { const d = this.raio(h) || .8, dq = this.raiz.position.clone().sub(v.copy(h.origem).addScaledVector(h.aponta, d)); this.arrasta = true; return { mexer: () => { this.raiz.position.copy(h.origem).addScaledVector(h.aponta, d).add(dq); this.raiz.position.y = Math.max(.5, this.raiz.position.y); this.encarar(); }, soltar: () => this.guardarLugar(), perdeu: () => { this.arrasta = false; } }; }
+        const range = e && e.type === "range", por = p => { const r = e.getBoundingClientRect(), k = Math.max(0, Math.min(1, (p.x + this.ox - r.left - 10) / (r.width - 20))); e.value = +e.min + k * (e.max - e.min); e.dispatchEvent(new Event("input", { bubbles: true })); this.sujo = true; }; if (range) por(p0); let y = p0.y, rolou = false;
+        return { mexer: () => { if (this.raio(h) === null) return; const p = h.telaP; if (range) return por(p); if (rola && !rolou && Math.abs(p.y - p0.y) > 16) rolou = true; if (rolou && rola) { rola.scrollTop += y - p.y; this.sujo = true; } y = p.y; }, soltar: () => { if (!range && !rolou) this.clicar(e); }, perdeu() { } };
+    }
+    guardarLugar() { this.arrasta = false; this.foi = this.jogo.jogador.pos.clone(); const P = this.jogo.partida; if (!P) return; this.lugares[P.classe.id] = P.paraLocal(this.raiz.position, v).toArray().map(x => +x.toFixed(3)); try { localStorage.setItem(GUARDA, JSON.stringify(this.lugares)); } catch (e) { } }
+    fimDoQuadro() { if (this.sobre && this.passou !== this.jogo.t) { this.sobre = null; this.sujo = true; } }
+}

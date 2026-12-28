@@ -10,16 +10,22 @@ const MODELO = "modelos/pessoa.glb", ANDA = { andar: 1.01, correr: 2.88 }, RAIO 
 const OSSOS = [{ d: ["Bip01_R_UpperArm", "Bip01_R_Forearm", "Bip01_R_Hand", "Bip01_R_Finger2"], e: ["Bip01_L_UpperArm", "Bip01_L_Forearm", "Bip01_L_Hand", "Bip01_L_Finger2"] }, { d: ["mixamorigRightArm", "mixamorigRightForeArm", "mixamorigRightHand", "mixamorigRightHandMiddle1"], e: ["mixamorigLeftArm", "mixamorigLeftForeArm", "mixamorigLeftHand", "mixamorigLeftHandMiddle1"] }];
 const a = new Vector3(), b = new Vector3(), q1 = new Quaternion(), q2 = new Quaternion(), giro = (d, k) => Math.atan2(Math.sin(d), Math.cos(d)) * k;
 
+/* vira o osso x para que o osso y fique na direção dir (mundo) */
+export function virarOsso(x, y, dir, forca = 1) { x.updateWorldMatrix(true, true); a.setFromMatrixPosition(x.matrixWorld); b.setFromMatrixPosition(y.matrixWorld).sub(a).normalize(); q1.setFromUnitVectors(b, dir); x.getWorldQuaternion(q2); q2.premultiply(q1); x.parent.getWorldQuaternion(q1).invert(); q2.premultiply(q1); if (forca < 1) x.quaternion.slerp(q2, forca); else x.quaternion.copy(q2); x.updateWorldMatrix(false, true); }
+/* mistura parado, andar e correr pela velocidade v; o passo acompanha o chão, sem patinar */
+export function misturar(A, v, dt, chao = true) { const andar = MathUtils.clamp(v / 1.1, 0, 1), corre = MathUtils.clamp((v - 2.1) / 1.4, 0, 1), k = 1 - Math.exp(-dt * 10), poe = (n, w) => A[n] && A[n].setEffectiveWeight(MathUtils.lerp(A[n].getEffectiveWeight(), w, k)); poe("parado", 1 - andar); poe("andar", andar * (1 - corre)); poe("correr", corre); if (A.andar) A.andar.setEffectiveTimeScale(chao ? MathUtils.clamp(v / ANDA.andar, .7, 2) : .15); if (A.correr) A.correr.setEffectiveTimeScale(chao ? MathUtils.clamp(v / ANDA.correr, .7, 1.7) : .15); }
+export const acharBracos = s => { const acha = n => s.getObjectByName(n), l = OSSOS.find(o => acha(o.d[0])); return l && { d: l.d.map(acha), e: l.e.map(acha) }; };
+
 export class Jogador {
     /* pos = pés; rumo = para onde a vista aponta (0 = -z); corpo.rotation.y = para onde o corpo aponta */
     constructor(jogo) { this.jogo = jogo; this.pos = new Vector3(0, 0, 0); this.rumo = 0; this.inclina = -.16; this.vel = new Vector3(); this.vy = 0; this.chao = true; this.corpo = new Group(); this.rig = new Group(); this.preso = false; this.pose = null; this.vista = new Vector3(); this.olha = null; this.alt = 0; this.dist = 3.1; }
     async montar(carregador) {
-        const { cena, camera } = this.jogo; this.rig.add(camera); cena.add(this.rig, this.corpo); const g = await carregador.loadAsync(MODELO); this.modelo = g.scene; this.corpo.add(g.scene); g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; for (const m of [].concat(o.material)) { m.envMapIntensity = .8; if (m.map) m.map.anisotropy = 8; } } });
+        const { cena, camera } = this.jogo; this.rig.add(camera); cena.add(this.rig, this.corpo); const g = await carregador.loadAsync(MODELO); this.modelo = g.scene; this.animacoes = g.animations; this.corpo.add(g.scene); g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; for (const m of [].concat(o.material)) { m.envMapIntensity = .8; if (m.map) m.map.anisotropy = 8; } } });
         this.mixer = new AnimationMixer(g.scene); this.anim = {}; for (const c of g.animations) { const k = this.mixer.clipAction(c); k.play(); k.setEffectiveWeight(c.name === "parado" ? 1 : 0); this.anim[c.name] = k; }
-        const acha = n => g.scene.getObjectByName(n), s = OSSOS.find(s => acha(s.d[0])); this.braco = s && { d: s.d.map(acha), e: s.e.map(acha) };
+        this.braco = acharBracos(g.scene);
     }
     /* vira o osso i do braço para que o próximo osso fique na direção dir (mundo) */
-    apontar(lado, i, dir, forca = 1) { const o = this.braco && this.braco[lado], x = o && o[i], y = o && o[i + 1]; if (!y) return; x.updateWorldMatrix(true, true); a.setFromMatrixPosition(x.matrixWorld); b.setFromMatrixPosition(y.matrixWorld).sub(a).normalize(); q1.setFromUnitVectors(b, dir); x.getWorldQuaternion(q2); q2.premultiply(q1); x.parent.getWorldQuaternion(q1).invert(); q2.premultiply(q1); if (forca < 1) x.quaternion.slerp(q2, forca); else x.quaternion.copy(q2); x.updateWorldMatrix(false, true); }
+    apontar(lado, i, dir, forca = 1) { const o = this.braco && this.braco[lado]; if (o && o[i + 1]) virarOsso(o[i], o[i + 1], dir, forca); }
     /* direção no mundo a partir do corpo: x = direita dele, y = cima, z = frente */
     frente(x, y, z, s = new Vector3()) { return s.set(-x, y, z).normalize().applyAxisAngle(Y, this.corpo.rotation.y); }
     maoDireita(s = new Vector3()) { const o = this.braco && this.braco.d; if (!o) return s.copy(this.pos).setY(this.pos.y + 1); s.setFromMatrixPosition(o[2].matrixWorld); a.setFromMatrixPosition(o[3].matrixWorld); return s.lerp(a, .75); }
@@ -36,11 +42,7 @@ export class Jogador {
         this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt; if (!this.preso) jogo.barrar(this.pos, RAIO); if (!this.chao) { this.vy -= 12 * dt; this.pos.y += this.vy * dt; if (this.pos.y <= piso && this.vy <= 0) { this.pos.y = piso; this.vy = 0; this.chao = true; } } else this.pos.y += (piso - this.pos.y) * (1 - Math.exp(-dt * 14));
         this.corpo.position.copy(this.pos); this.animar(dt); this.filmar(dt);
     }
-    /* mistura parado, andar e correr pela velocidade; o passo acompanha o chão, sem patinar */
-    animar(dt) {
-        const v = Math.hypot(this.vel.x, this.vel.z) + (this.passo || 0), A = this.anim, andar = MathUtils.clamp(v / 1.1, 0, 1), corre = MathUtils.clamp((v - 2.1) / 1.4, 0, 1), k = 1 - Math.exp(-dt * 10), poe = (n, w) => A[n] && A[n].setEffectiveWeight(MathUtils.lerp(A[n].getEffectiveWeight(), w, k)); poe("parado", 1 - andar); poe("andar", andar * (1 - corre)); poe("correr", corre);
-        if (A.andar) A.andar.setEffectiveTimeScale(this.chao ? MathUtils.clamp(v / ANDA.andar, .7, 2) : .15); if (A.correr) A.correr.setEffectiveTimeScale(this.chao ? MathUtils.clamp(v / ANDA.correr, .7, 1.7) : .15); this.mixer.update(dt); this.corpo.updateMatrixWorld(true); if (this.pose) this.pose(dt);
-    }
+    animar(dt) { misturar(this.anim, Math.hypot(this.vel.x, this.vel.z) + (this.passo || 0), dt, this.chao); this.mixer.update(dt); this.corpo.updateMatrixWorld(true); if (this.pose) this.pose(dt); }
     /* câmera atrás do ombro. Um bloco pode mandar na câmera: jogador.olha = { p, alvo } */
     filmar(dt) {
         const c = this.jogo.camera, ret = c.aspect < 1, k = this.primeira ? 1 : 1 - Math.exp(-dt * 12); this.primeira = false; this.rig.position.set(0, 0, 0); this.rig.rotation.set(0, 0, 0);

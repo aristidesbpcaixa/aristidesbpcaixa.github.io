@@ -44,8 +44,7 @@ export class Sinuca extends Partida {
         const taco = m2 => { const freixo = madeira("#cfa368", "#8a5c2c", { claro: "#ecd09a", verniz: .7, m: .5 }), cabo = madeira("#1d0d08", "#050201", { claro: "#5a2414", s: 5, verniz: 1, m: .3 }); m2.torno(liso(0x2f6fb0, .9), [[0, 0], [.0052, .0006], [.0061, .003], [.0061, .006]], 0, 0, 0, 16, PI / 2).torno(liso(0xf2ecdc, .3), [[.0062, .006], [.0064, .03]], 0, 0, 0, 16, PI / 2).torno(freixo, [[.0064, .03], [.0078, .4], [.0108, .82]], 0, 0, 0, 18, PI / 2).torno(lat, [[.0109, .82], [.0115, .822], [.0115, .836], [.0109, .838]], 0, 0, 0, 18, PI / 2).torno(cabo, [[.0109, .838], [.0142, 1.38]], 0, 0, 0, 18, PI / 2).torno(liso(0x101010, .8), [[.0143, 1.38], [.0148, 1.4], [.012, 1.42], [0, 1.422]], 0, 0, 0, 18, PI / 2); for (let i = 0; i < 4; i++) m2.caixa(lat, 0, 0, .9 + i * .012, .0232, .0232, .0015, 0, 0, 0, i * .4); return m2; };
         this.taco = taco(new Modelo()).pronto(); M.add(this.taco); const luz = (c, o = .8) => new MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false }), fita = (l, mat) => { const o = new Mesh(new PlaneGeometry(l, 1).rotateX(-PI / 2).translate(0, 0, .5), mat); o.visible = false; M.add(o); return o; };
         this.linha = fita(.0036, luz(0xffffff, .75)); this.mBoa = luz(0x58d08a, .95); this.mRuim = luz(0xff5a48, .95); this.linha2 = fita(.0056, this.mBoa); this.fant = new Mesh(new RingGeometry(R * .86, R, 32).rotateX(-PI / 2), luz(0xffffff)); this.mao = new Mesh(new RingGeometry(.05, .056, 40).rotateX(-PI / 2), luz(0xffd060)); M.add(this.fant, this.mao);
-        /* poste, placar e estante com tacos */
-        const l = this.posteJogo(1.45, 1.3, [[this.textoNivel(), () => this.trocarNivel()], ["EFEITO: " + EFEITO[0].toUpperCase(), () => this.trocarEfeito()]]); this.bNivel = l[0]; this.bEfeito = l[1];
+        /* placar e estante com tacos */
         const s = new Modelo(); s.caixa(esc, 1.45, .035, -.9, .3, .07, .56, .015).caixa(esc, 1.52, .95, -.9, .05, 1.85, .5, .012).caixa(mog, 1.44, .84, -.9, .13, .04, .5, .008).caixa(mog, 1.44, 1.22, -.9, .1, .04, .5, .008); s.pronto(this.raiz); for (let i = 0; i < 4; i++) { const t = taco(new Modelo()).pronto(); t.rotation.set(PI / 2, 0, 0); t.position.set(1.43, 1.49, -1.08 + i * .12); this.raiz.add(t); }
         this.quadro = new Quadro(.86, .3); this.quadro.position.set(1.49, 1.62, -.9); this.quadro.rotation.y = -PI / 2; this.raiz.add(this.quadro); new Modelo().caixa(mog, 0, 0, -.012, .92, .36, .02, .006).pronto(this.quadro);
         this.obstaculos.push([-LX - F, LX + F, -LZ - F, LZ + F], [1.28, 1.6, -1.2, -.6]); this.pintar();
@@ -54,7 +53,7 @@ export class Sinuca extends Partida {
         const J = this.J, on = J.b.map((p, i) => i && p ? i : 0).filter(Boolean), conta = i => { const g = J.g[i]; if (!g) return ""; const n = on.filter(b => tipo(b) === g).length; return NOME[g] + ", " + (n ? "faltam " + n : "falta a 8"); }, vez = J.fim !== null ? J.fim === 0 ? "Você venceu!" : "O computador venceu" : J.vez === 0 ? "Sua vez" : "Vez do computador";
         this.quadro.escrever(this.dentro ? [[vez, "#ffc860", 1.4], "Você: " + (conta(0) || "—"), "Computador: " + (conta(1) || "—")] : [["SINUCA", "#ffc860", 1.5], J.n && J.fim === null ? "Partida guardada" : "Mesa livre"]); if (this.dentro) this.jogo.placar({ titulo: vez, celas: [{ m: "Você", t: conta(0) || "—", agora: J.vez === 0 }, { m: "Computador", t: conta(1) || "—", agora: J.vez === 1 }] });
     }
-    trocarEfeito() { this.efeito = (this.efeito + 1) % 3; this.bEfeito.mudar("EFEITO: " + EFEITO[this.efeito].toUpperCase()); }
+    trocarEfeito() { this.efeito = (this.efeito + 1) % 3; }
 
     /* ---------------- partida ---------------- */
     get minha() { return this.dentro && this.J.fim === null && this.J.vez === 0 && !this.sim && !this.depois; }
@@ -71,10 +70,11 @@ export class Sinuca extends Partida {
     tacar(t) { this.dir = t.d; this.jogo.som.nota(900, 500, .05, "triangle", min(.25, .05 + t.v * .04)); this.sim = nova(this.J.b, t); this.sim.de = this.J.b[0].slice(); this.resto = 0; this.puxa = 0; this.dela = null; }
     concluir(S) {
         const J = this.J, eu = J.vez === 0, r = julgar(J, posicoes(S), evento(S)), quem = eu ? "" : "Computador: ", V = this.jogo; this.J = r.N; this.pintar(); V.salvar();
-        if (r.N.fim !== null) { const g = r.N.fim === 0; V.aviso((r.oito && r.N.fim !== J.vez ? (eu ? "Você" : "O computador") + " derrubou a 8 antes da hora. " : "A 8 caiu. ") + (g ? "Você venceu!" : "O computador venceu.") + (V.emVR ? " Aperte SAIR e JOGAR para outra." : "")); if (g) V.som.festa(); return; }
+        if (r.N.fim !== null) { const g = r.N.fim === 0; V.aviso((r.oito && r.N.fim !== J.vez ? (eu ? "Você" : "O computador") + " derrubou a 8 antes da hora. " : "A 8 caiu. ") + (g ? "Você venceu!" : "O computador venceu.")); if (g) V.som.festa(); return; }
         const n = r.caiu.length, tx = r.falta ? quem + "Falta: " + r.falta + "." : r.ganhou ? (eu ? "Você ficou" : "O computador ficou") + " com as " + NOME[r.ganhou] + "." : n ? quem + n + (n > 1 ? " bolas na caçapa." : " bola na caçapa.") + (r.segue && eu ? " Jogue de novo." : "") : ""; if (tx) V.aviso(tx); this.depois = tx ? 1.6 : .25;
     }
-    acoesPartida() { if (this.J.fim !== null) return [{ texto: "Jogar de novo", faz: () => this.iniciar(this.J.fim === 0 ? 0 : 1) }]; return [{ texto: this.decima ? "Ver de trás" : "Ver de cima", faz: () => { this.decima = !this.decima; } }, { texto: "Efeito: " + EFEITO[this.efeito], faz: () => this.trocarEfeito() }]; }
+    acoesPartida() { if (this.J.fim !== null) return [{ texto: "Jogar de novo", faz: () => this.iniciar(this.J.fim === 0 ? 0 : 1) }]; const e = { texto: "Efeito: " + EFEITO[this.efeito], faz: () => this.trocarEfeito() }; return this.jogo.emVR ? [e] : [{ texto: this.decima ? "Ver de trás" : "Ver de cima", faz: () => { this.decima = !this.decima; } }, e]; }
+    opcoes() { return [{ texto: this.textoNivel(), faz: () => this.trocarNivel() }, { texto: "Partida nova", faz: () => { if (this.dentro) this.iniciar(0); else { this.J = mesaNova(0); this.jogar(); } } }]; }
 
     /* ---------------- tela, teclado e câmera ---------------- */
     gira(a) { const c = Math.cos(a), s = Math.sin(a), d = this.dir; this.dir = norm2(d[0] * c - d[1] * s, d[0] * s + d[1] * c); }

@@ -21,8 +21,8 @@ export class Bau extends Bloco {
         this.obstaculos = [[-L / 2, L / 2, -P / 2, P / 2]]; this.aberto = false; this.k = 0; this.minis = this.jogo.catalogo.map((C, i, l) => { const m = cubinho(C); m.userData.lugar = lugarMini(i, l.length); m.visible = false; this.raiz.add(m); return { C, m }; });
     }
     acoes(p) { return Math.hypot(p.x, p.z) < 1.9 ? [{ texto: "Abrir o baú", faz: () => this.abrir() }] : []; }
-    abrir() {
-        this.aberto = true; this.jogo.som.nota(140, 220, .35, "sawtooth", .05); if (this.jogo.emVR) return; this.jogo.painel({ nome: "Baú", faz: cx => { for (const { C } of this.minis) { const n = this.jogo.quantos(C), b = document.createElement("button"); b.type = "button"; b.className = "cartao"; b.disabled = n >= C.limite; const f = document.createElement("img"); f.className = "ic"; f.alt = ""; f.src = this.jogo.retrato(C); b.append(f); for (const [t, c, x] of [ ["b", "", C.nome], ["span", "tx", C.descricao], ["span", "qt", "No mapa: " + n + " de " + C.limite]]) { const e = document.createElement(t); e.className = c; e.textContent = x; b.append(e); } aoTocar(b, () => { this.jogo.painel(null); this.jogo.levar(C); }); cx.append(b); } } });
+    abrir(lista = true) {
+        this.aberto = true; this.jogo.som.nota(140, 220, .35, "sawtooth", .05); if (!lista) return; this.jogo.painel({ nome: "Baú", faz: cx => { for (const { C } of this.minis) { const n = this.jogo.quantos(C), b = document.createElement("button"); b.type = "button"; b.className = "cartao"; b.disabled = n >= C.limite; const f = document.createElement("img"); f.className = "ic"; f.alt = ""; f.src = this.jogo.retrato(C); b.append(f); for (const [t, c, x] of [ ["b", "", C.nome], ["span", "tx", C.descricao], ["span", "qt", "No mapa: " + n + " de " + C.limite]]) { const e = document.createElement(t); e.className = c; e.textContent = x; b.append(e); } aoTocar(b, () => { this.jogo.painel(null); this.jogo.levar(C); }); cx.append(b); } } });
     }
     painelMudou(aberta) { if (!this.jogo.emVR) this.aberto = aberta; }
     tocado(r) { this.paraMundo(v.set(0, .4, 0), v); if (r.ray.origin.distanceTo(v) > 9 || !r.ray.intersectsSphere(new Sphere(v, .5))) return false; if (this.jogo.jogador.pos.distanceTo(this.raiz.position) > 3) { this.jogo.aviso("Chegue mais perto do baú."); return true; } this.abrir(); return true; }
@@ -33,6 +33,6 @@ export class Bau extends Bloco {
     pegar(h) {
         const p = new Vector3(); if (this.aberto) for (const o of this.minis.slice().sort((a, b) => a.m.getWorldPosition(v).distanceTo(h.pinca) - b.m.getWorldPosition(v).distanceTo(h.pinca))) { if (!o.m.visible) continue; o.m.getWorldPosition(p); if (h.pinca.distanceTo(p) < .17 || this.raioAte(h, p, .16)) { const l = this.jogo.levar(o.C); if (!l) return null; l.vr = h; const m = this.fora = cubinho(o.C); m.scale.setScalar(.45); this.jogo.cena.add(m); this.jogo.aviso("Segure, aponte para o chão e abra os dedos para soltar.");
             const fim = () => { m.removeFromParent(); this.fora = null; }; return { mexer: () => { m.position.copy(h.pinca); m.quaternion.identity(); }, soltar: () => { fim(); if (!this.jogo.soltar()) this.jogo.largar(); }, perdeu: () => { fim(); this.jogo.largar(); } }; } }
-        this.paraMundo(p.set(0, .42, 0), p); if (h.pinca.distanceTo(p) < .6 || !this.aberto && this.raioAte(h, p, .42)) { if (this.aberto) this.aberto = false; else this.abrir(); } return null;
+        this.paraMundo(p.set(0, .42, 0), p); if (h.pinca.distanceTo(p) < .6 || !this.aberto && this.raioAte(h, p, .42)) { if (this.aberto) this.aberto = false; else this.abrir(false); } return null;
     }
 }
