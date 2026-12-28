@@ -16,6 +16,8 @@ Jogo-base em three.js (WebGL + WebXR) para celular, PC (terceira pessoa) e Meta 
 
 - `nucleo/Botoes.js`: "Botões da tela" no Menu do celular (arrastar, tamanho, transparência, velocidade da mira, Padrão). Botão novo de tela entra em `PECAS` e em `GRUPOS`; o lugar de fábrica fica no `estilo.css`.
 
+- Loja da Meta: `app.html` (cópia da página, feita por `ferramentas/fazer_app.py` a cada versão), `nucleo/Loja.js` (abre direto no VR), `sw.js`, `manifest.webmanifest`, `icones/`, `privacidade.html`, `/.well-known/assetlinks.json` e `/.nojekyll` na raiz. Pacote: `io.github.aristidesbpcaixa.kitdeblocos`. Mudança só no jogo não precisa de APK novo. A chave e a senha de assinatura ficam com o dono, nunca aqui.
+
 ## Regras
 - Mira no celular: botão de tiro com `arrasta: true` gira a vista com o mesmo dedo. O tiro vai no centro da tela, com ajuda pequena; o coice sobe a vista e a pessoa compensa.
 - Tiro não machuca pessoas. Clarão do tiro fraco, nada piscando.

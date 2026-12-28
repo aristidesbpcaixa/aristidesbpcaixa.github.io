@@ -91,3 +91,6 @@ body:not(.vr) .abas{position:sticky;top:0;z-index:1;background:#1a2027;padding:8
 #editor .mini>.linha,#editor .mini>.faixa{display:none}#editor .mini .topo{margin:0}#editor .quadro.mini{width:min(290px,calc(100vw - 24px));padding:6px 10px;top:max(60px,calc(env(safe-area-inset-top) + 56px))}
 @media(orientation:landscape){#editor .quadro{top:max(4px,calc(50% - 134px))}#editor .quadro.mini{top:max(6px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));translate:none}}
 @media not all and (orientation:landscape){.cel.armado.acao:not(.vr) #lado{bottom:calc(var(--b) + 190px)}.cel:not(.armado):not(.vr) #balas{right:var(--r);bottom:calc(var(--b) + 82px)}}
+
+/* aplicativo da loja da Meta (nucleo/Loja.js): só VR, sem ligação para fora */
+.loja #entrada [data-modo=cel],.loja #entrada [data-modo=pc],.loja #entrada-pe a,.loja #bt-lista{display:none!important}
