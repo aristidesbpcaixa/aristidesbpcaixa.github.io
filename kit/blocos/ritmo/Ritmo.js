@@ -81,7 +81,7 @@ export class Ritmo extends Partida {
     opcoes() { return this.dentro && this.juntos.size && !this.atual.minha ? [{ texto: "Começar todos juntos", faz: () => { this.mandar({ k: "vai", m: this.atual.id, n: this.nivel }); this.comecar(); } }] : []; }
     receber(m, de) { super.receber(m, de); if (m.k === "vai" && this.dentro) { const o = this.todas.find(x => x.id === m.m && !x.minha); if (!o) return; this.musica = o.id; if (NIVEIS[m.n]) this.nivel = m.n; this.mudouMusica(); this.comecar(); this.jogo.aviso(this.jogo.amigos.nomeDe(de) + " começou para todos: " + o.nome + "."); } }
     mudouPontos() { this.kP = ""; this.pintar(); }
-    olhar() { const ret = this.jogo.camera.aspect < 1, d = this.distancia(1.35); this.camera(ret ? [0, 1.75, Math.max(1.0, d * .8)] : [0, 1.5, 1.15], ret ? [0, .5, -.75] : [0, .75, -1.6], 6); }
+    olhar() { const ret = this.jogo.camera.aspect < 1, d = this.distancia(1.35); this.camera(ret ? [0, 1.75, Math.max(1.0, d * .8)] : [0, 1.6, 1.5], ret ? [0, .5, -.75] : [0, .5, -1.2], 6); }
     acabou() { this.fase = "fim"; const p = this.total, r = p > this.recorde; if (r) this.recorde = p; this.jogo.aviso("Você fez " + numero(p) + " pontos, acertou " + Math.round(this.certas / this.notas.length * 100) + "% e chegou a " + this.melhor + " seguidos." + (r ? " É o seu recorde!" : "")); this.jogo.som.festa(); this.jogo.salvar(); this.pintar(); }
 
     /* VR: cada lâmina corta os cristais da sua cor */

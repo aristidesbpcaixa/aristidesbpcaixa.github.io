@@ -42,18 +42,19 @@ export class Batalha extends Partida {
     /* ---------------- partida ---------------- */
     aoComecar() {
         const J = this.jogo; this.vida = VIDA; this.caido = this.preso = 0; this.host = [...this.lutam].filter(([, l]) => l.host).map(([id]) => id)[0] || [...this.lutam.keys()].sort()[0] || null; this.mandar({ k: "entra", h: !this.host }); if (!J.emVR) { J.jogador.pose = dt => this.pose(dt); J.controles.luta = { tecla: (c, a) => this.tecla(c, a), clique: (b, a) => { if (b === 0) this.atira = a; if (b === 2) this.guarda = a; } }; } this.botoes(); if (!this.host) this.iniciar(); else J.aviso("Você entrou na batalha."); this.trocar(this.arma, true);
-        if (!this.host) J.aviso(J.emVR ? "Mão direita luta. Pinça ou gatilho da esquerda troca de arma." : J.controles.toque ? "Segure Atacar. Ele mira no mais perto do centro." : "Clique para prender o mouse. Botão esquerdo ataca, direito defende, Q troca de arma.");
+        if (!this.host) J.aviso(J.emVR ? "Mão direita luta. Pinça ou gatilho da esquerda troca de arma." : J.controles.toque ? "Segure o botão dourado para atacar. A mira busca o mais perto do centro." : "Clique para prender o mouse. Botão esquerdo ataca, direito defende, Q troca de arma.");
     }
     aoSair() { const J = this.jogo; this.fase = "fora"; this.mandar({ k: "sai" }); this.atira = this.guarda = false; J.controles.luta = null; J.controles.soltarMouse(); J.gatilhos(null); J.veu(0); J.jogador.preso = false; for (const k in this.armas) this.armas[k].visible = false; if (!this.lutam.size) this.zerar(); this.host = null; this.lamina = null; this.pintar(); }
     zerar() { for (const g of this.gs) this.sumir(g); this.magia.limpar(); this.onda = 0; }
-    botoes() { const J = this.jogo; J.gatilhos(J.emVR ? null : [{ texto: "Atacar", grande: true, aperta: () => this.atira = true, solta: () => this.atira = false }, { texto: "Trocar arma", aperta: () => this.trocar() }, { texto: "Defender", aperta: () => this.guarda = true, solta: () => this.guarda = false }]); }
+    botoes() { const J = this.jogo; J.gatilhos(J.emVR ? null : [{ texto: "Atacar", icone: this.icone, aperta: () => this.atira = true, solta: () => this.atira = false }, { texto: "Trocar arma", icone: "troca", aperta: () => this.trocar() }, { texto: "Defender", icone: "escudo", aperta: () => this.guarda = true, solta: () => this.guarda = false }]); }
+    get icone() { return this.arma === "espada" ? "espada" : "laser"; }
     iniciar() { this.zerar(); this.vida = VIDA; this.caido = this.preso = 0; this.jogo.veu(0); this.jogo.jogador.preso = false; this.fase = "pausa"; this.t = 3; this.mandar({ k: "v", v: VIDA }); this.pintar(); }
     acoesPartida() { return this.fase === "ganhou" || this.fase === "perdeu" ? [{ texto: "Lutar de novo", faz: () => this.outra() }] : []; }
     outra() { this.host = null; this.mandar({ k: "nova" }); this.iniciar(); }
     opcoes() { return [{ texto: "Arma: " + this.nomeArma(this.arma), faz: () => this.trocar() }, { texto: this.textoNivel(), faz: () => this.trocarNivel() }]; }
     nomeArma(k) { return k === "espada" ? "Espada" : CARTUCHOS[k].nome; }
     tecla(c, a) { const i = ["Digit1", "Digit2", "Digit3", "Digit4"].indexOf(c); if (i >= 0 || c === "KeyQ") { if (a) this.trocar(i >= 0 ? ARMAS[i] : undefined); return true; } return false; }
-    trocar(k = ARMAS[(ARMAS.indexOf(this.arma) + 1) % 4], calado) { this.arma = k; this.cd = max(this.cd, .2); this.golpe = 0; this.lamina = null; if (!calado) { this.jogo.som.clique(); this.jogo.aviso(this.nomeArma(k) + "."); this.jogo.salvar(); } }
+    trocar(k = ARMAS[(ARMAS.indexOf(this.arma) + 1) % 4], calado) { this.arma = k; this.cd = max(this.cd, .2); this.golpe = 0; this.lamina = null; if (this.dentro) this.jogo.trocarIcone(0, this.icone); if (!calado) { this.jogo.som.clique(); this.jogo.aviso(this.nomeArma(k) + "."); this.jogo.salvar(); } }
     get pausada() { return this.dentro && !this.jogo.emVR && this.jogo.painelAberto && !this.lutam.size; }
     pintar() {
         if (!this.q) return; const N = NV[this.nivel].ondas.length, n = this.vivos.filter(g => g.est !== "cai").length, f = this.fase, t = f === "ganhou" ? "Vitória!" : f === "perdeu" ? "Os guardiões venceram" : f === "fora" ? "RUÍNA DOS GUARDIÕES" : this.caido > 0 ? "Você volta em " + Math.ceil(this.caido) : f === "pausa" ? "Onda " + min(N, this.onda + 1) + " de " + N + " em " + max(1, Math.ceil(this.t)) : "Onda " + this.onda + " de " + N + " · faltam " + n;
@@ -63,6 +64,8 @@ export class Batalha extends Partida {
     /* ---------------- lugares ---------------- */
     cabecaMinha(s = new Vector3()) { const J = this.jogo; if (J.emVR) return this.paraLocal(J.camera.getWorldPosition(s), s); return this.paraLocal(s.copy(J.jogador.pos).setY(J.jogador.pos.y + 1.62), s); }
     pessoas() { const l = this.dentro && !this.caido ? [{ eu: true, p: this.cabecaMinha() }] : []; for (const [id, o] of this.lutam) if (o.vida > 0) { const c = this.jogo.amigos.cabeca(id); if (c) l.push({ id, p: this.paraLocal(c, new Vector3()) }); } return l; }
+    /* colunas altas: a câmera chega mais perto em vez de ficar atrás delas */
+    get muros() { return this.obstaculos.filter((o, i) => i < 4 || i > 14 && i < 17).map(o => [...o, 3.4]); }
     solido(p) { return this.obstaculos.some(([a, b, c, d], i) => p.x > a && p.x < b && p.z > c && p.z < d && p.y < (i < 4 || i > 14 && i < 17 ? 3.4 : .85)); }
     ve(a, b) { const n = Math.ceil(a.distanceTo(b) / .2), p = new Vector3(); for (let i = 1; i < n; i++) if (this.solido(p.lerpVectors(a, b, i / n))) return false; return true; }
 

@@ -52,10 +52,14 @@ export class Jogador {
     }
     animar(dt) { misturar(this.anim, Math.hypot(this.vel.x, this.vel.z) + (this.passo || 0), dt, this.chao); this.mixer.update(dt); this.corpo.updateMatrixWorld(true); if (this.pose) this.pose(dt); if (this.monta && this.monta.pose) this.monta.pose(dt); }
     /* câmera atrás do ombro. Um bloco pode mandar na câmera: jogador.olha = { p, alvo } */
+    /* até onde a câmera pode ir para trás sem entrar num muro */
+    livre(p, dir, d) {
+        let r = d; for (const B of this.jogo.blocos) { const L = B.muros; if (!L) continue; const o = B.paraLocal(p, new Vector3()), f = B.direcaoLocal(dir, new Vector3()); for (const [x0, x1, z0, z1, h] of L) { let a = 0, b = r; for (const [q, w, m, n] of [[o.x, f.x, x0 - .12, x1 + .12], [o.z, f.z, z0 - .12, z1 + .12], [o.y, f.y, -1, h]]) { if (Math.abs(w) < 1e-6) { if (q < m || q > n) b = -1; continue; } const s = (m - q) / w, t = (n - q) / w; a = Math.max(a, Math.min(s, t)); b = Math.min(b, Math.max(s, t)); } if (a <= b && a > .05) r = Math.min(r, a); } } return Math.max(.7, r);
+    }
     filmar(dt) {
         const c = this.jogo.camera, ret = c.aspect < 1, k = this.primeira ? 1 : 1 - Math.exp(-dt * 12); this.primeira = false; this.rig.position.set(0, 0, 0); this.rig.rotation.set(0, 0, 0);
         if (this.olha) { const s = 1 - Math.exp(-dt * (this.olha.k || 4)); c.position.lerp(this.olha.p, s); this.vista.lerp(this.olha.alvo, s); c.lookAt(this.vista); return; }
-        const M = this.monta, d = this.dist * (ret ? 1.12 : 1) + (M ? 2.2 : 0); b.set(this.pos.x, this.pos.y + (M ? 2.1 : 1.45), this.pos.z); a.set(M ? 0 : ret ? .22 : .5, 0, 0).applyAxisAngle(Y, this.rumo); b.add(a); this.vista.lerp(b, this.jogo.t < .5 ? 1 : k); a.set(0, 0, 1).applyAxisAngle(new Vector3(1, 0, 0), this.inclina).applyAxisAngle(Y, this.rumo); c.position.copy(this.vista).addScaledVector(a, d); if (c.position.y < .25) c.position.y = .25; c.lookAt(this.vista);
+        const M = this.monta, d = this.dist * (ret ? 1.12 : 1) + (M ? 2.2 : 0); b.set(this.pos.x, this.pos.y + (M ? 2.1 : 1.45), this.pos.z); a.set(M ? 0 : ret ? .22 : .5, 0, 0).applyAxisAngle(Y, this.rumo); b.add(a); this.vista.lerp(b, this.jogo.t < .5 ? 1 : k); a.set(0, 0, 1).applyAxisAngle(new Vector3(1, 0, 0), this.inclina).applyAxisAngle(Y, this.rumo); const q = this.livre(this.vista, a, d); this.dCam = this.dCam === undefined || q < this.dCam ? q : Math.min(q, this.dCam + dt * 5); c.position.copy(this.vista).addScaledVector(a, Math.min(d, this.dCam)); if (c.position.y < .25) c.position.y = .25; c.lookAt(this.vista);
     }
     /* VR: dedão + dedo médio leva para onde a mão aponta, dedão + anelar leva para trás; no controle, alavanca esquerda anda e a direita gira */
     teleportar(p) { if (this.viagem || this.preso) return; this.viagem = { p: p.clone(), t: 0, foi: false }; this.jogo.som.nota(520, 780, .14, "sine", .09); }

@@ -10,6 +10,7 @@
      async montar()                               cria as malhas dentro de this.raiz
      animar(dt, t)                                a cada quadro
      acoes(p)                                     botões para quem está em p (lugar da pessoa nas medidas do bloco): [{ texto, faz }]
+     muros                                        [x0, x1, z0, z1, altura] o que tampa a câmera (ela chega mais perto)
      obstaculos, pisos                            [x0, x1, z0, z1] onde não se anda · [x0, x1, z0, z1, altura] onde se sobe
      pegar(mao)                                   no VR: devolve { mexer(mao, dt), soltar(mao) } se a mão pegou algo, senão null
      opcoes()                                     mais botões, menos usados (nível, partida nova): no VR aparecem na tela do jogo; no celular e no PC, atrás de "Opções"
