@@ -128,7 +128,7 @@ function comprimirImagem(arq, maxW, maxH, qualidade) {
 }
 /* Vai no backup: Fontes, configurações, personagem (reg. 13), xadrez (reg. 12) e o texto da conversa atual. Não vai: chaves de IA, vídeos, fotos e áudios. */
 window.BackupLocal = {
-    async montar() { return { jogo: "salamagia", versao: 2, config: catalogoAtual.config, fontes: await lerTabela("contexto"), personagem: await regLer(13) || null, xadrez: await regLer(12) || null, dama: await regLer(17) || null, armas: JM.opcoes.armas.bau, flora: JM.opcoes.flora, arena: JM.opcoes.arena, mochila: JM.opcoes.mochila, campos: JM.opcoes.campos, corrida: JM.opcoes.corrida, conversa: window.agenteConversa ? await window.agenteConversa.exportar() : [] }; },
+    async montar() { return { jogo: "salamagia", versao: 2, config: catalogoAtual.config, fontes: await lerTabela("contexto"), personagem: await regLer(13) || null, xadrez: await regLer(12) || null, dama: await regLer(17) || null, armas: JM.opcoes.armas.bau, flora: JM.opcoes.flora, arena: JM.opcoes.arena, mochila: JM.opcoes.mochila, campos: JM.opcoes.campos, pocoes: JM.opcoes.pocoes, corrida: JM.opcoes.corrida, conversa: window.agenteConversa ? await window.agenteConversa.exportar() : [] }; },
     async mesclar(texto) {
         const j = JSON.parse(texto); if (!j || j.jogo !== "salamagia") throw new Error("Este backup não é da Sala de Magia.");
         const ja = new Set((await lerTabela("contexto")).map(f => f.titulo + "|" + f.conteudo)); let n = 0;
@@ -142,6 +142,7 @@ window.BackupLocal = {
         /* armas mágicas e nível do Desafio (mod_35 e mod_36): soma, sem repetir */
         if (Array.isArray(j.armas) && j.armas.length) { const a = JM.opcoes.armas, tem = new Set(a.bau.map(x => x.id)), novas = j.armas.filter(x => x && !tem.has(x.id)); if (novas.length) { const n0 = a.bau.length; JM.opcao("armas", { mao: a.mao, bau: a.bau.concat(novas) }); const q = JM.opcoes.armas.bau.length - n0; if (q) mais.push(q + " arma(s) mágica(s)"); } } if (+j.flora > JM.opcoes.flora) { JM.opcao("flora", +j.flora); mais.push("níveis do Desafio"); } { const v = Math.min(3, Math.floor(+(j.arena && typeof j.arena === "object" ? j.arena.vencido : j.arena)) || 0); if (v > JM.opcoes.arena) { JM.opcao("arena", v); mais.push("níveis do duelo"); } }
         if (j.corrida && typeof j.corrida === "object") { const a = JM.opcoes.corrida, t = [a.tempo, j.corrida.tempo].filter(n => n > 0); JM.opcao("corrida", Object.assign({}, t.length ? { tempo: Math.min(...t) } : {}, { vitorias: Math.max(a.vitorias || 0, +j.corrida.vitorias || 0) })); }
+        if (j.pocoes && typeof j.pocoes === "object") { const m = Object.assign({}, JM.opcoes.pocoes); for (const c in j.pocoes) if (j.pocoes[c] > (m[c] || 0)) m[c] = j.pocoes[c]; JM.opcao("pocoes", m); }
         if (j.campos && typeof j.campos === "object") { const m = Object.assign({}, JM.opcoes.campos); for (const c in j.campos) if (j.campos[c] > (m[c] || 0)) m[c] = j.campos[c]; JM.opcao("campos", m); }
         /* mochila: fica a maior quantidade de cada coisa */
         if (j.mochila && typeof j.mochila === "object") { const m = Object.assign({}, JM.opcoes.mochila); let q = 0; for (const c in j.mochila) if (j.mochila[c] > (m[c] || 0)) { m[c] = j.mochila[c]; q++; } if (q) { JM.opcao("mochila", m); mais.push("mochila"); } }

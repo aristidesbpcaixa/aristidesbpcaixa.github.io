@@ -57,8 +57,8 @@
         { id: "basquete", p: [6.8, -8.15], r: 3, t: () => JM.basquete.texto(), faz: () => JM.basquete.usar() },
         { id: "ritmo", p: [(JM.PISTAS_RITMO[0] + JM.PISTAS_RITMO[1]) / 2, 6.1], r: 2.9, t: () => JM.neon.texto(), faz: () => JM.neon.usar() },
         { id: "espelho", p: [JM.ESPELHO.x, JM.ESPELHO.z - 1.9], r: 2, t: "Mudar a aparência", faz: () => JM.espelho.usar() },
-        /* ainda só com o aviso: trocar por { p, r, t, faz } quando ficar pronto */
-        ...[["Forja", -7.4, 9.1, 1.9], ["Laboratório", -2.75, 8.2, 2.4]].map(([n, x, z, r]) => ({ p: [x, z], r, t: n, faz: () => JM.aviso(n + ": em desenvolvimento.") }))
+        { id: "forja", p: [-7, 8.4], r: 2.2, t: "Usar a forja", faz: () => JM.oficinas.abrir("forja") },
+        { id: "laboratorio", p: [-2.75, 8.2], r: 2.4, t: "Preparar poções", faz: () => JM.oficinas.abrir("laboratorio") }
     ];
     const DUELAR = { id: "arena", t: "Duelo de feitiços", faz: () => JM.tela.jogo("arena") };
     const ENTRAR = { id: "porta", t: "Entrar no castelo", faz: () => JM.cenarios.ir("circulo") };

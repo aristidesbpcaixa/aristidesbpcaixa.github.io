@@ -341,3 +341,6 @@
 #lug-sobre{margin-top:14px!important;font-weight:400;font-size:16px}#tela-cinema>.fila{margin-bottom:12px}#cine-login .ok{min-height:52px}#cine-login .aj{margin:0 0 8px!important}
 
 #ar-feiticos p{margin:0 0 6px}
+/* forja e laboratório (mod_46) */
+#lug-oficina .dito{min-height:1.4em;margin:0 0 10px;font-size:17px;color:#f5d27a}#lug-oficina .custo{display:flex;flex-wrap:wrap;gap:6px;font-size:15px;font-weight:700}#lug-oficina .custo span{padding:3px 8px;border-radius:3px;background:#34323a;color:#bfe8b4}#lug-oficina .custo .falta{color:#ffb0a0}
+#lug-oficina button:disabled{opacity:.45}#lug-oficina .niveis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}#lug-oficina .niveis button{min-height:50px}

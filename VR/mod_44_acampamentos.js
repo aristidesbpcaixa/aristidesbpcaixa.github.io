@@ -110,7 +110,7 @@
     /* BLOCO 5: COMEÇAR E ACABAR                       */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     function despertar(c) { if (c.fase !== "dorme" || !c.solo) return; povoar(c); c.fase = "luta"; c.dono = null; c.vazio = 0; for (const e of c.I) if (e.est === "parado") { troca(e, "anda"); e.pausa = entre(.6, 1.6); } SONS.chefe(); JM.aviso(c.I.length > 1 ? "Os bichos " + c.dos + " viram você!" : c.chefe + " acordou!"); entrar(c); }
-    function entrar(c) { if (atual === c) return; atual = c; vida = VIDA; caido = lento = protege = acertos = 0; A.cheiaGuarda(); gid("bat").querySelector("b").textContent = c.chefe; gid("bat-ferros").querySelectorAll(".barra").forEach(b => b.hidden = true); gid("bat-amigos").textContent = ""; marca = ""; tela(); }
+    function entrar(c) { if (atual === c) return; atual = c; vida = VIDA; caido = lento = acertos = 0; protege = JM.oficinas.comecou(); A.cheiaGuarda(); gid("bat").querySelector("b").textContent = c.chefe; gid("bat-ferros").querySelectorAll(".barra").forEach(b => b.hidden = true); gid("bat-amigos").textContent = ""; marca = ""; tela(); }
     function largar() { if (!atual) return; atual = null; if (caido > 0) JM.preso = false; caido = lento = protege = 0; vida = VIDA; JM.ritmo = 1; gid("bat").querySelector("b").textContent = "Flora"; JM.batalha.mostrar(); tela(); }
     const tela = () => { gid("bat").hidden = !atual; document.body.classList.toggle("lutando", !!atual); A.mostrar(); if (JM.menu.atualizar) JM.menu.atualizar(); };
     function dormir(c) { c.fase = "dorme"; c.dono = null; c.aberto = 0; c.ganhou = false; povoar(c); if (atual === c) largar(); }
@@ -151,7 +151,7 @@
     function levar(dano, de, gelo, e) {
         const c = atual; if (!c || caido > 0 || JM.cavalos.montado) return ""; for (const s of ["left", "right"]) JM.pulso(s, .8, 90); const p = olho(), f = frente(), w = norm([de[0] - p[0], 0, de[2] - p[2]]);
         if (A.defendendo && dot(norm([f[0], 0, f[2]]), w) > .2 && A.aparar(dano)) { const s = A.escudo; explodir(add(p, add(mul(w, .5), [0, -.3, 0])), 0x9ad8ff, 8); if (A.poder(s, "folego")) vida = min(VIDA, vida + 4); if (e) { const m = { a: "h", c: c.k, i: e.i, d: A.poder(s, "espinho") ? Math.round(dano * .8) : 1 }; if (A.poder(s, "brasa")) m.f = 1; if (A.poder(s, "geada")) m.g = 1; if (m.d > 1 || m.f || m.g) { if (sou(c)) ferir(c, m); else manda(m); } } return "escudo"; }
-        if (protege > 0) { const q = min(protege, dano); protege -= q; dano -= q; explodir(add(p, mul(w, .4)), 0x58b6ff, 8); if (dano <= 0) return ""; } vida -= dano; JM.batalha.doer(); SONS.leva(); if (navigator.vibrate && JM.opcoes.vibrar) try { navigator.vibrate(60); } catch (x) { } if (gelo) { lento = 2; JM.aviso("Você ficou lento com o gelo!"); }
+        if (protege > 0) { const q = min(protege, dano); protege -= q; dano -= q; explodir(add(p, mul(w, .4)), 0x58b6ff, 8); if (dano <= 0) return ""; } vida = JM.oficinas.leva(vida, dano); JM.batalha.doer(); SONS.leva(); if (navigator.vibrate && JM.opcoes.vibrar) try { navigator.vibrate(60); } catch (x) { } if (gelo) { lento = 2; JM.aviso("Você ficou lento com o gelo!"); }
         if (vida <= 0) { vida = 0; caido = 2.4; lento = 0; A.soltar(); A.defender(false); JM.preso = true; } return "";
     }
     /* o golpe de e chega agora: estou no alcance? Quem pula escapa da pancada do golem no chão */

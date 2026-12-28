@@ -1,7 +1,7 @@
 /* =====================================================================
    salamagia — mod_42_coleta.js
    Coleta na área externa: minério na mina, cogumelos no bosque, ervas no jardim, plantas de água e peixes no lago. Tudo vai para a mochila
-   (opção "mochila", neste aparelho, sem senha), que aparece em ☰ > Inventário. As oficinas do castelo vão usar isto.
+   (opção "mochila", neste aparelho, sem senha), que aparece em ☰ > Inventário. A forja e o laboratório (mod_46) usam isto.
    - Fora do VR: chegar perto e tocar no botão. No VR: tocar com a mão, ou apontar e fazer a pinça / apertar o gatilho.
    - Minério pede três golpes. O que foi colhido volta depois de VOLTA segundos. Cada jogador colhe o seu: nada é mandado aos amigos.
    - Pesca: na ponta do píer. Lança, espera a boia afundar e puxa enquanto ela está no fundo.
@@ -22,7 +22,7 @@
     };
     /* ---- mochila ---- */
     const tem = () => JM.opcoes.mochila, guardar = (t, n = 1) => { const m = Object.assign({}, tem()); m[t] = min(999, (m[t] || 0) + n); JM.opcao("mochila", m); JM.aviso(TIPOS[t][1] + " " + TIPOS[t][0] + " na mochila (" + m[t] + ")."); };
-    function listar() { const cx = gid("arm-mochila"); if (!cx) return; cx.textContent = ""; const l = Object.keys(TIPOS).filter(t => tem()[t]); if (!l.length) { const p = document.createElement("p"); p.className = "aj"; p.textContent = "Vazia. Colha cogumelos, minério, ervas e peixes na área externa."; cx.append(p); } for (const t of l) { const s = document.createElement("span"); s.textContent = TIPOS[t][1] + " " + TIPOS[t][0] + ": " + tem()[t]; cx.append(s); } }
+    function listar() { const cx = gid("arm-mochila"); if (!cx) return; cx.textContent = ""; const l = Object.keys(TIPOS).filter(t => tem()[t]); if (!l.length) { const p = document.createElement("p"); p.className = "aj"; p.textContent = "Vazia. Colha cogumelos, minério, ervas e peixes na área externa."; cx.append(p); } for (const x of JM.oficinas ? JM.oficinas.resumo() : []) { const s = document.createElement("span"); s.textContent = "🧪 " + x; cx.append(s); } for (const t of l) { const s = document.createElement("span"); s.textContent = TIPOS[t][1] + " " + TIPOS[t][0] + ": " + tem()[t]; cx.append(s); } }
     function som(f, ate, d, tipo, g) { const a = JM.ia.som(); if (!a || a.state !== "running") return; const t = a.currentTime, o = a.createOscillator(), v = a.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(ate, t + d); v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(v).connect(a.destination); o.start(t); o.stop(t + d + .02); }
     function colher(o) {
         if (!o || o.falta > 0) return; o.bate = .25; if (MINERIO.includes(o.t) && ++o.golpes < 3) { som(900 + 160 * o.golpes, 300, .16, "square", .06); JM.aviso("Mais " + (3 - o.golpes) + (3 - o.golpes > 1 ? " golpes." : " golpe.")); return; }
@@ -50,6 +50,6 @@
     JM.registrar("coleta", 94, async function () {
         const m = {}; for (const o of ONDE) o.it = JM.adicionar(m[o.t] || (m[o.t] = JM.mesh(FAZ(o.t))), trs([o.x, 0, o.z]), { nome: "coleta", cen: "fora" });
         boia = JM.adicionar(JM.mesh(b => { b.mat(0xc83a30, .5).ball([0, 0, 0], .09, 10); b.mat(0xf0ece0, .5).cyl([0, .05, 0], [0, .2, 0], .02, .015, 6); }), null, { nome: "boia", cen: "fora", oculto: true }); fio = JM.adicionar(JM.mesh(b => b.mat(0xe8e4d8, .6).cyl([0, 0, 0], [0, 0, -1], .004, .004, 4, 0)), null, { nome: "boia", cen: "fora", oculto: true });
-        document.addEventListener("jogo:opcao", e => { if (e.detail === "mochila") listar(); }); listar(); JM.ganchos.push(animar);
+        document.addEventListener("jogo:opcao", e => { if (e.detail === "mochila" || e.detail === "pocoes") listar(); }); listar(); JM.ganchos.push(animar);
     });
 })();

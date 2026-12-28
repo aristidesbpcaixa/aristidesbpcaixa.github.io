@@ -110,7 +110,7 @@
     }
     function entrar() { const c = convite; if (!c) return; if (!A.ativa) { JM.aviso("Pegue uma arma na parede ao lado da forja para entrar na luta."); A.abrir(); return; } convite = null; nivel = c.n; dono = c.id; outros.clear(); outros.set(c.id, { n: JM.amigos.nomeDe(c.id), v: VIDA }); iniciar(); manda({ a: "entra" }); }
     function iniciar() {
-        medir(); JM.tela.menu(false); JM.tela.esconder(true); JM.ia.som(); const j = JM.menu.jogoAtual(); if (j && !j.amigo) j.sair(); JM.cam.fixa = null; JM.prof.mesas = {}; const P = JM.PROF_LUGAR, N = NIVEIS[nivel]; fase = "conta"; t0 = 4.4; vida = ultV = VIDA; caido = preso = protege = acertos = bravo = dor = 0; lento = 1; drop = null; premio.oculto = raioLuz.oculto = true;
+        medir(); JM.tela.menu(false); JM.tela.esconder(true); JM.ia.som(); const j = JM.menu.jogoAtual(); if (j && !j.amigo) j.sair(); JM.cam.fixa = null; JM.prof.mesas = {}; const P = JM.PROF_LUGAR, N = NIVEIS[nivel]; fase = "conta"; t0 = 4.4; vida = ultV = VIDA; caido = preso = acertos = bravo = dor = 0; protege = JM.oficinas.comecou(); lento = 1; drop = null; premio.oculto = raioLuz.oculto = true;
         I = [{ i: 0, v: N.vida, m: N.vida, x: P[0], z: P[2], g: PI, est: "anda", t: 0, n: 0, gelo: 0, fogo: 0, fogoD: 0, brilho: 0, esc: 0, escV: 0, pensa: 1.2, lado: 1, tipo: "faisca", perto: 0 }, ferro(1), ferro(2)]; tChama = 0; for (const v of voos) v.vivo = false;
         JM.prof.bruxa = true; JM.prof.chega = 0; JM.prof.ausente = false; SONS.chama(); A.sacar(true); A.cheiaGuarda(); JM.menu.fechar(); JM.tela.mudou(); mostrar(); A.mostrar(); falar("comeca", true);
     }
@@ -170,7 +170,7 @@
     function levar(dano, de, tipo, e) {
         if (fase !== "luta" || caido > 0) return ""; for (const s of ["left", "right"]) JM.pulso(s, .8, 90); dano *= NIVEIS[nivel].forca; const p = olho(), f = frente(), w = norm([de[0] - p[0], 0, de[2] - p[2]]);
         if (A.defendendo && dot(norm([f[0], 0, f[2]]), w) > .2 && A.aparar(dano)) { const s = A.escudo; explodir(add(p, add(mul(w, .5), [0, -.3, 0])), 0x9ad8ff, 8); if (A.poder(s, "folego")) vida = min(VIDA, vida + 4); if (e) { const m = { a: "h", i: e.i, d: A.poder(s, "espinho") ? Math.round(dano * .8) : 1 }; if (A.poder(s, "brasa")) m.f = 1; if (A.poder(s, "geada")) m.g = 1; if (m.d > 1 || m.f || m.g) { if (sou()) ferir(m, null); else manda(m, dono); } } return "escudo"; }
-        if (protege > 0) { const q = min(protege, dano); protege -= q; dano -= q; explodir(add(p, mul(w, .4)), 0x58b6ff, 8); if (dano <= 0) return ""; } vida -= dano; dor = 1; SONS.leva(); if (navigator.vibrate && JM.opcoes.vibrar) try { navigator.vibrate(60); } catch (x) { } if (tipo === "gelo") { preso = 2; JM.aviso("Você ficou lento com o gelo!"); } if (sou()) falar("acerta");
+        if (protege > 0) { const q = min(protege, dano); protege -= q; dano -= q; explodir(add(p, mul(w, .4)), 0x58b6ff, 8); if (dano <= 0) return ""; } vida = JM.oficinas.leva(vida, dano); dor = 1; SONS.leva(); if (navigator.vibrate && JM.opcoes.vibrar) try { navigator.vibrate(60); } catch (x) { } if (tipo === "gelo") { preso = 2; JM.aviso("Você ficou lento com o gelo!"); } if (sou()) falar("acerta");
         if (vida <= 0) { vida = 0; caido = CAIDO; preso = 0; A.soltar(); A.defender(false); JM.preso = true; JM.cam.fixa = .5; SONS.leva(); if (outros.size) JM.aviso("Você caiu! Volta em " + CAIDO + " segundos, se alguém ficar de pé."); } return "";
     }
     /* o golpe do inimigo e chega agora: estou na frente dele? */
