@@ -14,6 +14,8 @@ Jogo-base em three.js (WebGL + WebXR) para celular, PC (terceira pessoa) e Meta 
 
 - `modelos/sons/`: tiros e peças gravados (CC0), feitos por `ferramentas/fazer_tiros.py`. `Som.gravado(nome, volume, espera, perto)` toca; sem o arquivo, vale o som feito na hora.
 
+- `nucleo/Botoes.js`: "Botões da tela" no Menu do celular (arrastar, tamanho, transparência, velocidade da mira, Padrão). Botão novo de tela entra em `PECAS` e em `GRUPOS`; o lugar de fábrica fica no `estilo.css`.
+
 ## Regras
 - Mira no celular: botão de tiro com `arrasta: true` gira a vista com o mesmo dedo. O tiro vai no centro da tela, com ajuda pequena; o coice sobe a vista e a pessoa compensa.
 - Tiro não machuca pessoas. Clarão do tiro fraco, nada piscando.
