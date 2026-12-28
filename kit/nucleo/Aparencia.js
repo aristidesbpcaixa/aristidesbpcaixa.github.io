@@ -8,8 +8,8 @@
    As contas da pintura rodam em segundo plano (rosto/oficina.js). O modelo original nunca é mexido: jogador.molde.
    ===================================================================== */
 import { BufferAttribute, BufferGeometry, DataTexture, Mesh, Group, MeshStandardMaterial, SRGBColorSpace, LinearFilter, LinearMipmapLinearFilter, DoubleSide, Color } from "three";
-import { REF, PELE, OLHOS as OLHO, CABELO } from "kit/rosto/aristides"; import * as R from "kit/rosto/montar"; import { fazerCabelo, fazerBarba, materialCabelo, fazerBone, fazerOculos, ESTILOS, OCULOS } from "kit/rosto/cabelo"; import { MAOS } from "kit/MaoControle";
-const GUARDA = "kitblocos_eu", hex = l => l.split(" ").map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), C = R.RECORTE, MEIA = C.a / 2;
+import { REF, MOLDE, PELE, OLHOS as OLHO, CABELO } from "kit/rosto/aristides"; import * as R from "kit/rosto/montar"; import { fazerCabelo, fazerBarba, materialCabelo, fazerBone, fazerOculos, ESTILOS, OCULOS } from "kit/rosto/cabelo"; import { MAOS } from "kit/MaoControle";
+const GUARDA = "kitblocos_eu", GMOLDE = "kitblocos_molde", CRIADOR = "kitblocos_criador", hex = l => l.split(" ").map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), C = R.RECORTE, MEIA = C.a / 2;
 export const PELES = [PELE, ...hex("#f0cdb4 #e3b596 #d3a07f #c08a68 #a87453 #8f5f42 #7a4c36 #613a29 #492b20 #35201a")], OLHOS = [OLHO, ...hex("#4a2f1e #6b4a2a #7d6a3a #5b7a4a #5f7f96 #7f97a8")], CABELOS = [CABELO, ...hex("#17130f #2b2019 #48382d #6b4a30 #8f6a40 #c29a5e #7d3b22 #8d8a86 #d8d5d0")], ROUPAS = hex("#1c1f24 #5b6068 #b9bcc0 #ece9e2 #7a1f24 #b5532a #c69a3c #3f5d3a #1f4f4a #24406e #4a78a8 #5a3a6e #6b4a30");
 export const TONS = [0, .12, .5, .9];
 const PADRAO = { v: 2, pele: PELE, olhos: OLHO, cabelo: "natural", corCabelo: CABELO, grisalho: TONS[1], barba: "dele", oculos: "nenhum", bone: null, jaqueta: null, camiseta: null, calca: null, tenis: null };
@@ -20,10 +20,14 @@ export function conferir(o) {
 }
 
 export class Aparencia {
-    constructor(jogo) { this.jogo = jogo; this.eu = null; this.pedidos = new Map(); this.n = 0; try { this.eu = conferir(JSON.parse(localStorage.getItem(GUARDA))); } catch (e) { } }
+    constructor(jogo) { this.jogo = jogo; this.eu = null; this.pedidos = new Map(); this.n = 0; try { this.eu = conferir(JSON.parse(localStorage.getItem(GUARDA))); if (/#criador$/.test(location.hash)) { localStorage.setItem(CRIADOR, "1"); history.replaceState(null, "", location.pathname + location.search); } this.criador = localStorage.getItem(CRIADOR) === "1"; } catch (e) { } this.molde = R.conferirMolde(MOLDE); if (this.criador) try { this.molde = R.conferirMolde(JSON.parse(localStorage.getItem(GMOLDE)) || MOLDE); } catch (e) { } }
     /* o corpo só aparece já com o rosto certo */
     montar() { const m = this.jogo.jogador.modelo; m.visible = false; return this.vestir(this.jogo.jogador, this.eu).catch(e => console.warn("aparência:", e)).then(() => { m.visible = true; }); }
     outro(n) { return { ...PADRAO, ...[{ jaqueta: ROUPAS[9] }, { jaqueta: ROUPAS[4], calca: ROUPAS[0] }, { jaqueta: ROUPAS[7], calca: ROUPAS[12] }, { jaqueta: ROUPAS[5] }][n % 4] }; }
+    /* MODO CRIADOR: as medidas do rosto, só neste aparelho. Não vão para os amigos: o rosto de todos é o do aristides.js. null volta ao oficial */
+    async moldar(m) {
+        this.molde = R.conferirMolde(m || MOLDE); try { if (m) localStorage.setItem(GMOLDE, JSON.stringify(this.molde)); else localStorage.removeItem(GMOLDE); } catch (e) { } await this.ligar(); const J = this.jogo, S = J.jogador.vestido; this.nova = R.deformar(this.M, this.molde); const velhas = this.geos; this.geometrias(this.malhas(J.jogador.molde)); if (S) { S.geo = null; S.s = { ...S.s, cabelo: null }; } await this.vestir(J.jogador, this.eu); if (!this.jogo.amigos.pessoas.size) for (const g of velhas) g.dispose();
+    }
     base() { return { ...PADRAO }; }
     /* devolve false se o aparelho não tiver espaço para guardar */
     guardar() { try { if (this.eu) localStorage.setItem(GUARDA, JSON.stringify(this.eu)); else localStorage.removeItem(GUARDA); return true; } catch (e) { return false; } }
@@ -36,7 +40,7 @@ export class Aparencia {
         const L = this.malhas(this.jogo.jogador.molde), tri = n => L.filter(o => o.material.name === n).flatMap(o => Array.from(o.geometry.index.array)), g = L[0].geometry, F = k => { const a = g.attributes[k], r = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let j = 0; j < a.itemSize; j++) r[i * a.itemSize + j] = a.getComponent(i, j); return r; };
         this.M = { pos: F("position"), nor: F("normal"), uv: F("uv"), tri: tri("head") }; const px = n => { const c = document.createElement("canvas"), i = L.find(o => o.material.name === n).material.map.image; c.width = c.height = 1024; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(i, 0, 0, 1024, 1024); return x.getImageData(0, 0, 1024, 1024).data; };
         try { const u = new URL(import.meta.resolve("kit/rosto/montar")); u.pathname = u.pathname.replace("montar.js", "oficina.js"); this.w = new Worker(u.href, { type: "module" }); this.w.onmessage = e => { const p = this.pedidos.get(e.data.id); this.pedidos.delete(e.data.id); if (p) e.data.erro ? p[1](new Error(e.data.erro)) : p[0](e.data.r); }; this.w.onerror = () => this.semOficina(); } catch (e) { this.w = null; }
-        this.px = [px("head"), px("body")]; const [pelo, cam] = await Promise.all([this.pedir("preparar", this.M, ...this.px), Promise.all([this.camada("rosto"), this.camada("liso")])]); R.usarPelo(pelo); this.cam = cam; this.nova = R.deformar(this.M); this.geometrias(L);
+        this.px = [px("head"), px("body")]; const [pelo, cam] = await Promise.all([this.pedir("preparar", this.M, ...this.px), Promise.all([this.camada("rosto"), this.camada("liso")])]); R.usarPelo(pelo); this.cam = cam; this.nova = R.deformar(this.M, this.molde); this.geometrias(L);
     }
     /* sem segundo plano neste navegador: faz aqui mesmo */
     semOficina() { if (!this.w) return; this.w = null; const l = [...this.pedidos.values()]; this.pedidos.clear(); R.preparar(this.M, ...this.px); this.aqui = true; for (const [ok, nao, faz, com] of l) try { ok(R[faz](...com)); } catch (e) { nao(e); } }

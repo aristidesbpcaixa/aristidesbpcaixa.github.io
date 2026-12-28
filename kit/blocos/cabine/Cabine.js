@@ -6,7 +6,7 @@
    Quem guarda e veste é o nucleo/Aparencia.js. O rosto não muda: é o do Aristides.
    ===================================================================== */
 import { Group, Mesh, PlaneGeometry, CylinderGeometry, SphereGeometry, MeshStandardMaterial, Vector3, Quaternion, MathUtils } from "three";
-import { Partida } from "kit/Partida"; import { Modelo, madeira, metal, pano as tecido, Quadro } from "kit/Modelar"; import { Boneco } from "kit/Boneco"; import { aoTocar } from "kit/Jogo"; import { PELES, OLHOS, CABELOS, ROUPAS, TONS } from "kit/Aparencia"; import { ESTILOS, OCULOS } from "kit/rosto/cabelo"; import { BARBAS } from "kit/rosto/montar";
+import { Partida } from "kit/Partida"; import { Modelo, madeira, metal, pano as tecido, Quadro } from "kit/Modelar"; import { Boneco } from "kit/Boneco"; import { aoTocar } from "kit/Jogo"; import { PELES, OLHOS, CABELOS, ROUPAS, TONS } from "kit/Aparencia"; import { ESTILOS, OCULOS } from "kit/rosto/cabelo"; import { BARBAS, MEDIDAS } from "kit/rosto/montar";
 const ZE = -.95, CH = .06, v = new Vector3(), w = new Vector3(), q = new Quaternion(), q2 = new Quaternion(), q3 = new Quaternion(), Y = new Vector3(0, 1, 0), MEIA = new Quaternion().setFromAxisAngle(Y, Math.PI), giro = a => Math.atan2(Math.sin(a), Math.cos(a)), css = c => "rgb(" + c.join(",") + ")", igual = (a, b) => String(a) === String(b);
 const NOMES = { pele: "Pele", olhos: "Olhos", corCabelo: "Cor", bone: "Boné", jaqueta: "Jaqueta", camiseta: "Camiseta", calca: "Calça", tenis: "Tênis" };
 
@@ -66,11 +66,22 @@ export class Cabine extends Partida {
         const J = this.jogo, A = J.aparencia, e = A.eu || A.base(), cx = this.cx, foco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.f : null; if (!cx || !cx.isConnected) return; cx.textContent = this.abas.textContent = ""; this.vista = this.aba === "roupa" ? [.92, 2.02] : [1.68, .4];
         const el = (t, c, x, pai = cx) => { const o = document.createElement(t); if (c) o.className = c; if (x) o.textContent = x; pai.append(o); return o; }, bt = (x, f, c, pai, on) => { const b = el("button", c, x, pai); b.type = "button"; b.dataset.f = this.aba + pai.dataset.n + x; if (on !== undefined) b.setAttribute("aria-pressed", !!on); aoTocar(b, f); return b; }, grupo = (t, c) => { el("h3", "", t); const d = el("div", c); d.dataset.n = t; return d; };
         const cores = (k, l, nada) => { const d = grupo(NOMES[k], "amostras"); if (nada) bt(nada, () => this.mudar({ [k]: null }), "ficha", d, !e[k]); l.forEach((c, i) => { const b = bt("", () => this.mudar({ [k]: c }), "amostra", d, igual(e[k], c)); b.style.backgroundColor = css(c); b.setAttribute("aria-label", NOMES[k] + ", cor " + (i + 1)); b.dataset.f = k + i; }); }, fichas = (k, t, o) => { const d = grupo(t, "amostras"); for (const [n, x] of o) bt(x, () => this.mudar({ [k]: n }), "ficha", d, e[k] === n); };
-        this.abas.dataset.n = "abas"; for (const [n, t] of [["rosto", "Rosto"], ["cabelo", "Cabelo"], ["roupa", "Roupa"]]) bt(t, () => { this.aba = n; this.desenhar(); const s = document.querySelector("#painel section"); if (s) s.scrollTop = 0; }, "", this.abas, this.aba === n);
+        this.abas.dataset.n = "abas"; for (const [n, t] of [["rosto", "Rosto"], ["cabelo", "Cabelo"], ["roupa", "Roupa"], ...(A.criador ? [["medidas", "Medidas"]] : [])]) bt(t, () => { this.aba = n; this.desenhar(); const s = document.querySelector("#painel section"); if (s) s.scrollTop = 0; }, "", this.abas, this.aba === n);
         if (this.aba === "rosto") { cores("pele", PELES); cores("olhos", OLHOS); fichas("barba", "Barba", Object.entries(BARBAS)); fichas("oculos", "Óculos", Object.entries(OCULOS)); }
         else if (this.aba === "cabelo") { fichas("cabelo", "Penteado", Object.entries(ESTILOS).map(([k, x]) => [k, x.nome])); cores("corCabelo", CABELOS); fichas("grisalho", "Grisalho", TONS.map((x, i) => [x, ["Nada", "Pouco", "Metade", "Quase todo"][i]])); cores("bone", ROUPAS, "Sem boné"); }
         else if (this.aba === "roupa") for (const k of ["jaqueta", "camiseta", "calca", "tenis"]) cores(k, ROUPAS, "Original");
+        else if (this.aba === "medidas") return this.medidas(el, bt, foco);
         const d = el("div", "linha pe"); d.dataset.n = "pe"; bt("Sortear", () => { const p = A.sortear(); this.desenhar(); p.catch(x => console.warn(x)); }, "", d); if (A.eu) bt("Voltar ao original", () => this.mudar(null), "", d);
+        this.focar(foco);
+    }
+    focar(foco) {
         if (foco) { const b = [...document.querySelectorAll("#painel [data-f]")].find(b => b.dataset.f === foco); if (b) b.focus({ preventScroll: true }); }
+    }
+    /* modo criador: monta o rosto com botões, uma medida por linha. As contas esperam a pessoa parar de tocar */
+    medidas(el, bt, foco) {
+        const A = this.jogo.aparencia, m = this.molde = { ...A.molde }; let g = ""; el("p", "nota", "Só aparece para você, o criador, e só muda neste aparelho. Quando gostar, toque em Copiar medidas e mande o texto para virar o rosto oficial.");
+        const manda = () => { clearTimeout(this.tM); this.tM = setTimeout(() => A.moldar(this.molde).catch(e => { console.warn(e); this.jogo.aviso("Não deu para mudar o rosto."); }), 160); };
+        for (const [k, t, gr] of MEDIDAS) { if (gr !== g) el("h3", "", g = gr); const d = el("div", "medida"); d.dataset.n = k; el("span", "", t, d); const n = document.createElement("b"), por = x => { m[k] = Math.max(-10, Math.min(10, (m[k] || 0) + x)); n.textContent = (m[k] > 0 ? "+" : "") + m[k]; manda(); }; const a = bt("−", () => por(-1), "", d); a.setAttribute("aria-label", t + ": diminuir"); d.append(n); const b = bt("+", () => por(1), "", d); b.setAttribute("aria-label", t + ": aumentar"); n.textContent = (m[k] > 0 ? "+" : "") + (m[k] || 0); }
+        const d = el("div", "linha pe"); d.dataset.n = "pe"; bt("Copiar medidas", async () => { const l = Object.entries(this.molde).filter(x => x[1]), x = "Medidas do Aristides: " + JSON.stringify(Object.fromEntries(l)); try { await navigator.clipboard.writeText(x); this.jogo.aviso("Copiado! Agora é só colar na conversa."); } catch (e) { this.jogo.aviso(x); } }, "", d); bt("Zerar tudo", () => { clearTimeout(this.tM); A.moldar({}).then(() => this.desenhar()); }, "", d); this.focar(foco);
     }
 }
