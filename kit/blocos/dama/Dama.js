@@ -17,11 +17,11 @@ export class Dama extends Tabuleiro {
     static mini() { const m = new Modelo(), a = clara(), b = negra(); pedra(m, b); pedra(m, b, .0084); coroa(m, metal(0xd9ab4e, .22), .0164); const g = m.pronto(); const n = new Modelo(); pedra(n, a); const o = n.pronto(); o.position.set(.034, .012, .012); o.rotation.z = 1.15; g.add(o); return g; }
     get R() { return D; }
     get enderecoRegras() { return import.meta.resolve("kit/dama/regras"); }
-    mandar() { return { e: this.e }; }
+    posicao() { return { e: this.e }; }
     mesmo(a, b) { return a.cam.join() === b.cam.join() && a.com.join() === b.com.join(); }
     lances() { return D.legais(this.e).map(l => ({ l, cam: l.cam, com: l.com, vira: l.vira, junto: null })); }
     esculpir(tipo, cor) { if (!this.ms) this.ms = { 1: clara(), "-1": negra(), o: metal(0xd9ab4e, .22) }; const m = new Modelo(); pedra(m, this.ms[cor]); if (tipo === 2) { pedra(m, this.ms[cor], .0084); coroa(m, this.ms.o, .0164); } return m.pronto(); }
     aviso() { return !this.acabou && this.legais.length && this.legais[0].com.length ? "CAPTURA OBRIGATÓRIA" : ""; }
     presa() { return this.legais[0] && this.legais[0].com.length ? "Capturar é obrigatório: use a peça que toma mais." : "Esta peça não tem jogada agora."; }
-    textoFim(f) { if (f !== "ganhou") return { t: "Empate: " + f + ".", curto: "EMPATE" }; return this.e.v < 0 ? { t: "Você venceu a dama!", curto: "VOCÊ VENCEU!", venceu: true } : { t: "O computador venceu.", curto: "FIM DE JOGO" }; }
+    textoFim(f) { if (f !== "ganhou") return { t: "Empate: " + f + ".", curto: "EMPATE" }; return this.vitoria("Fim de jogo. "); }
 }

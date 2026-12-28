@@ -45,7 +45,7 @@ export class Basquete extends Partida {
         this.bolas = Array.from({ length: 4 }, () => { const m = fazerBola(); m.visible = false; this.raiz.add(m); return { m, b: null, feito: true }; }); this.bola = fazerBola(); this.bola.position.set(.7, PISO + R, -1.2); this.raiz.add(this.bola); this.marca = new Mesh(new TorusGeometry(.32, .012, 8, 48).rotateX(PI / 2), liso(0xffd060, .4, { emissive: 0xc07818, emissiveIntensity: .6 })); this.marca.visible = false; this.raiz.add(this.marca); this.pintar();
     }
     get falta() { return Math.max(0, Math.ceil(this.fase === "espera" ? this.t : this.t)); }
-    pintar() { const f = this.fase, t = f === "fora" ? "BASQUETE" : f === "espera" ? "COMEÇA EM " + this.falta : f === "fim" ? "FIM" : this.falta + " s"; this.quadro.escrever([[t, f === "vale" && this.falta <= 10 ? "#ff6a4a" : "#ffc860", 1.1], [f === "fora" ? "RECORDE: " + this.recorde : this.pontos + " PONTOS", "#ffffff", 1.5]]); if (this.dentro) { const k = t + this.pontos + this.lugar; if (k !== this.kP) { this.kP = k; this.jogo.placar({ titulo: f === "vale" ? t + " · daqui vale " + vale(PONTOS[this.lugar]) : t, celas: [{ m: "Pontos", t: this.pontos, agora: true }, { m: "Recorde", t: this.recorde }] }); } } }
+    pintar() { const f = this.fase, t = f === "fora" ? "BASQUETE" : f === "espera" ? "COMEÇA EM " + this.falta : f === "fim" ? "FIM" : this.falta + " s"; this.quadro.escrever([[t, f === "vale" && this.falta <= 10 ? "#ff6a4a" : "#ffc860", 1.1], [f === "fora" ? "RECORDE: " + this.recorde : this.pontos + " PONTOS", "#ffffff", 1.5]]); if (this.dentro) { const k = t + this.pontos + this.lugar; if (k !== this.kP) { this.kP = k; this.jogo.placar({ titulo: f === "vale" ? t + " · daqui vale " + vale(PONTOS[this.lugar]) : t, celas: [{ m: "Pontos", t: this.pontos, agora: true }, { m: "Recorde", t: this.recorde }, ...this.celasAmigos()] }); this.contar(String(this.pontos)); } } }
 
     /* ---------------- partida ---------------- */
     aoComecar() { this.kP = ""; this.comecar(); }
@@ -54,7 +54,12 @@ export class Basquete extends Partida {
     noLugar() { if (this.jogo.emVR) return; const s = PONTOS[this.lugar], f = frente(s), j = this.jogo.jogador; j.ir(this.paraMundo(v.set(s[0], PISO, s[1])), this.rumo + Math.atan2(-f[0], -f[2])); j.primeira = false; j.corpo.position.copy(j.pos); }
     acoesPartida() { return this.fase === "fim" ? [{ texto: "Jogar de novo", faz: () => this.comecar() }] : []; }
     get pronto() { return this.fase === "vale" && this.espera <= 0; }
-    lancarBola(l, valor) { const o = this.bolas.find(b => !b.b) || this.bolas.reduce((a, c) => c.b.t > a.b.t ? c : a); o.b = novaBola(l); o.b.vale = valor; o.feito = false; this.dica = l.dica || ""; }
+    vaga() { return this.bolas.find(b => !b.b) || this.bolas.reduce((a, c) => c.b.t > a.b.t ? c : a); }
+    /* a bola do amigo aparece aqui também, mas só conta para ele */
+    receber(m, de) { super.receber(m, de); const t = x => Array.isArray(x) && x.length === 3 && x.every(n => Number.isFinite(n) && Math.abs(n) < 60); if (m.k === "bola" && t(m.p) && t(m.v)) { const o = this.vaga(), l = { p: m.p, v: m.v }; if (t(m.g)) l.g = m.g; o.b = novaBola(l); o.feito = true; } else if (m.k === "vai" && this.dentro) { this.comecar(); this.jogo.aviso(this.jogo.amigos.nomeDe(de) + " começou para todos."); } }
+    mudouPontos() { this.kP = ""; this.pintar(); }
+    opcoes() { return this.dentro && this.juntos.size ? [{ texto: "Começar todos juntos", faz: () => { this.mandar({ k: "vai" }); this.comecar(); } }] : []; }
+    lancarBola(l, valor) { this.mandar({ k: "bola", p: l.p, v: l.v, g: l.g }); const o = this.vaga(); o.b = novaBola(l); o.b.vale = valor; o.feito = false; this.dica = l.dica || ""; }
     lancar(d) { if (!this.pronto || this.gesto) return; this.gesto = .001; this.jogada = d; }
     solta() { const d = this.jogada, s = PONTOS[this.lugar]; this.lancarBola({ ...arremessoDe(this.bola.position.toArray(), this.rumoDe(this.bola.position), d.f, d.a), dica: d.r > 1.45 ? "Forte demais." : d.r < .6 ? "Mais força!" : Math.abs(d.a) > .06 ? "Mire reto para a cesta." : "" }, vale(s)); this.espera = .85; }
     rumoDe(p) { const d = Math.hypot(ARO[0] - p.x, ARO[2] - p.z); return [(ARO[0] - p.x) / d, 0, (ARO[2] - p.z) / d]; }

@@ -13,7 +13,7 @@ export class Partida extends Bloco {
     static lugarVR = null;       /* o mesmo no VR, se for outro */
     static mostraCorpo = false;  /* o personagem aparece durante a partida (fora do VR)? */
     static livre = false;        /* a pessoa anda durante a partida (batalha)? A câmera e os controles continuam os de sempre */
-    constructor(jogo) { super(jogo); this.dentro = false; this.nivel = "facil"; this.olha = { p: new Vector3(), alvo: new Vector3(), k: 5 }; }
+    constructor(jogo) { super(jogo); this.dentro = false; this.nivel = "facil"; this.olha = { p: new Vector3(), alvo: new Vector3(), k: 5 }; this.juntos = new Map(); }
     get ocupado() { return this.dentro; }
     get chao() { return 0; }
     textoNivel() { return "Nível: " + NOMES[this.nivel]; }
@@ -22,11 +22,20 @@ export class Partida extends Bloco {
 
     acoes(p) { const a = this.classe.area; return p.x > a.x0 - .9 && p.x < a.x1 + .9 && p.z > a.z0 - .5 && p.z < a.z1 + .9 ? [{ texto: this.convite(), faz: () => this.jogar() }] : []; }
     convite() { return "Jogar " + this.classe.nome.toLowerCase(); }
+    /* onde a pessoa fica: [x, z, giro] */
+    assento() { return this.jogo.emVR && this.classe.lugarVR || this.classe.lugar; }
     jogar() {
-        const J = this.jogo; if (J.partida || J.mao || this.dentro) return false; J.partida = this; this.dentro = true; const l = J.emVR && this.classe.lugarVR || this.classe.lugar; J.jogador.preso = !J.emVR && !this.classe.livre; J.jogador.ir(this.paraMundo(v.set(l[0], this.chao, l[1])), this.rumo);
+        const J = this.jogo; if (J.partida || J.mao || this.dentro) return false; J.partida = this; this.dentro = true; const l = this.assento(); J.jogador.preso = !J.emVR && !this.classe.livre; J.jogador.ir(this.paraMundo(v.set(l[0], this.chao, l[1])), this.rumo + (l[2] || 0));
         if (!J.emVR && !this.classe.livre) { J.controles.dono = this.dono(); J.jogador.olha = this.olha; J.jogador.pose = this.pose ? dt => this.pose(dt) : null; J.jogador.corpo.visible = this.classe.mostraCorpo; this.olhar(0); J.jogador.vista.copy(this.olha.alvo); } this.aoComecar(); return true;
     }
-    sair() { if (!this.dentro) return; const J = this.jogo; this.dentro = false; J.partida = null; J.jogador.preso = false; J.jogador.olha = J.jogador.pose = null; J.jogador.corpo.visible = !J.emVR; J.controles.dono = null; J.placar(null); this.aoSair(); J.salvar(); }
+    sair() { if (!this.dentro) return; const J = this.jogo; this.dentro = false; J.partida = null; J.jogador.preso = false; J.jogador.olha = J.jogador.pose = null; J.jogador.corpo.visible = !J.emVR; J.controles.dono = null; J.placar(null); this.aoSair(); this.contar(null); J.salvar(); }
+    /* jogos em que cada um faz os seus pontos: contar(texto) mostra os meus aos amigos; os deles ficam em juntos (id -> texto) e em celasAmigos() */
+    contar(t) { if (t === this.contado) return; this.contado = t; this.mandar({ k: "pts", t }); }
+    celasAmigos() { return [...this.juntos].map(([id, t]) => ({ m: this.jogo.amigos.nomeDe(id), t })); }
+    amigoEntrou(p) { if (this.contado) this.mandar({ k: "pts", t: this.contado }, p.id); }
+    amigoSaiu(p) { if (this.juntos.delete(p.id)) this.mudouPontos(); }
+    receber(m, de) { if (m.k === "pts") { if (typeof m.t === "string") this.juntos.set(de, m.t.slice(0, 24)); else this.juntos.delete(de); this.mudouPontos(); } }
+    mudouPontos() { }
     dono() { return { baixo() { }, move() { }, cima() { }, tecla: () => false }; }
     aoComecar() { } aoSair() { } olhar() { }
     /* chamar no começo de animar(): câmera, e sair sozinho se a pessoa foi embora no VR */

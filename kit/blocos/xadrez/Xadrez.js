@@ -37,12 +37,12 @@ export class Xadrez extends Tabuleiro {
     static mini() { const g = new Group(), m = esculpir(2, negra(), liso(0x050302, .2)).pronto(); m.rotation.y = -.9; const r = esculpir(6, clara(), liso(0x3a2010, .4)).pronto(); r.position.set(.037, 0, -.012); g.add(m, r); return g; }
     get R() { return R; }
     get enderecoRegras() { return import.meta.resolve("kit/xadrez/regras"); }
-    mandar() { return { fen: R.paraFen(this.e) }; }
+    posicao() { return { fen: R.paraFen(this.e) }; }
     mesmo(a, b) { return a === b; }
     /* a promoção em dama vem primeiro na lista das regras; as outras ficam de fora para a pessoa */
-    lances() { const v = this.e.v; return R.legais(this.e).filter(l => v < 0 || !R.promo(l) || R.promo(l) === 5).map(l => { const a = R.de(l), b = R.para(l), t = R.tipo(l); return { l, cam: [a, b], com: t === 1 ? [b - 8 * v] : this.e.c[b] ? [b] : [], vira: !!R.promo(l), junto: t === 2 ? b > a ? [a + 3, a + 1] : [a - 4, a - 1] : null }; }); }
+    lances(todas) { const v = this.e.v; return R.legais(this.e).filter(l => todas || this.comanda && v !== this.cor || !R.promo(l) || R.promo(l) === 5).map(l => { const a = R.de(l), b = R.para(l), t = R.tipo(l); return { l, cam: [a, b], com: t === 1 ? [b - 8 * v] : this.e.c[b] ? [b] : [], vira: !!R.promo(l), junto: t === 2 ? b > a ? [a + 3, a + 1] : [a - 4, a - 1] : null }; }); }
     esculpir(tipo, cor) { if (!this.ms) this.ms = { 1: clara(), "-1": negra(), o: liso(0x080503, .15) }; const g = esculpir(tipo, this.ms[cor], this.ms.o).pronto(); if (cor < 0) g.children.forEach(o => o.rotation.y = Math.PI); return g; }
     aviso() { return !this.acabou && R.xeque(this.e) ? "XEQUE!" : ""; }
     presa() { return R.xeque(this.e) ? "Seu rei está em xeque. Proteja o rei." : "Esta peça não tem jogada agora."; }
-    textoFim(f) { if (f !== "mate") return { t: "Empate: " + f + ".", curto: "EMPATE" }; const eu = this.e.v < 0; return eu ? { t: "Xeque-mate! Você venceu!", curto: "VOCÊ VENCEU!", venceu: true } : { t: "Xeque-mate. O computador venceu.", curto: "XEQUE-MATE" }; }
+    textoFim(f) { if (f !== "mate") return { t: "Empate: " + f + ".", curto: "EMPATE" }; return this.vitoria("Xeque-mate! "); }
 }

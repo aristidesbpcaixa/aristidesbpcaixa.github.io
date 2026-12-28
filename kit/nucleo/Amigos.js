@@ -29,7 +29,7 @@ export class Amigos {
     limparMapa() { const J = this.jogo; if (J.partida) J.partida.sair(); J.largar(); for (const b of J.blocos.filter(b => !b.classe.fixo)) J.recolher(b, true); }
     chegou(p) {
         const b = new Boneco(this.jogo), i = this.pessoas.size + 1; b.pintar(CORES[i % CORES.length]); b.visible = false; this.jogo.cena.add(b); const nome = new Mesh(new PlaneGeometry(.7, .14), new MeshBasicMaterial({ transparent: true, depthWrite: false, map: textura(640, 128, g => { g.fillStyle = "#12161bcc"; g.beginPath(); g.roundRect(4, 4, 632, 120, 40); g.fill(); g.fillStyle = "#fff6e0"; g.font = "bold 66px system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(p.nome, 320, 68, 590); }, true, false) })); nome.renderOrder = 4; this.jogo.cena.add(nome); this.pessoas.set(p.id, { par: p, b, nome, d: null, vel: 0, pos: new Vector3(), cab: new Vector3(0, 1.6, 0) });
-        this.jogo.aviso(p.nome + " entrou."); this.jogo.som.festa(); if (!this.visitante) this.enviar({ t: "mapa", l: this.jogo.blocos.filter(b => !b.classe.fixo).map(b => this.dados(b)) }, p.id); if (!this.visitante) for (const x of this.jogo.blocos) x.amigoEntrou(p); this.mostrar();
+        this.jogo.aviso(p.nome + " entrou."); this.jogo.som.festa(); if (!this.visitante) this.enviar({ t: "mapa", l: this.jogo.blocos.filter(b => !b.classe.fixo).map(b => this.dados(b)) }, p.id); this.mostrar();
     }
     foi(p) { const o = this.pessoas.get(p.id); if (!o) return; this.pessoas.delete(p.id); o.b.desmontar(); o.nome.removeFromParent(); o.nome.geometry.dispose(); o.nome.material.map.dispose(); o.nome.material.dispose(); if (o.audio) { o.audio.srcObject = null; o.audio.remove(); } for (const x of this.jogo.blocos) x.amigoSaiu(o.par); this.jogo.aviso(o.par.nome + " saiu."); this.mostrar(); }
 
@@ -60,7 +60,7 @@ export class Amigos {
     animar(dt) {
         if (!this.rede) return; if (this.pessoas.size && (this.t += dt) > .066) { this.t = 0; this.rede.rapido(this.meuLugar().buffer); } const J = this.jogo; J.camera.getWorldPosition(w);
         for (const o of this.pessoas.values()) {
-            const a = o.d, b = o.b; b.visible = o.nome.visible = !!a && !o.oculto; if (!a) continue; const k = 1 - Math.exp(-dt * 12), vr = a[6] > .5; v.set(a[1], a[2], a[3]); if (v.distanceTo(o.pos) > 4) o.pos.copy(v); else o.pos.lerp(v, k); o.cab.set(a[7], a[8], a[9]).add(o.pos).sub(v); o.vel = MathUtils.lerp(o.vel, a[5], k); b.position.copy(o.pos); if (a[20]) b.position.y += a[20]; const g = a[4] - b.rotation.y; b.rotation.y += Math.atan2(Math.sin(g), Math.cos(g)) * k; b.animar(dt, a[20] ? 0 : o.vel);
+            const a = o.d, b = o.b; b.visible = o.nome.visible = !!a && Math.hypot(o.pos.x - w.x, o.pos.z - w.z) > .42; if (!a) continue; const k = 1 - Math.exp(-dt * 12), vr = a[6] > .5; v.set(a[1], a[2], a[3]); if (v.distanceTo(o.pos) > 4) o.pos.copy(v); else o.pos.lerp(v, k); o.cab.set(a[7], a[8], a[9]).add(o.pos).sub(v); o.vel = MathUtils.lerp(o.vel, a[5], k); b.position.copy(o.pos); if (a[20]) b.position.y += a[20]; const g = a[4] - b.rotation.y; b.rotation.y += Math.atan2(Math.sin(g), Math.cos(g)) * k; b.animar(dt, a[20] ? 0 : o.vel);
             if (vr) for (const [l, i] of [["e", 14], ["d", 17]]) if (a[i + 1] > -5) b.alcancar(l, v.set(a[i], a[i + 1], a[i + 2])); if (o.pose) o.pose(b, dt); o.nome.position.set(o.pos.x, o.pos.y + 2.05 + a[20], o.pos.z); o.nome.lookAt(w); if (o.audio) o.audio.volume = MathUtils.clamp(1.15 - w.distanceTo(o.pos) / 30, .15, 1);
         }
     }

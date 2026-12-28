@@ -1,12 +1,12 @@
 /* =====================================================================
    kit — blocos/tabuleiro/Tabuleiro.js
    Mesa e tabuleiro de 64 casas, iguais para xadrez e dama: mover com o dedo, o mouse ou a mão, jogadas animadas, computador pensando à parte, partida guardada.
-   A pessoa joga de brancas, do lado +z. Casa s: coluna s & 7, fileira s >> 3 (0 = a1, perto da pessoa, à esquerda).
+   Sozinha, a pessoa joga de brancas, do lado +z; com um amigo, o segundo a sentar joga de pretas, do outro lado. As jogadas vão por mandar({ k: "lance" }). Casa s: coluna s & 7, fileira s >> 3 (0 = a1, perto da pessoa, à esquerda).
    Quem herda define:
-     R (regras), enderecoRegras (para o Worker), lances() -> [{ l, cam: [casas], com: [casas tomadas], vira, junto: [de, para] ou null }], esculpir(tipo, cor), mandar() (posição para o Worker), textoFim(f)
+     R (regras), enderecoRegras (para o Worker), lances() -> [{ l, cam: [casas], com: [casas tomadas], vira, junto: [de, para] ou null }], esculpir(tipo, cor), posicao() (para o Worker), textoFim(f)
    ===================================================================== */
 import { Mesh, Group, PlaneGeometry, CylinderGeometry, RingGeometry, CircleGeometry, MeshBasicMaterial, MeshPhysicalMaterial, Vector3 } from "three";
-import { Partida } from "kit/Partida"; import { Modelo, Quadro, madeira, metal, liso, textura, suave, sorte } from "kit/Modelar";
+import { Mesa } from "kit/Mesa"; import { Modelo, Quadro, madeira, metal, liso, textura, suave, sorte } from "kit/Modelar";
 const v = new Vector3(), TOPO = .78, L = .057, Y = TOPO + .024;
 
 /* tabuleiro marchetado: cada casa é um pedaço de madeira com o próprio veio */
@@ -16,9 +16,12 @@ const pintar = (clara, escura) => textura(1024, 1024, (g, n) => {
     g.fillStyle = "#e6c98a"; g.font = "bold 28px Georgia,serif"; g.textAlign = "center"; g.textBaseline = "middle"; for (let i = 0; i < 8; i++) { const k = B + (i + .5) * C; g.fillText("abcdefgh"[i], k, n - B / 2 + 4); g.fillText(8 - i, B / 2 - 2, k); }
 }, true, false);
 
-export class Tabuleiro extends Partida {
+export class Tabuleiro extends Mesa {
     static area = { x0: -.75, x1: .75, z0: -.75, z1: 1.1 }; static limite = 2; static lugar = [0, .78]; static lugarVR = [0, .62];
     constructor(jogo) { super(jogo); this.pecas = new Map(); this.mortas = []; this.voos = []; this.pre = []; this.marcas = []; this.pensando = false; this.vez = 0; this.acabou = null; this.e = this.R.novo(); this.hist = [this.R.chave(this.e)]; this.legais = this.lances(); }
+    get cor() { return this.lado ? -1 : 1; }
+    get s() { return this.dentro && this.lado ? -1 : 1; }
+    assento() { const l = super.assento(); return this.lado ? [-l[0], -l[1], Math.PI] : l; }
     /* ---------------- aparência ---------------- */
     async montar() {
         const m = new Modelo(), nog = madeira("#5b341c", "#1f0e06", { verniz: .7 }), esc = madeira("#38200f", "#120803", { s: 31, verniz: .7 }), lat = metal(0xc79a4a, .3);
@@ -47,17 +50,22 @@ export class Tabuleiro extends Partida {
         for (const m of this.marcas) m.removeFromParent(); this.marcas = []; const poe = (g, mat, s, y) => { const o = new Mesh(g, mat); o.position.copy(this.lugar(s, Y + y)); o.renderOrder = 1; this.raiz.add(o); this.marcas.push(o); }; if (this.ultimo) for (const s of this.ultimo) poe(this.gCasa, this.mUlt, s, .0006); if (!this.pre.length || !this.dentro) return;
         poe(this.gCasa, this.mSel, this.pre[this.pre.length - 1], .001); const vi = new Set(); for (const l of this.cabem()) for (const s of new Set([l.cam[this.pre.length], l.cam[l.cam.length - 1]])) if (!vi.has(s)) { vi.add(s); poe(this.pecas.has(s) ? this.gAro : this.gPonto, this.mVai, s, .0014); }
     }
-    escrever() { const J = this.jogo, meu = this.e.v > 0; const t = this.acabou ? this.acabou.curto : !this.dentro ? this.hist.length > 1 ? "PARTIDA GUARDADA" : this.classe.nome.toUpperCase() : meu ? this.aviso() || "SUA VEZ" : "COMPUTADOR PENSANDO"; this.quadro.escrever([t]); if (this.dentro) J.placar({ titulo: this.acabou ? this.acabou.t : (meu ? "Sua vez, de brancas" : "Vez do computador") + (this.aviso() ? " · " + this.aviso().toLowerCase() : ""), celas: [] }); }
+    escrever() {
+        const J = this.jogo, meu = this.dentro && this.e.v === this.cor, l = this.e.v > 0 ? 0 : 1, quem = this.nomeDo(l), alguem = this.dentro || this.cadeiras.some(Boolean); this.quadro.escrever([this.acabou ? this.acabou.curto : !alguem ? this.hist.length > 1 ? "PARTIDA GUARDADA" : this.classe.nome.toUpperCase() : meu ? this.aviso() || "SUA VEZ" : quem === "Computador" ? "COMPUTADOR PENSANDO" : "VEZ DE " + quem.toUpperCase()]);
+        if (this.dentro) J.placar({ titulo: this.acabou ? this.acabou.t : (meu ? "Sua vez, de " + (l ? "pretas" : "brancas") : "Vez de " + (quem === "Computador" ? "computador" : quem)).replace("Vez de computador", "Vez do computador") + (this.aviso() ? " · " + this.aviso().toLowerCase() : ""), celas: this.rival ? [0, 1].map(i => ({ m: i ? "Pretas" : "Brancas", t: this.nomeDo(i), agora: i === l && !this.acabou })) : [] });
+    }
+    /* o lado que acabou de jogar venceu: [texto, curto, venceu] */
+    vitoria(como) { const l = this.e.v < 0 ? 0 : 1, n = this.nomeDo(l); return n === "Você" ? { t: como + "Você venceu!", curto: "VOCÊ VENCEU!", venceu: true } : { t: como + (n === "Computador" ? "O computador" : n) + " venceu.", curto: "FIM DE JOGO" }; }
     aviso() { return ""; }
 
     /* ---------------- partida ---------------- */
-    aoComecar() { if (this.acabou) this.zerar(); this.jogo.aviso(this.jogo.emVR ? "Pegue uma peça branca com a pinça e solte na casa. Também dá para apontar." : "Toque na peça e depois na casa. Você joga de brancas."); this.escrever(); this.marcar(); this.computador(); }
+    aoComecar() { if (this.acabou && !this.rival) this.zerar(); this.jogo.aviso(this.jogo.emVR ? "Pegue uma peça sua com a pinça e solte na casa. Também dá para apontar." : "Toque na peça e depois na casa. Você joga de " + (this.lado ? "pretas." : "brancas.")); this.escrever(); this.marcar(); this.computador(); }
     aoSair() { this.vez++; this.pensando = false; this.pre = []; this.seg = null; this.acabarVoos(); this.arrumar(); this.marcar(); this.escrever(); }
     zerar() { this.vez++; this.pensando = false; this.e = this.R.novo(); this.hist = [this.R.chave(this.e)]; this.legais = this.lances(); this.acabou = this.ultimo = null; this.pre = []; this.seg = null; this.arrumar(); this.marcar(); this.escrever(); this.jogo.salvar(); }
-    nova() { this.zerar(); this.jogo.aviso("Partida nova."); if (!this.dentro) this.jogar(); }
+    nova() { this.zerar(); this.mandar({ k: "nova" }); this.jogo.aviso("Partida nova."); this.computador(); if (!this.dentro) this.jogar(); }
     acoesPartida() { return this.acabou ? [{ texto: "Jogar de novo", faz: () => this.nova() }] : []; }
     opcoes() { return [{ texto: this.textoNivel(), faz: () => this.trocarNivel() }, { texto: "Partida nova", faz: () => this.nova() }]; }
-    get minha() { return this.dentro && this.e.v > 0 && !this.acabou && !this.voos.length; }
+    get minha() { return this.dentro && this.e.v === this.cor && !this.acabou && !this.voos.length; }
     /* lances que combinam com o caminho já escolhido */
     cabem() { const k = this.pre; return this.legais.filter(l => k.every((s, i) => l.cam[i] === s)); }
     /* tocou na casa s; devolve true se virou jogada ou seleção */
@@ -66,24 +74,32 @@ export class Tabuleiro extends Partida {
             const n = this.pre.length, c = this.cabem(), fim = c.filter(l => l.cam[l.cam.length - 1] === s), prox = c.filter(l => l.cam[n] === s); if (fim.length === 1 || fim.length && fim.every(l => l.cam.length === n + 1)) { this.fazer(fim[0]); return true; }
             if (prox.length) { this.pre.push(s); if (prox.length === 1) { this.pre.pop(); this.fazer(prox[0]); } else { const o = this.pecas.get(this.pre[0]); if (o) o.m.position.copy(this.lugar(s)); this.marcar(); } return true; } if (fim.length) { this.fazer(fim[0]); return true; }
         }
-        const antes = this.pre[0], o = this.pecas.get(antes); if (o) o.m.position.copy(this.lugar(antes)); this.pre = []; if (s !== antes && this.e.c[s] > 0) { if (this.legais.some(l => l.cam[0] === s)) { this.pre = [s]; this.jogo.som.clique(); } else this.jogo.aviso(this.presa()); } this.marcar(); return !!this.pre.length;
+        const antes = this.pre[0], o = this.pecas.get(antes); if (o) o.m.position.copy(this.lugar(antes)); this.pre = []; if (s !== antes && this.e.c[s] * this.cor > 0) { if (this.legais.some(l => l.cam[0] === s)) { this.pre = [s]; this.jogo.som.clique(); } else this.jogo.aviso(this.presa()); } this.marcar(); return !!this.pre.length;
     }
     presa() { return "Esta peça não tem jogada agora."; }
-    fazer(l) {
-        const n = Math.max(1, this.pre.length), eu = this.e.v > 0, a = l.cam[0], b = l.cam[l.cam.length - 1], o = this.pecas.get(a), J = this.jogo; this.pre = []; this.seg = null; this.pecas.delete(a); const alvo = l.com.map(s => { const x = this.pecas.get(s); this.pecas.delete(s); return x; }).filter(Boolean); this.pecas.set(b, o); this.R.fazer(this.e, l.l); o.p = this.e.c[b];
+    fazer(l, deFora) {
+        if (!deFora) this.mandar({ k: "lance", l: l.l, antes: this.R.chave(this.e), v: this.e.v });
+        const n = Math.max(1, this.pre.length), eu = this.dentro && !deFora && this.e.v === this.cor, a = l.cam[0], b = l.cam[l.cam.length - 1], o = this.pecas.get(a), J = this.jogo; this.pre = []; this.seg = null; this.pecas.delete(a); const alvo = l.com.map(s => { const x = this.pecas.get(s); this.pecas.delete(s); return x; }).filter(Boolean); this.pecas.set(b, o); this.R.fazer(this.e, l.l); o.p = this.e.c[b];
         const pts = [o.m.position.clone(), ...l.cam.slice(eu ? n : 1).map(s => this.lugar(s))]; this.voar(o.m, pts, () => { J.som.estalo(1.2); if (l.vira) { const p = o.m.position.clone(); o.m.removeFromParent(); o.m = this.peca(Math.abs(o.p), Math.sign(o.p)); o.m.position.copy(p); this.raiz.add(o.m); J.som.nota(520, 1040, .3, "triangle", .1); } });
         alvo.forEach((x, i) => this.voar(x.m, [x.m.position.clone(), this.fora(x)], null, .22 + i * .08)); if (l.junto) { const t = this.pecas.get(l.junto[0]); this.pecas.delete(l.junto[0]); this.pecas.set(l.junto[1], t); this.voar(t.m, [t.m.position.clone(), this.lugar(l.junto[1])], null, .2); }
         this.ultimo = [a, b]; this.hist.push(this.R.chave(this.e)); this.legais = this.lances(); const f = this.R.fim(this.e, this.hist); if (f) { this.acabou = this.textoFim(f); J.aviso(this.acabou.t); if (this.acabou.venceu) J.som.festa(); }
         J.salvar(); this.marcar(); this.escrever(); this.computador();
     }
+    /* amigos: a mesma jogada em todos os aparelhos; se a posição não bate, pede a do outro */
+    jogada(m, de) {
+        if (m.k === "nova") { this.zerar(); return this.jogo.aviso("Partida nova."); } if (m.k !== "lance") return; this.acabarVoos(); const l = m.antes === this.R.chave(this.e) && this.lances(true).find(l => this.mesmo(l.l, m.l)); if (!l) return this.mandar({ k: "quero" }, de); if (this.seg || this.pre.length) { this.pre = []; this.seg = null; } this.fazer(l, true);
+    }
+    situacao() { return this.guardar(); }
+    porSituacao(d) { this.vez++; this.pensando = false; this.pronta = null; this.pre = []; const n = this.nivel; this.ler(d); this.nivel = n; this.ultimo = null; this.marcar(); }
+    mudouRival() { this.vez++; this.pensando = false; this.pronta = null; this.escrever(); this.computador(); }
     voar(m, pts, fim, espera = 0) { this.voos.push({ m, pts, t: -espera, dur: .32 * (pts.length - 1) + .06, fim }); }
     acabarVoos() { const l = this.voos; this.voos = []; for (const o of l) { o.m.position.copy(o.pts[o.pts.length - 1]); if (o.fim) o.fim(); } }
     /* o computador pensa num Worker, para o jogo não travar */
     async computador() {
-        if (!this.dentro || this.acabou || this.e.v > 0 || this.pensando) return; const id = ++this.vez; this.pensando = true; const [r] = await Promise.all([this.pensar(), new Promise(ok => setTimeout(ok, 900))]); if (id !== this.vez || !this.dentro) return; this.pensando = false; if (r) this.pronta = r;
+        if (!this.comanda || this.acabou || this.e.v === this.cor || this.pensando) return; const id = ++this.vez; this.pensando = true; const [r] = await Promise.all([this.pensar(), new Promise(ok => setTimeout(ok, 900))]); if (id !== this.vez || !this.comanda) return; this.pensando = false; if (r) this.pronta = r;
     }
     pensar() {
-        const d = this.mandar(); return new Promise(ok => {
+        const d = this.posicao(); return new Promise(ok => {
             const aqui = () => ok(this.R.pensar(this.e, this.nivel, this.hist)); try { if (!this.wk) this.wk = new Worker(this.enderecoRegras); const id = this.pid = (this.pid || 0) + 1, w = this.wk; w.onmessage = e => { if (e.data.id === id) ok(e.data.r); }; w.onerror = () => { w.terminate(); this.wk = null; aqui(); }; w.postMessage({ id, ...d, nivel: this.nivel, hist: this.hist }); } catch (e) { aqui(); }
         });
     }
@@ -91,17 +107,17 @@ export class Tabuleiro extends Partida {
 
     /* ---------------- tela, teclado e mão ---------------- */
     dono() { let g = null; return { baixo: e => { g = [e.clientX, e.clientY]; }, move() { }, cima: e => { if (!g || e.type !== "pointerup" || Math.hypot(e.clientX - g[0], e.clientY - g[1]) > 24) return; const p = this.noPlano(e, Y + .012); if (p) this.tocar(this.casaEm(p.x, p.z)); }, tecla: () => false }; }
-    olhar() { const d = Math.max(.72, this.distancia(.62, .5) * 1.06); this.camera([0, TOPO + d * .83, d * .56 + .02], [0, TOPO, .0], 6); }
+    olhar() { const d = Math.max(.72, this.distancia(.62, .5) * 1.06); this.camera([0, TOPO + d * .83, this.s * (d * .56 + .02)], [0, TOPO, .0], 6); }
     maoNaMesa(h) { const p = this.paraLocal(h.pinca, new Vector3()); return Math.abs(p.x) < .34 && Math.abs(p.z) < .34 && p.y > TOPO - .05 && p.y < TOPO + .2 ? p : null; }
     raioMao(h) { if (!this.minha || this.maoNaMesa(h)) return null; const p = this.raioNoPlano(h.origem, h.aponta, Y); return p && p.d < 1.6 && this.casaEm(p.x, p.z) >= 0 ? p : null; }
     apontado(h) { const p = this.jogo.emVR && this.raioMao(h); return p ? p.d : null; }
     pegar(h) {
         if (!this.minha || !this.jogo.emVR) return null; const p = this.maoNaMesa(h); if (!p) { const r = this.raioMao(h); if (r) this.tocar(this.casaEm(r.x, r.z)); return null; }
-        let m = null, d = .045; for (const [s, o] of this.pecas) { if (o.p < 0) continue; const k = Math.hypot(o.m.position.x - p.x, o.m.position.z - p.z); if (k < d) { d = k; m = s; } } if (m === null) return null; const meio = this.pre.length > 1 && this.pre[0] === m; if (!meio) { this.pre = []; if (!this.tocar(m)) return null; }
+        let m = null, d = .045; for (const [s, o] of this.pecas) { if (o.p * this.cor < 0) continue; const k = Math.hypot(o.m.position.x - p.x, o.m.position.z - p.z); if (k < d) { d = k; m = s; } } if (m === null) return null; const meio = this.pre.length > 1 && this.pre[0] === m; if (!meio) { this.pre = []; if (!this.tocar(m)) return null; }
         const o = this.pecas.get(m), volta = o.m.position.clone(); this.seg = o; return { mexer: () => { this.paraLocal(h.pinca, o.m.position); o.m.position.y -= .045; }, perdeu: () => { this.seg = null; o.m.position.copy(volta); }, soltar: () => { this.seg = null; const s = this.casaEm(o.m.position.x, o.m.position.z, .6); if (s === m && !meio) { o.m.position.copy(volta); return; } const n = this.pre.slice(); if (!this.tocar(s) || this.pre[0] !== undefined && this.pre[0] !== m) { this.pre = n; o.m.position.copy(volta); this.marcar(); this.jogo.aviso("Não dá para ir para aí."); } } };
     }
     animar(dt) {
-        this.vigiar(dt); if (this.pronta && !this.voos.length) { const r = this.pronta; this.pronta = null; const l = this.dentro && this.e.v < 0 && this.legais.find(l => this.mesmo(l.l, r.lance)); if (l) this.fazer(l); }
+        this.vigiar(dt); if (this.pronta && !this.voos.length) { const r = this.pronta; this.pronta = null; const l = this.comanda && this.e.v !== this.cor && this.lances(true).find(l => this.mesmo(l.l, r.lance)); if (l) this.fazer(l); }
         for (const o of this.voos.slice()) { o.t += dt; if (o.t < 0) continue; const n = o.pts.length - 1, k = Math.min(1, o.t / o.dur) * n, i = Math.min(n - 1, Math.floor(k)), f = k - i, s = f * f * (3 - 2 * f); o.m.position.lerpVectors(o.pts[i], o.pts[i + 1], s); o.m.position.y += Math.sin(f * Math.PI) * .055; if (o.t >= o.dur) { this.voos.splice(this.voos.indexOf(o), 1); o.m.position.copy(o.pts[n]); if (o.fim) o.fim(); } }
     }
     guardar() { return { nivel: this.nivel, e: { c: [...this.e.c], ...Object.fromEntries(Object.entries(this.e).filter(([k]) => k !== "c")) }, hist: this.hist.slice(-120) }; }

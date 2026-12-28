@@ -6,7 +6,7 @@
    A mesa fica num grupo virado (this.mesa): nele valem as medidas da física.
    ===================================================================== */
 import { Mesh, Group, Shape, Path, ExtrudeGeometry, SphereGeometry, CylinderGeometry, TorusGeometry, PlaneGeometry, RingGeometry, MeshPhysicalMaterial, MeshBasicMaterial, SRGBColorSpace, Vector3, Quaternion, MathUtils } from "three";
-import { Partida } from "kit/Partida"; import { Modelo, Quadro, madeira, metal, liso, couro, pano, textura, suave } from "kit/Modelar"; import { LX, LZ, R, H, VMAX, SAIDA, CACAPAS, BC, BM, nova, passo, posicoes, evento } from "kit/sinuca/fisica"; import { mesaNova, julgar, tipo, NOME, livreEm, norm2, limpoEntre, alvosDe, escolher } from "kit/sinuca/regras";
+import { Mesa } from "kit/Mesa"; import { Modelo, Quadro, madeira, metal, liso, couro, pano, textura, suave } from "kit/Modelar"; import { LX, LZ, R, H, VMAX, SAIDA, CACAPAS, BC, BM, nova, passo, posicoes, evento } from "kit/sinuca/fisica"; import { mesaNova, julgar, tipo, NOME, livreEm, norm2, limpoEntre, alvosDe, escolher } from "kit/sinuca/regras";
 const { clamp } = MathUtils, { sqrt, abs, PI, min, max } = Math, v = new Vector3(), q = new Quaternion(), Z = new Vector3(0, 0, 1), TAMPO = .81, ALT = TAMPO + R, PUXO = .32, EFEITO = ["normal", "puxar", "seguir"];
 const CORES = ["#f4efe2", "#e8b818", "#1d4aa8", "#bf2622", "#542783", "#de6a1a", "#1b7038", "#74161f", "#121215"], cor = n => CORES[n > 8 ? n - 8 : n];
 
@@ -20,7 +20,7 @@ const forma = (l, C = Shape) => { const s = new C(); l.forEach(([x, z], i) => i 
 const chapa = (s, y, alt, chanfro = 0) => new ExtrudeGeometry(s, { depth: alt - chanfro, bevelEnabled: chanfro > 0, bevelSize: chanfro, bevelThickness: chanfro, bevelOffset: -chanfro, bevelSegments: 3, curveSegments: 10 }).rotateX(-PI / 2).translate(0, y - alt, 0);
 function arred(hx, hz, r) { const s = new Shape(); s.moveTo(-hx + r, -hz); s.lineTo(hx - r, -hz); s.absarc(hx - r, -hz + r, r, -PI / 2, 0); s.lineTo(hx, hz - r); s.absarc(hx - r, hz - r, r, 0, PI / 2); s.lineTo(-hx + r, hz); s.absarc(-hx + r, hz - r, r, PI / 2, PI); s.lineTo(-hx, -hz + r); s.absarc(-hx + r, -hz + r, r, PI, PI * 1.5); return s; }
 
-export class Sinuca extends Partida {
+export class Sinuca extends Mesa {
     static id = "sinuca"; static nome = "Sinuca"; static icone = "🎱"; static descricao = "Mesa de madeira com feltro verde. Lisas e listradas, em três níveis."; static cor = 0x1b6038; static area = { x0: -1.55, x1: 1.75, z0: -2.1, z1: 2.3 }; static limite = 2; static lugar = [0, 1.95]; static lugarVR = [0, 1.75];
     static mini() { const g = new Group(), s = new SphereGeometry(R, 40, 28); for (const [n, x, z] of [[8, 0, .02], [3, -.031, -.03], [11, .031, -.03]]) { const b = fazerBola(n, s); b.position.set(x, 0, z); b.rotation.set(.25, -PI / 2 + .2, 0); g.add(b); } return g; }
     constructor(jogo) { super(jogo); this.J = mesaNova(0); this.sim = null; this.resto = 0; this.dir = [0, 1]; this.puxa = 0; this.efeito = 0; this.decima = false; this.vez = 0; this.dela = null; this.depois = null; this.seg = null; this.some = {}; }
@@ -50,31 +50,40 @@ export class Sinuca extends Partida {
         this.obstaculos.push([-LX - F, LX + F, -LZ - F, LZ + F], [1.28, 1.6, -1.2, -.6]); this.pintar();
     }
     pintar() {
-        const J = this.J, on = J.b.map((p, i) => i && p ? i : 0).filter(Boolean), conta = i => { const g = J.g[i]; if (!g) return ""; const n = on.filter(b => tipo(b) === g).length; return NOME[g] + ", " + (n ? "faltam " + n : "falta a 8"); }, vez = J.fim !== null ? J.fim === 0 ? "Você venceu!" : "O computador venceu" : J.vez === 0 ? "Sua vez" : "Vez do computador";
-        this.quadro.escrever(this.dentro ? [[vez, "#ffc860", 1.4], "Você: " + (conta(0) || "—"), "Computador: " + (conta(1) || "—")] : [["SINUCA", "#ffc860", 1.5], J.n && J.fim === null ? "Partida guardada" : "Mesa livre"]); if (this.dentro) this.jogo.placar({ titulo: vez, celas: [{ m: "Você", t: conta(0) || "—", agora: J.vez === 0 }, { m: "Computador", t: conta(1) || "—", agora: J.vez === 1 }] });
+        const J = this.J, on = J.b.map((p, i) => i && p ? i : 0).filter(Boolean), conta = i => { const g = J.g[i]; if (!g) return ""; const n = on.filter(b => tipo(b) === g).length; return NOME[g] + ", " + (n ? "faltam " + n : "falta a 8"); }, L = this.lado, n = i => this.nomeDo(i), alguem = this.dentro || this.cadeiras.some(Boolean), nome = i => n(i) === "Computador" ? "o computador" : n(i), vez = J.fim !== null ? n(J.fim) === "Você" ? "Você venceu!" : n(J.fim) + " venceu" : n(J.vez) === "Você" ? "Sua vez" : ("Vez de " + nome(J.vez)).replace("de o ", "do ");
+        this.quadro.escrever(alguem ? [[vez, "#ffc860", 1.4], ...[L, 1 - L].map(i => n(i) + ": " + (conta(i) || "—"))] : [["SINUCA", "#ffc860", 1.5], J.n && J.fim === null ? "Partida guardada" : "Mesa livre"]); if (this.dentro) this.jogo.placar({ titulo: vez, celas: [L, 1 - L].map(i => ({ m: n(i), t: conta(i) || "—", agora: J.vez === i })) });
     }
     trocarEfeito() { this.efeito = (this.efeito + 1) % 3; }
 
     /* ---------------- partida ---------------- */
-    get minha() { return this.dentro && this.J.fim === null && this.J.vez === 0 && !this.sim && !this.depois; }
-    aoComecar() { const J = this.J; if (J.fim !== null || !J.n) this.iniciar(0); else { this.pintar(); this.chamar(); } if (!this.jogo.emVR) this.decima = false; }
+    get minha() { return this.dentro && this.J.fim === null && this.J.vez === this.lado && !this.sim && !this.depois; }
+    aoComecar() { const J = this.J; if ((J.fim !== null || !J.n) && !this.rival) this.iniciar(this.lado); else { this.pintar(); this.chamar(); } if (!this.jogo.emVR) this.decima = false; }
     aoSair() { if (this.sim) { while (!this.sim.acabou) passo(this.sim); const S = this.sim; this.sim = null; this.J = julgar(this.J, posicoes(S), evento(S)).N; } this.vez++; this.dela = this.depois = this.seg = null; this.puxa = 0; this.jogo.forca(null); this.pintar(); }
-    iniciar(quem) { this.vez++; this.J = mesaNova(quem); this.quem = quem; this.sim = this.dela = this.depois = null; this.puxa = 0; this.dir = [0, 1]; this.pintar(); this.chamar(); }
+    iniciar(quem) { this.vez++; this.J = mesaNova(quem); this.quem = quem; this.mandar({ k: "tudo", d: this.situacao() }); this.sim = this.dela = this.depois = null; this.puxa = 0; this.dir = [0, 1]; this.pintar(); this.chamar(); }
     chamar() {
-        const J = this.J, V = this.jogo; if (!this.dentro || J.fim !== null) return; this.mirarPerto(); this.pintar(); if (J.vez) { V.aviso("Vez do computador."); return this.vezDele(); }
+        const J = this.J, V = this.jogo; if (!this.dentro || J.fim !== null) return; this.mirarPerto(); this.pintar(); if (J.vez !== this.lado) { V.aviso(this.rival ? "Vez de " + this.nomeRival + "." : "Vez do computador."); return this.rival ? null : this.vezDele(); }
         V.aviso(V.emVR ? (J.livre && !J.quebra ? "Bola na mão: pegue a branca e ponha onde quiser. " : "Sua vez. ") + "Segure o taco com a pinça, puxe para trás e solte." : J.quebra ? "Arraste para mirar. Puxe a barra e solte para bater." : J.livre ? "Bola na mão: arraste a branca para onde quiser." : "Sua vez.");
     }
     mirarPerto() { const J = this.J, b = J.b[0]; let m = null, md = 1e9; for (const i of alvosDe(J)) { const p = J.b[i], d = (p[0] - b[0]) ** 2 + (p[1] - b[1]) ** 2 + (limpoEntre(J.b, b, p, [0, i]) ? 0 : 9); if (d < md) { md = d; m = p; } } this.dir = J.quebra || !m ? [0, 1] : norm2(m[0] - b[0], m[1] - b[1]); }
-    async vezDele() { const id = ++this.vez, vale = () => id === this.vez && this.dentro, [t] = await Promise.all([escolher(this.J, this.nivel, vale), new Promise(ok => setTimeout(ok, 1200))]); if (!vale() || !t) return; this.J.b[0] = t.p; this.dela = { t, de: this.dir, k: 0 }; }
+    async vezDele() { const id = ++this.vez, vale = () => id === this.vez && this.comanda, [t] = await Promise.all([escolher(this.J, this.nivel, vale), new Promise(ok => setTimeout(ok, 1200))]); if (!vale() || !t) return; this.J.b[0] = t.p; this.dela = { t, de: this.dir, k: 0 }; }
     bater(f) { if (!this.minha) return; this.tacar({ d: this.dir.slice(), v: .25 + f * f * (VMAX - .25) * .55 + f * (VMAX - .25) * .45, e: [0, -.85, 1][this.efeito] }); }
-    tacar(t) { this.dir = t.d; this.jogo.som.nota(900, 500, .05, "triangle", min(.25, .05 + t.v * .04)); this.sim = nova(this.J.b, t); this.sim.de = this.J.b[0].slice(); this.resto = 0; this.puxa = 0; this.dela = null; }
+    tacar(t, deFora) { if (!deFora) this.mandar({ k: "taca", t, b: this.J.b, J: this.situacao() }); this.minhaTacada = !deFora; this.certo = null; this.vendo = 0; this.dir = t.d; this.jogo.som.nota(900, 500, .05, "triangle", min(.25, .05 + t.v * .04)); this.sim = nova(this.J.b, t); this.sim.de = this.J.b[0].slice(); this.resto = 0; this.puxa = 0; this.dela = null; }
     concluir(S) {
-        const J = this.J, eu = J.vez === 0, r = julgar(J, posicoes(S), evento(S)), quem = eu ? "" : "Computador: ", V = this.jogo; this.J = r.N; this.pintar(); V.salvar();
-        if (r.N.fim !== null) { const g = r.N.fim === 0; V.aviso((r.oito && r.N.fim !== J.vez ? (eu ? "Você" : "O computador") + " derrubou a 8 antes da hora. " : "A 8 caiu. ") + (g ? "Você venceu!" : "O computador venceu.")); if (g) V.som.festa(); return; }
-        const n = r.caiu.length, tx = r.falta ? quem + "Falta: " + r.falta + "." : r.ganhou ? (eu ? "Você ficou" : "O computador ficou") + " com as " + NOME[r.ganhou] + "." : n ? quem + n + (n > 1 ? " bolas na caçapa." : " bola na caçapa.") + (r.segue && eu ? " Jogue de novo." : "") : ""; if (tx) V.aviso(tx); this.depois = tx ? 1.6 : .25;
+        const J = this.J, q0 = this.nomeDo(J.vez), eu = q0 === "Você", r = julgar(J, posicoes(S), evento(S)), nome = q0 === "Computador" ? "O computador" : q0, quem = eu ? "" : q0 + ": ", V = this.jogo; if (!this.minhaTacada && this.certo) r.N = this.certo; this.certo = null; this.J = r.N; if (this.minhaTacada) this.mandar({ k: "tudo", d: this.situacao() }); this.pintar(); V.salvar(); if (!this.dentro) return;
+        if (r.N.fim !== null) { const g = r.N.fim === this.lado, w = this.nomeDo(r.N.fim); V.aviso((r.oito && r.N.fim !== J.vez ? nome + " derrubou a 8 antes da hora. " : "A 8 caiu. ") + (g ? "Você venceu!" : (w === "Computador" ? "O computador" : w) + " venceu.")); if (g) V.som.festa(); return; }
+        const n = r.caiu.length, tx = r.falta ? quem + "Falta: " + r.falta + "." : r.ganhou ? nome + " ficou" + " com as " + NOME[r.ganhou] + "." : n ? quem + n + (n > 1 ? " bolas na caçapa." : " bola na caçapa.") + (r.segue && eu ? " Jogue de novo." : "") : ""; if (tx) V.aviso(tx); this.depois = tx ? 1.6 : .25;
     }
-    acoesPartida() { if (this.J.fim !== null) return [{ texto: "Jogar de novo", faz: () => this.iniciar(this.J.fim === 0 ? 0 : 1) }]; const e = { texto: "Efeito: " + EFEITO[this.efeito], faz: () => this.trocarEfeito() }; return this.jogo.emVR ? [e] : [{ texto: this.decima ? "Ver de trás" : "Ver de cima", faz: () => { this.decima = !this.decima; } }, e]; }
-    opcoes() { return [{ texto: this.textoNivel(), faz: () => this.trocarNivel() }, { texto: "Partida nova", faz: () => { if (this.dentro) this.iniciar(0); else { this.J = mesaNova(0); this.jogar(); } } }]; }
+    acoesPartida() { if (this.J.fim !== null) return [{ texto: "Jogar de novo", faz: () => this.iniciar(this.J.fim) }]; const e = { texto: "Efeito: " + EFEITO[this.efeito], faz: () => this.trocarEfeito() }; return this.jogo.emVR ? [e] : [{ texto: this.decima ? "Ver de trás" : "Ver de cima", faz: () => { this.decima = !this.decima; } }, e]; }
+    opcoes() { return [{ texto: this.textoNivel(), faz: () => this.trocarNivel() }, { texto: "Partida nova", faz: () => { if (this.dentro) this.iniciar(this.lado); else { this.J = mesaNova(0); this.jogar(); } } }]; }
+
+    /* ---------------- amigos ---------------- */
+    situacao() { return this.guardar(); }
+    porSituacao(d) { if (this.sim) { const antes = this.J; this.ler({ J: d.J }); this.certo = this.J; this.J = antes; return; } const n = this.J.n, v0 = this.J.vez; this.vez++; this.dela = null; this.ler({ J: d.J }); if (this.dentro && (this.J.vez !== v0 || this.J.n !== n)) this.chamar(); }
+    mudouRival() { this.vez++; this.dela = null; this.pintar(); if (this.dentro && !this.sim && this.J.fim === null) this.chamar(); }
+    jogada(m) {
+        const par = p => Array.isArray(p) && p.length === 2 && p.every(x => Number.isFinite(x) && abs(x) < 3); if (m.k === "mira" && par(m.d) && par(m.b) && !this.sim && !this.minha && this.J.b[0]) { this.dir = norm2(...m.d); this.J.b[0] = m.b; this.puxa = clamp(+m.p || 0, 0, 1); this.vendo = 1.2; }
+        else if (m.k === "taca" && m.t && par(m.t.d) && m.t.v > 0 && m.t.v <= VMAX + .01 && Number.isFinite(m.t.e) && m.J) { this.sim = null; this.depois = null; this.dela = null; this.ler({ J: m.J.J }); this.tacar({ d: m.t.d, v: m.t.v, e: clamp(m.t.e, -1, 1) }, true); }
+    }
 
     /* ---------------- tela, teclado e câmera ---------------- */
     gira(a) { const c = Math.cos(a), s = Math.sin(a), d = this.dir; this.dir = norm2(d[0] * c - d[1] * s, d[0] * s + d[1] * c); }
@@ -109,6 +118,7 @@ export class Sinuca extends Partida {
     mira() { const b = this.J.b[0], D = this.dir; let m = { t: 9, i: null }; this.J.b.forEach((p, i) => { if (!i || !p) return; const x = p[0] - b[0], z = p[1] - b[1], a = x * D[0] + z * D[1], c = x * x + z * z - a * a; if (a <= 0 || c >= 4 * R * R) return; const t = a - sqrt(4 * R * R - c); if (t < m.t) m = { t, i }; }); for (const [k, L] of [[0, LX - R], [1, LZ - R]]) if (D[k]) { const t = ((D[k] > 0 ? L : -L) - b[k]) / D[k]; if (t < m.t) m = { t, i: null }; } return m; }
     animar(dt) {
         const V = this.jogo; if (this.dentro) { if (V.emVR) this.seguirCorpo(dt); this.vigiar(dt); } if (this.dentro && !V.emVR) V.forca(this.minha ? this.barra || (this.barra = { muda: k => { this.puxa = k; }, solta: k => this.bater(k) }) : null);
+        if (this.vendo > 0) this.vendo -= dt; if (this.minha && this.amigos.length && (this.tm = (this.tm || 0) + dt) > .15) { this.tm = 0; const b = this.J.b[0], c = [...this.dir, ...b, this.puxa].map(x => x.toFixed(3)).join(); if (c !== this.cm) { this.cm = c; this.mandar({ k: "mira", d: this.dir, b, p: this.puxa }); } }
         if (this.depois !== null && (this.depois -= dt) <= 0) { this.depois = null; this.chamar(); }
         if (this.dela) { const o = this.dela, k = o.k = min(1, o.k + dt / 1.1), s = k * k * (3 - 2 * k); this.dir = norm2(o.de[0] + (o.t.d[0] - o.de[0]) * s + (s < 1 ? 1e-6 : 0), o.de[1] + (o.t.d[1] - o.de[1]) * s); this.puxa = max(0, k - .5) * 2 * o.t.v / VMAX; if (k >= 1) this.tacar(o.t); }
         const S = this.sim; if (S) {
@@ -116,7 +126,7 @@ export class Sinuca extends Partida {
             S.b.forEach((o, i) => { const m = this.bolas[i]; if (!o.on) return; const w = sqrt(o.sx * o.sx + o.sz * o.sz); if (w > .002) m.quaternion.premultiply(q.setFromAxisAngle(v.set(o.sz / w, 0, -o.sx / w), w * dt / R)); m.position.set(o.x, ALT, o.z); }); if (S.acabou) { this.sim = null; this.concluir(S); }
         }
         const J = this.J; this.bolas.forEach((m, i) => { const tem = this.sim ? this.sim.b[i].on : J.b[i]; if (tem) { m.visible = true; this.some[i] = 0; if (!this.sim) m.position.set(J.b[i][0], ALT, J.b[i][1]); } else { this.some[i] = (this.some[i] || 0) + dt; m.position.y -= dt * .9; m.visible = this.some[i] < .15; } });
-        const eu = this.minha, vejo = this.dentro && !this.sim && J.fim === null && (eu || !!this.dela), b = J.b[0] || [0, 0], D = this.dir; this.taco.visible = vejo; if (vejo) { const a = R + .012 + this.puxa * .24; this.taco.position.set(b[0] - D[0] * a, ALT + .008, b[1] - D[1] * a); this.taco.quaternion.setFromUnitVectors(Z, v.set(-D[0], .09, -D[1]).normalize()); }
+        const eu = this.minha, vejo = !this.sim && J.fim === null && (eu || this.dentro && !!this.dela || this.vendo > 0), b = J.b[0] || [0, 0], D = this.dir; this.taco.visible = vejo; if (vejo) { const a = R + .012 + this.puxa * .24; this.taco.position.set(b[0] - D[0] * a, ALT + .008, b[1] - D[1] * a); this.taco.quaternion.setFromUnitVectors(Z, v.set(-D[0], .09, -D[1]).normalize()); }
         const m = eu ? this.mira() : null; this.linha.visible = this.fant.visible = !!m; this.linha2.visible = !!(m && m.i); this.mao.visible = eu && !!J.livre; if (m) { const g = [b[0] + D[0] * m.t, b[1] + D[1] * m.t], deita = (o, x, z, u, l) => { o.position.set(x, TAMPO + .0035, z); o.rotation.y = Math.atan2(u[0], u[1]); o.scale.z = max(.001, l); }; deita(this.linha, b[0] + D[0] * R, b[1] + D[1] * R, D, m.t - R); this.fant.position.set(g[0], ALT, g[1]); if (m.i) { const p = J.b[m.i], u = norm2(p[0] - g[0], p[1] - g[1]); this.linha2.material = alvosDe(J).includes(m.i) || J.quebra ? this.mBoa : this.mRuim; deita(this.linha2, p[0], p[1], u, .1 + .22 * max(0, u[0] * D[0] + u[1] * D[1])); } } if (this.mao.visible) this.mao.position.set(b[0], TAMPO + .003, b[1]);
     }
     desmontar() { this.vez++; super.desmontar(); this.mRuim.dispose(); }
