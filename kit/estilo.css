@@ -94,3 +94,6 @@ body:not(.vr) .abas{position:sticky;top:0;z-index:1;background:#1a2027;padding:8
 
 /* aplicativo da loja da Meta (nucleo/Loja.js): só VR, sem ligação para fora */
 .loja #entrada [data-modo=cel],.loja #entrada [data-modo=pc],.loja #entrada-pe a,.loja #bt-lista{display:none!important}
+/* com arma na mão, no PC, a ajuda de baixo mostra as teclas da arma */
+#ajuda-arma{position:fixed;left:16px;bottom:16px;margin:0;padding:9px 14px;border-radius:12px;background:var(--fundo);font-size:14px;display:none}#ajuda-arma kbd{margin:0 4px 0 10px}#ajuda-arma kbd:first-child{margin-left:0}
+.pc.comarma:not(.vr):not(.entrada):not(.lateral):not(.sem-ajuda) #ajuda-arma{display:block}.pc.comarma:not(.vr) #ajuda{display:none}@media(max-width:900px){#ajuda-arma{display:none!important}}

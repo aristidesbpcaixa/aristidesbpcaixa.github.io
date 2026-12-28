@@ -21,7 +21,7 @@ export class Amigos {
 
     /* ---------------- sala ---------------- */
     entrar(codigo, dono) {
-        if (this.rede) this.sair(); this.codigo = codigo; this.erro = false; this.visitante = !dono; this.minhas = dono ? null : this.jogo.blocos.filter(b => !b.classe.fixo).length; let R = null; this.jogo.som.acordar();
+        if (this.rede) this.sair(); this.codigo = codigo; this.erro = false; this.visitante = !dono; this.minhas = dono ? null : this.jogo.blocos.filter(b => !b.classe.fixo).length; if (!dono) this.jogo.arsenal.zerar(); let R = null; this.jogo.som.acordar();
         R = this.rede = abrir({ codigo, dono, nome: this.nome || "Jogador", aoEstado: (t, e) => { this.estado = t; this.erro = e; this.mostrar(); if (t && !this.jogo.painelAberto) this.jogo.aviso(t); }, aoEntrar: p => this.chegou(p), aoSair: p => this.foi(p), aoMsg: (p, m) => { try { this.ouvir(p, m); } catch (e) { console.warn("amigos:", e); } }, aoDado: (p, b) => this.lugar(p, b), aoVoz: (p, s) => this.voz(p, s), aoFilme: p => { for (const b of this.jogo.blocos) if (b.filmeDe) b.filmeDe(p); }, aoFim: () => { if (this.rede === R) this.acabou(); } }); if (this.som) R.mic(this.som); this.mostrar();
     }
     sair() { const r = this.rede; if (r) r.sair(); }
@@ -31,7 +31,7 @@ export class Amigos {
         const b = new Boneco(this.jogo), n = this.pessoas.size; b.visible = false; this.jogo.aparencia.vestir(b, this.jogo.aparencia.outro(n)).catch(e => console.warn("aparência:", e)); this.jogo.cena.add(b); const nome = new Mesh(new PlaneGeometry(.7, .14), new MeshBasicMaterial({ transparent: true, depthWrite: false, map: textura(640, 128, g => { g.fillStyle = "#12161bcc"; g.beginPath(); g.roundRect(4, 4, 632, 120, 40); g.fill(); g.fillStyle = "#fff6e0"; g.font = "bold 66px system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(p.nome, 320, 68, 590); }, true, false) })); nome.renderOrder = 4; this.jogo.cena.add(nome); this.pessoas.set(p.id, { par: p, b, n, nome, d: null, vel: 0, pos: new Vector3(), cab: new Vector3(0, 1.6, 0) });
         this.jogo.aviso(p.nome + " entrou."); this.jogo.som.festa(); if (this.jogo.aparencia.eu) this.mandarEu(p.id); this.jogo.arsenal.contarPara(p.id); if (!this.visitante) this.enviar({ t: "mapa", l: this.jogo.blocos.filter(b => !b.classe.fixo).map(b => this.dados(b)) }, p.id); this.mostrar();
     }
-    foi(p) { const o = this.pessoas.get(p.id); if (!o) return; this.pessoas.delete(p.id); this.jogo.arsenal.largou(p.id); o.b.vezVestir = -1; this.jogo.aparencia.despir(o.b, true); o.b.desmontar(); o.nome.removeFromParent(); o.nome.geometry.dispose(); o.nome.material.map.dispose(); o.nome.material.dispose(); if (o.audio) { o.audio.srcObject = null; o.audio.remove(); } for (const x of this.jogo.blocos) x.amigoSaiu(o.par); this.jogo.aviso(o.par.nome + " saiu."); this.mostrar(); }
+    foi(p) { const o = this.pessoas.get(p.id); if (!o) return; this.pessoas.delete(p.id); this.jogo.arsenal.saiu(p.id); o.b.vezVestir = -1; this.jogo.aparencia.despir(o.b, true); o.b.desmontar(); o.nome.removeFromParent(); o.nome.geometry.dispose(); o.nome.material.map.dispose(); o.nome.material.dispose(); if (o.audio) { o.audio.srcObject = null; o.audio.remove(); } for (const x of this.jogo.blocos) x.amigoSaiu(o.par); this.jogo.aviso(o.par.nome + " saiu."); this.mostrar(); }
 
     /* ---------------- recados ---------------- */
     enviar(m, id) { if (this.rede) this.rede.enviar(m, id); }
@@ -47,7 +47,7 @@ export class Amigos {
     ouvir(p, m) { this.fila = (this.fila || Promise.resolve()).then(() => this.tratar(p, m)).catch(e => console.warn("amigos:", e)); }
     async tratar(p, m) {
         const J = this.jogo; if (m.t === "mapa" && p.dono && this.visitante && Array.isArray(m.l)) { this.limparMapa(); this.trocou = true; for (const o of m.l.slice(0, 30)) await this.por(o, false); J.aviso("Você está no mapa de " + p.nome + "."); this.mandarOi(); }
-        else if (m.t === "oi") { for (const x of J.blocos) x.amigoEntrou(p); } else if (m.t === "por") await this.por(m.o, true); else if (m.t === "tira") { const b = J.blocos.find(b => b.uid === m.u); if (b) J.recolher(b, true); } else if (m.t === "b") { const b = J.blocos.find(b => b.uid === m.u); if (b && m.m && typeof m.m === "object") b.receber(m.m, p.id); } else if (m.t === "arma" || m.t === "tiro") J.arsenal.ouvir(p.id, m); else if (m.t === "eu") this.chegouEu(p, m).catch(e => console.warn("aparência:", e));
+        else if (m.t === "oi") { for (const x of J.blocos) x.amigoEntrou(p); } else if (m.t === "por") await this.por(m.o, true); else if (m.t === "tira") { const b = J.blocos.find(b => b.uid === m.u); if (b) J.recolher(b, true); } else if (m.t === "b") { const b = J.blocos.find(b => b.uid === m.u); if (b && m.m && typeof m.m === "object") b.receber(m.m, p.id); } else if (["arma", "tiro", "tem", "chao"].includes(m.t)) J.arsenal.ouvir(p.id, m); else if (m.t === "eu") this.chegouEu(p, m).catch(e => console.warn("aparência:", e));
     }
     /* mapa montado: quem está jogando conta como está a partida */
     mandarOi() { this.enviar({ t: "oi" }); }
