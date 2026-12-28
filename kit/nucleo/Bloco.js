@@ -14,9 +14,11 @@
      pegar(mao)                                   no VR: devolve { mexer(mao, dt), soltar(mao) } se a mão pegou algo, senão null
      botao(...)                                   botão vermelho de verdade: dedo no VR, toque no celular, clique no PC
      ocupado                                      true durante uma partida: não dá para guardar
+     acoesPartida()                               botões da tela durante a partida (até dois): [{ texto, faz }]
+     static mini()                                miniatura para o baú (um Object3D de qualquer tamanho)
      guardar() / ler(d)                           memória do bloco (JSON), salva neste aparelho
      sair()                                       a pessoa saiu da partida
-   E usa do jogo: jogo.aviso(t), jogo.placar(…), jogo.som, jogo.jogador, jogo.camera, jogo.emVR
+   E usa do jogo: jogo.aviso(t), jogo.placar(…), jogo.forca(…), jogo.painel(…), jogo.som, jogo.jogador, jogo.camera, jogo.emVR
    ===================================================================== */
 import { Group, Vector3, Quaternion } from "three";
 import { BotaoFisico } from "kit/BotaoFisico";

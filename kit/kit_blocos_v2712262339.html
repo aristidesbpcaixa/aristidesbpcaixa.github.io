@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<!-- KIT DE BLOCOS. A página só tem os botões da tela; o jogo está em nucleo/ e blocos/. O "importmap" diz onde está cada arquivo (nome curto -> endereço). -->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Kit de Blocos</title>
+<link rel="stylesheet" href="estilo.css?v=2712262339">
+<script type="importmap">
+{
+ "imports": {
+  "three": "./lib/tres.min.js?v=2712262339",
+  "kit/Bloco": "./nucleo/Bloco.js?v=2712262339",
+  "kit/BotaoFisico": "./nucleo/BotaoFisico.js?v=2712262339",
+  "kit/Cenario": "./nucleo/Cenario.js?v=2712262339",
+  "kit/Controles": "./nucleo/Controles.js?v=2712262339",
+  "kit/Gestos": "./nucleo/Gestos.js?v=2712262339",
+  "kit/Jogador": "./nucleo/Jogador.js?v=2712262339",
+  "kit/Jogo": "./nucleo/Jogo.js?v=2712262339",
+  "kit/Maos": "./nucleo/Maos.js?v=2712262339",
+  "kit/Som": "./nucleo/Som.js?v=2712262339",
+  "kit/bau/Bau": "./blocos/bau/Bau.js?v=2712262339",
+  "kit/boliche/Boliche": "./blocos/boliche/Boliche.js?v=2712262339",
+  "kit/boliche/fisica": "./blocos/boliche/fisica.js?v=2712262339",
+  "kit/boliche/regras": "./blocos/boliche/regras.js?v=2712262339",
+  "kit/boliche/vetor": "./blocos/boliche/vetor.js?v=2712262339",
+  "kit/Modelar": "./nucleo/Modelar.js?v=2712262339",
+  "kit/Partida": "./nucleo/Partida.js?v=2712262339",
+  "kit/tabuleiro/Tabuleiro": "./blocos/tabuleiro/Tabuleiro.js?v=2712262339",
+  "kit/xadrez/Xadrez": "./blocos/xadrez/Xadrez.js?v=2712262339",
+  "kit/xadrez/regras": "./blocos/xadrez/regras.js?v=2712262339",
+  "kit/dama/Dama": "./blocos/dama/Dama.js?v=2712262339",
+  "kit/dama/regras": "./blocos/dama/regras.js?v=2712262339",
+  "kit/sinuca/Sinuca": "./blocos/sinuca/Sinuca.js?v=2712262339",
+  "kit/sinuca/fisica": "./blocos/sinuca/fisica.js?v=2712262339",
+  "kit/sinuca/regras": "./blocos/sinuca/regras.js?v=2712262339",
+  "kit/basquete/Basquete": "./blocos/basquete/Basquete.js?v=2712262339",
+  "kit/basquete/fisica": "./blocos/basquete/fisica.js?v=2712262339",
+  "kit/cinema/Cinema": "./blocos/cinema/Cinema.js?v=2712262339",
+  "kit/cinema/filmes": "./blocos/cinema/filmes.js?v=2712262339",
+  "kit/ritmo/Ritmo": "./blocos/ritmo/Ritmo.js?v=2712262339",
+  "kit/ritmo/musica": "./blocos/ritmo/musica.js?v=2712262339",
+  "kit/catalogo": "./blocos/catalogo.js?v=2712262339"
+ }
+}
+</script>
+</head>
+<body>
+<canvas id="tela" aria-label="Jogo em 3D"></canvas>
+<div id="topo"><a id="bt-lista" href="../">Projetos</a><div><button id="bt-sair" type="button" hidden>Sair</button><button id="bt-vr" type="button" hidden>Entrar no VR</button></div></div>
+<div id="placar" hidden><p id="placar-titulo"></p><div id="placar-celas"></div></div>
+<p id="aviso" role="status"></p>
+<div id="alavanca" aria-label="Andar"><span id="pino"></span></div>
+<div id="forca" role="slider" tabindex="-1" aria-label="Força da tacada: puxe para baixo e solte" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden></div>
+<div id="lado"><button id="bt-outro" type="button" hidden></button><button id="bt-girar" type="button" hidden>Girar</button><button id="bt-usar" type="button" hidden></button><div class="par"><button id="bt-correr" type="button" aria-pressed="false">Correr</button><button id="bt-pular" type="button">Pular</button></div></div>
+<p id="ajuda">W A S D anda · mouse gira a câmera · Shift corre · Espaço pula · E usa</p>
+<div id="painel" hidden><section role="dialog" aria-labelledby="painel-nome"><header><h2 id="painel-nome"></h2><button id="painel-fechar" type="button">Fechar</button></header><div id="painel-corpo"></div></section></div>
+<div id="carga"><h1>Kit de Blocos</h1><p id="carga-texto">Montando o terreno…</p><div><span id="carga-barra"></span></div></div>
+<script type="module" src="inicio.js?v=2712262339"></script>
+</body>
+</html>

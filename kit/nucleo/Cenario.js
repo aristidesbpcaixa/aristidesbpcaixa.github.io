@@ -15,7 +15,7 @@ const folhas = () => { const t = tela(512, (g, n) => { const r = sorte(33); g.cl
 /* folha vista por trás recebe a mesma luz da frente (senão fica preta) */
 const semVerso = s => { s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;"); };
 export class Cenario {
-    constructor(jogo) { this.jogo = jogo; this.raiz = new Group(); this.limite = 42; this.vazios = Array.from({ length: 8 }, () => new Vector4(0, 0, 0, 0)); this.giros = Array.from({ length: 8 }, () => new Vector4(1, 0, 0, 0)); }
+    constructor(jogo) { this.jogo = jogo; this.raiz = new Group(); this.limite = 42; this.vazios = Array.from({ length: 16 }, () => new Vector4(0, 0, 0, 0)); this.giros = Array.from({ length: 16 }, () => new Vector4(1, 0, 0, 0)); }
     montar() {
         const { cena, renderizador } = this.jogo, sol = new Vector3().setFromSphericalCoords(1, MathUtils.degToRad(52), MathUtils.degToRad(38)); this.sol = sol;
         /* céu: também vira o reflexo de tudo que brilha */
@@ -32,9 +32,9 @@ export class Cenario {
     grama() {
         const n = 7500, R = 15, r = sorte(5), q = new PlaneGeometry(.46, .2); q.translate(0, .092, 0); const g = mergeGeometries([q, q.clone().rotateY(Math.PI / 3), q.clone().rotateY(-Math.PI / 3)]), no = g.attributes.normal; for (let i = 0; i < no.count; i++) no.setXYZ(i, 0, 1, 0);
         const lug = new Float32Array(n * 4); for (let i = 0; i < n; i++) lug.set([r() * 2 * R, r() * 2 * R, r() * 6.28, .55 + r() * .75], i * 4); g.setAttribute("lug", new InstancedBufferAttribute(lug, 4)); this.uG = { foco: { value: new Vector3() }, tG: { value: 0 }, vaz: { value: this.vazios }, gir: { value: this.giros } };
-        const m = new MeshLambertMaterial({ map: tufo(), alphaTest: .42, side: DoubleSide }); m.onBeforeCompile = s => { semVerso(s); Object.assign(s.uniforms, this.uG); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 lug;uniform vec3 foco;uniform float tG;uniform vec4 vaz[8];uniform vec4 gir[8];").replace("#include <begin_vertex>", `
+        const m = new MeshLambertMaterial({ map: tufo(), alphaTest: .42, side: DoubleSide }); m.onBeforeCompile = s => { semVerso(s); Object.assign(s.uniforms, this.uG); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 lug;uniform vec3 foco;uniform float tG;uniform vec4 vaz[16];uniform vec4 gir[16];").replace("#include <begin_vertex>", `
             vec2 pG=mod(lug.xy-foco.xz+${R}.,${2 * R}.)-${R}.+foco.xz;float eG=lug.w*smoothstep(${R}.,${R * .7},distance(pG,foco.xz));
-            for(int i=0;i<8;i++){vec2 dG=pG-gir[i].zw;vec2 lG=vec2(dG.x*gir[i].x-dG.y*gir[i].y,dG.x*gir[i].y+dG.y*gir[i].x);if(lG.x>vaz[i].x&&lG.x<vaz[i].y&&lG.y>vaz[i].z&&lG.y<vaz[i].w)eG=0.;}
+            for(int i=0;i<16;i++){vec2 dG=pG-gir[i].zw;vec2 lG=vec2(dG.x*gir[i].x-dG.y*gir[i].y,dG.x*gir[i].y+dG.y*gir[i].x);if(lG.x>vaz[i].x&&lG.x<vaz[i].y&&lG.y>vaz[i].z&&lG.y<vaz[i].w)eG=0.;}
             float cG=cos(lug.z),sG=sin(lug.z);vec3 transformed=vec3(position.x*cG+position.z*sG,position.y,-position.x*sG+position.z*cG)*eG;transformed.x+=sin(tG*1.4+pG.x*.7+pG.y*.4)*.035*position.y*4.*eG;transformed.xz+=pG;`); };
         this.tufos = new InstancedMesh(g, m, n); const I = new Matrix4(); for (let i = 0; i < n; i++) this.tufos.setMatrixAt(i, I); this.tufos.frustumCulled = false; this.tufos.receiveShadow = true; this.raiz.add(this.tufos);
     }
@@ -48,7 +48,7 @@ export class Cenario {
         }
     }
     /* onde a grama não nasce: a área de cada bloco */
-    marcar(blocos) { for (let i = 0; i < 8; i++) { const b = blocos[i]; if (!b) { this.vazios[i].set(0, 0, 0, 0); continue; } const a = b.classe.area, g = b.raiz.rotation.y; this.vazios[i].set(a.x0 - .1, a.x1 + .1, a.z0 - .1, a.z1 + .1); this.giros[i].set(Math.cos(g), Math.sin(g), b.raiz.position.x, b.raiz.position.z); } }
+    marcar(blocos) { for (let i = 0; i < 16; i++) { const b = blocos[i]; if (!b) { this.vazios[i].set(0, 0, 0, 0); continue; } const a = b.classe.area, g = b.raiz.rotation.y; this.vazios[i].set(a.x0 - .1, a.x1 + .1, a.z0 - .1, a.z1 + .1); this.giros[i].set(Math.cos(g), Math.sin(g), b.raiz.position.x, b.raiz.position.z); } }
     /* no VR desenha menos: são duas imagens por quadro */
     leve(sim) { this.tufos.count = sim ? 2600 : 7500; const n = sim ? 1024 : 2048; if (this.luz.shadow.mapSize.x !== n) { this.luz.shadow.mapSize.set(n, n); if (this.luz.shadow.map) { this.luz.shadow.map.dispose(); this.luz.shadow.map = null; } } }
     animar(dt, t, foco) { this.uG.tG.value = t; this.uG.foco.value.copy(foco); const p = this.luz.target.position; p.set(Math.round(foco.x * 4) / 4, 0, Math.round(foco.z * 4) / 4); this.luz.position.copy(p).addScaledVector(this.sol, 30); }
