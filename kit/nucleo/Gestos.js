@@ -4,7 +4,7 @@
      mão fechada, polegar tocando a lateral do indicador = aparece a mira no chão;
      outro toque = vai até lá · deslizar o polegar para os lados = gira 45° · para a frente ou para trás = um passo;
      abrir a mão ou girar o punho = cancela.
-   É o único jeito de andar a pé com as mãos.
+   É o único jeito de se mover com as mãos, em todos os jogos. A cavalo valem os mesmos gestos, e quem vai até o ponto é o cavalo (Montaria.gesto).
    Ajuste fino em G, em metros e segundos: são os valores já testados no Quest.
    ===================================================================== */
 import { Group, Mesh, InstancedMesh, MeshBasicMaterial, CylinderGeometry, RingGeometry, CircleGeometry, ShapeGeometry, Shape, Vector3, Quaternion, Matrix4, MathUtils } from "three";
@@ -28,19 +28,19 @@ export class Gestos {
         /* mira: metade punho, metade linha do ombro à mão; não se mexe durante o toque */
         const om = V().set(dir ? .16 : -.16, -.22, 0).applyAxisAngle(Y, J.rumo).add(J.vista), alvo = V().subVectors(A.p, om).normalize().add(F).normalize(); if (!h.dirA) h.dirA = alvo; else if (!h.tq) h.dirA.lerp(alvo, 1 - Math.exp(-dt * 12)).normalize();
         const rol = Math.asin(clamp(V().set(1, 0, 0).applyQuaternion(w.q).y, -1, 1)); if (h.loc && (h.aberta > .3 || Math.abs(rol - h.rol0) > G.rolar)) { h.loc = false; h.tq = null; this.jogo.som.nota(200, 160, .1, "sine", .05); }
-        let ev = null; const pode = fechou && h.fech > .18 && !h.andando && !h.leva && !h.segura, rel = V().subVectors(t.p, B.p), x = rel.dot(u), y = rel.dot(f);
+        let ev = null; const pode = fechou && h.fech > .18 && !h.leva && !h.segura, rel = V().subVectors(t.p, B.p), x = rel.dot(u), y = rel.dot(f);
         if (!pode) h.tq = null; else if (h.tq) {
             const q = h.tq, k = Math.min(1, dt * 45); q.t += dt; q.dx += (x - q.x - q.dx) * k; q.dy += (y - q.y - q.dy) * k; const m = Math.hypot(q.dx, q.dy); q.m = Math.max(q.m, m); if (!q.fim && m > G.desliza) { q.fim = true; ev = Math.abs(q.dx) > Math.abs(q.dy) ? (q.dx > 0) === dir ? "esq" : "dir" : q.dy > 0 ? "frente" : "tras"; } if (d > G.solta) { if (!q.fim && q.t < G.tempo && q.m < G.toque) ev = "toque"; h.tq = null; }
         } else if (h.solto && d < G.toca && t.p.distanceTo(I.p) > .022) h.tq = { x, y, dx: 0, dy: 0, m: 0, t: 0 };
         h.solto = pode && d > G.solta ? true : h.tq ? false : h.solto && pode;
         if (ev && !h.loc) { if (ev === "toque") { for (const o of this.jogo.maos.lista) o.loc = false; h.loc = true; h.rol0 = rol; this.jogo.som.nota(420, 630, .1, "sine", .08); } }
-        else if (ev) { h.icone = [ev, .35]; if (ev === "toque") { if (h.dest) J.teleportar(h.dest); } else if (ev === "esq" || ev === "dir") J.girarVR(ev === "esq" ? Math.PI / 4 : -Math.PI / 4); else J.darPasso(ev === "frente" ? .5 : -.5); }
+        else if (ev) { h.icone = [ev, .35]; if (ev === "esq" || ev === "dir") J.girarVR(ev === "esq" ? Math.PI / 4 : -Math.PI / 4); if (J.monta) J.monta.gesto(ev, h.dest); else if (ev === "toque") { if (h.dest) J.teleportar(h.dest); } else if (ev === "frente" || ev === "tras") J.darPasso(ev === "frente" ? .5 : -.5); }
         if (h.icone && (h.icone[1] -= dt) <= 0) h.icone = null; if (h.loc) this.desenhar(h, A.p);
     }
     /* arco da mão até o chão, círculo no destino e as setinhas em cima da mão */
     desenhar(h, p0) {
-        const J = this.jogo.jogador, vel = V().set(h.dirA.x, Math.min(h.dirA.y, .55), h.dirA.z).normalize().multiplyScalar(8.6), p = p0.clone(), a = V(), M = new Matrix4(), Q = new Quaternion(), dv = V(), eu = V(); let n = 0; for (let i = 0; i < 80; i++) { a.copy(p); vel.y -= .196; p.addScaledVector(vel, .02); if (i % 2 === 0 && n < 40) { dv.subVectors(p, a); const L = dv.length(); Q.setFromUnitVectors(eu.set(0, 0, 1), dv.divideScalar(L)); M.compose(a.lerp(p, .5), Q, eu.set(1, 1, L)); this.arco.setMatrixAt(n++, M); } if (p.y <= this.jogo.piso(p) + .01) break; }
-        this.arco.count = n; this.arco.instanceMatrix.needsUpdate = true; this.jogo.barrar(p, .3); p.y = this.jogo.piso(p); h.dest = p; this.alvo.position.copy(p); this.alvo.position.y += .025; this.alvo.rotation.y = J.rumo; this.icones.position.copy(p0); this.icones.position.y += .075; this.icones.lookAt(J.vista); const ic = h.icone ? h.icone[0] : ""; for (const k in this.setas) this.setas[k].material.color.setHex(ic === k ? 0xf5c518 : 0xe9e6d8); this.ponto.material.color.setHex(h.tq || ic === "toque" ? 0xf5c518 : 0xe9e6d8);
+        const J = this.jogo.jogador, vel = V().set(h.dirA.x, Math.min(h.dirA.y, .55), h.dirA.z).normalize().multiplyScalar(J.monta ? 11 : 8.6), p = p0.clone(), a = V(), M = new Matrix4(), Q = new Quaternion(), dv = V(), eu = V(); let n = 0; for (let i = 0; i < 80; i++) { a.copy(p); vel.y -= .196; p.addScaledVector(vel, .02); if (i % 2 === 0 && n < 40) { dv.subVectors(p, a); const L = dv.length(); Q.setFromUnitVectors(eu.set(0, 0, 1), dv.divideScalar(L)); M.compose(a.lerp(p, .5), Q, eu.set(1, 1, L)); this.arco.setMatrixAt(n++, M); } if (p.y <= this.jogo.piso(p) + .01) break; }
+        this.arco.count = n; this.arco.instanceMatrix.needsUpdate = true; if (!(J.monta && J.monta.corrida)) this.jogo.barrar(p, .3); p.y = this.jogo.piso(p); h.dest = p; this.alvo.position.copy(p); this.alvo.position.y += .025; this.alvo.rotation.y = J.rumo; this.icones.position.copy(p0); this.icones.position.y += .075; this.icones.lookAt(J.vista); const ic = h.icone ? h.icone[0] : ""; for (const k in this.setas) this.setas[k].material.color.setHex(ic === k ? 0xf5c518 : 0xe9e6d8); this.ponto.material.color.setHex(h.tq || ic === "toque" ? 0xf5c518 : 0xe9e6d8);
     }
     fimDoQuadro() { this.raiz.visible = this.jogo.emVR && this.jogo.maos.lista.some(h => h.loc); }
 }

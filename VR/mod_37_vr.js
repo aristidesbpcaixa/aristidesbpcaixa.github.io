@@ -85,7 +85,7 @@
             h.botao = -1; const d = ponta(h); if (!acorda) { h.pz = null; continue; } let tocando = false;
             for (let i = 0; i < BOT.length; i++) {
                 const o = BOT[i]; if (!aqui(o)) continue; if (d) { const l = qRot(qInv(o.q), sub(d, o.p)); if (abs(l[0]) < BW + .015 && abs(l[1]) < BH + .015 && l[2] > -.12 && l[2] < .1) { tocando = true; sobre.add(i); if (h.pz && h.pz[0] === i && h.pz[1] > .045 && l[2] <= .045) { h.pz = null; apertar(i, h); break; } h.pz = [i, l[2]]; continue; } }
-                if (h.botao >= 0 || h.loc || h.nav || h.palma || !h.rp || h.ponto || h.alca || h.peca || h.arma || h.leva) continue; const a = qRot(qInv(o.q), sub(h.rp, o.p)), u = qRot(qInv(o.q), h.rd); if (u[2] > -.05 || a[2] < .05) continue; const t = -a[2] / u[2]; if (t > LONGE || abs(a[0] + u[0] * t) > .17 || a[1] + u[1] * t < -.08 || a[1] + u[1] * t > .2) continue; h.botao = i; sobre.add(i); JM.extras.push([raio, trs(h.rp, qFromTo([0, 0, -1], h.rd), [1, 1, t])]);
+                if (h.botao >= 0 || h.loc || h.palma || !h.rp || h.ponto || h.alca || h.peca || h.arma || h.leva) continue; const a = qRot(qInv(o.q), sub(h.rp, o.p)), u = qRot(qInv(o.q), h.rd); if (u[2] > -.05 || a[2] < .05) continue; const t = -a[2] / u[2]; if (t > LONGE || abs(a[0] + u[0] * t) > .17 || a[1] + u[1] * t < -.08 || a[1] + u[1] * t > .2) continue; h.botao = i; sobre.add(i); JM.extras.push([raio, trs(h.rp, qFromTo([0, 0, -1], h.rd), [1, 1, t])]);
             }
             if (!tocando) h.pz = null;
         }

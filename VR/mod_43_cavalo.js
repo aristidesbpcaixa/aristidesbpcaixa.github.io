@@ -4,7 +4,7 @@
    Modos: corre (rival da corrida, guiado pelo mod_45); casa (na baia) -> monta (alguém em cima) -> espera (parado, contando) -> volta (indo para o estábulo) -> casa.
    - Celular e computador: botão "Montar" ao chegar perto; a alavanca guia, "correr" galopa, o botão vira "Descer do cavalo".
    - Quest: apontar para o cavalo (ou encostar a mão) e pinça / gatilho = montar; parado, o mesmo gesto no próprio cavalo = descer.
-     Sem controle: segurar o dedão no dedo médio e apontar (mais alto = mais rápido); soltar = parar. Com controle: alavanca esquerda guia, A ou X galopa, direita vira.
+     Sem controle, os gestos do mod_08: tocar com a mira no chão = o cavalo vai até o ponto; polegar para os lados = para e vira 45°; para a frente = anda 3 m; para trás = para. Na corrida ele segue a mira (mais longe = mais rápido). Com controle: alavanca esquerda guia, A ou X galopa, direita vira.
    - Conforto no VR: a vista NUNCA gira junto com o cavalo, não balança, e uma moldura escura fecha as bordas enquanto anda (opção "conforto").
    - Volta: campo de distâncias calculado uma vez (campo), desviando de árvores, cercas e pedras. Vale mesmo com o jogador dentro do castelo.
    - Amigos: quem montou por último manda na posição do cavalo (mensagem "cv", 10 vezes por segundo) até ele chegar à baia.
@@ -17,7 +17,7 @@
     const volta1 = a => a - 2 * PI * Math.round(a / (2 * PI)), k1 = (v, dt) => 1 - Math.exp(-dt * v);
     const novo = (z, cores) => ({ casa: z, cores, x: BAIA, z, a: OESTE, v: 0, modo: "casa", t: 0, meu: false, de: null, alvo: null, passo: 0, fase: 0, pes: 0, para: 0, itens: null });
     const CAV = [novo(-5.8, [0x6a3a1c, 0x1c120c]), novo(-2.6, [0xd8cfc0, 0xf0ece4]), novo(.6, [0x43362e, 0x14100e])];
-    let montado = null, noQuest = false, ordem = null, galopa = false, tEnvio = 0, anel = null, aperto = 0;   /* ordem = { a: rumo, v: velocidade } pedida pelas mãos ou pelo controle neste quadro */
+    let montado = null, noQuest = false, ordem = null, galopa = false, tEnvio = 0, anel = null, aperto = 0, vai = null;   /* vai = { x, z } ponto pedido pela mão, ou { a } rumo, parado. */ /* ordem = { a: rumo, v: velocidade } pedida pelas mãos ou pelo controle neste quadro */
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 1: DESENHO (olha para +z, pés em y = 0)   */
@@ -94,14 +94,14 @@
     /* BLOCO 4: MONTAR, DESCER E GUIAR                 */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     function montar(c) {
-        if (montado || !c || c.modo === "monta" || c.modo === "corre" || JM.cenario !== "fora" || JM.batalha.lutando || JM.campo.lutando || JM.emVR && JM.loco.viajando) return; montado = c; noQuest = !!JM.emVR; galopa = false; ordem = null; Object.assign(c, { modo: "monta", v: 0, t: 0, fase: 0, meu: true, de: null, alvo: null }); JM.cam.correndo = JM.cam.agachado = false; JM.celular.ver(); relincho(c);
-        if (noQuest) { const alto = max(.3, OLHOS - JM.cabeca.p[1]), h = [...JM.maos.values()].some(h => h.dedo); JM.loco.ir(c.x, c.z, c.a + PI, () => { if (montado === c) JM.sela = alto; }); JM.aviso(h ? "Encoste o dedão no dedo médio e aponte: mais alto, mais rápido. Solte para parar." : "Alavanca esquerda guia, A ou X galopa. Aponte para o cavalo e aperte o gatilho para descer."); }
+        if (montado || !c || c.modo === "monta" || c.modo === "corre" || JM.cenario !== "fora" || JM.batalha.lutando || JM.campo.lutando || JM.emVR && JM.loco.viajando) return; montado = c; noQuest = !!JM.emVR; galopa = false; ordem = vai = null; Object.assign(c, { modo: "monta", v: 0, t: 0, fase: 0, meu: true, de: null, alvo: null }); JM.cam.correndo = JM.cam.agachado = false; JM.celular.ver(); relincho(c);
+        if (noQuest) { const alto = max(.3, OLHOS - JM.cabeca.p[1]), h = [...JM.maos.values()].some(h => h.dedo); JM.loco.ir(c.x, c.z, c.a + PI, () => { if (montado === c) JM.sela = alto; }); JM.aviso(h ? "Mão fechada: toque o polegar no indicador, mire e toque de novo. O cavalo vai até lá. Polegar para trás faz parar." : "Alavanca esquerda guia, A ou X galopa. Aponte para o cavalo e aperte o gatilho para descer."); }
         else { JM.sela = OLHOS - (JM.opcoes.altura / 100 - .12); Object.assign(JM.cam, { fixa: null, yaw: volta1(c.a + PI), pit: -.12 }); JM.cam.p = [c.x, JM.cam.p[1], c.z]; JM.aviso("A alavanca guia o cavalo e o botão de correr faz galopar."); }
         avisar(c);
     }
     /* sai de cima; o cavalo fica esperando. fica = não mexe na pessoa (ela já está indo para outro lugar) */
     function descer(fica, calado) {
-        const c = montado; if (!c) return; montado = null; ordem = null; Object.assign(c, { modo: "espera", t: ESPERA, v: 0 }); JM.cam.correndo = false; JM.celular.ver(); avisar(c); if (!calado) JM.aviso("Ele espera " + ESPERA + " segundos e volta sozinho para o estábulo.");
+        const c = montado; if (!c) return; montado = null; ordem = vai = null; Object.assign(c, { modo: "espera", t: ESPERA, v: 0 }); JM.cam.correndo = false; JM.celular.ver(); avisar(c); if (!calado) JM.aviso("Ele espera " + ESPERA + " segundos e volta sozinho para o estábulo.");
         if (fica || noQuest !== !!JM.emVR) { JM.sela = 0; return; }
         /* ao lado, atrás ou na frente: o primeiro lugar livre */
         let l = null; for (const r of [1.35, 1.9, 2.6]) for (const g of [PI / 2, -PI / 2, PI * .75, -PI * .75, PI, 0]) if (!l) { const x = c.x + sin(c.a + g) * r, z = c.z + cos(c.a + g) * r; if (JM.castelo.invade(x, z) <= 0 && !JM.castelo.solido(x, z)) l = [x, z]; } if (!l) l = JM.castelo.livre(c.x, c.z);
@@ -117,9 +117,15 @@
         const c = montado, cam = JM.cam, l = min(1, hypot(a, b)); cam.pular = false; if (l > .08) { if (a < -.55 && abs(b) < .7) guiar(c, null, -1, dt); else { cam.yaw -= b * 1.25 * dt; guiar(c, volta1(cam.yaw + PI - Math.atan2(b * .7, max(a, .35))), l * (cam.correndo || JM.corrida.correndo ? 9 : 4.4), dt); } } else guiar(c, null, 0, dt); cam.p = [c.x, cam.p[1], c.z];
     }
     /* Quest: chamado no começo do quadro, antes das mãos, para elas não ficarem para trás */
-    function noVR(dt) { const c = montado, r = JM.rig; if (!noQuest || JM.loco.viajando) return; const [x, z] = ordem ? guiar(c, ordem.a, ordem.v, dt) : guiar(c, null, 0, dt); ordem = null; r.p[0] += x; r.p[2] += z; }
-    /* mão: d = direção do indicador */
-    function redea(d) { if (hypot(d[0], d[2]) < .15) return; const k = clamp((d[1] + .5) / .75, 0, 1); ordem = { a: Math.atan2(d[0], d[2]), v: 1.3 + 5.2 * k * k }; }
+    function noVR(dt) { const c = montado, r = JM.rig; if (!noQuest || JM.loco.viajando) return; if (ordem) vai = null; else if (vai) ordem = seguirVai(c, dt); const [x, z] = ordem ? guiar(c, ordem.a, ordem.v, dt) : guiar(c, null, 0, dt); ordem = null; r.p[0] += x; r.p[2] += z; }
+    /* gestos da mão (mod_08), montado: p = ponto da mira no chão */
+    function gesto(ev, p) { const c = montado; if (!c || JM.corrida.ativa) return; if (ev === "toque") vai = p ? { x: p[0], z: p[1] } : null; else if (ev === "frente") vai = { x: c.x + sin(c.a) * 3, z: c.z + cos(c.a) * 3 }; else if (ev === "tras") vai = null; else vai = { a: volta1(c.a + (ev === "esq" ? 1 : -1) * PI / 4) }; }
+    function seguirVai(c, dt) {
+        const g = vai; if (g.a !== undefined) { if (abs(volta1(g.a - c.a)) < .03) vai = null; return { a: g.a, v: 0 }; }
+        const dx = g.x - c.x, dz = g.z - c.z, d = hypot(dx, dz), a = Math.atan2(dx, dz); if (!(d > g.perto - .1)) { g.perto = d; g.preso = 0; } else g.preso += dt; if (d < .9 || g.preso > 2) { vai = null; return null; } return { a, v: abs(volta1(a - c.a)) > .8 ? 1.3 : clamp(d * .8, 1.3, 6.5) };
+    }
+    /* na corrida o cavalo segue a mira enquanto ela está no chão */
+    function mira(p) { const c = montado; if (!c || !p || !JM.corrida.ativa) return; const dx = p[0] - c.x, dz = p[1] - c.z; ordem = { a: Math.atan2(dx, dz), v: 6.5 * clamp(hypot(dx, dz) / 4, .35, 1) }; }
     /* controle: d = direção no chão, k = quanto a alavanca foi empurrada */
     const puxar = (d, k) => { ordem = { a: Math.atan2(d[0], d[2]), v: min(1, k) * (galopa || JM.corrida.correndo ? 6.5 : 3.6) }; }, galope = () => { galopa = !galopa; JM.aviso(galopa ? "Galope." : "Trote."); };
     /* pinça ou gatilho: a mão encostada ou o raio no cavalo */
@@ -157,7 +163,7 @@
     }
     function animar(dt, t) {
         if (montado && (JM.cenario !== "fora" || noQuest !== !!JM.emVR)) descer(true); let envia = false; if (JM.amigos.quantos && (tEnvio -= dt) <= 0) { tEnvio = .1; envia = true; }
-        const sobre = new Set(); if (JM.emVR && JM.cenario === "fora" && JM.maos) for (const h of JM.maos.values()) if (!h.ponto && !h.loc && !h.nav && !h.palma && !h.alca) { const c = apontado(h); if (c) sobre.add(c); }
+        const sobre = new Set(); if (JM.emVR && JM.cenario === "fora" && JM.maos) for (const h of JM.maos.values()) if (!h.ponto && !h.loc && !h.palma && !h.alca) { const c = apontado(h); if (c) sobre.add(c); }
         for (const c of CAV) {
             if (c.meu && c !== montado || !c.meu && !c.alvo && c.modo !== "casa") sozinho(c, dt);
             else if (c.alvo) { const p = c.modo === "monta" && JM.amigos.cabecaDe(c.de), k = k1(12, dt); if (p && hypot(p[0] - c.alvo[0], p[2] - c.alvo[1]) < 2.5) { c.x = p[0]; c.z = p[2]; } else { c.x += (c.alvo[0] - c.x) * k; c.z += (c.alvo[1] - c.z) * k; } c.a = volta1(c.a + volta1(c.alvo[2] - c.a) * k); }
@@ -167,7 +173,7 @@
         const q = montado && noQuest && JM.opcoes.conforto && JM.cabeca ? min(1, abs(montado.v) / 3) : 0; aperto += (q - aperto) * k1(q > aperto ? 6 : 3, dt); if (aperto > .03 && JM.emVR && JM.cabeca) { const r = 1.6 - .78 * aperto; JM.extras.push([anel, trs(JM.cabeca.p, JM.cabeca.q, [r * .7, r * .7, .7])]); }
     }
     JM.sela = 0;
-    JM.cavalos = { get montado() { return montado; }, CAV, montar, descer, largar: () => descer(true, true), perto, pegar, naTela, noVR, redea, puxar, galope, doAmigo, saiu, base, SELA, ESPERA, get pronto() { return !!campo; } };
+    JM.cavalos = { get montado() { return montado; }, CAV, montar, descer, largar: () => descer(true, true), perto, pegar, naTela, noVR, gesto, mira, puxar, galope, doAmigo, saiu, base, SELA, ESPERA, get pronto() { return !!campo; } };
     JM.registrar("cavalos", 96, async function () {
         for (const c of CAV) { const u = JM.mesh(b => coxa(b, c.cores)), w = JM.mesh(b => canela(b, c.cores)), poe = m => JM.adicionar(m, null, { nome: "cavalo", cen: "fora" }); c.itens = [poe(JM.mesh(b => tronco(b, c.cores))), ...PERNAS.map(() => poe(u)), ...PERNAS.map(() => poe(w)), poe(JM.mesh(cavaleiro)), poe(JM.mesh(b => rival(b, CAV.indexOf(c))))]; }
         anel = JM.mesh(b => { b.mat(0x000000, 1); const n = 48; for (let i = 0; i < n; i++) { const p = (j, r) => [cos(j / n * 2 * PI) * r, sin(j / n * 2 * PI) * r, -1]; b.poly([p(i, 1), p(i, 9), p(i + 1, 9), p(i + 1, 1)].reverse(), Z); } });
