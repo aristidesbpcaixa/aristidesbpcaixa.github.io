@@ -3,8 +3,8 @@
    As mãos no VR, com rastreio de mão ou com controle. Cada mão tem:
      lado · ponta (do dedo indicador) · pinca (entre o dedão e o indicador) · aponta e raio · segura (apertando agora) · andando · vel (m/s) · vibrar()
    Com o controle na mão aparece a mão da pessoa, com os dedos seguindo os botões (MaoControle.js). Botão B ou Y chama o menu; com as mãos, palma esquerda para o rosto e pinça.
-   Pinça (dedão + indicador) ou gatilho = pegar e apertar. Dedão + dedo médio = andar para onde a mão aponta; dedão + anelar = andar para trás.
-   andando: 1 = para a frente, -1 = para trás, 0 = parado. Mão fechada com o polegar no indicador: Gestos.js.
+   Pinça (dedão + indicador) ou gatilho = pegar e apertar. A pé, com as mãos, só se anda pelo Gestos.js (não há mais dedão no médio nem no anelar).
+   andando: 1 = guiando o cavalo (só montado: dedão + dedo médio, para onde a mão aponta), 0 = não. Mão fechada com o polegar no indicador: Gestos.js.
    ===================================================================== */
 import { Vector3, Quaternion, Line, BufferGeometry, Float32BufferAttribute, LineBasicMaterial, Mesh, SphereGeometry, MeshBasicMaterial, XRHandModelFactory } from "three";
 import { Gestos } from "kit/Gestos"; import { MaoControle, pele } from "kit/MaoControle";
@@ -30,10 +30,10 @@ export class Maos {
             const f = h.fonte, J = h.junta.joints || {}, comMao = !!(f && f.hand), jp = (n, s) => J[n] && J[n].visible !== false ? s.setFromMatrixPosition(J[n].matrixWorld) : null; h.ativa = false; h.alavanca = null; h.virtual.visible = !!f && !comMao; h.pertoTela = false; let segura = false, anda = 0;
             if (!this.jogo.emVR || !f) { this.fim(h); continue; }
             if (comMao) {
-                const I = jp("index-finger-tip", h.ponta), D = jp("thumb-tip", v); if (!I || !D || !J["index-finger-tip"].visible) { this.fim(h); continue; } h.ativa = true; const di = I.distanceTo(D); h.pinca.copy(I).lerp(D, .5); const m = jp("middle-finger-tip", w), dm = m ? m.distanceTo(D) : 1, r = jp("ring-finger-tip", w), da = r ? r.distanceTo(D) : 1;
+                const I = jp("index-finger-tip", h.ponta), D = jp("thumb-tip", v); if (!I || !D || !J["index-finger-tip"].visible) { this.fim(h); continue; } h.ativa = true; const di = I.distanceTo(D); h.pinca.copy(I).lerp(D, .5); const m = jp("middle-finger-tip", w), dm = m ? m.distanceTo(D) : 1;
                 segura = h.segura ? di < .042 : di < .02 && di < dm && !h.andando && !h.loc && !h.tq;
                 /* depois de encostar, vale o mesmo dedo até afastar; com a mão fechada é o outro gesto */
-                if (h.segura) anda = 0; else if (h.andando) anda = (h.andando > 0 ? dm : da) < .045 ? h.andando : 0; else if (!h.fech && !h.loc) anda = dm < .022 && dm < di - .008 && dm < da - .005 ? 1 : da < .022 && da < di - .008 && da < dm - .005 ? -1 : 0; const p = jp("wrist", v), k = jp("middle-finger-phalanx-proximal", w); if (p && k) { h.origem.copy(k); h.aponta.copy(k).sub(p).normalize(); }
+                if (h.segura || !this.jogo.jogador.monta) anda = 0; else if (h.andando) anda = dm < .045 ? 1 : 0; else if (!h.fech && !h.loc) anda = dm < .022 && dm < di - .008 ? 1 : 0; const p = jp("wrist", v), k = jp("middle-finger-phalanx-proximal", w); if (p && k) { h.origem.copy(k); h.aponta.copy(k).sub(p).normalize(); }
             } else {
                 h.ativa = true; h.mira.getWorldPosition(h.origem); h.aponta.set(0, 0, -1).applyQuaternion(h.mira.getWorldQuaternion(q)); h.punho.getWorldPosition(h.pinca).addScaledVector(h.aponta, .06); const g = f.gamepad; h.virtual.animar(dt, g); if (!h.virtual.ponta(h.ponta)) h.ponta.copy(h.pinca); segura = h.gatilho; const by = !!(g && g.buttons[5] && g.buttons[5].pressed); if (by && !h.by) this.jogo.tela.alternar(); h.by = by;  if (g && g.axes.length >= 4) h.alavanca = { x: g.axes[2], y: g.axes[3] };
             }

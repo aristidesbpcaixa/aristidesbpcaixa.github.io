@@ -4,7 +4,7 @@
      mão fechada, polegar tocando a lateral do indicador = aparece a mira no chão;
      outro toque = vai até lá · deslizar o polegar para os lados = gira 45° · para a frente ou para trás = um passo;
      abrir a mão ou girar o punho = cancela.
-   O andar contínuo (polegar no dedo médio = frente, no anelar = trás) fica no Maos.js.
+   É o único jeito de andar a pé com as mãos.
    Ajuste fino em G, em metros e segundos: são os valores já testados no Quest.
    ===================================================================== */
 import { Group, Mesh, InstancedMesh, MeshBasicMaterial, CylinderGeometry, RingGeometry, CircleGeometry, ShapeGeometry, Shape, Vector3, Quaternion, Matrix4, MathUtils } from "three";
