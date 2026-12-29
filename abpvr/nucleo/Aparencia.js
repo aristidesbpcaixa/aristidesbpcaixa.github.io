@@ -7,7 +7,7 @@
      aparencia.outro(n, sexo)   a pessoa do adversário ou amigo número n; sexo: "h", "m" ou nada para sortear
    O modelo original nunca é mexido: jogador.molde.
    ===================================================================== */
-import { MAOS } from "abpvr/MaoControle"; import { Pessoa } from "abpvr/pessoa/Pessoa"; import { conferir, gerar, semente, TONS } from "abpvr/pessoa/opcoes"; export { conferir };
+import { MAOS } from "abpvr/MaoControle"; import { Pessoa } from "abpvr/pessoa/Pessoa"; import { conferir, gerar, semente, TONS } from "abpvr/pessoa/opcoes"; export { conferir }; import { aliviarMateriais } from "abpvr/Leve";
 const GUARDA = "abpvr_eu";
 
 export class Aparencia {
@@ -21,7 +21,7 @@ export class Aparencia {
     sortear(sexo) { return this.mudar(gerar(Math.random, sexo)); }
     async vestir(alvo, eu) {
         const J = this.jogo, meu = alvo === J.jogador, vez = alvo.vezVestir = (alvo.vezVestir || 0) + 1; eu = conferir(eu) || this.outro(0); let p = alvo.vestido; if (!p) { p = alvo.vestido = new Pessoa(alvo.modelo, J.jogador.molde, { leve: !meu }); p.parado = (J.jogador.animacoes.find(c => c.name === "parado") || { tracks: [] }).tracks; }
-        if (!await p.por(eu) || alvo.vezVestir !== vez && alvo.vezVestir < 0) return; if (meu) MAOS.color.set(TONS[eu.tom][1]); if (alvo.aoVestir) alvo.aoVestir();
+        if (!await p.por(eu) || alvo.vezVestir !== vez && alvo.vezVestir < 0) return; aliviarMateriais(alvo.modelo); if (meu) MAOS.color.set(TONS[eu.tom][1]); if (alvo.aoVestir) alvo.aoVestir();
     }
     despir(alvo) { const p = alvo.vestido; if (!p) return; alvo.vestido = null; p.soltar(); }
 }

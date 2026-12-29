@@ -5,7 +5,7 @@
    vestir() prende uma peça (armadura, chapéu) num osso; a peça é feita nas medidas do corpo em pé, de frente para +z.
    ===================================================================== */
 import { Group, AnimationMixer, Vector3 } from "three";
-import { virarOsso, misturar, acharBracos, copiar } from "abpvr/Jogador";
+import { virarOsso, misturar, acharBracos, copiar } from "abpvr/Jogador"; import { LEVE, aliviarMateriais, mancha } from "abpvr/Leve";
 const v = new Vector3(), Y = new Vector3(0, 1, 0);
 
 
@@ -17,7 +17,7 @@ export const NA_SELA = { y: .7, z: -.1 };
 export class Boneco extends Group {
     /* igual = com a aparência do jogador; sem isso, o personagem original */
     constructor(jogo, { corpo = true, igual = false } = {}) {
-        super(); const j = jogo.jogador; this.modelo = copiar(igual ? j.modelo : j.molde); this.add(this.modelo); this.modelo.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.visible = corpo; } }); this.mixer = new AnimationMixer(this.modelo); this.anim = {}; for (const c of j.animacoes) { const k = this.mixer.clipAction(c); k.play(); k.setEffectiveWeight(c.name === "parado" ? 1 : 0); k.time = Math.random() * c.duration; this.anim[c.name] = k; } this.braco = acharBracos(this.modelo);
+        super(); const j = jogo.jogador; this.modelo = copiar(igual ? j.modelo : j.molde); this.add(this.modelo); if (LEVE) { this.mancha = mancha(); this.add(this.mancha); } this.modelo.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.visible = corpo; } }); this.mixer = new AnimationMixer(this.modelo); this.anim = {}; for (const c of j.animacoes) { const k = this.mixer.clipAction(c); k.play(); k.setEffectiveWeight(c.name === "parado" ? 1 : 0); k.time = Math.random() * c.duration; this.anim[c.name] = k; } this.braco = acharBracos(this.modelo);
     }
     osso(n) { return this.modelo.getObjectByName(n); }
     /* cor da roupa e da pele, sem mexer no modelo dos outros */

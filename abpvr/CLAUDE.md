@@ -17,6 +17,9 @@ Jogo-base em three.js (WebGL + WebXR) para celular, PC (terceira pessoa) e Meta 
 - `modelos/sons/`: tiros e peças gravados (CC0), feitos por `ferramentas/fazer_tiros.py`. `Som.gravado(nome, volume, espera, perto)` toca; sem o arquivo, vale o som feito na hora.
 
 ## Regras
+- CELULAR PRIMEIRO (pedido do dono, 29/12/2026; referência: Moto G54). No modo leve (`nucleo/Leve.js`, padrão no celular; troca em Menu > Gráficos ou `?graficos=leve` / `bonito`): nada de grama 3D nem sombra calculada. Chão, céu e mata são pintados; a sombra do parque é gravada uma vez no chão (`Cenario.assar`, refeita quando um bloco muda de lugar); quem se mexe leva `mancha()`. Os materiais viram simples em `aliviarMateriais` (o original continua mandando em cor, brilho e transparência; material com `onBeforeCompile` próprio não é trocado).
+- `three` no importmap é `nucleo/tres.js`: o three.js com formas mais simples no leve. A biblioteca é `three-base`.
+- Peso no leve, medido em 29/12/2026: de 109 a 280 mil triângulos por imagem (antes, 750 a 960 mil). Bloco novo: conferir que não passa disso. 60 quadros no máximo; a nitidez baixa sozinha se cair de 48 (`Jogo.medir`).
 - Mira no celular: botão de tiro com `arrasta: true` gira a vista com o mesmo dedo. O tiro vai no centro da tela, com ajuda pequena; o coice sobe a vista e a pessoa compensa.
 - Tiro não machuca pessoas. Clarão do tiro fraco, nada piscando.
 - Peso: `Jogo.aliviar` não desenha o que, de longe, seria um grão (camada 5). Caminhos e lugar dos blocos vão para `Cenario.mapa`, visto de cima; a grama e o chão leem dali.

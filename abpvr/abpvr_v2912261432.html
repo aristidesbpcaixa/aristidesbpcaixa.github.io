@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<!-- ABPVR. A página só tem os botões da tela; o jogo está em nucleo/ e blocos/. O "importmap" diz onde está cada arquivo (nome curto -> endereço). -->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>abpvr</title>
+<link rel="stylesheet" href="estilo.css?v=2912261432">
+<script type="importmap">
+{
+ "imports": {
+  "three-base": "./lib/tres.min.js?v=2912261432",
+  "three": "./nucleo/tres.js?v=2912261432",
+  "abpvr/Leve": "./nucleo/Leve.js?v=2912261432",
+  "abpvr/Bloco": "./nucleo/Bloco.js?v=2912261432",
+  "abpvr/Cenario": "./nucleo/Cenario.js?v=2912261432",
+  "abpvr/Controles": "./nucleo/Controles.js?v=2912261432",
+  "abpvr/Gestos": "./nucleo/Gestos.js?v=2912261432",
+  "abpvr/icones": "./nucleo/icones.js?v=2912261432",
+  "abpvr/Jogador": "./nucleo/Jogador.js?v=2912261432",
+  "abpvr/Jogo": "./nucleo/Jogo.js?v=2912261432",
+  "abpvr/Maos": "./nucleo/Maos.js?v=2912261432",
+  "abpvr/Boneco": "./nucleo/Boneco.js?v=2912261432",
+  "abpvr/Amigos": "./nucleo/Amigos.js?v=2912261432",
+  "abpvr/Rede": "./nucleo/Rede.js?v=2912261432",
+  "abpvr/Tela": "./nucleo/Tela.js?v=2912261432",
+  "abpvr/MaoControle": "./nucleo/MaoControle.js?v=2912261432",
+  "abpvr/Aparencia": "./nucleo/Aparencia.js?v=2912261432",
+  "abpvr/pessoa/pacote": "./nucleo/pessoa/pacote.js?v=2912261432",
+  "abpvr/pessoa/opcoes": "./nucleo/pessoa/opcoes.js?v=2912261432",
+  "abpvr/pessoa/pelos": "./nucleo/pessoa/pelos.js?v=2912261432",
+  "abpvr/pessoa/Pessoa": "./nucleo/pessoa/Pessoa.js?v=2912261432",
+  "abpvr/cabine/Cabine": "./blocos/cabine/Cabine.js?v=2912261432",
+  "abpvr/armas": "./nucleo/armas.js?v=2912261432",
+  "abpvr/Arsenal": "./nucleo/Arsenal.js?v=2912261432",
+  "abpvr/estande/Estande": "./blocos/estande/Estande.js?v=2912261432",
+  "abpvr/invasao/Invasao": "./blocos/invasao/Invasao.js?v=2912261432",
+  "abpvr/roda/Roda": "./blocos/roda/Roda.js?v=2912261432",
+  "abpvr/parque/Parque": "./blocos/parque/Parque.js?v=2912261432",
+  "abpvr/Som": "./nucleo/Som.js?v=2912261432",
+  "abpvr/bau/Bau": "./blocos/bau/Bau.js?v=2912261432",
+  "abpvr/boliche/Boliche": "./blocos/boliche/Boliche.js?v=2912261432",
+  "abpvr/boliche/fisica": "./blocos/boliche/fisica.js?v=2912261432",
+  "abpvr/boliche/regras": "./blocos/boliche/regras.js?v=2912261432",
+  "abpvr/boliche/vetor": "./blocos/boliche/vetor.js?v=2912261432",
+  "abpvr/Modelar": "./nucleo/Modelar.js?v=2912261432",
+  "abpvr/Partida": "./nucleo/Partida.js?v=2912261432",
+  "abpvr/Mesa": "./nucleo/Mesa.js?v=2912261432",
+  "abpvr/tabuleiro/Tabuleiro": "./blocos/tabuleiro/Tabuleiro.js?v=2912261432",
+  "abpvr/xadrez/Xadrez": "./blocos/xadrez/Xadrez.js?v=2912261432",
+  "abpvr/xadrez/regras": "./blocos/xadrez/regras.js?v=2912261432",
+  "abpvr/dama/Dama": "./blocos/dama/Dama.js?v=2912261432",
+  "abpvr/dama/regras": "./blocos/dama/regras.js?v=2912261432",
+  "abpvr/sinuca/Sinuca": "./blocos/sinuca/Sinuca.js?v=2912261432",
+  "abpvr/sinuca/fisica": "./blocos/sinuca/fisica.js?v=2912261432",
+  "abpvr/sinuca/regras": "./blocos/sinuca/regras.js?v=2912261432",
+  "abpvr/basquete/Basquete": "./blocos/basquete/Basquete.js?v=2912261432",
+  "abpvr/basquete/fisica": "./blocos/basquete/fisica.js?v=2912261432",
+  "abpvr/cinema/Cinema": "./blocos/cinema/Cinema.js?v=2912261432",
+  "abpvr/cinema/filmes": "./blocos/cinema/filmes.js?v=2912261432",
+  "abpvr/ritmo/Ritmo": "./blocos/ritmo/Ritmo.js?v=2912261432",
+  "abpvr/ritmo/musica": "./blocos/ritmo/musica.js?v=2912261432",
+  "abpvr/catalogo": "./blocos/catalogo.js?v=2912261432",
+  "abpvr/cavalo/corpo": "./blocos/cavalo/corpo.js?v=2912261432",
+  "abpvr/cavalo/Cavalo": "./blocos/cavalo/Cavalo.js?v=2912261432",
+  "abpvr/corrida/Corrida": "./blocos/corrida/Corrida.js?v=2912261432",
+  "abpvr/combate/personagens": "./blocos/combate/personagens.js?v=2912261432",
+  "abpvr/combate/armas": "./blocos/combate/armas.js?v=2912261432",
+  "abpvr/duelo/tracos": "./blocos/duelo/tracos.js?v=2912261432",
+  "abpvr/duelo/Duelo": "./blocos/duelo/Duelo.js?v=2912261432",
+  "abpvr/batalha/Batalha": "./blocos/batalha/Batalha.js?v=2912261432",
+  "abpvr/cavalo/montaria": "./blocos/cavalo/montaria.js?v=2912261432",
+  "abpvr/invasao/campo": "./blocos/invasao/campo.js?v=2912261432",
+  "abpvr/invasao/horda": "./blocos/invasao/horda.js?v=2912261432",
+  "abpvr/combate/magia": "./blocos/combate/magia.js?v=2912261432",
+  "abpvr/combate/pedra": "./blocos/combate/pedra.js?v=2912261432"
+ }
+}
+</script>
+</head>
+<body>
+<canvas id="tela" aria-label="Jogo em 3D"></canvas>
+<div id="topo"><div><button id="bt-menu" type="button" data-ic="menu"><span>Menu</span></button><a id="bt-lista" href="../">Projetos</a></div><div><button id="bt-sair" type="button" data-ic="sair" hidden><span>Sair</span></button><button id="bt-jogos" type="button" data-ic="jogos"><span>Jogos</span></button><button id="bt-opcoes" type="button" data-ic="opcoes" hidden><span>Opções</span></button><button id="bt-mic" type="button" data-ic="mic" aria-pressed="false" hidden><span>Voz</span></button><button id="bt-amigos" type="button" data-ic="amigos"><span>Amigos</span></button><button id="bt-cheia" type="button" data-ic="tela"><span>Tela</span></button><button id="bt-vr" type="button" hidden>Entrar no VR</button></div></div>
+<div id="placar" hidden><p id="placar-titulo"></p><div id="placar-celas"></div></div>
+<p id="aviso" role="status"></p>
+<div id="alavanca" aria-label="Andar"><span id="pino"></span></div>
+<div id="forca" role="slider" tabindex="-1" aria-label="Força da tacada: puxe para baixo e solte" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden></div>
+<div id="lado"><button id="bt-mais" type="button" hidden></button><button id="bt-outro" type="button" hidden></button><button id="bt-girar" type="button" hidden>Girar</button><button id="bt-usar" type="button" hidden></button><div id="extras"></div><div class="par"><button id="bt-correr" type="button" data-ic="correr" aria-label="Correr" aria-pressed="false"></button><button id="bt-pular" type="button" data-ic="pular" aria-label="Pular"></button></div></div>
+<div id="gatilhos" hidden></div>
+<div id="dor" aria-hidden="true"></div>
+<span id="mira" aria-hidden="true"></span>
+<button id="balas" type="button" hidden><b></b><span></span><small></small></button>
+<p id="ajuda"><kbd>W A S D</kbd> andar <kbd>mouse</kbd> olhar <kbd>Shift</kbd> correr <kbd>E</kbd> usar <kbd>M</kbd> menu <kbd>H</kbd> esconder</p>
+<div id="painel" hidden><section role="dialog" aria-labelledby="painel-nome"><header><h2 id="painel-nome"></h2><button id="painel-fechar" type="button">Fechar</button></header><div id="painel-corpo"></div></section></div>
+<!-- a tela do VR: nucleo/Tela.js põe aqui o placar, os avisos, os botões e o painel, e desenha tudo num quadro 3D -->
+<div id="tela-vr" hidden><header id="tv-topo"><b id="tv-titulo"></b><button id="tv-menu" type="button">☰ Menu</button><button id="tv-encolher" type="button" aria-label="Encolher">−</button><button id="tv-sair" type="button">Sair</button></header><div id="tv-corpo"></div><div id="tv-teclado" hidden></div></div>
+<div id="entrada" hidden><h1>abpvr</h1><p>Onde você vai jogar?</p><nav aria-label="Aparelho"><button type="button" data-modo="cel" data-ic="celular"><b>Celular</b><small>Toque na tela</small><em hidden>Seu aparelho</em></button><button type="button" data-modo="pc" data-ic="pc"><b>PC</b><small>Teclado e mouse</small><em hidden>Seu aparelho</em></button><button type="button" data-modo="vr" data-ic="vr"><b>VR</b><small>Óculos, com as mãos ou o controle</small><em hidden>Seu aparelho</em></button></nav><p id="entrada-aviso" role="status"></p><p id="entrada-pe"><a href="../">Outros projetos</a><span id="entrada-autor">Criado por Aristides</span><span id="entrada-versao"></span></p></div>
+<div id="carga"><h1>abpvr</h1><p id="carga-texto">Montando o terreno…</p><div><span id="carga-barra"></span></div></div>
+<script type="module" src="inicio.js?v=2912261432"></script>
+</body>
+</html>
