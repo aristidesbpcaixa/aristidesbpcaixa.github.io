@@ -1,6 +1,6 @@
 /* =====================================================================
    abpvr — blocos/cabine/Cabine.js
-   A cabine: onde a pessoa arruma o personagem. Bloco fixo, perto do baú; se um jogo ocupar o lugar dela, ela muda de lugar (Jogo.arrumarFixos).
+   A cabine: onde a pessoa arruma o personagem. Fica guardada: só aparece, perto do baú, enquanto a pessoa a usa (Menu > Meu personagem, ou no baú), e some ao sair.
    Celular e PC: a cortina fecha o espelho, o personagem fica de frente e as opções abrem ao lado (painel lateral). Arrastar gira o personagem.
    VR: a cortina abre. O espelho é um vão com outra sala atrás, onde um gêmeo espelhado acompanha a cabeça e as mãos. As opções ficam na tela do VR.
    Quem guarda e veste é o nucleo/Aparencia.js; o que se pode escolher está em nucleo/pessoa/opcoes.js. As barras mudam o corpo enquanto a pessoa arrasta.
@@ -11,7 +11,7 @@ const ZE = -.95, CH = .06, v = new Vector3(), w = new Vector3(), q = new Quatern
 const SUBS = O.GRUPOS;
 
 export class Cabine extends Partida {
-    static id = "cabine"; static nome = "Cabine"; static icone = "🪞"; static descricao = "Monte a sua pessoa: homem ou mulher, idade, corpo, rosto, cabelo e roupa."; static cor = 0x5a3320; static fixo = true; static veste = true; static limite = 1; static area = { x0: -1.25, x1: 1.25, z0: -2.95, z1: 1 };
+    static id = "cabine"; static nome = "Cabine"; static icone = "🪞"; static descricao = "Monte a sua pessoa: homem ou mulher, idade, corpo, rosto, cabelo e roupa."; static cor = 0x5a3320; static fixo = true; static veste = true; static soEmUso = true; static limite = 1; static area = { x0: -1.25, x1: 1.25, z0: -2.95, z1: 1 };
     static lugar = [0, -.1, Math.PI]; static lugarVR = [0, .2, 0]; static mostraCorpo = true; static telaVR = [-.78, 1.25, -.42];
     static lugares = [[-3.6, -3.2, .5], [3.8, -3.2, .2], ...[5.5, 7.5, 10, 13, 17, 22, 28, 34].flatMap(r => Array.from({ length: 14 }, (_, i) => { const a = Math.PI + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 7; return [Math.sin(a) * r, Math.cos(a) * r, .5]; }))];
     get chao() { return CH; }
@@ -34,8 +34,12 @@ export class Cabine extends Partida {
     }
 
     /* ---------------- entrar e sair ---------------- */
+    /* aparece no primeiro lugar livre. Sem lugar, avisa */
+    aparecer() { const J = this.jogo, todos = J.blocos; J.blocos = todos.filter(b => b !== this); const l = Cabine.lugares.find(q => J.cabe(Cabine, ...q)); J.blocos = todos; if (!l) return false; this.raiz.position.set(l[0], 0, l[1]); this.raiz.rotation.y = l[2]; this.raiz.visible = true; this.raiz.updateMatrixWorld(true); J.cenario.marcar(J.blocos); return true; }
+    sumir() { this.raiz.visible = false; this.raiz.position.set(0, -50, 900); this.raiz.updateMatrixWorld(true); this.jogo.cenario.marcar(this.jogo.blocos); }
+    jogar() { if (this.dentro || this.jogo.partida) return false; if (!this.aparecer()) { this.jogo.aviso("Não há lugar livre perto do baú. Guarde um jogo e tente de novo."); return false; } const r = super.jogar(); if (!this.dentro && !(r && r.then)) this.sumir(); return r; }
     aoComecar() { this.vira = this.viraQuer = 0; this.jogo.jogador.aoVestir = () => { this.enquadrar(); if (this.gemeo) this.fazerGemeo(); }; if (this.jogo.emVR) { this.fazerGemeo(); this.jogo.aviso("Olhe no espelho. As opções estão na tela ao lado."); } this.abrir(); }
-    aoSair() { const J = this.jogo; J.camera.clearViewOffset(); J.jogador.aoVestir = null; /* volta para a frente da cabine, senão a câmera fica dentro da parede */ if (!J.emVR) J.jogador.ir(this.paraMundo(v.set(0, 0, 1.7), new Vector3()), this.rumo); this.tirarGemeo(); if (J.painelAberto) J.painel(null); if (J.aparencia.mexeu) { J.aparencia.mexeu = false; J.amigos.mandarEu(); } }
+    aoSair() { const J = this.jogo; J.camera.clearViewOffset(); J.jogador.aoVestir = null; /* volta para a frente da cabine, senão a câmera fica dentro da parede */ if (!J.emVR) J.jogador.ir(this.paraMundo(v.set(0, 0, 1.7), new Vector3()), this.rumo); this.tirarGemeo(); if (J.painelAberto) J.painel(null); if (J.aparencia.mexeu) { J.aparencia.mexeu = false; J.amigos.mandarEu(); } this.sumir(); }
     dono() { let x = null; return { baixo: e => { x = e.clientX; }, move: e => { if (x === null) return; this.viraQuer += (e.clientX - x) * .011; x = e.clientX; }, cima: () => { x = null; }, tecla: () => false }; }
     /* a câmera enquadra a cabeça, ou o corpo todo na aba da roupa, na parte da tela que o painel deixa livre */
     olhar(dt) {

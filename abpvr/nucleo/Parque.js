@@ -7,10 +7,11 @@
    Construção com defeito fica de fora, e o resto do parque aparece.
    ===================================================================== */
 import { MeshStandardMaterial } from "three"; import { Bloco } from "abpvr/Bloco"; import { Modelo, madeira, metal, liso, laca, concreto } from "abpvr/Modelar"; import { fazer as placa } from "abpvr/construcoes/placa";
-const LISTA = ["entrada", "praca", "mesas", "espetaculo", "diversoes", "tiro", "zumbi", "esporte", "magia", "cavalos"];
+/* o que aparece ao abrir. Os outros parques continuam na pasta, desligados: abrem com ?parque=<id>, ou pondo o nome aqui */
+const LISTA = ["campo"];
 let mats = null; const materiais = () => mats || (mats = { mad: madeira("#5e3820", "#1e0e06", { verniz: .4 }), ferro: liso(0x1f2a28, .5, { metalness: .5 }), pe: concreto("#8c8478"), our: metal(0xb58b45, .34), verm: laca(0x9a2f26, { roughness: .42 }), creme: liso(0xe6dcc4, .6), folha: liso(0x3d5426, .95), terra: liso(0x3a2a1c, 1), luz: new MeshStandardMaterial({ color: 0xffe6bc, emissive: 0xffc27a, emissiveIntensity: .25, roughness: .4 }) });
-/* so = id de um parque, para testar só ele (a praça vem junto, por causa do baú) */
-export async function carregarParques(so) { const l = await Promise.all(LISTA.filter(n => !so || n === so || n === "praca").map(n => import("abpvr/parques/" + n).then(m => m.default).catch(e => { console.error("parque " + n + ":", e); return null; }))); return l.filter(Boolean); }
+/* so = id de um parque, para testar só ele (a praça vem junto) */
+export async function carregarParques(so) { const l = await Promise.all((so ? [...new Set([so, "praca"])] : LISTA).map(n => import("abpvr/parques/" + n).then(m => m.default).catch(e => { console.error("parque " + n + ":", e); return null; }))); return l.filter(Boolean); }
 /* onde cada jogo começa: { id: [x, z, giro] } */
 export const planta = l => Object.assign({}, ...l.map(p => p.jogos));
 
