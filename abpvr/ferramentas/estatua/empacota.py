@@ -3,7 +3,7 @@ import pickle,numpy as np,json,gzip,struct,sys
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 import importlib.util
-R,S=pickle.load(open('pecas.pkl','rb')); rng=np.random.default_rng(5); ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+R,S=pickle.load(open('pecas.pkl','rb')); CAB=pickle.load(open('cabelos.pkl','rb')); rng=np.random.default_rng(5); ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def tri(F): return np.array([t for f in F for t in ([f] if len(f)==3 else [[f[0],f[i],f[i+1]] for i in range(1,len(f)-1)])])
 def normais(P,F): n=np.zeros_like(P); c=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]); [np.add.at(n,F[:,k],c) for k in range(3)]; return n/(np.linalg.norm(n,axis=1,keepdims=True)+1e-12)
 RA=rng.normal(size=(56,3)); RA/=np.linalg.norm(RA,axis=1,keepdims=True)
@@ -29,13 +29,13 @@ for s in 'hm':
         if k=='base': bb,tp,tn=B['base']; d=(~braco)&(P[:,1]>bb+.006)&((P-tp)@tn<-.006)
         d=np.array([all(d[j] for j in viz[i]) for i in range(n)]); cob[k]=d; print(s,k,'escondidos',d.sum())
     a=ao(P,N,[T]); a=np.clip((a-.25)/.62,0,1)**.8*.62+.38
-    # sobrancelha e boca: so um tom, como entalhe
-    e=B['olhos'][0][0].mean(0); x=np.abs(P[:,0]); arco=e[1]+.0225+.004*np.cos((x-.036)/.02*1.2); so=np.exp(-((P[:,1]-arco)/.0042)**2)*ss(.010,.016,x)*ss(.058,.050,x)*(P[:,2]>.08); a*=1-.38*so
-    V=[P];I=[F];A=[a];WW=[W]; o=n
+    e=B['olhos'][0][0].mean(0)
+    V=[];I=[];A=[];WW=[]; o=0
     for E,ef in B['olhos']:
-        ef=tri(ef); c=E.mean(0); r=np.linalg.norm(E-c,axis=1).max(); u=(E-c)/np.linalg.norm(E-c,axis=1,keepdims=True); g=np.degrees(np.arccos(np.clip(u[:,2],-1,1))); t=.97-.42*ss(32,26,g)-.35*ss(14,10,g); w=np.zeros((len(E),W.shape[1])); w[:,B['ossos'].index('Head')]=1; V.append(E);I.append(ef+o);A.append(t);WW.append(w); o+=len(E)
-    malhas={'corpo':(np.vstack(V),np.vstack(I),np.vstack(WW),np.concatenate(A))}
-    for k,p in S[s].items():
+        ef=tri(ef); t=np.ones(len(E)); w=np.zeros((len(E),W.shape[1])); w[:,B['ossos'].index('Head')]=1; V.append(E);I.append(ef+o);A.append(t);WW.append(w); o+=len(E)
+    malhas={'corpo':(P,F,W,a),'olhos':(np.vstack(V),np.vstack(I),np.vstack(WW),np.concatenate(A))}
+    pc={k:v for k,v in S[s].items() if k[:4]!='cab_'}; pc.update({'cab_'+k:v for k,v in CAB[s].items()})
+    for k,p in pc.items():
         q,f,w=p[0],np.array(p[1]),p[2]; m=normais(q,f); t=ao(q,m,[bv(q,f),T] if k[:3]!='cab' else [bv(q,f)],.25); t=np.clip((t-.2)/.65,0,1)**.8*.6+.4
         if len(p)>3: t=np.where(p[3]>.5,np.minimum(1,t*1.0),t*.86)
         malhas[k]=(q,f,w,t)
@@ -50,5 +50,7 @@ for s in 'hm':
             H['malhas'][k]={'n':len(q),'f':len(f)*3,'min':lo.tolist(),'esc':es.tolist(),'pos':poe(np.round((q-lo)/es).astype('<u2')),'osso':poe(ix.astype('u1')),'peso':poe(wq.astype('u1')),'luz':poe(np.round(np.clip(t,0,1)*255).astype('u1')),'faces':poe(f.astype('<u2'))}
             if k in cob: H['malhas'][k]['cobre']=poe(np.packbits(cob[k],bitorder='little'))
         h=json.dumps(H,separators=(',',':')).encode(); h+=b' '*(-len(h)%4); z=gzip.compress(struct.pack('<I',len(h))+h+buf,9); open(f'{saida}/{nome}_{s}.bin','wb').write(z); print(nome,s,'KB',len(z)//1024)
-    grava('estatua/corpo',{'altura':float(P[:,1].max()),'olhos':[round(float(x),5) for x in e],'ossos':[{'n':k,'p':[round(float(x),5) for x in J[k]]} for k in B['ossos']]},['corpo','base']+[k for k in malhas if k[:4]=='cab_'])
+    grava('estatua/corpo',{'altura':float(P[:,1].max()),'olhos':[round(float(x),5) for x in e],'ossos':[{'n':k,'p':[round(float(x),5) for x in J[k]]} for k in B['ossos']]},['corpo','olhos','base'])
+    for k in malhas:
+        if k[:4]=='cab_': grava('cabeca/'+k[4:],{},[k])
     for k in ['camiseta','calca','short','vestido','tenis']: grava('roupas/'+k,{},[k])
