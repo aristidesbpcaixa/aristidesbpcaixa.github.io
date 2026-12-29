@@ -54,7 +54,7 @@ export class Cenario {
     }
     /* onde a grama não nasce: a área de cada bloco */
     marcar(blocos = this.blocos) {
-        this.blocos = blocos; const g = this.gM, e = 1024 / 112, X = x => (x + 56) * e; g.globalCompositeOperation = "source-over"; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#000"; g.fillRect(0, 0, 1024, 1024); g.fillStyle = "#0f0"; for (const b of blocos) { const a = b.classe.area; g.setTransform(1, 0, 0, 1, X(b.raiz.position.x), X(b.raiz.position.z)); g.rotate(-b.raiz.rotation.y); g.fillRect((a.x0 - .1) * e, (a.z0 - .1) * e, (a.x1 - a.x0 + .2) * e, (a.z1 - a.z0 + .2) * e); }
+        this.blocos = blocos; const g = this.gM, e = 1024 / 112, X = x => (x + 56) * e; g.globalCompositeOperation = "source-over"; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#000"; g.fillRect(0, 0, 1024, 1024); g.fillStyle = "#0f0"; for (const b of blocos) { if (b.classe.movel) continue; const a = b.classe.area; g.setTransform(1, 0, 0, 1, X(b.raiz.position.x), X(b.raiz.position.z)); g.rotate(-b.raiz.rotation.y); g.fillRect((a.x0 - .1) * e, (a.z0 - .1) * e, (a.x1 - a.x0 + .2) * e, (a.z1 - a.z0 + .2) * e); }
         g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "lighter"; g.fillStyle = g.strokeStyle = "#f00"; g.lineCap = g.lineJoin = "round"; for (const c of this.caminhos) { g.beginPath(); if (c.r) { g.arc(X(c.c[0]), X(c.c[1]), c.r * e, 0, 7); if (c.larg) { g.lineWidth = c.larg * e; g.stroke(); } else g.fill(); } else { c.pts.forEach((p, i) => g[i ? "lineTo" : "moveTo"](X(p[0]), X(p[1]))); g.lineWidth = c.larg * e; g.stroke(); } } this.mapa.needsUpdate = true;
     }
     /* no VR desenha menos: são duas imagens por quadro */

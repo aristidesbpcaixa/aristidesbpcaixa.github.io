@@ -5,6 +5,7 @@
    na tela do celular aparece aqui sozinho. 1 pixel do HTML = 1 milímetro.
    Lugar: durante um jogo, fica ao lado, no ponto Classe.telaVR = [x, y, z] (medidas do bloco), sempre de frente para a pessoa; fora de jogo, aparece quando
    há algo para fazer perto. Botão B ou Y, ou a pinça com a palma esquerda para o rosto, chama o menu: ele abre a 1 metro (LONGE), na frente da pessoa, e fica PARADO ali.
+   Quando dá para invocar a caixa (Caixa.js), o gesto chama a caixa e a tela aparece presa nela (naCaixa); o que segue vale para a tela solta, usada nos jogos de mesa e a cavalo.
    É presa ao CENÁRIO: se a pessoa anda, salta ou gira, a tela fica onde estava (presaAqui). O gesto com ela perto e à vista fecha; longe ou às costas, traz de volta para a frente.
    Mover: pinça na alça dourada, na moldura ou na barra de cima, de perto ou com o raio; esticar ou recolher o braço afasta ou aproxima. O botão − encolhe.
    Apontar e apertar (pinça ou gatilho), ou tocar com o dedo.
@@ -30,28 +31,33 @@ export class Tela {
     get visivel() { return this.raiz.visible; }
     /* perto (até 2,5 m) e na frente da pessoa? */
     aVista() { const c = this.jogo.camera; c.getWorldPosition(v); w.copy(this.raiz.position).sub(v); if (w.length() > 2.5) return false; const r = this.jogo.jogador.rumo; return -w.x * Math.sin(r) - w.z * Math.cos(r) > 0; }
-    alternar() { if (this.visivel && (this.chamada || this.jogo.painelAberto) && this.aVista()) { this.chamada = false; this.jogo.painel(null); } else { this.chamada = true; this.dono = null; this.el.classList.remove("mini"); this.jogo.menu(); } this.jogo.som.clique(); }
+    /* o gesto do menu: a caixa; onde ela não cabe, a tela solta */
+    alternar() { this.jogo.caixas.usar(); }
+    chamar() { this.chamada = true; this.dono = null; this.el.classList.remove("mini"); this.jogo.menu(); }
+    alternarSolta() { if (this.visivel && (this.chamada || this.jogo.painelAberto) && this.aVista()) { this.chamada = false; this.jogo.painel(null); } else { this.chamada = true; this.dono = null; this.el.classList.remove("mini"); this.jogo.menu(); } this.jogo.som.clique(); }
 
     /* ---------------- lugar ---------------- */
     encarar() { this.jogo.camera.getWorldPosition(v); this.raiz.lookAt(v); }
     /* na frente da pessoa, um pouco para a esquerda e abaixo dos olhos */
-    porPerto(d = LONGE, lado = .5) { this.presaAqui = false; const J = this.jogo; J.camera.getWorldPosition(v); const r = J.jogador.rumo + lado; this.raiz.position.set(v.x - Math.sin(r) * d, Math.max(.85, v.y - .32), v.z - Math.cos(r) * d); this.encarar(); this.foi = J.jogador.pos.clone(); }
+    porPerto(d = LONGE, lado = .5) { this.presaAqui = this.naCaixa = false; const J = this.jogo; J.camera.getWorldPosition(v); const r = J.jogador.rumo + lado; this.raiz.position.set(v.x - Math.sin(r) * d, Math.max(.85, v.y - .32), v.z - Math.cos(r) * d); this.encarar(); this.foi = J.jogador.pos.clone(); }
     /* chamada pela pessoa: a 1 metro, bem na frente, e parada */
-    naFrente() { const J = this.jogo; J.camera.getWorldPosition(v); const r = J.jogador.rumo; this.raiz.position.set(v.x - Math.sin(r) * LONGE, Math.max(.8, v.y - .15), v.z - Math.cos(r) * LONGE); this.encarar(); this.prender(); }
+    naFrente() { this.naCaixa = false; const J = this.jogo; J.camera.getWorldPosition(v); const r = J.jogador.rumo; this.raiz.position.set(v.x - Math.sin(r) * LONGE, Math.max(.8, v.y - .15), v.z - Math.cos(r) * LONGE); this.encarar(); this.prender(); }
+    /* esta tela é a da caixa? */
+    daCaixa(dono) { const C = this.jogo.caixas.eu; return !!C && C.aberta && (dono === "chamada" || dono === C.uid); }
     prender() { this.presaAqui = true; }
-    noJogo(b) { this.presaAqui = false; const C = b.classe, l = C.lugarVR || C.lugar || [0, 0], g = this.lugares[C.id], p = Array.isArray(g) && g.length === 3 && g.every(Number.isFinite) ? g : b.telaVR || C.telaVR || [l[0] - .74, 1.2 + (b.chao || 0), l[1] - .72]; const o = this.oposto(b); b.paraMundo(this.raiz.position.set(p[0] * o, p[1], p[2] * o), this.raiz.position); this.encarar(); }
+    noJogo(b) { this.presaAqui = this.naCaixa = false; const C = b.classe, l = C.lugarVR || C.lugar || [0, 0], g = this.lugares[C.id], p = Array.isArray(g) && g.length === 3 && g.every(Number.isFinite) ? g : b.telaVR || C.telaVR || [l[0] - .74, 1.2 + (b.chao || 0), l[1] - .72]; const o = this.oposto(b); b.paraMundo(this.raiz.position.set(p[0] * o, p[1], p[2] * o), this.raiz.position); this.encarar(); }
     /* quem se senta do outro lado da mesa vê a tela no mesmo lugar, só que espelhado */
     oposto(b) { return b.assento && Math.abs(b.assento()[2] || 0) > 2 ? -1 : 1; }
     animar(dt) {
         const J = this.jogo; if (!J.emVR) return; const P = J.partida, dono = this.chamada ? "chamada" : (P && !P.classe.semTela ? P : null) || (J.painelAberto ? "painel" : (P ? J.agora.n > 0 : J.agora.length) ? J.agora.de || "perto" : null); this.t += dt;
-        if (dono !== this.dono && !this.arrasta) { const antes = this.dono; this.dono = dono; if (P && dono === P) { this.noJogo(P); this.espera = .25; } else if (dono === "chamada") this.naFrente(); else if (dono && !(antes && dono === "painel")) this.porPerto(); this.sujo = true; }
+        if (dono !== this.dono && !this.arrasta) { const antes = this.dono; this.dono = dono; if (P && dono === P) { this.noJogo(P); this.espera = .25; } else if (dono && this.daCaixa(dono)) this.naCaixa = true; else if (dono === "chamada") this.naFrente(); else if (dono && !(antes && dono === "painel")) this.porPerto(); this.sujo = true; }
         /* logo depois de entrar no jogo a pessoa é levada para o lugar dela: vira a tela de novo para ela */
         if (this.espera > 0 && (this.espera -= dt) <= 0 && P) this.encarar(); if (this.chamada && !J.painelAberto) { this.chamada = false; }
-        if (dono && dono !== P && !this.presaAqui && !this.arrasta && this.foi && J.jogador.pos.distanceTo(this.foi) > 1.5) this.porPerto();
-        const segue = dono && dono === P && P.telaAgora ? P.telaAgora(this.raiz.position) : null; this.presa = !!segue; this.raiz.scale.setScalar(segue || 1); if (segue) this.encarar(); this.alca.visible = !segue; this.alca.position.y = this.alcaY; this.alca.material.color.setHex(this.arrasta || J.maos.lista.some(h => h.alca) ? 0xffdf8a : 0xc9962e);
-        const vis = !!dono; this.raiz.visible = vis; this.haste.visible = this.pe.visible = vis && !segue && !this.presaAqui && this.raiz.position.y > .4; if (!vis) return; const tit = gid("tv-titulo"), nome = P ? P.classe.nome : "Kit de Blocos"; if (tit.textContent !== nome) tit.textContent = nome; gid("tv-sair").hidden = !P && !J.mao; if (this.escreve && !this.escreve.isConnected) this.teclar(null);
+        if (dono && dono !== P && !this.naCaixa && !this.presaAqui && !this.arrasta && this.foi && J.jogador.pos.distanceTo(this.foi) > 1.5) this.porPerto();
+        const C = J.caixas.eu; if (this.naCaixa && C && C.aberta) C.lugarTela(this.raiz.position, this.raiz.quaternion); else if (this.naCaixa) { this.naCaixa = false; if (dono) this.naFrente(); } const segue = dono && dono === P && P.telaAgora ? P.telaAgora(this.raiz.position) : null; this.presa = !!segue || this.naCaixa; this.raiz.scale.setScalar(segue || 1); if (segue) this.encarar(); this.alca.visible = !this.presa; this.alca.position.y = this.alcaY; this.alca.material.color.setHex(this.arrasta || J.maos.lista.some(h => h.alca) ? 0xffdf8a : 0xc9962e);
+        const vis = !!dono; this.raiz.visible = vis; this.haste.visible = this.pe.visible = vis && !this.presa && !this.presaAqui && this.raiz.position.y > .4; if (!vis) return; const tit = gid("tv-titulo"), nome = P ? P.classe.nome : "Kit de Blocos"; if (tit.textContent !== nome) tit.textContent = nome; gid("tv-sair").hidden = !P && !J.mao; if (this.escreve && !this.escreve.isConnected) this.teclar(null);
         const vivo = document.querySelector("#tela-vr input[type=range]"); if (vivo && this.t > .5) this.sujo = true; if (this.sujo && this.t > .09) { this.sujo = false; this.t = 0; this.pintar(); }
-        const p = this.raiz.position, chao = J.piso(p), h = p.y - this.alt / 2000 - chao; if (h > .05 && !segue && !this.presaAqui) { this.haste.position.set(p.x, chao + h / 2, p.z); this.haste.scale.y = h; this.pe.position.set(p.x, chao + .009, p.z); } else this.haste.visible = this.pe.visible = false;
+        const p = this.raiz.position, chao = J.piso(p), h = p.y - this.alt / 2000 - chao; if (h > .05 && !this.presa && !this.presaAqui) { this.haste.position.set(p.x, chao + h / 2, p.z); this.haste.scale.y = h; this.pe.position.set(p.x, chao + .009, p.z); } else this.haste.visible = this.pe.visible = false;
     }
 
     /* ---------------- desenhar o HTML ---------------- */

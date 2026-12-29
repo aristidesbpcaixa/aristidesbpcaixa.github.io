@@ -78,3 +78,9 @@ body:not(.vr) .abas{position:sticky;top:0;z-index:1;background:#1a2027;padding:8
 #dor{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at center,#0000 52%,#4a0c08b0 100%)}
 .escolhe{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}.escolhe button[aria-pressed=true]{background:var(--ouro);color:#1c1406}
 #painel .presa{position:sticky;bottom:0;margin:0;padding:8px 0 4px;background:inherit}.presa .jogar{background:var(--ouro);color:#1c1406;box-shadow:0 0 0 6px #1b222b}
+/* CAIXA e AGACHAR: no celular, ao lado do círculo de andar (em pé) ou acima dele (deitado). No PC são as teclas B e C */
+.pc #esq,.vr #esq,.entrada #esq,.lateral #esq{display:none}
+#esq{position:fixed;left:calc(var(--l) + 140px);bottom:var(--b);display:flex;flex-direction:column-reverse;gap:10px}#esq button{width:56px;height:56px;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;background:#0d111573;border:1.5px solid #ffffff59;font-size:22px;touch-action:none}#esq #bt-caixa{border-color:var(--ouro);border-radius:16px}#esq [aria-pressed=true]{background:var(--ouro);color:#1c1406}
+.partida:not(.livre) #esq{display:none}
+@media(orientation:landscape){#esq{left:calc(var(--l) + 8px);bottom:calc(var(--b) + 134px);flex-direction:row}#esq button{width:54px;height:54px}}
+@media(orientation:portrait){.cel.armado:not(.vr) #lado{bottom:calc(var(--b) + 226px)}}
