@@ -33,7 +33,7 @@ kbd{font:700 13px/1 system-ui,sans-serif;display:inline-block;padding:4px 7px;bo
 /* o que é igual nos dois */
 .ico{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}.livre #bt-pular{display:none}
 .entrada #topo,.entrada #alavanca,.entrada #lado,.entrada #ajuda,.entrada #aviso{display:none!important}
-.pc #gatilhos,.cel #bt-vr,.cel:not(.vr) #bt-mais,.pc:not(.vr) #bt-mais{display:none}#bt-mic[aria-pressed=true]{color:var(--ouro)}
+.pc #gatilhos,.cel:not(.vr) #bt-mais,.pc:not(.vr) #bt-mais{display:none}#bt-mic[aria-pressed=true]{color:var(--ouro)}
 /* ENTRADA: escolher o aparelho */
 #entrada{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px max(18px,env(safe-area-inset-right)) 18px max(18px,env(safe-area-inset-left));background:#0d1115b8;text-align:center;overflow:auto}#entrada h1{margin:0;font-size:clamp(28px,7vmin,46px);line-height:1.1}#entrada p{margin:0;font-size:17px}#entrada nav{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:min(100%,760px);margin:8px 0}
 #entrada nav button{display:grid;justify-items:center;align-content:center;gap:4px;padding:16px 10px;min-height:150px;background:#1c232beb;border-radius:18px}#entrada nav .ico{width:46px;height:46px;stroke-width:1.500;margin-bottom:4px}#entrada nav b{font-size:21px}#entrada nav small{font-weight:400;font-size:14px}#entrada nav em{font-style:normal;font-size:13px;color:var(--ouro)}#entrada nav .meu{border-color:var(--ouro);border-width:2px}#entrada-aviso{color:#ffb199}#entrada-aviso:empty{display:none}#entrada #entrada-pe{display:flex;gap:18px;font-size:14px;align-items:center}#entrada-pe a{color:inherit;padding:10px 0}

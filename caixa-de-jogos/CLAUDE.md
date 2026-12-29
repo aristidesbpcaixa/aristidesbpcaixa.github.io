@@ -23,7 +23,7 @@ Ambientes isolados em three.js (WebGL + WebXR) para celular, PC (terceira pessoa
 
 ## Regras
 - REGRA DO DONO: andar com as mãos é sempre mão fechada e polegar na lateral do indicador (toque = mira, outro toque = ir, lados = virar, frente ou trás = passo). Dedão + médio ou anelar só servem de atalho, com a palma para o rosto. O pega-pega (braços) será a exceção, só dentro dele.
-- MENU FIXO (regra do dono, 29/12/2026): celular e PC têm a mesma barra de ícones no alto à direita: Mapa, Amigos, Tela (e VR, se houver); em jogo, Sair e Opções; em sala, Voz. Mudou em um, mudou no outro. Não há botão Menu; "Como jogar" e "Trocar de aparelho" ficam no fim do Mapa.
+- MENU FIXO (regra do dono, 29/12/2026): celular e PC têm a mesma barra de ícones no alto à direita: Mapa, Amigos, Tela e Aparelho (abre a escolha Celular, PC ou VR); em jogo, Sair e Opções; em sala, Voz. Mudou em um, mudou no outro. Não há botão Menu; "Como jogar" fica no fim do Mapa.
 - Menu nos óculos: só na mão esquerda, palma para o rosto e pinça com o indicador, ou o botão ☰ do controle esquerdo (`Maos.botaoMenu`). B não abre; Y só se o navegador não informar o ☰.
 - Menu no VR: abre a 1 metro, preso ao cenário, e a pessoa move. Raio de escolher = o do próprio Quest (`h.mira`).
 - O mapa tem de aparecer para quem chega: até uns 58 graus para o lado.
