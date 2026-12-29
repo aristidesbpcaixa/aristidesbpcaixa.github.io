@@ -6,14 +6,14 @@ import datetime, json, re, sys
 from pathlib import Path
 R = Path(__file__).resolve().parent.parent
 # pasta -> prefixo do nome curto (vazio: abpvr/<caminho>)
-PASTAS = {'nucleo': '', 'pecas': '', 'blocos': '', 'comandos': '', 'armas': 'armas/', 'construcoes': 'construcoes/', 'parques': 'parques/'}
+PASTAS = {'nucleo': '', 'pecas': '', 'blocos': '', 'comandos': '', 'armas': 'armas/', 'construcoes': 'construcoes/', 'parques': 'parques/', 'ia': 'ia/'}
 # cada pasta só enxerga estas (e, em blocos/ e comandos/, a própria subpasta)
-PODE = {'nucleo': {'nucleo', 'pecas'}, 'pecas': {'nucleo', 'pecas'}, 'blocos': {'nucleo', 'pecas'}, 'comandos': {'nucleo', 'pecas', 'construcoes'}, 'armas': {'nucleo', 'pecas'}, 'construcoes': {'nucleo', 'pecas'}, 'parques': set()}
-LIBERADO = {('nucleo/Parque.js', 'abpvr/construcoes/placa')}
+PODE = {'nucleo': {'nucleo', 'pecas'}, 'pecas': {'nucleo', 'pecas'}, 'blocos': {'nucleo', 'pecas'}, 'comandos': {'nucleo', 'pecas', 'construcoes'}, 'armas': {'nucleo', 'pecas'}, 'construcoes': {'nucleo', 'pecas'}, 'parques': set(), 'ia': {'ia'}}
+LIBERADO = {('nucleo/Parque.js', 'abpvr/construcoes/placa'), ('comandos/telinha/Telinha.js', 'abpvr/ia/Ia')}
 mapa, dono = {'three-base': './lib/tres.min.js', 'three': './nucleo/tres.js'}, {}
 for p, pre in PASTAS.items():
     for a in sorted((R / p).rglob('*.js')):
-        if a.name == 'tres.js': continue
+        if a.name == 'tres.js' or a.parent.name == 'voz': continue
         n = 'abpvr/' + pre + a.relative_to(R / p).as_posix()[:-3]
         assert n not in mapa, 'nome repetido: ' + n
         mapa[n] = './' + a.relative_to(R).as_posix(); dono[n] = a

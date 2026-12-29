@@ -2,6 +2,7 @@
    abpvr — nucleo/Maos.js
    As mãos no VR, com rastreio de mão ou com controle. Cada mão tem:
      O raio de escolher (origem e aponta) é o do próprio Quest (targetRaySpace), igual ao dos menus da Meta; não calcular pela mão. eixo = para onde a mão está virada: só para armas, varinha e espadas.
+     cabo e lamina = para segurar espada: o meio do punho fechado e a direção da lâmina. A lâmina sai pelo lado do polegar e segue a mão para qualquer lado, até para baixo (a mesma conta da Sala de Magia); não misturar com o "para cima" do mundo.
      lado · ponta (do dedo indicador) · pinca (entre o dedão e o indicador) · aponta e raio · segura (apertando agora) · vel (m/s) · vibrar()
    Com o controle na mão aparece a mão da pessoa, com os dedos seguindo os botões (MaoControle.js). Botão B ou Y chama o menu; com as mãos, palma esquerda para o rosto e pinça.
    Pinça (dedão + indicador) ou gatilho = pegar e apertar.
@@ -12,7 +13,7 @@ import { Gestos } from "abpvr/Gestos"; import { MaoControle, pele } from "abpvr/
 const v = new Vector3(), w = new Vector3(), q = new Quaternion();
 
 class Mao {
-    constructor(i, jogo) { this.i = i; this.jogo = jogo; this.lado = i ? "right" : "left"; this.ponta = new Vector3(0, -9, 0); this.pinca = new Vector3(0, -9, 0); this.origem = new Vector3(); this.aponta = new Vector3(0, 0, -1); this.eixo = new Vector3(0, 0, -1); this.semRaio = false; this.aperto = 1; this.vel = new Vector3(); this.hist = []; this.segura = false; this.loc = false; this.ativa = false; this.leva = null; this.gatilho = false; this.alavanca = null; }
+    constructor(i, jogo) { this.i = i; this.jogo = jogo; this.lado = i ? "right" : "left"; this.ponta = new Vector3(0, -9, 0); this.pinca = new Vector3(0, -9, 0); this.origem = new Vector3(); this.aponta = new Vector3(0, 0, -1); this.eixo = new Vector3(0, 0, -1); this.cabo = new Vector3(0, -9, 0); this.lamina = new Vector3(0, 1, 0); this.semRaio = false; this.aperto = 1; this.vel = new Vector3(); this.hist = []; this.segura = false; this.loc = false; this.ativa = false; this.leva = null; this.gatilho = false; this.alavanca = null; }
     vibrar(f, ms) { try { const h = this.fonte && this.fonte.gamepad && this.fonte.gamepad.hapticActuators; if (h && h[0]) h[0].pulse(f, ms); } catch (e) { } }
 }
 export class Maos {
@@ -33,11 +34,11 @@ export class Maos {
             if (comMao) {
                 const I = jp("index-finger-tip", h.ponta), D = jp("thumb-tip", v); if (!I || !D || !J["index-finger-tip"].visible) { this.fim(h); continue; } h.ativa = true; const di = I.distanceTo(D); h.pinca.copy(I).lerp(D, .5); const m = jp("middle-finger-tip", w), dm = m ? m.distanceTo(D) : 1;
                 segura = h.segura ? di < .042 : di < .02 && di < dm && !h.loc && !h.tq;
-                const p = jp("wrist", v), k = jp("middle-finger-phalanx-proximal", w); if (p && k) h.eixo.copy(k).sub(p).normalize(); h.aperto = Math.max(0, Math.min(1, (di - .012) / .05));
+                const p = jp("wrist", v), k = jp("middle-finger-phalanx-proximal", w); if (p && k) h.eixo.copy(k).sub(p).normalize(); this.empunhar(h, jp); h.aperto = Math.max(0, Math.min(1, (di - .012) / .05));
                 /* o raio do Quest; some com a mão fechada (gesto de andar), com a palma esquerda para o rosto (menu) ou quando o Quest não dá a direção */
                 const some = !h.mira.visible || h.fech && di > .03 || h.lado === "left" && this.palma(J); if (!some) { h.semRaio = false; h.mira.getWorldPosition(h.origem); h.aponta.set(0, 0, -1).applyQuaternion(h.mira.getWorldQuaternion(q)).normalize(); } else if (!h.leva) { h.semRaio = true; h.origem.set(0, -9, 0); h.aponta.set(0, 1, 0); }
             } else {
-                h.ativa = true; h.semRaio = false; h.aperto = h.gatilho ? 0 : 1; h.mira.getWorldPosition(h.origem); h.aponta.set(0, 0, -1).applyQuaternion(h.mira.getWorldQuaternion(q)); h.eixo.copy(h.aponta); h.punho.getWorldPosition(h.pinca).addScaledVector(h.aponta, .06); const g = f.gamepad; h.virtual.animar(dt, g); if (!h.virtual.ponta(h.ponta)) h.ponta.copy(h.pinca); segura = h.gatilho; const by = !!(g && g.buttons[5] && g.buttons[5].pressed); if (by && !h.by) this.jogo.tela.alternar(); h.by = by;  if (g && g.axes.length >= 4) h.alavanca = { x: g.axes[2], y: g.axes[3] };
+                h.ativa = true; h.semRaio = false; h.aperto = h.gatilho ? 0 : 1; h.mira.getWorldPosition(h.origem); h.aponta.set(0, 0, -1).applyQuaternion(h.mira.getWorldQuaternion(q)); h.eixo.copy(h.aponta); h.punho.getWorldPosition(h.cabo); h.lamina.set(0, 0, -1).applyQuaternion(h.punho.getWorldQuaternion(q)).multiplyScalar(.85).addScaledVector(h.aponta, .5).normalize(); h.pinca.copy(h.cabo).addScaledVector(h.aponta, .06); const g = f.gamepad; h.virtual.animar(dt, g); if (!h.virtual.ponta(h.ponta)) h.ponta.copy(h.pinca); segura = h.gatilho; const by = !!(g && g.buttons[5] && g.buttons[5].pressed); if (by && !h.by) this.jogo.tela.alternar(); h.by = by;  if (g && g.axes.length >= 4) h.alavanca = { x: g.axes[2], y: g.axes[3] };
             }
             /* velocidade da mão nos últimos 90 ms, descontando o andar */
             const r = this.jogo.jogador.rig.position; h.hist.push([this.jogo.t, h.pinca.clone().sub(r)]); while (h.hist.length > 2 && this.jogo.t - h.hist[0][0] > .09) h.hist.shift(); const a = h.hist[0], z = h.hist[h.hist.length - 1]; if (z[0] > a[0]) h.vel.copy(z[1]).sub(a[1]).divideScalar(z[0] - a[0]);
@@ -45,6 +46,7 @@ export class Maos {
         }
         this.gestos.fimDoQuadro(); this.jogo.tela.fimDoQuadro();
     }
+    empunhar(h, jp) { const p = jp("wrist", new Vector3()), a = jp("index-finger-phalanx-proximal", new Vector3()), k = jp("pinky-finger-phalanx-proximal", new Vector3()); if (!p || !a || !k) return; h.cabo.copy(p).lerp(a, .8); h.lamina.copy(a).sub(k).normalize().multiplyScalar(.85).addScaledVector(p.subVectors(a, p).normalize(), .5).normalize(); }
     /* palma da mão esquerda virada para o rosto? */
     palma(J) { const P = n => J[n] && new Vector3().setFromMatrixPosition(J[n].matrixWorld), a = P("wrist"), b = P("index-finger-phalanx-proximal"), c = P("pinky-finger-phalanx-proximal"); if (!a || !b || !c) return false; const n = c.sub(a).cross(b.sub(a)).normalize(); return n.dot(this.jogo.camera.getWorldPosition(v).sub(a).normalize()) > .75; }
     fim(h) { this.gestos.desligar(h); h.ativa = h.segura = false; h.hist.length = 0; h.linha.visible = h.bolinha.visible = false; h.ponta.y = h.pinca.y = -9; if (h.leva) { const l = h.leva; h.leva = null; if (l.perdeu) l.perdeu(h); else l.soltar(h); } }
