@@ -1,4 +1,4 @@
-# roupa de baixo estilo academia, colada: short de compressao no homem; top nadador e short de cintura alta na mulher. Rodar depois de pecas.py
+# roupa de baixo estilo academia: corte reto, liso, sem elastico, rente a pele (1,3 mm). Short no homem; top e short na mulher, em malhas separadas (cada uma some quando ha roupa por cima). Rodar depois de pecas.py
 import bpy,pickle,numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -37,16 +37,15 @@ for s in 'hm':
     yq=J['LeftUpLeg'][1]; za=J['Spine1'][2]; H=P[:,1].max(); no=J['Neck'][1]
     if s=='m': pe=np.where((P[:,2]>.05)&(P[:,0]>.03)&(P[:,0]<.16)&(P[:,1]>.68*H)&(P[:,1]<.77*H))[0]; by=P[pe[np.argmax(P[pe,2]+.35*P[pe,0])],1]
     def campos(X,BR):
-        """para cada peca: (dentro, faixa de elastico)"""
+        """para cada peca: quanto o ponto esta para dentro do corte"""
         x,y,z=np.abs(X[:,0]),X[:,1],X[:,2]; fr=ss(za-.035,za+.045,z); L=[]; lim=(.5-BR)*.2
-        cos,hem,fa=(yq+.078,yq-.185,.030) if s=='h' else (yq+.118,yq-.150,.040); L.append((np.minimum(np.minimum(cos-y,y-hem),lim),np.maximum(y-cos+fa,hem+.013-y)))
+        cos,hem=(yq+.078,yq-.185) if s=='h' else (yq+.118,yq-.150); L.append(np.minimum(np.minimum(np.minimum(cos-y,y-hem),lim),no-y))
         if s=='m':
             yb=by-.092; frente=np.minimum(by+.030+.030*ss(.035,.085,x),9); tras=by-.030-.012*ss(.06,.11,x)+.03*ss(.02,.0,x); topo=fr*frente+(1-fr)*tras
             ya=np.clip((y-by)/(no-.02-by),0,1); xf=.086-.004*ya; xt=.020+.062*ss(.10,.95,ya); alca=.0185-np.abs(x-(fr*xf+(1-fr)*xt)); alca=np.minimum(alca,y-by+.05)
-            k_=.011; c=np.logaddexp((topo-y)/k_,alca/k_)*k_-.0035; c=np.minimum(np.minimum(c,y-yb),lim); L.append((c,np.maximum(yb+.026-y,.0055-np.where(y>yb+.03,c,9))))
+            k_=.011; c=np.logaddexp((topo-y)/k_,alca/k_)*k_-.0035; c=np.minimum(np.minimum(c,y-yb),lim); L.append(np.minimum(c,no+.05-y))
         return L
     A0=np.hstack([P,W,br[:,None],normais(P,F)]); y=P[:,1]; k=(y>yq-.25)&(y<no+.06)&(br<.8); G=F[k[F].all(1)]; u,i=np.unique(G,return_inverse=True); A1,F1=divide(A0[u],i.reshape(-1,3))
-    V=[];FF=[];WW=[];LZ=[]; o=0
     def casca(A,f,fo,it):
         q=A[:,-3:]; q=q/np.linalg.norm(q,axis=1,keepdims=True); X=A[:,:3]+q*fo; b=beira(f); bs=sorted({q_ for e in b for q_ in e}); viz=[set() for _ in X]
         for t in f:
@@ -63,12 +62,22 @@ for s in 'hm':
             e=falta()
             for _k in range(10): e=np.maximum(e,np.array([e[v].mean() for v in viz])*.985)
             X=X+q*e[:,None]
-        r={a:len(X)+i for i,a in enumerate(bs)}; X=np.vstack([X,A[bs,:3]+q[bs]*.0006]); w=A[:,3:3+n]; w=np.vstack([w,w[bs]]); f=np.vstack([f]+[[[e[1],e[0],r[e[0]]],[e[1],r[e[0]],r[e[1]]]] for e in b]); return X,f,w
-    for qual,(c,_) in enumerate(campos(A1[:,:3],A1[:,3+n])):
-        A,f=corta(A1,F1,c); e=campos(A[:,:3],A[:,3+n])[qual][1]
-        for sinal,fo,l in((-1,.0030,1.),(1,.0044,.60)):
-            a,g=corta(A,f,e*sinal); x,g,w=casca(a,g,fo,(40 if qual else 10) if sinal<0 else 2); x,g,w=alivia(x,g,w,(.42 if s=="m" else .8) if sinal<0 else .75); V.append(x);FF.append(g+o);WW.append(w);LZ.append(np.full(len(x),l)); o+=len(x)
-    V,FF,WW,LZ=np.vstack(V),np.vstack(FF),np.vstack(WW),np.concatenate(LZ); m=np.max([c for c,_ in campos(P,br)],0)>.007; 
-    Tb=BVHTree.FromPolygons([Vector(p) for p in V],[list(map(int,f)) for f in FF]); NP=normais(P,F); fura=[i for i in np.where(m)[0] if (h:=Tb.ray_cast(Vector(P[i]+NP[i]*.05),Vector(-NP[i]),.06))[0] is None or h[3]>.0502]; print(s,'pontos do corpo para fora:',len(fura),'de',m.sum())
-    SAI[s]=(V,FF,WW,LZ,m); print(s,len(V),len(FF),'altura',V[:,1].min().round(3),V[:,1].max().round(3))
+        r={a:len(X)+i for i,a in enumerate(bs)}; X=np.vstack([X,A[bs,:3]+q[bs]*.0001]); w=A[:,3:3+n]; w=np.vstack([w,w[bs]]); f=np.vstack([f]+[[[e[1],e[0],r[e[0]]],[e[1],r[e[0]],r[e[1]]]] for e in b]); return X,f,w
+    SAI[s]={}
+    for qual,(c,cp) in enumerate(zip(campos(A1[:,:3],A1[:,3+n]),campos(P,br))):
+        A,f=corta(A1,F1,c); x,g,w=casca(A,f,.0013,40 if qual else 3); x,g,w=alivia(x,g,w,.45 if s=='m' else .85); m=cp>.004; perto=np.where(cp>-.002)[0]
+        # depois de aliviar, nenhum ponto do corpo pode ficar acima do tecido
+        for volta in range(12):
+            Tb=BVHTree.FromPolygons([Vector(p) for p in x],[list(map(int,f)) for f in g]); emp=np.zeros((len(x),3)); ruim=0
+            for k in perto:
+                p,nn,fi,d=Tb.find_nearest(Vector(P[k]),.02)
+                if p is None: continue
+                d=(Vector(P[k])-p).dot(nn)
+                if d>-.0011 and cp[k]>.001:
+                    ruim+=1
+                    for v in g[fi]: e=np.array(nn)*(d+.0014); emp[v]=np.where(np.linalg.norm(e)>np.linalg.norm(emp[v]),e,emp[v])
+            if not ruim: break
+            x=x+emp
+        print('   sobrou acima do tecido:',ruim,'voltas',volta)
+        SAI[s]['baseCima' if qual else 'base']=(x,g,w,m); print(s,qual,len(x),len(g),'esconde',m.sum(),'ate a altura',P[m,1].max().round(3),'cabeca comeca em',round(J['Head'][1],3))
 pickle.dump(SAI,open('academia.pkl','wb'))

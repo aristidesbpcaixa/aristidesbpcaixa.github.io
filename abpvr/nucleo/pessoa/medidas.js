@@ -2,7 +2,7 @@
    abpvr — nucleo/pessoa/medidas.js
    As medidas do personagem novo: altura, corpo e rosto. Não usa a cena.
      MEDIDAS   { id: [nome, grupo] }   cada uma vai de -10 a 10; 0 = o corpo base
-     fazConta(C, med) devolve  mexe(p, i, ossos, pesos, j, cabelo) : muda no lugar o ponto que começa em p[i]; os ossos dele começam em j. tipo = "cabelo" (não segue a orelha), "olhos" (a bolinha não segue a pálpebra) ou nada
+     fazConta(C, med) devolve  mexe(p, i, ossos, pesos, j, tipo, orelha) : muda no lugar o ponto que começa em p[i]; os ossos dele começam em j. tipo = "cabelo" (não segue a orelha), "olhos" (a bolinha não segue a pálpebra) ou nada
    A mesma conta vale para o corpo, a roupa de baixo, o cabelo, as juntas e QUALQUER roupa: ela olha só o lugar do ponto e os ossos que mandam nele. Por isso roupa nova já acompanha as medidas sem nada a mais.
    Medida nova: uma linha em MEDIDAS e o efeito dela em fazConta.
    ===================================================================== */
@@ -44,7 +44,7 @@ export function fazConta(C, med) {
     /* comprimentos */
     const yB = yQ, kL = 1 + .10 * M.compPernas, kT = 1 + .10 * M.compTronco, sobeL = yB * (kL - 1), sobeO = sobeL + (yO - yB) * (kT - 1), sobeN = sobeL + (yN - yB) * (kT - 1), dPes = .028 * M.compPescoco, kA = 1 + .12 * M.altura, kC = 1 + .11 * M.cabeca, gPes = .16 * M.pescoco + .16 * mais(P) + .10 * Q;
     const temRosto = Object.keys(MEDIDAS).some(k => MEDIDAS[k][1] !== "corpo" && M[k]) || P !== 0;
-    function rosto(p, i, w, tipo) {
+    function rosto(p, i, w, tipo, ore) {
         const x0 = p[i], s = x0 < 0 ? -1 : 1, x = Math.abs(x0), y = p[i + 1] - olho[1], z = p[i + 2]; let X = x, Y = y, Z = z; const g = (cx, cy, cz, rx, ry, rz) => { const a = (x - cx) / rx, b = (y - cy) / ry, c = (z - cz) / rz, d = a * a + b * b + c * c; return d > 9 ? 0 : Math.exp(-d); };
         let f;
         const bo = M.bochechas + .9 * P; if (bo && (f = g(.050, -.048, .100, .032, .034, .045))) { X += f * .0055 * bo; Z += f * .0055 * bo; }
@@ -59,14 +59,14 @@ export function fazConta(C, med) {
         if (M.sobrancelha && (f = g(.036, .0225, .13, .034, .011, .035))) Y += f * .005 * M.sobrancelha;
         if (M.nariz && (f = g(0, -.037, .15, .026, .017, .028))) X += f * x * .42 * M.nariz; if (M.compNariz && (f = g(0, -.036, .158, .024, .018, .030))) Y -= f * .007 * M.compNariz; if (M.frenteNariz && (f = g(0, -.034, .162, .018, .020, .030))) Z += f * .009 * M.frenteNariz; if (M.ponte && (f = g(0, -.006, .142, .020, .018, .022))) X += f * x * .4 * M.ponte; if (M.curvaNariz && (f = g(0, -.013, .150, .013, .012, .022))) Z += f * .0055 * M.curvaNariz; if (M.pontaNariz && (f = g(0, -.038, .164, .015, .012, .020))) Y += f * .0065 * M.pontaNariz;
         const b = H ? -.0725 : -.0680; if (M.tamBoca && (f = 1 - macio(.6, 1.7, Math.hypot(x / .032, (y - b) / .018))) * macio(.07, .10, z) > 0) { f *= macio(.07, .10, z); X += x * .20 * M.tamBoca * f; Y += (y - b) * .24 * M.tamBoca * f; Z += .0012 * M.tamBoca * f; } if (M.frenteBoca && (f = g(0, b, .150, .026, .013, .030))) Z += f * .0065 * M.frenteBoca; if (M.boca && (f = g(0, b, .145, .042, .014, .034))) X += f * x * .28 * M.boca; if (M.altBoca && (f = g(0, b, .145, .040, .015, .034))) Y += f * .0055 * M.altBoca; if (M.labioCima && (f = g(0, b + .0060, .152, .024, .0058, .020))) { Z += f * .0042 * M.labioCima; Y += f * .0026 * M.labioCima; } if (M.labioBaixo && (f = g(0, b - .0070, .150, .022, .0062, .020))) { Z += f * .0042 * M.labioBaixo; Y -= f * .0028 * M.labioBaixo; } if (M.cantos && (f = g(.026, b, .138, .011, .010, .022))) Y += f * .0055 * M.cantos;
-        if (!tipo && (M.orelhas || M.abreOrelhas) && (f = macio(.069, .078, x) * macio(-.075, -.055, y) * macio(.07, .05, y) * macio(-.01, .01, z) * macio(.075, .062, z)) > 0) { X += f * ((x - .073) * .3 * M.orelhas + macio(.05, .018, z) * .011 * M.abreOrelhas); Y += f * (y + .004) * .28 * M.orelhas; Z += f * (z - .045) * .28 * M.orelhas; }
+        if ((M.orelhas || M.abreOrelhas) && (f = ore) > 0) { X += f * ((x - .073) * .3 * M.orelhas + macio(.05, .018, z) * .011 * M.abreOrelhas); Y += f * (y + .004) * .28 * M.orelhas; Z += f * (z - .045) * .28 * M.orelhas; }
         /* o crânio inteiro */
         if (M.largCabeca) X *= 1 + .09 * M.largCabeca; if (M.altCabeca) Y *= 1 + .09 * M.altCabeca;
         p[i] += (X * s - x0) * w; p[i + 1] += (Y - y) * w; p[i + 2] += (Z - z) * w;
     }
-    return function mexe(p, i, oss, pes, j, tipo) {
+    return function mexe(p, i, oss, pes, j, tipo, ore = 0) {
         let wH = 0, wN = 0, wB = 0, wC = 0, wL = 0, wT = 0, sB = 0; for (let k = 0; k < 4; k++) { const w = pes[j + k]; if (!w) continue; const o = oss[j + k], q = parte[o]; if (q === 1) wH += w; else if (q === 2) wN += w; else if (q === 3) { wB += w; sB += w * lado[o]; } else if (q === 4) { wC += w; sB += w * .5 * lado[o]; } else if (q === 5) wL += w; else wT += w; }
-        if (temRosto && wH > .001) rosto(p, i, wH, tipo);
+        if (temRosto && wH > .001) rosto(p, i, wH, tipo, ore);
         let x = p[i], y = p[i + 1], z = p[i + 2]; const x0 = x, y0 = y, z0 = z;
         /* braços e pernas: engrossam em volta do osso */
         for (let k = 0; k < 4; k++) { const w = pes[j + k], E = w && eixo[oss[j + k]]; if (!E || !E.k) continue; const { a, d } = E, X = x0 - a[0], Y = y0 - a[1], Z = z0 - a[2], t = X * d[0] + Y * d[1] + Z * d[2], u = E.k * w; x += (X - d[0] * t) * u; y += (Y - d[1] * t) * u; z += (Z - d[2] * t) * u; }
