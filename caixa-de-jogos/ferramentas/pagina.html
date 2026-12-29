@@ -12,7 +12,7 @@
 </head>
 <body>
 <canvas id="tela" aria-label="Jogo em 3D"></canvas>
-<div id="topo"><div><button id="bt-menu" type="button" data-ic="menu"><span>Menu</span></button><a id="bt-lista" href="../">Projetos</a></div><div><button id="bt-sair" type="button" data-ic="sair" hidden><span>Sair</span></button><button id="bt-jogos" type="button" data-ic="jogos"><span>Mapa</span></button><button id="bt-opcoes" type="button" data-ic="opcoes" hidden><span>Opções</span></button><button id="bt-mic" type="button" data-ic="mic" aria-pressed="false" hidden><span>Voz</span></button><button id="bt-amigos" type="button" data-ic="amigos"><span>Amigos</span></button><button id="bt-cheia" type="button" data-ic="tela"><span>Tela</span></button><button id="bt-vr" type="button" hidden>Entrar no VR</button></div></div>
+<div id="topo"><div><button id="bt-sair" type="button" data-ic="sair" title="Sair do jogo (Esc)" hidden><span>Sair</span></button><button id="bt-jogos" type="button" data-ic="mapa" title="Mapa (M)"><span>Mapa</span></button><button id="bt-opcoes" type="button" data-ic="opcoes" title="Opções do jogo (O)" hidden><span>Opções</span></button><button id="bt-mic" type="button" data-ic="mic" aria-pressed="false" hidden><span>Voz</span></button><button id="bt-amigos" type="button" data-ic="amigos"><span>Amigos</span></button><button id="bt-cheia" type="button" data-ic="tela" title="Tela cheia (F)"><span>Tela</span></button><button id="bt-vr" type="button" data-ic="vr" title="Entrar no VR" hidden><span>VR</span></button></div></div>
 <div id="placar" hidden><p id="placar-titulo"></p><div id="placar-celas"></div></div>
 <p id="aviso" role="status"></p>
 <div id="alavanca" aria-label="Andar"><span id="pino"></span></div>
@@ -22,10 +22,10 @@
 <div id="dor" aria-hidden="true"></div>
 <span id="mira" aria-hidden="true"></span>
 <button id="balas" type="button" hidden><b></b><span></span><small></small></button>
-<p id="ajuda"><kbd>W A S D</kbd> andar <kbd>mouse</kbd> olhar <kbd>Shift</kbd> correr <kbd>E</kbd> usar <kbd>M</kbd> menu <kbd>H</kbd> esconder</p>
+<p id="ajuda"><kbd>W A S D</kbd> andar <kbd>mouse</kbd> olhar <kbd>Shift</kbd> correr <kbd>E</kbd> usar <kbd>M</kbd> mapa <kbd>H</kbd> esconder</p>
 <div id="painel" hidden><section role="dialog" aria-labelledby="painel-nome"><header><h2 id="painel-nome"></h2><button id="painel-fechar" type="button">Fechar</button></header><div id="painel-corpo"></div></section></div>
 <!-- a tela do VR: nucleo/Tela.js põe aqui o placar, os avisos, os botões e o painel, e desenha tudo num quadro 3D -->
-<div id="tela-vr" hidden><header id="tv-topo"><b id="tv-titulo"></b><button id="tv-menu" type="button">☰ Menu</button><button id="tv-encolher" type="button" aria-label="Encolher">−</button><button id="tv-sair" type="button">Sair</button></header><div id="tv-corpo"></div><div id="tv-teclado" hidden></div></div>
+<div id="tela-vr" hidden><header id="tv-topo"><b id="tv-titulo"></b><button id="tv-encolher" type="button" aria-label="Encolher">−</button><button id="tv-sair" type="button">Sair</button></header><div id="tv-corpo"></div><div id="tv-teclado" hidden></div></div>
 <div id="entrada" hidden><h1>Caixa de Jogos</h1><p>Onde você vai jogar?</p><nav aria-label="Aparelho"><button type="button" data-modo="cel" data-ic="celular"><b>Celular</b><small>Toque na tela</small><em hidden>Seu aparelho</em></button><button type="button" data-modo="pc" data-ic="pc"><b>PC</b><small>Teclado e mouse</small><em hidden>Seu aparelho</em></button><button type="button" data-modo="vr" data-ic="vr"><b>VR</b><small>Óculos, com as mãos ou o controle</small><em hidden>Seu aparelho</em></button></nav><p id="entrada-aviso" role="status"></p><p id="entrada-pe"><a href="../">Outros projetos</a><span id="entrada-autor">Criado por Aristides</span><span id="entrada-versao"></span></p></div>
 <div id="viagem" role="status" hidden></div>
 <div id="carga"><h1>Caixa de Jogos</h1><p id="carga-texto">Montando a sua casa…</p><div><span id="carga-barra"></span></div></div>
