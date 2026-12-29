@@ -5,12 +5,8 @@
    Amigos: quem está montado manda o lugar do cavalo ({ k: "cv", l }), 10 vezes por segundo.
    ===================================================================== */
 import { Group, Vector3, CylinderGeometry, TorusGeometry, CircleGeometry, IcosahedronGeometry, TubeGeometry, CatmullRomCurve3, MeshPhysicalMaterial, Mesh } from "three";
-import { Partida } from "abpvr/Partida"; import { Modelo, madeira, metal, textura, sorte, liso } from "abpvr/Modelar"; import { Corpo, PELAGENS, prepararCavalo } from "abpvr/cavalo/corpo"; import { Montaria, lugarBom, seguir } from "abpvr/cavalo/montaria";
+import { Partida } from "abpvr/Partida"; import { Modelo, madeira, metal, textura, sorte, liso } from "abpvr/Modelar"; import { Corpo, PELAGENS, prepararCavalo } from "abpvr/cavalo/corpo"; import { Montaria, lugarBom, seguir } from "abpvr/cavalo/montaria"; import { palha, fardo } from "abpvr/cavalo/feno";
 const ESPERA = 10, CASA = [-.1, -.6, Math.PI / 2], v = new Vector3(), CORES = Object.keys(PELAGENS);
-export const palha = () => { const m = liso(0xffffff, 1, { map: textura(512, 512, (g, n) => { const r = sorte(3); g.fillStyle = "#8a6a2c"; g.fillRect(0, 0, n, n); for (let i = 0; i < 5200; i++) { const x = r() * n, y = r() * n, a = (r() - .5) * 1.1 + (r() < .15 ? 1.5 : 0), l = 18 + r() * 40; g.strokeStyle = `hsl(${38 + r() * 12},${45 + r() * 20}%,${28 + r() * 36}%)`; g.lineWidth = 1 + r() * 1.8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } }) }); m.userData.m = .55; return m; };
-/* fardo de feno amarrado com dois cordões */
-export function fardo(m, x, y, z, ry = 0, mat = palha(), cor = liso(0x3a2c18, .9)) { m.caixa(mat, x, y + .2, z, .92, .4, .46, .05, 0, ry); for (const s of [-.24, .24]) m.caixa(cor, x + Math.cos(ry) * s, y + .2, z - Math.sin(ry) * s, .014, .412, .472, .004, 0, ry); return m; }
-
 export class Cavalo extends Partida {
     static id = "cavalo"; static nome = "Cavalo"; static icone = "🐎"; static descricao = "Monte e passeie pelo mapa. Cinco pelagens."; static cor = 0x6a3a1c; static area = { x0: -1.7, x1: 2.4, z0: -2, z1: 1.2 }; static limite = 4; static livre = true;
     static mini() { const g = new Group(), m = new Modelo(), fe = metal(0x9aa0a8, .3), pr = liso(0x141414, .6); const p = []; for (let i = 0; i <= 24; i++) { const a = -2.35 + i / 24 * 4.7; p.push(new Vector3(Math.sin(a) * .062, Math.cos(a) * .078, 0)); } m.peca(fe, new TubeGeometry(new CatmullRomCurve3(p), 40, .013, 10).scale(1, 1, .7)); for (let i = 3; i < 22; i += 3) if (Math.abs(i - 12) > 1) m.peca(pr, new CylinderGeometry(.0035, .0035, .004, 10).rotateX(Math.PI / 2), p[i].x, p[i].y, .009); m.pronto(g); g.position.y = .06; const f = new Group(); f.add(g); g.rotation.set(-.35, .4, Math.PI); return f; }

@@ -5,13 +5,13 @@
    VR: pegar com a pinça ou o gatilho, encostando ou apontando para a arma no balcão. Celular e PC: chegar perto dela, ou abrir a lista.
    ===================================================================== */
 import { Group, Mesh, InstancedMesh, CircleGeometry, CylinderGeometry, TorusGeometry, MeshStandardMaterial, MeshBasicMaterial, Matrix4, Vector3, Color } from "three";
-import { Partida } from "abpvr/Partida"; import { Modelo, Quadro, madeira, metal, liso, pano, textura, sorte } from "abpvr/Modelar"; import { arma, ARMAS } from "abpvr/armas"; import { aoTocar } from "abpvr/Jogo";
-const { PI, sin, cos, max, min, hypot } = Math, v = new Vector3(), w = new Vector3(), M = new Matrix4(), IDS = Object.keys(ARMAS), ZB = -.35, FUNDO = -15, TEMPO = 45, LUGAR = { pistola: [-2.35, 0], revolver: [-1.65, 0], escopeta: [-.62, .1], metralhadora: [.72, 0], fuzil: [2.02, 0] };
+import { Partida } from "abpvr/Partida"; import { Modelo, Quadro, madeira, metal, liso, pano, textura, sorte } from "abpvr/Modelar"; import { arma, ARMAS, primeira } from "abpvr/armas"; import { aoTocar } from "abpvr/Jogo";
+const { PI, sin, cos, max, min, hypot } = Math, v = new Vector3(), w = new Vector3(), M = new Matrix4(), IDS = Object.keys(ARMAS), ZB = -.35, FUNDO = -15, TEMPO = 45, PASSO = 1.18, LUGAR = Object.fromEntries(IDS.map((id, i) => [id, [(i - (IDS.length - 1) / 2) * PASSO, ARMAS[id].longa ? .05 : 0]]));
 /* alvos: [x, z]; os de trás são mais altos e valem mais */
 const ALVOS = [[-2.1, -5.4], [0, -5.4], [2.1, -5.4], [-2.3, -8.8], [-.2, -8.8], [2, -8.8], [-2.2, -12.2], [.1, -12.2], [2.3, -12.2]], ALT = z => 1.25 + (z < -7 ? .3 : 0) + (z < -10 ? .35 : 0), RA = .36, ANEIS = [[.075, 10], [.15, 8], [.24, 6], [RA, 4]];
 export class Estande extends Partida {
     static id = "estande"; static nome = "Estande de tiro"; static icone = "🎯"; static descricao = "Pegue armas para levar pelo parque e treine a mira nos alvos."; static cor = 0x4a5a3a; static area = { x0: -3.5, x1: 3.5, z0: -15.6, z1: 2.2 }; static limite = 1; static lugar = [0, .55]; static livre = true; static armado = true; static mira = true; static telaVR = [-1.5, 1.35, .35]; static chegada = .01;
-    static mini() { const g = new Group(), a = arma("pistola"), m = new Modelo(); a.scale.setScalar(3.4); a.rotation.y = PI / 2; a.position.set(.18, -.22, .16); for (const [i, r] of [.36, .27, .18, .08].entries()) m.peca(liso(i % 2 ? 0xe8e0cc : 0xa8322a), new CylinderGeometry(r, r, .03 + i * .004, 36).rotateX(PI / 2)); m.pronto(g); g.add(a); return g; }
+    static mini() { const g = new Group(), a = arma(primeira()), m = new Modelo(); a.scale.setScalar(3.4); a.rotation.y = PI / 2; a.position.set(.18, -.22, .16); for (const [i, r] of [.36, .27, .18, .08].entries()) m.peca(liso(i % 2 ? 0xe8e0cc : 0xa8322a), new CylinderGeometry(r, r, .03 + i * .004, 36).rotateX(PI / 2)); m.pronto(g); g.add(a); return g; }
     constructor(jogo) { super(jogo); this.pts = 0; this.recorde = 0; this.t = 0; this.marcas = 0; }
     async montar() {
         const m = new Modelo(), mad = madeira("#6a4426", "#24120a", { verniz: .3 }), esc = madeira("#38220f", "#140a04", { claro: "#5a3a20" }), fe = metal(0x3a3f45, .5), feltro = pano(0x23382c), palha = liso(0xb8964a, 1), verm = pano(0x9a2f26), creme = pano(0xe2d8c0), terra = liso(0x6a5a40, 1);
@@ -29,7 +29,7 @@ export class Estande extends Partida {
         this.alvos = ALVOS.map(([x, z]) => { const g = new Group(), q = new Modelo(); q.peca(mad, new CylinderGeometry(RA, RA, .03, 36).rotateX(PI / 2), 0, 0, -.018).caixa(esc, 0, -.62, -.03, .07, .7, .03, .005); q.pronto(g); g.add(new Mesh(new CircleGeometry(RA - .004, 40), mp)); g.position.set(x, ALT(z), z); this.raiz.add(g); return { g, x, z, y: ALT(z), k: 1, quer: 1, t: 0, tomba: 0 }; });
         this.furos = new InstancedMesh(new CircleGeometry(.011, 10), new MeshBasicMaterial({ color: 0x0c0a08 }), 60); this.furos.frustumCulled = false; this.lf = []; for (let i = 0; i < 60; i++) this.furos.setMatrixAt(i, M.makeScale(0, 0, 0)); this.raiz.add(this.furos);
         /* as armas no balcão */
-        this.mesa = {}; for (const id of IDS) { const g = arma(id), [x, z] = LUGAR[id], A = ARMAS[id]; g.rotation.set(0, A.longa ? PI / 2 : PI / 2 + .25, 0); const f = new Group(); f.add(g); g.position.set(id === "escopeta" ? .16 : id === "fuzil" ? .14 : id === "metralhadora" ? -.03 : .04, 0, 0); f.rotation.x = -PI / 2 + .08; f.position.set(x, 1.013, ZB + z); this.raiz.add(f); this.mesa[id] = f; const q = new Quadro(.42, .07, { px: 360, fundo: "#2a170c", tinta: "#f0cf94", brilho: .2 }); q.escrever([A.nome]); q.position.set(x, .94, ZB + .336); this.raiz.add(q); }
+        this.mesa = {}; for (const id of IDS) { const g = arma(id), [x, z] = LUGAR[id], A = ARMAS[id]; g.rotation.set(0, A.longa ? PI / 2 : PI / 2 + .25, 0); const f = new Group(); f.add(g); g.position.set(A.mesa || 0, 0, 0); f.rotation.x = -PI / 2 + .08; f.position.set(x, 1.013, ZB + z); this.raiz.add(f); this.mesa[id] = f; const q = new Quadro(.42, .07, { px: 360, fundo: "#2a170c", tinta: "#f0cf94", brilho: .2 }); q.escrever([A.nome]); q.position.set(x, .94, ZB + .336); this.raiz.add(q); }
         this.quadro = new Quadro(1.9, .5, { px: 900 }); this.quadro.position.set(0, 2.42, -.98); this.raiz.add(this.quadro); this.pintar();
     }
     desmontar() { super.desmontar(); }
@@ -48,7 +48,7 @@ export class Estande extends Partida {
 
     /* ---------------- tiro ao alvo ---------------- */
     convite() { return "Tiro ao alvo"; }
-    aoComecar() { const L = this.lib; if (!L.tem.length) L.pegar("pistola"); L.sacada = true; this.pts = 0; this.tiros = 0; this.t = TEMPO + 3; this.fim = false; this.semTiro = true; for (const a of this.alvos) { a.quer = 0; a.t = 0; } this.prox = 0; this.limparFuros(); this.contar("0"); this.jogo.aviso("Prepare-se!"); this.pintar(); }
+    aoComecar() { const L = this.lib; if (!L.tem.length) L.pegar(primeira()); L.sacada = true; this.pts = 0; this.tiros = 0; this.t = TEMPO + 3; this.fim = false; this.semTiro = true; for (const a of this.alvos) { a.quer = 0; a.t = 0; } this.prox = 0; this.limparFuros(); this.contar("0"); this.jogo.aviso("Prepare-se!"); this.pintar(); }
     aoSair() { this.semTiro = false; for (const a of this.alvos) a.quer = 1; this.pintar(); }
     acoesPartida() { return this.fim ? [{ texto: "Jogar de novo", faz: () => this.aoComecar() }] : []; }
     mudouPontos() { this.pintar(); }

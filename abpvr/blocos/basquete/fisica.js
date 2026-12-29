@@ -1,5 +1,5 @@
 /* abpvr — blocos/basquete/fisica.js: bola, aro e tabela, em passos fixos. Veio da Sala de Magia, virada para as medidas do bloco: a cesta fica em -z, de frente para +z. */
-import { qAxis, qMul, qNorm, add, sub, mul, dot, len, clamp, Q0 } from "abpvr/boliche/vetor";
+import { qAxis, qMul, qNorm, add, sub, mul, dot, len, clamp, Q0 } from "abpvr/vetor";
 const { abs, hypot, cos, sin, atan, atan2, tan, sqrt, min, max } = Math;
 export const ARO = [0, 2.7, -2.2], RA = .2375, TUBO = .012, R = .12, TAB = { z: -2.45, y0: 2.525, y1: 3.575, x: .9 }, H = 1 / 240, TEMPO = 60;
 const G = 9.8, DESCE = 1.25, AJUDA = { ideal: 1.9, forca: .16, lado: .22 }, MAO = { ganho: 1.75, forca: .22, lado: .2, mira: .75 };

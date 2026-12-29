@@ -6,7 +6,7 @@
    Amigos: { k: "cr", l: lugar, s: prog, f: tempo final } 10 vezes por segundo; { k: "vai" } larga todos juntos. Cada aparelho mede o próprio tempo.
    ===================================================================== */
 import { Group, Mesh, Vector3, RingGeometry, PlaneGeometry, ShapeGeometry, Shape, Path, CylinderGeometry, ConeGeometry, TubeGeometry, CatmullRomCurve3, CircleGeometry, TorusGeometry, SphereGeometry, MeshStandardMaterial, MeshPhysicalMaterial, DoubleSide, MathUtils } from "three";
-import { Partida } from "abpvr/Partida"; import { Modelo, Quadro, madeira, metal, textura, sorte, liso, laca } from "abpvr/Modelar"; import { Boneco, cavalgar, NA_SELA } from "abpvr/Boneco"; import { Corpo, prepararCavalo } from "abpvr/cavalo/corpo"; import { Montaria, TOPO, lugarBom, seguir } from "abpvr/cavalo/montaria"; import { fardo, palha } from "abpvr/cavalo/Cavalo";
+import { Partida } from "abpvr/Partida"; import { Modelo, Quadro, madeira, metal, textura, sorte, liso, laca } from "abpvr/Modelar"; import { Boneco, cavalgar, NA_SELA } from "abpvr/Boneco"; import { Corpo, prepararCavalo } from "abpvr/cavalo/corpo"; import { Montaria, TOPO, lugarBom, seguir } from "abpvr/cavalo/montaria"; import { fardo, palha } from "abpvr/cavalo/feno";
 const { sin, cos, PI, hypot, max, min, abs } = Math, clamp = MathUtils.clamp, H = 9, R = 7.4, LARG = 2.75, L = 4 * H + 2 * PI * R, VOLTAS = 3, GRADE = -2.4, S0 = H * .55, FAIXA = [0, -1.6, 1.6, .8], NOMES = ["Bento", "Rosa"], v = new Vector3(), w = new Vector3();
 const volta = s => ((s % L) + L) % L, curta = d => d - L * Math.round(d / L);
 /* a pista em metros: reta da frente (z = R, para +x), curva, reta de trás, curva. lado > 0 = para fora */

@@ -7,7 +7,7 @@
    Para levar a outro jogo com este kit: copie a pasta blocos/boliche e some a classe no catalogo.js.
    ===================================================================== */
 import { Mesh, Group, InstancedMesh, MeshStandardMaterial, MeshPhysicalMaterial, BoxGeometry, PlaneGeometry, LatheGeometry, SphereGeometry, CylinderGeometry, RoundedBoxGeometry, CanvasTexture, SRGBColorSpace, RepeatWrapping, PointLight, Vector2, Vector3, Quaternion, MathUtils, DoubleSide } from "three";
-import { Bloco } from "abpvr/Bloco"; import { quadros, quantos } from "abpvr/boliche/regras"; import { PISTA as P, TODOS, H, RB, CM, LUGAR, novaJogada, passo, sobrou, limpo } from "abpvr/boliche/fisica"; import { qRot, sub } from "abpvr/boliche/vetor";
+import { Bloco } from "abpvr/Bloco"; import { quadros, quantos } from "abpvr/boliche/regras"; import { PISTA as P, TODOS, H, RB, CM, LUGAR, novaJogada, passo, sobrou, limpo } from "abpvr/boliche/fisica"; import { qRot, sub } from "abpvr/vetor";
 
 const v = new Vector3(), w = new Vector3(), { clamp } = MathUtils, FORA = -30;
 /* contorno do pino, em metros */

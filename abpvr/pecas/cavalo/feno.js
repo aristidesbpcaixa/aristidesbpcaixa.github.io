@@ -1,0 +1,5 @@
+/* abpvr — pecas/cavalo/feno.js: palha e fardo de feno, para qualquer bloco que queira. */
+import { textura, sorte, liso } from "abpvr/Modelar";
+export const palha = () => { const m = liso(0xffffff, 1, { map: textura(512, 512, (g, n) => { const r = sorte(3); g.fillStyle = "#8a6a2c"; g.fillRect(0, 0, n, n); for (let i = 0; i < 5200; i++) { const x = r() * n, y = r() * n, a = (r() - .5) * 1.1 + (r() < .15 ? 1.5 : 0), l = 18 + r() * 40; g.strokeStyle = `hsl(${38 + r() * 12},${45 + r() * 20}%,${28 + r() * 36}%)`; g.lineWidth = 1 + r() * 1.8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } }) }); m.userData.m = .55; return m; };
+/* fardo de feno amarrado com dois cordões */
+export function fardo(m, x, y, z, ry = 0, mat = palha(), cor = liso(0x3a2c18, .9)) { m.caixa(mat, x, y + .2, z, .92, .4, .46, .05, 0, ry); for (const s of [-.24, .24]) m.caixa(cor, x + Math.cos(ry) * s, y + .2, z - Math.sin(ry) * s, .014, .412, .472, .004, 0, ry); return m; }

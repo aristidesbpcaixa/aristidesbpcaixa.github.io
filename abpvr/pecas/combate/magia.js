@@ -8,7 +8,7 @@
    Luz fraca e sem piscar.
    ===================================================================== */
 import { Group, Mesh, InstancedMesh, Matrix4, Vector3, Quaternion, Color, SphereGeometry, TorusGeometry, CircleGeometry, MeshBasicMaterial, DoubleSide, DynamicDrawUsage } from "three";
-import { iguais } from "abpvr/duelo/tracos";
+import { iguais } from "abpvr/combate/tracos";
 export const FEITICOS = {
     faisca: { nome: "Faísca", traco: "risco reto", cor: 0xe8b83a, v: 8, dano: 10, espera: .5, raio: .05 },
     escudo: { nome: "Escudo", traco: "círculo", cor: 0x4a9ad8, dura: 3, espera: 4 },

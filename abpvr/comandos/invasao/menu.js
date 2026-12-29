@@ -1,0 +1,10 @@
+/* abpvr — comandos/invasao/menu.js: o menu do comando. Só escolhe (quantos, como andam) e manda começar; não sabe nada de zumbi. */
+import { MathUtils } from "three"; import { aoTocar } from "abpvr/Jogo"; import { JEITO, MAX } from "abpvr/invasao/jeitos";
+const clamp = MathUtils.clamp;
+export function escolher(inv) {
+        const J = inv.jogo; J.painel({ nome: "Invasão zumbi", faz: c => {
+            const el = (t, cl, x, pai = c) => { const e = document.createElement(t); if (cl) e.className = cl; if (x) e.textContent = x; pai.append(e); return e; }, bt = (x, f, pai, liga) => { const b = el("button", "", x, pai); b.type = "button"; if (liga !== undefined) b.setAttribute("aria-pressed", liga); aoTocar(b, f); return b; };
+            el("h3", "", "Quantos zumbis vão aparecer?"); const n = el("p", "chave", String(inv.quantos)); n.setAttribute("role", "status"); const r = el("input", "barra"); r.type = "range"; r.min = 1; r.max = MAX; r.step = 1; r.value = inv.quantos; r.setAttribute("aria-label", "Quantidade de zumbis"); const por = x => { inv.quantos = clamp(Math.round(x), 1, MAX); n.textContent = String(inv.quantos); r.value = inv.quantos; for (const b of l.children) b.setAttribute("aria-pressed", +b.textContent === inv.quantos); }; r.oninput = () => por(+r.value); const l = el("div", "linha escolhe"); for (const x of [5, 10, 20, 30, 50, 100]) bt(String(x), () => por(x), l, x === inv.quantos);
+            el("h3", "", "Como eles andam?"); const k = el("div", "linha escolhe"); for (const id in JEITO) { const b = bt(JEITO[id].nome, () => { inv.nivel = id; for (const x of k.children) x.setAttribute("aria-pressed", x === b); }, k, id === inv.nivel); } el("p", "nota", "Eles chegam aos poucos, até " + inv.juntosMax + " de uma vez neste aparelho." + (J.arsenal.tem.length ? "" : " Você começa com uma pistola; no estande há mais armas.")); const f = el("div", "linha"); const b = bt("Começar a invasão", () => { J.painel(null); J.salvar(); if (inv.dentro) inv.outra(); else inv.entrar(); }, f); b.className = "jogar"; f.className = "linha presa";
+        } });
+}

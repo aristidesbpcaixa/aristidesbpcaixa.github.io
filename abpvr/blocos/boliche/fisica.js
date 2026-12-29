@@ -3,7 +3,7 @@
    Física da bola e dos pinos em passos fixos de 1/240 s, sem sorteio: o mesmo lançamento dá a mesma jogada.
    Não usa a cena nem o motor: só contas. x = 0 no meio da pista; a pista vai para -z; z = 0 é a linha de falta.
    ===================================================================== */
-import { PI, min, max, abs, hypot, sqrt, add, sub, mul, dot, cross, len, clamp, qAxis, qMul, qRot, qInv, qNorm, Y, Z, Q0 } from "abpvr/boliche/vetor";
+import { PI, min, max, abs, hypot, sqrt, add, sub, mul, dot, cross, len, clamp, qAxis, qMul, qRot, qInv, qNorm, Y, Z, Q0 } from "abpvr/vetor";
 
 /* PISTA: falta = linha de falta; pino = primeiro pino; dx e dz = distância entre pinos; topo = altura da madeira; fundo = parede do fim */
 export const PISTA = { falta: 0, pino: -9.3, dx: .25, dz: .22, topo: .12, fundo: -10.75 }, TODOS = 1023;
