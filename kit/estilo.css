@@ -78,22 +78,3 @@ body:not(.vr) .abas{position:sticky;top:0;z-index:1;background:#1a2027;padding:8
 #dor{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at center,#0000 52%,#4a0c08b0 100%)}
 .escolhe{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}.escolhe button[aria-pressed=true]{background:var(--ouro);color:#1c1406}
 #painel .presa{position:sticky;bottom:0;margin:0;padding:8px 0 4px;background:inherit}.presa .jogar{background:var(--ouro);color:#1c1406;box-shadow:0 0 0 6px #1b222b}
-
-/* editor dos botões da tela (nucleo/Botoes.js) */
-.editando #alavanca,.editando #lado,.editando #gatilhos,.editando #balas,.editando #mira,.editando #aviso,.editando #placar{visibility:hidden!important}.editando #lado *,.editando #gatilhos *{visibility:hidden!important}
-#editor{position:fixed;inset:0;z-index:30;background:#0c1013a6;touch-action:none}#editor .area{position:absolute;inset:0}#editor .area i{position:absolute;border:1.5px dashed #ffffff40;border-radius:12px}
-#editor .peca{position:absolute;translate:-50% -50%;min-height:0;padding:0;border-radius:50%;background:#1b242ddd;border:2px solid #ffffff8c;display:grid;place-content:center;place-items:center;touch-action:none;font-size:11px;line-height:1.1}#editor .peca .ico{width:26px;height:26px}#editor .peca.acao,#editor .peca.balas,#editor .peca.d4{border-radius:14px}#editor .peca.andar,#editor .peca.acao{font-size:15px}
-#editor .peca.bate{border-color:#ff7a66;background:#5a211bdd}#editor .peca.sel{border-color:var(--ouro);box-shadow:0 0 0 3px #f0bc5a66;z-index:1}
-#editor .quadro{position:absolute;left:50%;top:max(60px,calc(env(safe-area-inset-top) + 56px));translate:-50% 0;z-index:2;width:min(336px,calc(100vw - 24px));padding:10px;border-radius:14px;background:#161c22f2;border:1.5px solid var(--linha);transition:opacity .15s}#editor .quadro.some{opacity:.12;pointer-events:none}
-#editor .linha{margin:0;gap:6px;flex-wrap:nowrap}#editor .linha button{min-height:38px;padding:4px 6px;font-size:14px;flex:1 1 0}#editor .jogar{background:var(--ouro);color:#1c1406}#editor .nota{margin:5px 0;font-size:12px;min-height:17px}#editor .faixa{display:grid;grid-template-columns:86px 1fr 42px;align-items:center;gap:8px;font-size:12px;line-height:1.1}#editor .faixa input{width:100%;height:30px;margin:0;accent-color:var(--ouro);touch-action:none}#editor .faixa b{text-align:right;color:var(--ouro);font-variant-numeric:tabular-nums}
-@media(orientation:landscape){#editor .quadro{top:max(6px,calc(50% - 124px))}}
-#editor .topo{display:flex;align-items:center;gap:8px;margin:6px 0 2px}#editor .topo .nota{flex:1;margin:0;line-height:1.25}#editor .topo button{min-height:34px;padding:4px 10px;font-size:12px}
-#editor .mini>.linha,#editor .mini>.faixa{display:none}#editor .mini .topo{margin:0}#editor .quadro.mini{width:min(290px,calc(100vw - 24px));padding:6px 10px;top:max(60px,calc(env(safe-area-inset-top) + 56px))}
-@media(orientation:landscape){#editor .quadro{top:max(4px,calc(50% - 134px))}#editor .quadro.mini{top:max(6px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));translate:none}}
-@media not all and (orientation:landscape){.cel.armado.acao:not(.vr) #lado{bottom:calc(var(--b) + 190px)}.cel:not(.armado):not(.vr) #balas{right:var(--r);bottom:calc(var(--b) + 82px)}}
-
-/* aplicativo da loja da Meta (nucleo/Loja.js): só VR, sem ligação para fora */
-.loja #entrada [data-modo=cel],.loja #entrada [data-modo=pc],.loja #entrada-pe a,.loja #bt-lista{display:none!important}
-/* com arma na mão, no PC, a ajuda de baixo mostra as teclas da arma */
-#ajuda-arma{position:fixed;left:16px;bottom:16px;margin:0;padding:9px 14px;border-radius:12px;background:var(--fundo);font-size:14px;display:none}#ajuda-arma kbd{margin:0 4px 0 10px}#ajuda-arma kbd:first-child{margin-left:0}
-.pc.comarma:not(.vr):not(.entrada):not(.lateral):not(.sem-ajuda) #ajuda-arma{display:block}.pc.comarma:not(.vr) #ajuda{display:none}@media(max-width:900px){#ajuda-arma{display:none!important}}

@@ -45,12 +45,14 @@
     const serve = l => !l.so || l.so === (JM.emVR ? "vr" : "fora");
     function pagina(n, cx) {
         cx.textContent = ""; if (n === "personagem") {
-            const d = el("div", "duas"); d.append(botao("🪞 Ir para o espelho", () => { if (!JM.emVR) JM.tela.esconder(true); JM.cenarios.ir("espelho"); }, "bl"), botao("🎲 Sortear", () => { JM.espelho.sortear(); pagina(n, cx); }, "bl")); cx.append(d);
+            const d = el("div", "duas"); d.append(botao("🪞 Ir para o espelho", () => { if (JM.emVR) JM.cenarios.ir("espelho"); else { JM.tela.esconder(true); JM.espelho.usar(); } }, "bl"), botao("🎲 Sortear", () => { JM.espelho.sortear(); pagina(n, cx); }, "bl")); cx.append(d);
         }
         for (const p of n === "personagem" ? ["personagem"] : ["controles", "camera", "video"]) {
             const ls = PAGINAS[p][1].filter(serve); if (!ls.length) continue; if (n !== "personagem") cx.append(el("p", "rot", PAGINAS[p][0])); cx.append(...ls.map(l => linha(l, "pg-"))); cx.append(botao("Voltar ao padrão", () => { JM.opcaoPadrao(ls.filter(l => l.k && l.k !== "nome").map(l => l.k).concat(p === "controles" && !JM.emVR ? ["lugares"] : [])); pagina(n, cx); }, "bl fraco"));
         }
     }
+    /* as mesmas do Personagem, no painel do espelho (mod_40) */
+    function aparencia(cx) { cx.textContent = ""; cx.append(...PAGINAS.personagem[1].filter(l => l.k !== "nome" && serve(l)).sort((a, b) => (a.k === "altura") - (b.k === "altura")).map(l => linha(l, "apa-"))); }
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 2: ABRIR, FECHAR E NAVEGAR                */
@@ -67,7 +69,7 @@
     function jogar() {
         const primeira = titulo; titulo = false; JM.ia.som(); fechar();
         if (O.cheia && toque.matches && !JM.oculos && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => { });
-        if (primeira) recado(toque.matches ? (O.controle === "setas" ? "Ande pelas setas" : "Ande pela alavanca") + " e arraste o dedo para olhar." : "W A S D anda, o mouse arrastado olha, Espaço pula, E usa, M fala com a Flora no chat, Esc abre o menu.");
+        if (primeira) recado(toque.matches ? (O.controle === "setas" ? "Ande pelas setas" : "Ande pela alavanca") + " e arraste o dedo para olhar." : "W A S D anda, o mouse arrastado olha, Espaço pula, E usa, M fala com a Flora quando ela está perto, Esc abre o menu.");
     }
     /* o minijogo em que a pessoa está: { nome, amigo, sair, proprio: tem o próprio botão Sair na tela }. Jogo novo: acrescentar aqui */
     function jogoAtual() {
@@ -76,7 +78,7 @@
         if (JM.corrida.jogando) return { nome: "da corrida", amigo: JM.corrida.comAmigos, sair: () => JM.corrida.sair("Você saiu da corrida.") };
         if (JM.arena.lutando || JM.arena.rival) return { nome: "do duelo", amigo: !!JM.arena.rival, sair: JM.arena.parar };
         if (JM.basquete.jogando) return { nome: "do basquete", amigo: JM.basquete.comAmigos, sair: JM.basquete.sair, proprio: true };
-        if (JM.neon.jogando) return { nome: "do ritmo", amigo: JM.neon.comAmigos, sair: JM.neon.sair, proprio: true };
+        if (JM.neon.jogando) return { nome: "do ritmo", amigo: JM.neon.comAmigos, sair: JM.neon.sair, proprio: true }; if (JM.espelho.aberto) return { nome: "do espelho", amigo: false, sair: JM.espelho.sair, proprio: true };
         if (JM.xadrez.sentado) return { nome: "do xadrez", amigo: !!JM.xadrez.rival, sair: JM.xadrez.sair }; if (JM.dama.sentado) return { nome: "da dama", amigo: !!JM.dama.rival, sair: JM.dama.sair };
         return null;
     }
@@ -113,7 +115,7 @@
         const ja = performance.now(); conta++; if (ja - antes > 700) { const n = Math.round(conta * 1000 / (ja - antes)); antes = ja; conta = 0; const x = O.fps && !JM.emVR ? n + " fps" : ""; if (x !== mostrou) gid("fps").textContent = mostrou = x; }
     }
 
-    JM.menu = { pagina, get corpo() { return corpo; }, jogoAtual, sairDoJogo, encerrar, abrir, fechar, atualizar, recado, vista, jogar, ir, get aberto() { return aberto; }, get titulo() { return titulo; } };
+    JM.menu = { pagina, aparencia, get corpo() { return corpo; }, jogoAtual, sairDoJogo, encerrar, abrir, fechar, atualizar, recado, vista, jogar, ir, get aberto() { return aberto; }, get titulo() { return titulo; } };
     JM.registrar("menu", 95, async function () {
         
         gid("mn-jogar").onclick = jogar; gid("mn-mini").onclick = async () => { if (await sairDoJogo()) fechar(); }; gid("bt-sair").onclick = () => sairDoJogo(); gid("mn-fim").onclick = () => encerrar(); gid("mn-sis").onclick = () => ir(); gid("hud-menu").onclick = () => JM.tela.sistema();

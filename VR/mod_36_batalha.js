@@ -110,9 +110,9 @@
     }
     function entrar() { const c = convite; if (!c) return; if (!A.ativa) { JM.aviso("Pegue uma arma na parede ao lado da forja para entrar na luta."); A.abrir(); return; } convite = null; nivel = c.n; dono = c.id; outros.clear(); outros.set(c.id, { n: JM.amigos.nomeDe(c.id), v: VIDA }); iniciar(); manda({ a: "entra" }); }
     function iniciar() {
-        medir(); JM.tela.menu(false); JM.tela.esconder(true); JM.ia.som(); const j = JM.menu.jogoAtual(); if (j && !j.amigo) j.sair(); JM.cam.fixa = null; const P = JM.PROF_LUGAR, N = NIVEIS[nivel]; fase = "conta"; t0 = 4.4; vida = ultV = VIDA; caido = preso = acertos = bravo = dor = 0; protege = JM.oficinas.comecou(); lento = 1; drop = null; premio.oculto = raioLuz.oculto = true;
+        medir(); JM.tela.menu(false); JM.tela.esconder(true); JM.ia.som(); const j = JM.menu.jogoAtual(); if (j && !j.amigo) j.sair(); JM.cam.fixa = null; JM.prof.mesas = {}; const P = JM.PROF_LUGAR, N = NIVEIS[nivel]; fase = "conta"; t0 = 4.4; vida = ultV = VIDA; caido = preso = acertos = bravo = dor = 0; protege = JM.oficinas.comecou(); lento = 1; drop = null; premio.oculto = raioLuz.oculto = true;
         I = [{ i: 0, v: N.vida, m: N.vida, x: P[0], z: P[2], g: PI, est: "anda", t: 0, n: 0, gelo: 0, fogo: 0, fogoD: 0, brilho: 0, esc: 0, escV: 0, pensa: 1.2, lado: 1, tipo: "faisca", perto: 0 }, ferro(1), ferro(2)]; tChama = 0; for (const v of voos) v.vivo = false;
-        JM.prof.bruxa = true; JM.prof.chega = 0; SONS.chama(); A.sacar(true); A.cheiaGuarda(); JM.menu.fechar(); JM.tela.mudou(); mostrar(); A.mostrar(); falar("comeca", true);
+        JM.prof.bruxa = true; JM.prof.chega = 0; JM.prof.ausente = false; SONS.chama(); A.sacar(true); A.cheiaGuarda(); JM.menu.fechar(); JM.tela.mudou(); mostrar(); A.mostrar(); falar("comeca", true);
     }
     const quantos = () => 1 + outros.size;
     /* mais gente, mais vida para ela */

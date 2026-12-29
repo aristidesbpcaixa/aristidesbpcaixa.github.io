@@ -7,7 +7,7 @@ import { Mesh, InstancedMesh, SphereGeometry, CylinderGeometry, TorusGeometry, C
 import { Bloco } from "kit/Bloco"; import { Modelo, Quadro, madeira, metal, liso, laca, concreto, sorte } from "kit/Modelar";
 const { PI, sin, cos, hypot } = Math, L = PI / 2;
 export const PLANTA = {
-    corrida: [0, -34, 0], boliche: [-17, -8, L], cinema: [-17.4, -15.6, L], ritmo: [16.4, -15, -L], estande: [15.6, -5, -L], basquete: [16.4, 4.6, -L], duelo: [19.6, 14.6, -L], sinuca: [-13.6, 7.4, L], xadrez: [-12.8, 12.6, L], dama: [-12.8, 16.6, L], cavalo: [11, 24.5, -L], batalha: [-31, 11, L], roda: [33, -17.5, -1.15]
+    corrida: [0, -34, 0], boliche: [-17, -8, L], cinema: [-17.4, -15.6, L], ritmo: [16.4, -15, -L], estande: [15.6, -5, -L], basquete: [16.4, 4.6, -L], duelo: [19.6, 14.6, -L], invasao: [-13.4, 1.6, L], sinuca: [-13.6, 7.4, L], xadrez: [-12.8, 12.6, L], dama: [-12.8, 16.6, L], cavalo: [11, 24.5, -L], batalha: [-31, 11, L], roda: [33, -17.5, -1.15]
 };
 const RUAS = [{ c: [0, 0], r: 9.2 }, { pts: [[0, 0], [0, 32]], larg: 4 }, { pts: [[0, 0], [0, -21.4]], larg: 4 }, { pts: [[-22, 1.6], [13, 1.6]], larg: 3 }, { pts: [[-10.5, -17], [-10.5, 18]], larg: 2.6 }, { pts: [[11.6, -17], [11.6, 23]], larg: 2.8 }, { pts: [[-10.5, 18], [-6, 22], [8, 24]], larg: 2.4 }, { pts: [[-10.5, -17], [0, -20.4], [11.6, -17]], larg: 2.6 }, { pts: [[11.6, -10.2], [22, -11.4], [28.6, -15]], larg: 2.4 }, { pts: [[-22, 1.6], [-22, 11]], larg: 2.6 }, { pts: [[0, -21.4], [-23, -21.4]], larg: 2 }, { pts: [[0, -21.4], [23, -21.4]], larg: 2 }];
 const CORES = [0xb8402e, 0xd9a13a, 0x2f7a6a, 0x34588a, 0xd8cfb8];

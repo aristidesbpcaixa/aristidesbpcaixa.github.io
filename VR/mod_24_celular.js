@@ -9,7 +9,7 @@
     "use strict";
     if (!window.JM || !JM.gl) return;
     const gid = i => document.getElementById(i), { hypot, min, max, round, atan2, cos, sin, PI } = Math, O = JM.opcoes, cam = JM.cam;
-    const BOTOES = { andar: "alavanca", pular: "bt-pular", agachar: "bt-agachar", correr: "bt-correr", usar: "bt-usar", atacar: "bt-atacar", defender: "bt-defender", trocar: "bt-trocar" };
+    const BOTOES = { andar: "alavanca", pular: "bt-pular", agachar: "bt-agachar", correr: "bt-correr", usar: "bt-usar", mic: "hud-mic", atacar: "bt-atacar", defender: "bt-defender", trocar: "bt-trocar" };
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 1: ANDAR, PULAR, AGACHAR E CORRER         */
@@ -35,7 +35,7 @@
         gid("hud").addEventListener("contextmenu", e => e.preventDefault()); marca();
         addEventListener("keydown", e => {
             if (JM.emVR || e.ctrlKey || e.metaKey || e.altKey || !document.body.classList.contains("jogando") || e.target.matches("input,textarea,select")) return;
-            if (document.body.classList.contains("bolando")) return; if (e.code === "Space") { e.preventDefault(); if (!e.repeat) FAZ.pular(); } else if (e.repeat) return; else if (e.key === "Shift") { cam.agachado = true; marca(); } else if (e.code === "KeyR") FAZ.correr(); else if (e.code === "KeyM") JM.aula.conversar(); else if (e.code === "KeyE") JM.painel.usar(); else if (e.code === "KeyV") JM.opcao("visao", O.visao % 3 + 1);
+            if (document.body.classList.contains("bolando")) return; if (e.code === "Space") { e.preventDefault(); if (!e.repeat) FAZ.pular(); } else if (e.repeat) return; else if (e.key === "Shift") { cam.agachado = true; marca(); } else if (e.code === "KeyR") FAZ.correr(); else if (e.code === "KeyM") JM.painel.mic(); else if (e.code === "KeyE") JM.painel.usar(); else if (e.code === "KeyV") JM.opcao("visao", O.visao % 3 + 1);
         });
         addEventListener("keyup", e => { if (e.key === "Shift" && cam.agachado) { cam.agachado = false; marca(); } });
     }
@@ -52,7 +52,7 @@
     function ver() { const v = document.body.classList.contains("jogando") && document.body.classList.contains("toque") || arrumando; const a = gid("alavanca"); if (a.hidden === v) { a.hidden = !v; for (const k of ["pular", "agachar", "correr"]) gid(BOTOES[k]).hidden = !v; if (!v) solta(); } if (v) arrumar(); }
     let antesDe = null;
     function personalizar(v, desfaz) {
-        if (v) antesDe = JSON.stringify(O.lugares); else if (desfaz) JM.opcao("lugares", JSON.parse(antesDe)); arrumando = v; document.body.classList.toggle("arrumando", v); gid("arrumar").hidden = !v; if (JM.armas) JM.armas.mostrar(); if (v) { JM.tela.esconder(true); JM.menu.fechar(); document.body.classList.add("jogando"); } else JM.tela.sistema("opcoes"); ver(); arrumar();
+        if (v) antesDe = JSON.stringify(O.lugares); else if (desfaz) JM.opcao("lugares", JSON.parse(antesDe)); arrumando = v; document.body.classList.toggle("arrumando", v); gid("arrumar").hidden = !v; if (JM.armas) JM.armas.mostrar(); if (v) { JM.menu.fechar(); document.body.classList.add("jogando"); } else JM.tela.sistema("opcoes"); ver(); arrumar();
     }
     function arrastar() {
         let g = null; const h = gid("hud");

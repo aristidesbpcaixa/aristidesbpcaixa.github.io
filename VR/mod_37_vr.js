@@ -44,7 +44,7 @@
     /* BLOCO 3: BOTÕES FIXOS E AÇÕES DA TELINHA        */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     const BOT = JM.BOTOES, BW = .1, BH = .055, LONGE = 2.4; let itens = [], raio = null, apertou = -9, qual = "", marca = "";   /* BW, BH = meia largura e meia altura do botão; qual = jogo aberto na página "lugar" */
-    const TELA = { xadrez: "xadrez", dama: "dama", cinema: "cinema", desafio: "desafio", arena: "arena", armas: "armas", ritmo: "ritmo", espelho: "personagem" }, DELE = { boliche: () => JM.boliche.jogando, sinuca: () => JM.sinuca.jogando, basquete: () => JM.basquete.jogando };
+    const TELA = { xadrez: "xadrez", dama: "dama", cinema: "cinema", aula: "aula", desafio: "desafio", arena: "arena", armas: "armas", ritmo: "ritmo", espelho: "personagem" }, DELE = { boliche: () => JM.boliche.jogando, sinuca: () => JM.sinuca.jogando, basquete: () => JM.basquete.jogando, espelho: () => JM.espelho.aberto };
     /* os botões dormem na luta, com uma peça na mão e no meio da música */
     const aqui = o => (o.cen || "salao") === JM.cenario;
     const dormem = () => JM.corrida.ativa || JM.batalha.lutando || JM.campo.lutando || JM.arena.lutando || !!preso || !!(jogo && jogo.limpo && jogo.limpo()) || relogio - apertou < .5;
@@ -60,7 +60,7 @@
     /* o que dá para fazer num jogo (id) ou, sem id, agora: jogo em andamento, convite, o que está perto e a arma */
     function acoes(id) {
         const l = [], a = JM.menu.jogoAtual(); if (id === "forja" || id === "laboratorio") return []; if (id === "corrida") { if (JM.corrida.jogando) l.push(btSair(a)); l.unshift(...JM.corrida.acoes()); return l; } if (id) { if (a && DELE[id] && DELE[id]()) l.push(...doJogo(), btSair(a)); else { const c = JM.painel.COISAS.find(c => c.id === id); if (c) l.push({ t: "▶ " + texto(c), faz: async () => { if (JM.menu.jogoAtual() && !await JM.menu.sairDoJogo()) return; JM.tela.esconder(true); if (JM.cenario !== "salao") await JM.cenarios.noSalao(); c.faz(); } }); } return l; }
-        if (a) l.push(...doJogo(), btSair(a)); else { const c = JM.painel.perto(); if (JM.batalha.convite) l.push({ t: "Entrar na luta", faz: esconde(() => JM.cenarios.noSalao().then(JM.batalha.usar)) }); if (c && !(JM.batalha.convite && c.id === "desafio")) l.push({ t: texto(c), faz: c.id && TELA[c.id] ? () => JM.tela.aba(TELA[c.id]) : esconde(c.faz) }); }
+        if (a) l.push(...doJogo(), btSair(a)); else { const c = JM.painel.perto(); if (JM.batalha.convite) l.push({ t: "Entrar na luta", faz: esconde(() => JM.cenarios.noSalao().then(JM.batalha.usar)) }); if (c && c.id !== "aula" && !(JM.batalha.convite && c.id === "desafio")) l.push({ t: texto(c), faz: c.id && TELA[c.id] ? () => JM.tela.aba(TELA[c.id]) : esconde(c.faz) }); }
         return l.concat(daArma());
     }
     function daArma() {
@@ -85,7 +85,7 @@
             h.botao = -1; const d = ponta(h); if (!acorda) { h.pz = null; continue; } let tocando = false;
             for (let i = 0; i < BOT.length; i++) {
                 const o = BOT[i]; if (!aqui(o)) continue; if (d) { const l = qRot(qInv(o.q), sub(d, o.p)); if (abs(l[0]) < BW + .015 && abs(l[1]) < BH + .015 && l[2] > -.12 && l[2] < .1) { tocando = true; sobre.add(i); if (h.pz && h.pz[0] === i && h.pz[1] > .045 && l[2] <= .045) { h.pz = null; apertar(i, h); break; } h.pz = [i, l[2]]; continue; } }
-                if (h.botao >= 0 || h.loc || h.redea || h.palma || !h.rp || h.ponto || h.alca || h.peca || h.arma || h.leva) continue; const a = qRot(qInv(o.q), sub(h.rp, o.p)), u = qRot(qInv(o.q), h.rd); if (u[2] > -.05 || a[2] < .05) continue; const t = -a[2] / u[2]; if (t > LONGE || abs(a[0] + u[0] * t) > .17 || a[1] + u[1] * t < -.08 || a[1] + u[1] * t > .2) continue; h.botao = i; sobre.add(i); JM.extras.push([raio, trs(h.rp, qFromTo([0, 0, -1], h.rd), [1, 1, t])]);
+                if (h.botao >= 0 || h.loc || h.nav || h.palma || !h.rp || h.ponto || h.alca || h.peca || h.arma || h.leva) continue; const a = qRot(qInv(o.q), sub(h.rp, o.p)), u = qRot(qInv(o.q), h.rd); if (u[2] > -.05 || a[2] < .05) continue; const t = -a[2] / u[2]; if (t > LONGE || abs(a[0] + u[0] * t) > .17 || a[1] + u[1] * t < -.08 || a[1] + u[1] * t > .2) continue; h.botao = i; sobre.add(i); JM.extras.push([raio, trs(h.rp, qFromTo([0, 0, -1], h.rd), [1, 1, t])]);
             }
             if (!tocando) h.pz = null;
         }

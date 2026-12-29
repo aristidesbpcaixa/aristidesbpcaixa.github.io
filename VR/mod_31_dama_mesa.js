@@ -62,13 +62,13 @@
     }
     async function vezDela() {
         const id = ++vez; pensando = id;
-        try { const [r] = await Promise.all([pensar(nivel), new Promise(ok => setTimeout(ok, 1100))]); if (id !== vez || !r) return; pensando = 0; const l = legais.find(x => igual(x.cam, r.lance.cam)); if (!l) return; const g = aplicar(l, "ela"); anunciar(g, true); guardar(); }
+        try { const [r] = await Promise.all([pensar(nivel), new Promise(ok => setTimeout(ok, 1100))]); if (id !== vez || !r) return; pensando = 0; const l = legais.find(x => igual(x.cam, r.lance.cam)); if (!l) return; const g = aplicar(l, "ela"); JM.prof.varinha = viva(ultima(l)).pos; anunciar(g, true); guardar(); }
         catch (e) { console.error(e); if (id === vez) dizer("⚠️ A Flora não conseguiu jogar. Use Voltar jogada."); } finally { if (pensando === id) pensando = 0; }
     }
     /* devolve à casa de saída a peça que estava na mão ou no meio de uma captura */
     function largar() { const p = segura ? segura.p : parc && viva(parc[0]); if (segura) { segura.h.peca = null; segura = null; } parc = null; if (p) voa(p, [casaDe(p)], .2, 0); refaz = true; }
-    function zerar() { largar(); vez++; pensando = 0; jogo = D.novo(); hist = [D.chave(jogo)]; feitos = []; legais = D.legais(jogo); acabou = null; sel = dicaL = null; refaz = true; montar(); }
-    function voltar() { if (rival) return dizer("Contra um amigo não dá para voltar jogada."); largar(); if (!feitos.length) return dizer("Ainda não há jogada para voltar."); vez++; pensando = 0; do desfazer1(); while (jogo.v < 0 && feitos.length); dizer("Jogada desfeita. Sua vez."); guardar(); }
+    function zerar() { largar(); vez++; pensando = 0; if (JM.prof) JM.prof.varinha = null; jogo = D.novo(); hist = [D.chave(jogo)]; feitos = []; legais = D.legais(jogo); acabou = null; sel = dicaL = null; refaz = true; montar(); }
+    function voltar() { if (rival) return dizer("Contra um amigo não dá para voltar jogada."); largar(); if (!feitos.length) return dizer("Ainda não há jogada para voltar."); vez++; pensando = 0; JM.prof.varinha = null; do desfazer1(); while (jogo.v < 0 && feitos.length); dizer("Jogada desfeita. Sua vez."); guardar(); }
     /* ---- contra um amigo: só vale o lance que existe, na vez dele ---- */
     const corEu = () => EU > 0 ? "claras" : "vermelhas";
     function comRival(id, nome, lado) { zerar(); rival = id; nomeRival = nome; EU = lado; ativa = true; irParaMesa(); }
@@ -135,11 +135,11 @@
         }
         const tocadas = JM.maos ? [...JM.maos.values()].map(h => h.da) : [], minha = jogo.v * EU > 0;
         for (const p of pecas) {
-            if (p.rota && !(segura && segura.p === p)) { p.t = min(1, p.t + dt / p.seg); if (p.t >= 0) { const k = p.t * p.t * (3 - 2 * p.t), c = p.rota[0]; p.pos = add(mix3(p.ini, c, k), [0, sin(PI * k) * p.arco, 0]); if (p.t >= 1) { if (p.arco) toc(260, .13); p.rota.shift(); if (p.rota.length) { p.ini = c; p.t = 0; } else { p.rota = null; vestir(p); } } } }
+            if (p.rota && !(segura && segura.p === p)) { p.t = min(1, p.t + dt / p.seg); if (p.t >= 0) { const k = p.t * p.t * (3 - 2 * p.t), c = p.rota[0]; p.pos = add(mix3(p.ini, c, k), [0, sin(PI * k) * p.arco, 0]); if (p.t >= 1) { if (p.arco) toc(260, .13); p.rota.shift(); if (p.rota.length) { p.ini = c; p.t = 0; } else { p.rota = null; vestir(p); if (JM.prof.varinha && jogo.v > 0 && !rival && p.cor < 0 && p.casa >= 0) JM.prof.varinha = null; } } } if (p.rota && p.seg > .6) JM.prof.varinha = add(p.pos, [0, .05, 0]); }
             p.it.M = trs(p.pos); p.it.hi = minha && (tocadas.includes(p) || segura && segura.p === p) ? .5 : 0;
         }
         if (dicaL && (dicaAte -= dt) < 0) { dicaL = null; refaz = true; } if (refaz) { refaz = false; luzes(); }
-        const al = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p, d = hypot(al[0] - OX, al[2] - OZ); JM.dama.alunoNaMesa = naSala() && d < 1.15;
+        const al = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p, d = hypot(al[0] - OX, al[2] - OZ), m = JM.prof.mesas; m.dama = ativa && !rival && naSala() && d < (m.dama ? 2.6 : 1.9); if (pensando && d < 5) JM.prof.olhar = [OX, TOPO, OZ]; JM.dama.alunoNaMesa = naSala() && d < 1.15;
     }
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */

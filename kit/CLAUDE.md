@@ -10,15 +10,9 @@ Jogo-base em three.js (WebGL + WebXR) para celular, PC (terceira pessoa) e Meta 
 
 - `blocos/parque/Parque.js`: o parque (fixo). `PLANTA` diz onde cada brinquedo começa: brinquedo novo ganha uma linha ali e aparece sozinho para quem já joga. "Arrumar o parque" volta à planta.
 - `nucleo/armas.js`: as armas, feitas por código, sem marca nem nome real. `nucleo/Arsenal.js`: a arma que a pessoa leva, o tiro e o que os amigos veem. Um bloco recebe tiros por `tiro(o, d, max)` e `miras()`. Jogo que usa a arma: `static armado = true`; nos outros ela some da mão.
-- Só existe uma arma de cada tipo no parque (`arsenal.livre(id)`), com 3 recargas; sem balas ela volta à barraquinha, e no chão espera um minuto. Os amigos combinam isso pelos recados `tem` e `chao`. Teclas do PC no padrão CS (1, 2, 3, Q, R, G, rodinha); a segunda ação é T.
-- `blocos/estande/Estande.js` é a barraquinha de armas: cria a invasão dentro dela (`this.inv`), tem dois jogos e dois modelos (feira e posto contra zumbis). A invasão não está no catálogo nem na planta.
 - `blocos/invasao/`: `campo.js` (caminho dos zumbis, sem cena), `horda.js` (desenha muitos zumbis de uma vez), `Invasao.js`. `modelos/zumbis/` sai de `ferramentas/fazer_zumbis.js`.
 
 - `modelos/sons/`: tiros e peças gravados (CC0), feitos por `ferramentas/fazer_tiros.py`. `Som.gravado(nome, volume, espera, perto)` toca; sem o arquivo, vale o som feito na hora.
-
-- `nucleo/Botoes.js`: "Botões da tela" no Menu do celular (arrastar, tamanho, transparência, velocidade da mira, Padrão). Botão novo de tela entra em `PECAS` e em `GRUPOS`; o lugar de fábrica fica no `estilo.css`.
-
-- Loja da Meta: `app.html` (cópia da página, feita por `ferramentas/fazer_app.py` a cada versão), `nucleo/Loja.js` (abre direto no VR), `sw.js`, `manifest.webmanifest`, `icones/`, `privacidade.html`, `/.well-known/assetlinks.json` e `/.nojekyll` na raiz. Pacote: `io.github.aristidesbpcaixa.kitdeblocos`. Mudança só no jogo não precisa de APK novo. A chave e a senha de assinatura ficam com o dono, nunca aqui.
 
 ## Regras
 - Mira no celular: botão de tiro com `arrasta: true` gira a vista com o mesmo dedo. O tiro vai no centro da tela, com ajuda pequena; o coice sobe a vista e a pessoa compensa.

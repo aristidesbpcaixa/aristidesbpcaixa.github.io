@@ -1,3 +1,0 @@
-[{ "relation": ["delegate_permission/common.handle_all_urls"],
-   "target": { "namespace": "android_app", "package_name": "io.github.aristidesbpcaixa.kitdeblocos",
-     "sha256_cert_fingerprints": ["E9:9D:77:35:B6:E6:17:AE:E5:E7:2C:48:6C:BD:4E:8B:AA:CC:ED:C2:54:49:F9:C5:41:B6:D1:C5:E0:D5:5C:6F"] } }]

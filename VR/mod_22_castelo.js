@@ -34,7 +34,7 @@
     JM.BLOCO_LARGADA = [31.1, -4.6]; JM.BLOCO_FORA = [13, .95];   /* o do botão de entrar no castelo, na área externa */
     { const B = (i, id, nome, g) => { const [x, z] = JM.BLOCOS[i]; return { id, nome, p: [x + .215 * Math.sin(g), .95, z + .215 * Math.cos(g)], g }; }, L = PI / 2;
       JM.BOTOES = [{ id: "xadrez", nome: "Xadrez", p: [1.5, .47, 2.895], g: 0 }, { id: "xadrez", nome: "Xadrez", p: [1.5, .47, 2.305], g: PI }, { id: "dama", nome: "Dama", p: [5.3, .42, 3.06], g: 0 }, { id: "dama", nome: "Dama", p: [5.3, .42, 2.14], g: PI },
-        { id: "sinuca", nome: "Sinuca", p: [2.715, .42, -2.05], g: -L }, { id: "sinuca", nome: "Sinuca", p: [5.185, .42, -2.05], g: L }, { id: "espelho", nome: "Aparência", p: [6.72, .5, 10.295], g: PI },
+        { id: "sinuca", nome: "Sinuca", p: [2.715, .42, -2.05], g: -L }, { id: "sinuca", nome: "Sinuca", p: [5.185, .42, -2.05], g: L }, { id: "aula", nome: "Flora", p: [-4.9, .36, 2.125], g: PI }, { id: "espelho", nome: "Aparência", p: [6.72, .5, 10.295], g: PI },
         B(0, "boliche", "Boliche", 0), B(1, "basquete", "Basquete", PI), B(1, "basquete", "Basquete", 0), B(2, "cinema", "Cinema", 0), B(3, "desafio", "Desafio", 0), B(4, "armas", "Armas", L), B(5, "armas", "Baú", -L), B(6, "ritmo", "Ritmo", PI), B(8, "forja", "Forja", -L), B(8, "laboratorio", "Poções", L), B(7, "porta", "Sair", -L), { id: "porta", nome: "Entrar", cen: "fora", p: [JM.BLOCO_FORA[0] + .215, .95, JM.BLOCO_FORA[1]], g: L }, { id: "corrida", nome: "Corrida", cen: "fora", p: [JM.BLOCO_LARGADA[0], .95, JM.BLOCO_LARGADA[1] + .215], g: 0 }]; }
     JM.TELA_CINEMA = { cx: -3.1, cy: 2.45, w: 6.4, h: 3.6, z: -10.78 };
     JM.MESA_XADREZ = [1.5, 2.6];
@@ -120,7 +120,7 @@
         poe(id); for (const p of s.portas) if (p.lig.aberta > .7) poe(p.para, true); guarda.set(k, g); return g;
     }
     const PROF = [0, 0, 0, 0];
-    /* a adversária (mod_04) anda: o espaço dela acompanha, quando está à vista */
+    /* a professora anda: o espaço dela acompanha */
     const ocupados = () => { const l = JM.obstaculos.concat(pisos(JM.cenario).moveis), p = JM.PROF_LUGAR; if (p && !JM.prof.ausente) { PROF[0] = p[0] - .6; PROF[1] = p[2] - .62; PROF[2] = p[0] + .6; PROF[3] = p[2] + .6; l.push(PROF); } return l; };
     const soltos = (x, z) => { const s = SALAS[JM.cenario]; return s.perto ? s.perto(x, z) : []; };
     /* quanto o ponto está "dentro" do proibido (0 = livre) */

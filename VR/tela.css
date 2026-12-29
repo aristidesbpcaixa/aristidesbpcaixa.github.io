@@ -144,6 +144,8 @@
 #proj-repo{flex:2 1 220px}
 #proj-caminho,#proj-arq-nome{margin:10px 0 0!important;color:#f5d27a;overflow-wrap:anywhere}
 #proj-texto{display:block;margin:8px 0;height:400px;padding:8px 10px!important;font:400 14px/1.45 ui-monospace,Menlo,Consolas,monospace!important;resize:none}
+#nivel{height:6px;margin:0 0 10px}
+#nivel i{display:block;height:6px;width:0;background:#e0b34f;border-radius:3px}
 #tela-config{background:#e5e7eb;color:#1f2937;font:400 16px/1.5 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif}
 #tela-alerta{flex:none;padding:10px 14px;background:#166534;color:#fff;font-size:15px;overflow-wrap:anywhere}
 #tela-alerta.erro{background:#991b1b}
@@ -289,8 +291,6 @@
 #ia-sub-chat .iac-attach{background:transparent;color:var(--iac-mute)}
 #ia-sub-chat .iac-attach:hover{background:#b9bec6}
 #ia-sub-chat .iac-send{background:var(--iac-accent);color:#fff;font-weight:700;font-size:17px}
-#ia-sub-chat .iac-falar{background:#e5e7eb}#ia-sub-chat .iac-falar[aria-pressed=true]{background:#b42318;color:#fff}
-#ia-sub-chat .iac-voz{padding:4px 10px;font-size:15px;font-weight:600;color:#374151}#ia-sub-chat .iac-voz[hidden]{display:none}
 #ia-sub-chat .iac-send:disabled{opacity:.4;cursor:not-allowed}
 #ia-sub-chat .iac-hint{max-width:760px;margin:6px auto 0;text-align:center;font-size:11px;color:var(--iac-mute)}
 
@@ -344,8 +344,3 @@
 /* forja e laboratório (mod_46) */
 #lug-oficina .dito{min-height:1.4em;margin:0 0 10px;font-size:17px;color:#f5d27a}#lug-oficina .custo{display:flex;flex-wrap:wrap;gap:6px;font-size:15px;font-weight:700}#lug-oficina .custo span{padding:3px 8px;border-radius:3px;background:#34323a;color:#bfe8b4}#lug-oficina .custo .falta{color:#ffb0a0}
 #lug-oficina button:disabled{opacity:.45}#lug-oficina .niveis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}#lug-oficina .niveis button{min-height:50px}
-
-/* guia de controles e gestos */
-.guia{display:grid;gap:6px}.guia p{margin:0;padding:8px 12px;border-radius:8px;background:var(--carta);display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;align-items:center}.guia b{color:var(--dourado,#f5d27a)}
-/* primeiro a parte do aparelho em uso */
-#tela-controles:not([hidden]){display:flex;flex-direction:column;gap:4px}#tela:not(.emvr) .g-pc,body.toque #tela:not(.emvr) .g-cel{order:-1}body.toque #tela:not(.emvr) .g-pc{order:0}

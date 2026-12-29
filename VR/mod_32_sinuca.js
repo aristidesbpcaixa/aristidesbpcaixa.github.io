@@ -125,7 +125,7 @@
     function deNovo() { if (J.fim === null) return; const p = rival ? 1 - (J.primeiro || 0) : J.fim === EU ? 0 : 1; manda({ a: "nova" }); iniciar(p); J.primeiro = p; }
     const lugar = () => (EU ? [5.85, -2.05] : [2.15, -2.05]);
     function entrar() { dentro = true; olho = null; noVR = !!JM.emVR; seg = null; if (noVR) { const l = lugar(); JM.vr.entrar(vr, l, EU ? PI / 2 : -PI / 2); mostrar(); return; } JM.preso = true; JM.camera = camera; document.body.classList.add("bolando", "sinucando"); const l = lugar(); JM.cam.p = [l[0], JM.cam.p[1], l[1]]; JM.cam.yaw = EU ? PI / 2 : -PI / 2; JM.cam.pit = 0; JM.cam.fixa = null; JM.tela.esconder(true); mostrar(); }
-    function fechar() { if (!dentro) return; dentro = false; vez++; seg = null; JM.vr.sair(vr); JM.preso = false; JM.camera = null; olho = null; luminaria.oculto = false; document.body.classList.remove("bolando", "sinucando"); mostrar(); }
+    function fechar() { if (!dentro) return; dentro = false; vez++; seg = null; JM.vr.sair(vr); JM.preso = false; JM.camera = null; olho = null; JM.prof.mesas.sinuca = false; JM.prof.varinha = null; luminaria.oculto = false; document.body.classList.remove("bolando", "sinucando"); mostrar(); }
     /* sem amigo a mesa fica como está, e "Jogar sinuca" continua */
     function sair() { if (rival) { manda({ a: "sai" }); return semRival("Você saiu da sinuca."); } if (sim) { while (!sim.acabou) passo(sim); const S = sim; sim = null; J = julgar(J, posicoes(S), evento(S)).N; } tiro = null; puxa = 0; fechar(); }
     function usar() { if (dentro) return; JM.ia.som(); entrar(); if (J.fim !== null || !J.n) iniciar(0); else { mostrar(); chamar(); } }
@@ -155,7 +155,7 @@
     }
     function animar(dt) {
         if (dentro) {
-            const l = lugar(); if (noVR ? JM.vr.fora(vr) : JM.emVR || JM.cenario !== "salao" || abs(JM.cam.p[0] - l[0]) + abs(JM.cam.p[2] - l[1]) > .6) sair(); else if (noVR) { seguirCorpo(dt); luminaria.oculto = true; } else { const c = camera(), k = 1 - Math.exp(-dt * (sim ? 4 : 9)); olho.p = mix3(olho.p, c.quer.p, k); olho.q = M.qLerp(olho.q, c.quer.q, k); luminaria.oculto = decima; }
+            const l = lugar(); if (noVR ? JM.vr.fora(vr) : JM.emVR || JM.cenario !== "salao" || abs(JM.cam.p[0] - l[0]) + abs(JM.cam.p[2] - l[1]) > .6) sair(); else if (noVR) { seguirCorpo(dt); luminaria.oculto = true; JM.prof.mesas.sinuca = !rival; } else { const c = camera(), k = 1 - Math.exp(-dt * (sim ? 4 : 9)); olho.p = mix3(olho.p, c.quer.p, k); olho.q = M.qLerp(olho.q, c.quer.q, k); luminaria.oculto = decima; JM.prof.mesas.sinuca = !rival; }
             if (espera && performance.now() > espera.ate) concluir(espera.pos, espera.ev);
         }
         if (sim) {
@@ -197,7 +197,7 @@
     function mostrar() {
         gid("sin").hidden = !dentro; if (!dentro) { marca = ""; return; } const on = J.b.map((p, i) => i && p ? i : 0).filter(Boolean), k = JSON.stringify([on, J.vez, J.g, J.fim, !!rival, nomeRival, nivel(), efeito, decima, !!sim, innerWidth]); if (k === marca) return; marca = k; const cx = gid("sin-placar"); cx.textContent = "";
         for (const i of [EU, 1 - EU]) { const g = J.g[i], d = document.createElement("div"), n = document.createElement("b"), l = document.createElement("span"); d.className = J.vez === i && J.fim === null ? "vez" : ""; n.textContent = (i === EU ? "Você" : outro()) + (g ? ": " + NOME[g] : ""); const v = g ? on.filter(b => tipo(b) === g) : []; for (const b of g ? v.length ? v : [8] : []) { const s = document.createElement("i"); s.style.setProperty("--c", "#" + cor(b).toString(16).padStart(6, "0")); if (b > 8) s.className = "listra"; l.append(s); } l.setAttribute("aria-label", g ? v.length ? "faltam " + v.length : "falta a 8" : ""); d.append(n, l); cx.append(d); }
-        gid("sin-vista").textContent = decima ? "Ver de trás" : "Ver de cima"; gid("sin-efeito").textContent = "Efeito: " + ["normal", "puxar", "seguir"][efeito]; gid("sin-mais").hidden = J.fim === null; gid("sin-mais").textContent = rival ? "Revanche" : "Jogar de novo"; gid("sin-forca").hidden = !minha();
+        gid("sin-vista").textContent = decima ? "Ver de trás" : "Ver de cima"; gid("sin-efeito").textContent = "Efeito: " + ["normal", "puxar", "seguir"][efeito]; gid("sin-nivel").hidden = !!rival; gid("sin-nivel").textContent = "Flora: " + { facil: "fácil", medio: "médio", dificil: "difícil" }[nivel()]; gid("sin-mais").hidden = J.fim === null; gid("sin-mais").textContent = rival ? "Revanche" : "Jogar de novo"; gid("sin-forca").hidden = !minha();
     }
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 7: NO VR (mod_37 cuida das mãos)          */
@@ -224,6 +224,6 @@
         taco = JM.adicionar(JM.mesh(b => { b.mat(0x3a78b8, .8).cyl([0, 0, 0], [0, 0, .006], .0058, .0062, 12); b.mat(0xf0e8d8, .4).cyl([0, 0, .006], [0, 0, .03], .0062, .0065, 12, 0); b.mat(0xc89a58, .35, 0, JM.T.madeira).cyl([0, 0, .03], [0, 0, .85], .0065, .0115, 12, 0); b.mat(0x3a1a12, .3).cyl([0, 0, .85], [0, 0, 1.4], .0115, .0145, 12); }), FORA, { nome: "sinuca", cen: "salao" });
         const fita = (c, w) => JM.mesh(b => { b.mat(c, .5, 0, 0, .8); b.poly([[-w, 0, 0], [w, 0, 0], [w, 0, 1], [-w, 0, 1]], Y); }), poe = (m, x) => JM.adicionar(m, FORA, Object.assign({ nome: "sinuca", cen: "salao", oculto: true }, x)); linha = poe(fita(0xf3ecd9, .0018)); const boa = fita(0x4ac0ff, .003), ruim = fita(0xff4a3a, .003); linha2 = poe(boa, { boa, ruim }); fantasma = poe(JM.mesh(b => b.mat(0xf3ecd9, .5, 0, 0, .8).ring([0, 0, 0], R * .9, R, .001, 28))); mao = poe(JM.mesh(b => b.mat(0x4ac0ff, .5, 0, 0, .9).ring([0, 0, 0], .05, .056, .001, 32)));
         luminaria = JM.adicionar(JM.mesh(JM.luzSinuca), BASE, { nome: "luminaria", cen: "salao" });
-        ligarDedo(); gid("sin-sair").onclick = () => JM.menu.sairDoJogo(); gid("sin-vista").onclick = () => { decima = !decima; mostrar(); }; gid("sin-efeito").onclick = () => { efeito = (efeito + 1) % 3; mostrar(); }; gid("sin-mais").onclick = deNovo; JM.ganchos.push(animar);
+        ligarDedo(); gid("sin-sair").onclick = () => JM.menu.sairDoJogo(); gid("sin-vista").onclick = () => { decima = !decima; mostrar(); }; gid("sin-efeito").onclick = () => { efeito = (efeito + 1) % 3; mostrar(); }; gid("sin-mais").onclick = deNovo; gid("sin-nivel").onclick = () => { const l = ["facil", "medio", "dificil"]; JM.opcao("sinuca", l[(l.indexOf(nivel()) + 1) % 3]); mostrar(); }; JM.ganchos.push(animar);
     });
 })();

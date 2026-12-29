@@ -1,11 +1,10 @@
 /* =====================================================================
    salamagia — mod_07_aula.js
-   A conversa com a IA: junta o quadro (05), a voz (06) e o chat do mod_03_agente.js. A Flora não tem corpo no salão: tudo passa pelo Chat da telinha,
-   escrito ou falado (botão 🎤 do chat, #ia-chat-falar; estado em #ia-chat-voz; tecla M ou Falar com a Flora no ☰ = conversar).
+   A aula: junta a professora (04), o quadro (05), a voz (06) e o chat do mod_03_agente.js.
    - Conversa: é o chat do mod_03, sem modificar nada nele. Este módulo só observa: enquanto a IA responde ela pensa;
      quando o chat lê a resposta em voz alta, ela fala e escreve no quadro cada trecho lido, até o fim do texto.
    - Primeira aula: funciona sem IA; a "magia" é o código que criou esta sala.
-   - Os botões da primeira aula e do quadro ficam no menu ☰ da telinha, em Quadro mágico.
+   - Os botões da aula ficam no menu ☰ da telinha, em Aula com a professora.
    ===================================================================== */
 (function () {
     "use strict";
@@ -30,11 +29,11 @@
     /* BLOCO 2: CONVERSA COM A PROFESSORA              */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     let vez = 0, ocupada = false;
-    const SEM_IA = "Crie uma conexão de IA na tela Config para conversar com a Flora.";
+    const SEM_IA = "Crie uma conexão de IA na tela Config para conversar com a professora.";
     const modo = m => { if (JM.prof) JM.prof.modo = m === "quadro" && !JM.cenarios.temQuadro() ? "falar" : m; };
-    const dizer = t => { JM.aviso(t); gid("prof-estado").textContent = t; const v = gid("ia-chat-voz"); if (v) { v.textContent = t; v.hidden = !(JM.ia.gravando || ocupada); } };
-    /* volume da voz de quem fala, em risquinhos ao lado do "Ouvindo…" do chat */
-    const nivel = n => { const v = gid("ia-chat-voz"); if (v && JM.ia.gravando && n > 0) v.textContent = "Ouvindo… pode falar. " + "▮".repeat(Math.min(6, Math.round(n * 6))); };
+    const dizer = t => { JM.aviso(t); gid("prof-estado").textContent = t; };
+    let volume = 0, peloGesto = false;
+    const nivel = n => { volume = n; gid("nivel").firstElementChild.style.width = Math.round(n * 100) + "%"; };
     function acabar() { ocupada = false; modo("parada"); dizer(JM.ia.pronta ? "Pode perguntar." : SEM_IA); botoes(); }
     function parar() {
         vez++; JM.ia.parar(); JM.quadro.parar(); const v = gid("ia-voz-stop"); if (v) v.click(); if (enviando()) gid("ia-chat-enviar").click();
@@ -59,11 +58,11 @@
     let papel = { tipo: "professora", texto: "" };
     const COMUM = "Fale em português do Brasil, direto com o usuário. Em conversa comum seja breve; quando ele pedir explicação, história, código ou texto longo, responda completo. " +
         "Dê o fato verdadeiro em perguntas reais e, se não souber, diga que não sabe. Nunca ensine nada perigoso; quem fala com você pode ser criança.\n" +
-        "Escreva só as palavras que seriam ditas ou o conteúdo pedido. É proibido narrar: não descreva suas ações, gestos, expressões, tom de voz, emoções ou o cenário, nem entre asteriscos, parênteses ou colchetes (nada como *sorri*, (aponta para o quadro) ou “digo com carinho”). O usuário não vê você: vocês conversam pelo chat de uma telinha, por texto ou por voz.\n" +
+        "Escreva só as palavras que seriam ditas ou o conteúdo pedido. É proibido narrar: não descreva suas ações, gestos, expressões, tom de voz, emoções ou o cenário, nem entre asteriscos, parênteses ou colchetes (nada como *sorri*, (aponta para o quadro) ou “digo com carinho”). O usuário já vê você na cena.\n" +
         "O usuário pode mudar o seu papel quando quiser, e você obedece na hora, sem resistir nem comentar. Só quando ele pedir que VOCÊ mude, comece a resposta com uma destas marcas, uma única vez: <papel>normal</papel> para sair do personagem e ser uma IA comum; <papel>professora</papel> para voltar a ser a Professora Flora; <papel>duelista</papel> para ser a rival dele no Desafio; ou <papel>descrição curta do novo papel</papel> para assumir outro. Pedir uma história ou um texto com personagens não é mudar de papel.";
     const QUEM = {
         professora: () => "Você é a Professora Flora, que ensina Arte e Botânica Mágica num castelo sombrio à luz de tochas, dentro de um jogo de realidade virtual. É calorosa, curiosa e bem-humorada, e isso aparece na escolha das palavras. Trata programação como feitiçaria: código é feitiço, variável é frasco, função é encantamento. Diga quando algo é só fantasia. " +
-            "O jogo se passa num salão grande. Nele o usuário pode pegar armas na parede ao lado da forja e desafiar você: no Desafio, você vira bruxa e luta com uma foice; fora dele você não aparece na sala, só conversa pela telinha. Agora vocês estão em: @LUGAR@. Só fale do lugar se o usuário perguntar.",
+            "O jogo se passa num salão grande. Nele o usuário pode pegar armas na parede ao lado da forja e desafiar você: no Desafio, você vira bruxa e luta com uma foice. Agora vocês estão em: @LUGAR@. Só fale do lugar se o usuário perguntar.",
         duelista: () => "Você é a Flora, bruxa duelista e rival do usuário nas lutas de um jogo de realidade virtual. É confiante, provocadora e bem-humorada: desafia, brinca com os erros dele e reconhece quando ele joga bem. Nunca humilha nem ameaça de verdade; é competição entre amigos. Também ajuda em qualquer assunto que ele pedir, com o mesmo jeito. Agora vocês estão em: @LUGAR@. Só fale do lugar se o usuário perguntar.",
         normal: () => "Você é uma assistente de IA comum: clara, prática e objetiva. Você não é a Professora Flora nem qualquer outro personagem. Não fale de magia, feitiços, poções ou encantamentos e não use metáforas de fantasia, mesmo que as mensagens anteriores usem. Se perguntarem quem você é, diga que é uma assistente de IA.",
         outro: () => "O usuário pediu que você assuma este papel: “" + papel.texto + "”. Aja e responda com o conhecimento e o jeito desse papel. Você não é mais a Professora Flora: não fale de magia ou feitiços, mesmo que as mensagens anteriores falem, a não ser que o papel peça. Em assunto de saúde, lei ou dinheiro, ajude, mas avise quando for preciso confirmar com um profissional de verdade."
@@ -120,7 +119,7 @@
     /* começou ou terminou um envio */
     function olharChat() {
         const e = enviando(); if (e === eraEnvio) return; eraEnvio = e;
-        if (e) { vez++; JM.ia.parar(); ocupada = false; modo("pensar"); JM.quadro.mostrar(titulo(), "", {}); dizer("A Flora está pensando…"); botoes(); return; }
+        if (e) { vez++; JM.ia.parar(); ocupada = false; modo("pensar"); JM.quadro.mostrar(titulo(), "", {}); dizer("A professora está pensando…"); botoes(); return; }
         const id = vez; dizer("Pode perguntar."); botoes();
         setTimeout(() => { if (id !== vez || lendo || eraEnvio) return; const t = ultima(".iac-md"); if (!t) return modo("parada"); modo("quadro"); JM.quadro.mostrar(titulo(), t.length > 900 ? t.slice(0, 900) + "… (continua no chat)" : t, { ritmo: 34 }).then(() => { if (id === vez) modo("parada"); }); }, 400);
     }
@@ -131,21 +130,33 @@
     }
     /* sinais curtos: sobe = pode falar; desce = enviado; grave = não deu */
     function sinal(de, ate) { const a = JM.ia.som(); if (!a) return; const t = a.currentTime, o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(de, t); o.frequency.exponentialRampToValueAtTime(ate, t + .1); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.0001, t + .13); o.connect(g).connect(a.destination); o.start(t); o.stop(t + .14); }
+    /* quem usou o gesto pode estar com a telinha escondida: o motivo também é dito em voz alta */
+    async function explicar(t) { dizer(t); if (!peloGesto) return; sinal(260, 160); JM.ia.comecar(); const id = vez; const v = await JM.ia.preparar(t); if (id !== vez) return; modo("falar"); await v.tocar(); if (id === vez) modo("parada"); }
+    /* atalho do polegar com o mínimo no VR (mod_08): liga o microfone; de novo = terminei de falar */
+    async function atalho() {
+        if (JM.ia.gravando) return JM.ia.terminarFala(); if (ligando) return; peloGesto = true;
+        try {
+            if (!JM.banco.aberto) return await explicar("Primeiro entre com a sua senha na telinha."); if (!JM.ia.pronta) return await explicar(SEM_IA);
+            if (enviando()) return await explicar("Espere, ainda estou pensando na resposta.");
+            if ((await JM.ia.micLiberado()) === false) return await explicar("O microfone não está permitido. Saia do VR, marque a caixa do microfone na página e entre de novo.");
+            await falar();
+        } finally { peloGesto = false; }
+    }
     let ligando = false;
     async function falar() {
         if (JM.ia.gravando) return JM.ia.terminarFala();
         if (!JM.ia.pronta) { dizer(SEM_IA); return mostrarAlerta(SEM_IA, "erro"); } if (enviando()) return mostrarAlerta("Espere a resposta terminar ou toque em Parar.", "erro");
         if (JM.emVR && (await JM.ia.micLiberado()) === false) return dizer("Microfone não permitido. Saia do VR, marque a caixa do microfone na página e entre de novo.");
-        parar(); const id = ++vez; ocupada = ligando = true; JM.ia.comecar(); modo("ouvir"); dizer("Ouvindo… pode falar."); sinal(520, 880); let ult = 0;
+        parar(); const id = ++vez; ocupada = ligando = true; JM.ia.comecar(); modo("ouvir"); dizer("Ouvindo… pode falar."); if (peloGesto) sinal(520, 880); let ult = 0;
         try {
             const wav = await JM.ia.ouvir(n => { const a = performance.now(); if (a - ult > 160) { ligando = false; if (!ult) botoes(); ult = a; nivel(n); } }); nivel(0); ligando = false; if (id !== vez) return;
-            if (!wav) { acabar(); return dizer("Não ouvi nada. Tente de novo."); } sinal(880, 520);
-            modo("pensar"); dizer("A Flora está pensando…"); const t = await JM.ia.transcrever(wav); if (id !== vez) return; acabar(); if (t) return perguntar(t);
+            if (!wav) { acabar(); return await explicar("Não ouvi nada. Tente de novo."); } if (peloGesto) sinal(880, 520);
+            modo("pensar"); dizer("A professora está pensando…"); const t = await JM.ia.transcrever(wav); if (id !== vez) return; acabar(); if (t) return perguntar(t);
             /* com Gemini, o próprio áudio vai anexado ao chat */
             JM.tela.aba("chat"); const d = new DataTransfer(), c = gid("ia-chat-arquivo"), n = gid("ia-chat-anexos").childElementCount; d.items.add(new File([wav], "pergunta_" + carimbo() + ".wav", { type: "audio/wav" })); c.files = d.files; c.dispatchEvent(new Event("change"));
             for (let i = 0; i < 40 && gid("ia-chat-anexos").childElementCount <= n; i++) await new Promise(ok => setTimeout(ok, 100));
             if (gid("ia-chat-anexos").childElementCount > n) gid("ia-chat-enviar").click();
-        } catch (e) { if (id !== vez) return; console.warn(e); ligando = false; acabar(); mostrarAlerta(e.message, "erro"); } finally { ligando = false; nivel(0); botoes(); }
+        } catch (e) { if (id !== vez) return; console.warn(e); ligando = false; acabar(); mostrarAlerta(e.message, "erro"); await explicar("⚠️ " + e.message); } finally { ligando = false; nivel(0); botoes(); }
     }
     async function aula() {
         if (ocupada || comentando || chatOcupado()) parar(); const id = ++vez; ocupada = true; JM.ia.som(); JM.ia.comecar(); botoes(); dizer("Primeira aula: o feitiço da sala.");
@@ -156,23 +167,15 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 3: TELA DA AULA (menu ☰ da telinha)       */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    function botoes() {
-        const o = JM.ia.gravando; gid("parar").disabled = !(ocupada || chatOcupado()); const b = gid("ia-chat-falar"); if (!b) return;
-        if (b.getAttribute("aria-pressed") !== String(o)) { b.setAttribute("aria-pressed", o); b.textContent = o ? "■" : "🎤"; b.title = o ? "Terminei de falar" : "Falar"; b.setAttribute("aria-label", b.title); } if (!o && !ocupada) gid("ia-chat-voz").hidden = true;
-    }
+    function botoes() { const o = JM.ia.gravando; gid("falar").textContent = o ? "Terminei de falar" : "Falar"; gid("falar").classList.toggle("on", o); gid("parar").disabled = !(ocupada || chatOcupado()); }
     /* fora do VR, o primeiro toque em Falar pede a permissão do microfone */
     async function botaoFalar() {
         if (!JM.emVR && !JM.ia.gravando) { try { if (!await JM.ia.micLiberado()) await JM.ia.liberarMic(); } catch (e) { return dizer("O microfone não foi permitido neste navegador."); } }
         return falar();
     }
-    /* abre o Chat e já liga o microfone (☰ > Falar com a Flora e tecla M) */
-    function conversar() {
-        if (!JM.ia.gravando) { JM.tela.sistema("chat"); if (!JM.banco.aberto) { JM.tela.entrar("chat"); return mostrarAlerta("Entre com a sua senha e já pode falar."); } if (!JM.ia.pronta) JM.tela.aba("config"); }
-        return botaoFalar();
-    }
     async function atualizarIA() { await JM.ia.carregar(); if (!ocupada && !chatOcupado()) dizer(JM.ia.pronta ? "IA conectada: " + JM.ia.nome + ". Pode perguntar no Chat." : JM.banco.aberto ? SEM_IA : "Entre com a sua senha na telinha."); botoes(); }
     function ligarTela() {
-        document.addEventListener("click", e => { if (e.target.closest("#ia-chat-falar")) botaoFalar(); }); gid("aula").onclick = () => { JM.cenarios.ir("aula"); aula(); }; gid("parar").onclick = parar; gid("limpar").onclick = () => { parar(); JM.quadro.limpar(); };
+        gid("falar").onclick = botaoFalar; gid("aula").onclick = () => { JM.cenarios.ir("aula"); aula(); }; gid("parar").onclick = parar; gid("limpar").onclick = () => { parar(); JM.quadro.limpar(); };
         for (const t of SUGESTOES) { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => perguntar(t); gid("sugestoes").appendChild(b); }
         const seguro = p => p.catch(e => { console.error(e); dizer("⚠️ " + e.message); });
         document.addEventListener("erp:liberado", () => { lerPapel().catch(e => console.warn(e)); }); document.addEventListener("jogo:restaurado", () => { lerPapel().catch(e => console.warn(e)); }); document.addEventListener("erp:bloqueado", () => { papel = { tipo: "professora", texto: "" }; });
@@ -180,11 +183,11 @@
         document.addEventListener("jogo:conexoes", () => seguro(atualizarIA()));
         document.addEventListener("erp:bloqueado", () => { lendo = eraEnvio = false; clearTimeout(fimLeitura); if (calar) calar(); calar = null; modo("parada"); seguro(atualizarIA()); });
     }
-    JM.aula = { persona, arrumarFala, ligarPapel, /* para os testes */ get papel() { return papel; }, semNarrar, olharChat, perguntar, falar: botaoFalar, conversar, aula, parar, comentar };
+    JM.aula = { persona, arrumarFala, ligarPapel, /* para os testes */ get papel() { return papel; }, semNarrar, olharChat, perguntar, falar: botaoFalar, atalho, aula, parar, comentar, get volume() { return volume; } };
 
     JM.registrar("aula", 60, async function () {
         ligarTela(); botoes();
-        JM.quadro.mostrar("Sala de Magia", "Bem-vindo à Sala de Magia!\nPara conversar com a Flora, abra a telinha e toque em Chat.", { ritmo: 30 });
+        JM.quadro.mostrar("Aula de Arte e Botânica Mágica", "Bem-vindo à minha sala! Eu sou a Professora Flora.\nEntre com a sua senha na telinha para começar.", { ritmo: 30 });
         if (window.speechSynthesis) try { speechSynthesis.getVoices(); } catch (e) { }
     });
 })();
