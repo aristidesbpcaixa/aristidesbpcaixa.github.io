@@ -82,7 +82,7 @@
         if (sujo && espera <= 0) { if (sujo[1] - sujo[0] >= LY * .9) JM.quadroTex.atualizar(); else JM.quadroTex.faixa(sujo[0], sujo[1] - sujo[0]); sujo = null; espera = .12; }   /* no máximo ~8 envios por segundo */
         for (const f of faiscas) {
             f.t -= dt;
-            if (f.t <= 0 && quadro.ponto) { const o = Math.random() < .3 && JM.prof ? JM.prof.ponta : quadro.ponto; f.p = [o[0], o[1], o[2]]; f.v = [(Math.random() - .5) * .35, .1 + Math.random() * .25, -Math.random() * .25]; f.t = f.d = .5 + Math.random() * .5; }
+            if (f.t <= 0 && quadro.ponto) { const o = Math.random() < .3 && JM.prof && !JM.prof.ausente ? JM.prof.ponta : quadro.ponto; f.p = [o[0], o[1], o[2]]; f.v = [(Math.random() - .5) * .35, .1 + Math.random() * .25, -Math.random() * .25]; f.t = f.d = .5 + Math.random() * .5; }
             f.it.oculto = f.t <= 0; if (f.it.oculto) continue;
             f.v[1] -= dt * .6; f.p = f.p.map((x, i) => x + f.v[i] * dt); const s = .009 * f.t / f.d; f.it.M = trs(f.p, Q0, [s, s, s]);
         }

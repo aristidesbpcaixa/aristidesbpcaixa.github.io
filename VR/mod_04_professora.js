@@ -1,11 +1,12 @@
 /* =====================================================================
    salamagia — mod_04_professora.js
    Professora Flora: personagem original, modelada por código (sem arquivos externos).
+   Desde 28/12/2026 ela NÃO fica no salão: a conversa com a IA é só no Chat da telinha. O corpo só aparece como adversária, no Desafio (bruxa) e no
+   duelo de feitiços contra o computador. JM.prof.ausente diz se está escondida (calculado aqui, a cada quadro).
    Olha para o aluno, pisca, respira, gesticula, aponta a varinha para o quadro e mexe a boca ao falar.
    Uso pelos outros módulos:
      JM.prof.modo = "parada" | "ouvir" | "pensar" | "falar" | "quadro"
      JM.prof.boca = 0..1        (abertura da boca; quem controla é o mod_06_ia.js)
-     JM.prof.mesas = { xadrez, dama, sinuca }  (true = vai deslizando até a mesa; volta ao quadro para escrever)
      JM.prof.varinha = [x,y,z]  (ponto que a varinha aponta fora do modo "quadro": a peça que ela move)
      JM.prof.olhar = [x,y,z]    (ponto que ela observa quando está parada; null = olha para o aluno)
      JM.prof.bruxa = true       (vira a bruxa do Desafio: vestido preto, chapéu e foice; JM.prof.luta = { est, k, bate, hi } dá o gesto e JM.prof.mira quem ela olha)
@@ -16,7 +17,7 @@
     if (!window.JM || !JM.gl) return;
     const { M, T } = JM;
     const { sin, cos, PI, min, max, abs, sqrt, add, sub, mul, dot, cross, len, norm, mix3, clamp, qAxis, qMul, qInv, qRot, qLerp, qFromTo, trs, mm, lin, X, Y, Z, Q0 } = M;
-    const LAR = [-1.4, 0, 2.62], MESAS = { xadrez: [JM.MESA_XADREZ[0], 0, JM.MESA_XADREZ[1] - .76], dama: [JM.MESA_DAMA[0], 0, JM.MESA_DAMA[1] - .9], sinuca: [3.6, 0, -.72] }, CASA = JM.PROF_LUGAR = [...LAR];   /* CASA = onde ela está agora */
+    const LAR = [-1.4, 0, 2.62], CASA = JM.PROF_LUGAR = [...LAR];   /* CASA = onde ela está agora */
     const COR = { pele: 0xc58e6a, labio: 0xa5484a, cabelo: 0x5a2f1c, sobr: 0x3a1d12, manto: 0x4a2352, manto2: 0x6d3a68, capa: 0x37502f, ouro: 0xc9a24a, folha: 0x4f8a3c, flor: 0xe9b7c4, madeira: 0x6a4426 },
         BRUXA = { labio: 0x7a1030, cabelo: 0x2a1418, sobr: 0x1a0c0e, manto: 0x16131c, manto2: 0x3a1244, capa: 0x120f18, ouro: 0x9aa0ac, folha: 0x6a2a8a, madeira: 0x2a1c1a };   /* no Desafio (mod_36) */
     const suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, gau = (x, s) => Math.exp(-x * x / (2 * s * s));
@@ -175,9 +176,9 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 5: ANIMAÇÃO                              */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    const prof = JM.prof = { modo: "parada", mesas: {}, ausente: false, rumo: 0, chega: 1, alto: 0, bruxa: false, luta: null, mira: null, boca: 0, apontar: null, nome: "Professora Flora", ponta: [0, 0, 0] };
+    const prof = JM.prof = { modo: "parada", ausente: true, rumo: 0, chega: 1, alto: 0, bruxa: false, luta: null, mira: null, boca: 0, apontar: null, nome: "Professora Flora", ponta: [0, 0, 0] };
     const OMB = { d: [-.145, 1.325, 0], e: [.145, 1.325, 0] };   /* d = mão direita dela (-X); e = esquerda, com a varinha */
-    let I = null, yaw = .3, hy = 0, hx = 0, hz = 0, piscar = 2, pis = 0, lugar = 0, mesa = "xadrez", boca = 0, ex = 0, ey = 0;
+    let I = null, yaw = .3, hy = 0, hx = 0, hz = 0, piscar = 2, pis = 0, boca = 0, ex = 0, ey = 0;
     const alvo = { d: [-.05, 1.0, .22], e: [.07, .99, .23] };
     const ruido = (t, s) => sin(t * 1.3 + s) * .5 + sin(t * 2.17 + s * 2.3) * .3 + sin(t * .71 + s * 4.1) * .2;
     function ik(S, A, lado) {
@@ -209,15 +210,13 @@
         fS = S; fD = D; fL = L; if (duas) td = add(S, mul(D, -.2)); return { te: S, td, pe: [-.3, .1, .9], pd };
     }
     function animar(dt, t) {
-        if (!I) return; const tam = aparecer(dt);
+        if (!I) return; const some = !(prof.bruxa || JM.arena.lutando && !JM.arena.rival); if (prof.ausente && !some) prof.chega = 0; prof.ausente = some; const tam = aparecer(dt);
         const k = v => 1 - Math.exp(-dt * v), bx = prof.bruxa, aluno = bx && prof.mira || (JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p); if (bx !== vestida) trocarRoupa(bx);
-        /* caminho entre o quadro e a mesa de xadrez: sai e chega devagar */
-        const pede = prof.mesas.xadrez ? "xadrez" : prof.mesas.dama ? "dama" : prof.mesas.sinuca ? "sinuca" : ""; if (pede && lugar <= 0) mesa = pede;   /* só troca de mesa depois de passar pelo quadro */
-        const MESA = MESAS[mesa], quer = pede === mesa && prof.modo !== "quadro" ? 1 : 0, passo = dt / (mesa === "xadrez" ? 2.6 : 4.2); lugar += clamp(quer - lugar, -passo, passo); if (bx) lugar = 0; const onde = suave(0, 1, lugar); const L0 = prof.lar || LAR; for (const i of [0, 2]) CASA[i] = L0[i] + (MESA[i] - L0[i]) * onde; if (mesa === "dama") CASA[2] -= .9 * sin(PI * onde);   /* desvia da mesa de xadrez */
+        const L0 = prof.lar || LAR; CASA[0] = L0[0]; CASA[2] = L0[2]; if (some) { I.foice.oculto = true; return; }
         CASA[1] = bx ? prof.alto : 0;
-        const m = bx ? "parada" : prof.modo === "quadro" && onde > .15 ? "falar" : prof.modo, ap = bx ? null : m === "quadro" ? prof.apontar : prof.varinha;
+        const m = bx ? "parada" : prof.modo, ap = bx ? null : m === "quadro" ? prof.apontar : prof.varinha;
         /* corpo vira devagar para o aluno; no modo quadro, um pouco para o quadro */
-        const v = sub(aluno, CASA); const base = (prof.rumo || 0) * (1 - onde), rel = Math.atan2(v[0], v[2]) - base; let ay = clamp(Math.atan2(sin(rel), cos(rel)), -.7, 1.9); if (m === "quadro") ay = min(1.75, ay + .55); ay += base;
+        const v = sub(aluno, CASA); const base = prof.rumo || 0, rel = Math.atan2(v[0], v[2]) - base; let ay = clamp(Math.atan2(sin(rel), cos(rel)), -.7, 1.9); if (m === "quadro") ay = min(1.75, ay + .55); ay += base;
         if (bx) yaw = prof.rumo; else { yaw -= 2 * PI * Math.round((yaw - ay) / (2 * PI)); yaw += (ay - yaw) * k(2.2); }
         const resp = sin(t * 1.5), bal = sin(t * .55) * .012, Qc = qMul(qAxis(Y, yaw), qAxis(Z, bal)), Mc = trs(CASA, Qc, [tam, tam * (1 + .0025 * resp), tam]);
         I.corpo.M = Mc; const mundo = (p, q, s) => mm(Mc, trs(p, q, s));

@@ -88,16 +88,16 @@
     }
     function descrever(g) { return R.tipo(g.l) === 2 ? "roque" : NOMES[g.tipo] + " " + R.nome(R.de(g.l)) + (g.x ? " toma " : " para ") + R.nome(R.para(g.l)) + (R.promo(g.l) ? " e vira " + NOMES[R.promo(g.l)] : ""); }
     function anunciar(g, ela) {
-        const xq = R.xeque(jogo), quem = ela ? (rival ? nomeRival : "Professora") + ": " : "Você: ", fala = (t, e) => { if (!rival) JM.aula.comentar("Xadrez", e || t, t); };
-        if (acabou === "mate") { dizer(quem + descrever(g) + ". Xeque-mate! " + (ela ? (rival ? nomeRival : "A professora") + " venceu." : "Você venceu!")); fala(ela ? "Xeque-mate! Foi uma bela partida. Vamos jogar de novo?" : "Xeque-mate! Você me venceu. Que feitiço brilhante!"); }
+        const xq = R.xeque(jogo), quem = ela ? (rival ? nomeRival : "Flora") + ": " : "Você: ", fala = (t, e) => { if (!rival) JM.aula.comentar("Xadrez", e || t, t); };
+        if (acabou === "mate") { dizer(quem + descrever(g) + ". Xeque-mate! " + (ela ? (rival ? nomeRival : "A Flora") + " venceu." : "Você venceu!")); fala(ela ? "Xeque-mate! Foi uma bela partida. Vamos jogar de novo?" : "Xeque-mate! Você me venceu. Que feitiço brilhante!"); }
         else if (acabou) { dizer(quem + descrever(g) + ". Empate: " + acabou + "."); fala("Empatamos! Uma partida muito equilibrada."); }
-        else { dizer(quem + descrever(g) + (xq ? ". Xeque!" : ".") + (ela ? " Sua vez." : rival ? " Vez de " + nomeRival + "." : " A professora está pensando…")); if (xq && ela) fala("Xeque! Cuide do seu rei."); }
+        else { dizer(quem + descrever(g) + (xq ? ". Xeque!" : ".") + (ela ? " Sua vez." : rival ? " Vez de " + nomeRival + "." : " A Flora está pensando…")); if (xq && ela) fala("Xeque! Cuide do seu rei."); }
     }
     const guardar = () => { if (JM.banco.aberto && !rival && !semGuardar) regGravar(12, { nivel, lances: feitos.map(g => g.l) }).catch(e => console.warn("Partida não guardada:", e.message)); };
     function comecar() { if (ativa) return; ativa = true; if (!feitos.length && !rival) JM.aula.comentar("Xadrez", "Você joga com as brancas e começa. Boa sorte!", "Vamos jogar! Você tem as brancas e começa. Boa sorte!"); }
     function jogar(l, naMao) { comecar(); const g = aplicar(l, naMao ? "mao" : ""); toc(g.x ? 210 : 300); anunciar(g, false); guardar(); if (rival) { JM.amigos.enviar({ t: "xz", l, n: feitos.length }, rival); if (acabou) JM.amigos.mostrar(); return; } if (!acabou) vezDela(); }
 
-    /* A professora pensa numa linha à parte (Worker); se o navegador não deixar, pensa na própria página. */
+    /* A Flora pensa numa linha à parte (Worker); se o navegador não deixar, pensa na própria página. */
     let trab = null, pedidos = new Map(), nPed = 0;
     function pensar(nv) {
         const d = { id: ++nPed, fen: R.paraFen(jogo), nivel: nv, hist: hist.slice() }, aqui = () => new Promise(ok => setTimeout(() => ok(R.pensar(R.deFen(d.fen), nv === "dificil" ? "medio" : nv, d.hist)), 30));
@@ -107,15 +107,15 @@
     const espera = ms => new Promise(ok => setTimeout(ok, ms));
     async function vezDela() {
         const id = ++vez; pensando = id;
-        try { const [r] = await Promise.all([pensar(nivel), espera(1300)]); if (id !== vez || !r) return; pensando = 0; const g = aplicar(r.lance, "ela"); JM.prof.varinha = g.p.pos; anunciar(g, true); guardar(); }
-        catch (e) { console.error(e); if (id === vez) dizer("⚠️ A professora não conseguiu jogar. Use Voltar jogada."); } finally { if (pensando === id) pensando = 0; }
+        try { const [r] = await Promise.all([pensar(nivel), espera(1300)]); if (id !== vez || !r) return; pensando = 0; const g = aplicar(r.lance, "ela"); anunciar(g, true); guardar(); }
+        catch (e) { console.error(e); if (id === vez) dizer("⚠️ A Flora não conseguiu jogar. Use Voltar jogada."); } finally { if (pensando === id) pensando = 0; }
     }
     function largar() { if (!segura) return; const { p, h } = segura; h.peca = null; segura = null; voa(p, .2, 0); refazMarcas = true; }
     function voltar() {
-        if (rival) return dizer("Contra um amigo não dá para voltar jogada."); largar(); if (!feitos.length) return dizer("Ainda não há jogada para voltar."); vez++; pensando = 0; JM.prof.varinha = null;
+        if (rival) return dizer("Contra um amigo não dá para voltar jogada."); largar(); if (!feitos.length) return dizer("Ainda não há jogada para voltar."); vez++; pensando = 0;
         do desfazer1(); while (jogo.v < 0 && feitos.length); dizer("Jogada desfeita. Sua vez."); guardar();
     }
-    function zerar() { largar(); vez++; pensando = 0; if (JM.prof) JM.prof.varinha = null; jogo = R.novo(); hist = [R.chave(jogo)]; feitos = []; legais = R.legais(jogo); acabou = null; sel = null; dicaL = null; refazMarcas = true; montar(); }
+    function zerar() { largar(); vez++; pensando = 0; jogo = R.novo(); hist = [R.chave(jogo)]; feitos = []; legais = R.legais(jogo); acabou = null; sel = null; dicaL = null; refazMarcas = true; montar(); }
     /* ---- contra um amigo ---- */
     function comRival(id, nome, lado) { zerar(); rival = id; nomeRival = nome; EU = lado; ativa = true; irParaMesa(); dizer(EU > 0 ? "Você joga com as brancas. Comece!" : "Você joga com as pretas. Vez de " + nome + "."); }
     /* o que chega de fora só vale se for a vez dele e a jogada existir */
@@ -127,7 +127,7 @@
     const mudarBotoes = () => { gid("xq-nova").textContent = rival ? "Revanche" : "Nova partida"; gid("xq-voltar").textContent = rival ? "Sair da partida" : "Voltar jogada"; gid("xq-dica").disabled = !!rival; };
     function nova() { if (rival) { if (!acabou) return dizer("Termine a partida ou toque em Sair da partida."); JM.amigos.enviar({ t: "xz", nova: 1 }, rival); EU = -EU; zerar(); ativa = true; irParaMesa(); return dizer("Revanche: agora você joga com as " + (EU > 0 ? "brancas. Comece!" : "pretas.")); } zerar(); ativa = false; comecar(); dizer("Nova partida. Você joga com as brancas: comece."); guardar(); }
     async function dica() {
-        if (rival) return; if (acabou || jogo.v < 0) return dizer(acabou ? "A partida acabou. Toque em Nova partida." : "Espere a professora jogar."); const n = feitos.length; dizer("Procurando uma boa jogada…");
+        if (rival) return; if (acabou || jogo.v < 0) return dizer(acabou ? "A partida acabou. Toque em Nova partida." : "Espere a Flora jogar."); const n = feitos.length; dizer("Procurando uma boa jogada…");
         const r = await pensar("dificil"); if (!r || n !== feitos.length) return; dicaL = r.lance; dicaAte = 9; sel = null; refazMarcas = true; dizer("Dica: " + NOMES[abs(jogo.c[R.de(dicaL)])] + " " + R.nome(R.de(dicaL)) + " para " + R.nome(R.para(dicaL)) + ".");
     }
     function mudarNivel(n, calado) { if (!R.NIVEIS[n]) return; nivel = n; for (const b of document.querySelectorAll("[data-nivel]")) { b.classList.toggle("on", b.dataset.nivel === n); b.setAttribute("aria-pressed", b.dataset.nivel === n); } if (!calado) { dizer("Nível: " + { facil: "fácil", medio: "médio", dificil: "difícil" }[n] + "."); guardar(); } }
@@ -135,7 +135,7 @@
     async function carregar() {
         if (rival) return; if (feitos.length) return guardar(); const d = await regLer(12); if (!d || feitos.length) return; mudarNivel(d.nivel, true);
         for (const l of d.lances || []) { if (acabou || !legais.includes(l)) break; aplicar(l, "ja"); }
-        if (!feitos.length) return; ativa = !acabou; dizer(acabou ? "A última partida acabou. Toque em Nova partida." : jogo.v > 0 ? "Partida retomada. Sua vez." : "Partida retomada. A professora está pensando…"); if (!acabou && jogo.v < 0) vezDela();
+        if (!feitos.length) return; ativa = !acabou; dizer(acabou ? "A última partida acabou. Toque em Nova partida." : jogo.v > 0 ? "Partida retomada. Sua vez." : "Partida retomada. A Flora está pensando…"); if (!acabou && jogo.v < 0) vezDela();
     }
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
@@ -160,7 +160,7 @@
         const m = mao ? null : mirar(h); if (!mao && (!m || m.t > (h.mouse ? 2.4 : 3))) return false;
         const p = mao ? aoAlcance(q) : viva(m.s), s = mao ? casaEm(q[0], q[2]) : m.s;
         if (acabou) { dizer("A partida acabou. Toque em Nova partida."); return true; }
-        if (jogo.v * EU < 0) { if (p) dizer(rival ? "Espere: é a vez de " + nomeRival + "." : "Espere: a professora está pensando."); return true; }
+        if (jogo.v * EU < 0) { if (p) dizer(rival ? "Espere: é a vez de " + nomeRival + "." : "Espere: a Flora está pensando."); return true; }
         if (sel !== null && !(p && p.cor * EU > 0)) { const l = lance(sel, s); if (l !== undefined) { jogar(l); return true; } }
         if (!p || p.cor * EU < 0) { if (sel !== null) { sel = null; refazMarcas = true; } return true; }
         comecar(); segura = { p, h, mao, antes: sel === p.casa, y: mao ? min(q[1] - p.pos[1], ALT[p.tipo]) : 0, dx: mao ? 0 : null }; h.peca = p; sel = p.casa; dicaL = null; refazMarcas = true; toc(420, .06);
@@ -200,12 +200,11 @@
         }
         const tocadas = JM.maos ? [...JM.maos.values()].map(h => h.xq) : [];
         for (const p of pecas) {
-            if (p.t < 1) { p.t = min(1, p.t + dt / p.seg); if (p.t >= 0 && !(segura && segura.p === p)) { const k = p.t * p.t * (3 - 2 * p.t); p.pos = add(mix3(p.ini, p.fim, k), [0, sin(PI * k) * p.arco, 0]); if (p.t >= 1 && p.arco) toc(260, .13); } if (p.t < 1 && p.seg > .9) JM.prof.varinha = add(p.pos, [0, .06, 0]); else if (p.t >= 1 && p.seg > .9) { JM.prof.varinha = null; p.seg = .5; } }
+            if (p.t < 1) { p.t = min(1, p.t + dt / p.seg); if (p.t >= 0 && !(segura && segura.p === p)) { const k = p.t * p.t * (3 - 2 * p.t); p.pos = add(mix3(p.ini, p.fim, k), [0, sin(PI * k) * p.arco, 0]); if (p.t >= 1 && p.arco) toc(260, .13); } if (p.t >= 1 && p.seg > .9) p.seg = .5; }
             p.it.M = trs(p.pos, RQ[p.cor]); p.it.hi = jogo.v * EU > 0 && (tocadas.includes(p) || segura && segura.p === p) ? .5 : 0;
         }
         if (dicaL !== null && (dicaAte -= dt) < 0) { dicaL = null; refazMarcas = true; } if (refazMarcas) { refazMarcas = false; luzes(); }
-        /* a professora fica à mesa enquanto o aluno está por perto e a partida segue */
-        const al = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p, d = hypot(al[0] - OX, al[2] - OZ); JM.prof.mesas.xadrez = ativa && !rival && naSala() && d < (JM.prof.mesas.xadrez ? 2.6 : 1.9); JM.prof.olhar = pensando && d < 5 ? [OX, TOPO, OZ] : null;
+        const al = JM.emVR && JM.cabeca ? JM.cabeca.p : JM.cam.p, d = hypot(al[0] - OX, al[2] - OZ);
         JM.xadrez.alunoNaMesa = naSala() && d < 1.15;
     }
 
@@ -220,7 +219,7 @@
     }
     function irParaMesa() {
         JM.cenarios.ir("jogos", { lugar: [OX, OZ + .64 * EU, EU > 0 ? 0 : PI] }); mudarBotoes(); comecar(); if (!JM.emVR) { Object.assign(JM.cam, { yaw: EU > 0 ? 0 : PI, pit: -.66, fixa: 1.55 }); JM.cam.p = [OX, 1.55, OZ + .8 * EU]; } JM.tela.esconder(true);
-        dizer(acabou ? "A partida acabou. Toque em Nova partida." : jogo.v * EU > 0 ? "Sua vez: pegue uma peça." : rival ? "Vez de " + nomeRival + "." : "A professora está pensando…");
+        dizer(acabou ? "A partida acabou. Toque em Nova partida." : jogo.v * EU > 0 ? "Sua vez: pegue uma peça." : rival ? "Vez de " + nomeRival + "." : "A Flora está pensando…");
     }
     /* levanta da mesa. Com amigo, a partida acaba; com a Flora ela fica guardada e continua ao voltar */
     function sair() { largar(); if (rival) { JM.amigos.enviar({ t: "xz", sai: 1 }, rival); semRival("Você saiu da partida."); } ativa = false; const s = JM.cam.p[2] < OZ ? -1 : 1; if (!JM.emVR && sentado()) { JM.cam.fixa = null; JM.cam.p = [OX, JM.cam.p[1], OZ + 1.5 * s]; JM.cam.pit = -.12; } }

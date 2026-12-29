@@ -303,7 +303,7 @@ void main(){
             pedindo = false;
         }
         if (lib) {
-            cxMic.addEventListener("change", liberarMicrofone); semMic.addEventListener("click", () => { liberado = true; semMic.hidden = true; avMic.textContent = "Você vai entrar sem falar com a professora por voz."; botaoVR(); if (!ses) entrarVR(); });
+            cxMic.addEventListener("change", liberarMicrofone); semMic.addEventListener("click", () => { liberado = true; semMic.hidden = true; avMic.textContent = "Você vai entrar sem falar com a Flora por voz."; botaoVR(); if (!ses) entrarVR(); });
             /* já permitido antes: a caixa vem marcada */
             try { const p = await navigator.permissions.query({ name: "microphone" }); if (p.state === "granted") micro(true); p.addEventListener("change", () => { if (!pedindo && !ses) micro(p.state === "granted"); }); } catch (e) { }
         }

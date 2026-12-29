@@ -146,7 +146,7 @@
         nat.speak(n);
     }
     async function peloJogo(x) {
-        let d; try { d = await sintetizar(x.u); } catch (e) { if (x.fim) return; if (!avisou && window.mostrarAlerta) { avisou = true; mostrarAlerta("A voz da professora não carregou. Confira a internet e abra o jogo de novo.", "erro"); } return terminar(x, "error", { error: "synthesis-failed" }); }
+        let d; try { d = await sintetizar(x.u); } catch (e) { if (x.fim) return; if (!avisou && window.mostrarAlerta) { avisou = true; mostrarAlerta("A voz da Flora não carregou. Confira a internet e abra o jogo de novo.", "erro"); } return terminar(x, "error", { error: "synthesis-failed" }); }
         tocar(x, d);
     }
     /* toca o som pronto: { som, taxa, palavras } */

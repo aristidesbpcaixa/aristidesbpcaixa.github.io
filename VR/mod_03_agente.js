@@ -2940,7 +2940,7 @@
 
         if (!iaHistoricoChat.length && !iaEnviando) {
             iaEditandoIdx = -1;
-            box.innerHTML = '<div class="iac-empty"><div class="iac-empty-ic">✦</div><h3>Como posso ajudar?</h3><p>Pergunte à professora ou envie arquivos.</p></div>';
+            box.innerHTML = '<div class="iac-empty"><div class="iac-empty-ic">✦</div><h3>Como posso ajudar?</h3><p>Pergunte à Flora ou envie arquivos.</p></div>';
             iaAtualizarControlesBarra();
             return;
         }
@@ -3304,12 +3304,14 @@
                     '</div>' +
                     '<div id="ia-chat-rec" class="iac-rec" hidden><span>🔴 Gravando <b id="ia-rec-tempo">0:00</b></span><button id="ia-rec-ok" type="button">✔ Anexar</button><button id="ia-rec-cancel" type="button" class="no">✕</button></div>' +
                     '<div id="ia-chat-anexos" class="iac-chips" hidden></div>' +
+                    '<p id="ia-chat-voz" class="iac-voz" role="status" hidden></p>' +
                     '<div class="iac-row">' +
                         '<input type="file" id="ia-chat-cam" accept="image/*" capture="environment" hidden>' +
                         '<input type="file" id="ia-chat-fotos" accept="image/*" multiple hidden>' +
                         '<input type="file" id="ia-chat-arquivo" accept=".pdf,application/pdf,text/*,.md,.csv,.json,.xml,.html,.htm,.css,.js,.ts,.sql,.log,.py,.php,.java,.yml,.yaml,.svg,audio/*,.mp3,.wav,.ogg,.opus,.m4a,.aac,.flac,.webm" multiple hidden>' +
                         '<button id="btn-cf-anexo" type="button" class="iac-ic iac-attach" title="Anexar">+</button>' +
-                        '<textarea id="ia-chat-input" rows="1" placeholder="Pergunte à professora..."></textarea>' +
+                        '<textarea id="ia-chat-input" rows="1" placeholder="Pergunte à Flora..."></textarea>' +
+                        '<button id="ia-chat-falar" type="button" class="iac-ic iac-falar" title="Falar" aria-label="Falar" aria-pressed="false">🎤</button>' +
                         '<button id="ia-chat-enviar" type="button" class="iac-ic iac-send" title="Enviar">➤</button>' +
                     '</div>' +
                 '</div>' +
@@ -3447,7 +3449,7 @@
                     '</div>' +
 
                     '<div id="ia-card-voz" class="bg-white rounded shadow p-4">' +
-                        '<h3 class="font-bold text-gray-700 mb-2">🔊 Voz da professora</h3>' +
+                        '<h3 class="font-bold text-gray-700 mb-2">🔊 Voz da Flora</h3>' +
                         '<div class="space-y-2 text-sm">' +
                             '<select id="ia-voz-motor" title="Tipo de voz" class="w-full border rounded p-2 text-sm bg-white">' +
                                 '<option value="rapida">Rápida (robótica, sem gastar cota)</option>' +
