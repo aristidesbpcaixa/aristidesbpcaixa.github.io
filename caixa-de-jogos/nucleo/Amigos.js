@@ -1,0 +1,93 @@
+/* =====================================================================
+   caixa de jogos — nucleo/Amigos.js
+   Jogar com amigos: Quest, celular e PC na mesma sala, até 4 pessoas. A ligação é do Rede.js; aqui ficam a sala, os corpos, a voz e os recados dos blocos.
+   - A chave da sala é da pessoa e fica no aparelho. Convite: endereço com #sala=CHAVE.
+   - Cada pessoa pode estar num ambiente diferente: só aparece quem está no mesmo que eu (lugar no fim do pacote), e o mapa mostra onde está cada um. A voz vale em todos. Ao abrir um jogo, o aparelho manda "oi" e quem já está nele conta como está a partida.
+   - Recados (canal certo): "oi" { u } · "eu" { e } (aparência) · "b" { u, m } (do bloco u para o mesmo bloco no outro aparelho)
+     Lugar de cada um (canal veloz), 15 vezes por segundo: [1, x, y, z, rumo, velocidade, vr, cabeça x y z, giro x y z w, mão esquerda x y z, mão direita x y z, sentado, ambiente]
+   Tudo o que chega é conferido antes de usar.
+   ===================================================================== */
+import { Vector3, Quaternion, Mesh, PlaneGeometry, MeshBasicMaterial, MathUtils } from "three";
+import { abrir, novoCodigo, limpar, valido, texto, MAX } from "cj/Rede"; import { conferir } from "cj/Aparencia"; import { Boneco, cavalgar, NA_SELA } from "cj/Boneco"; import { textura } from "cj/Modelar"; import { aoTocar } from "cj/Jogo"; import { DESTINOS } from "cj/destinos";
+const GUARDA = "caixadejogos_amigos", N = 22, v = new Vector3(), w = new Vector3(), q = new Quaternion(), num = (x, m) => Number.isFinite(x) && Math.abs(x) <= m;
+
+export class Amigos {
+    constructor(jogo) { this.jogo = jogo; this.rede = null; this.pessoas = new Map(); this.visitante = false; this.estado = ""; this.erro = false; this.t = 0; this.pend = []; let d = {}; try { d = JSON.parse(localStorage.getItem(GUARDA)) || {}; } catch (e) { } this.nome = texto(d.nome, 20); this.chave = valido(d.chave) ? d.chave : novoCodigo(); this.guardar(); }
+    guardar() { try { localStorage.setItem(GUARDA, JSON.stringify({ nome: this.nome, chave: this.chave })); } catch (e) { } }
+    get lista() { return [...this.pessoas.values()].map(p => p.par); }
+    get eu() { return this.rede ? this.rede.eu : "eu"; }
+    nomeDe(id) { const p = this.pessoas.get(id); return p ? p.par.nome : "Amigo"; }
+    link() { return new URL("./", location.href).href + "#sala=" + this.codigo; }
+
+    /* ---------------- sala ---------------- */
+    entrar(codigo, dono) {
+        if (this.rede) this.sair(); this.codigo = codigo; this.erro = false; this.visitante = !dono; let R = null; this.jogo.som.acordar();
+        R = this.rede = abrir({ codigo, dono, nome: this.nome || "Jogador", aoEstado: (t, e) => { this.estado = t; this.erro = e; this.mostrar(); if (t && !this.jogo.painelAberto) this.jogo.aviso(t); }, aoEntrar: p => this.chegou(p), aoSair: p => this.foi(p), aoMsg: (p, m) => { try { this.ouvir(p, m); } catch (e) { console.warn("amigos:", e); } }, aoDado: (p, b) => this.lugar(p, b), aoVoz: (p, s) => this.voz(p, s), aoFilme: p => { for (const b of this.jogo.blocos) if (b.filmeDe) b.filmeDe(p); }, aoFim: () => { if (this.rede === R) this.acabou(); } }); if (this.som) R.mic(this.som); this.mostrar();
+    }
+    sair() { const r = this.rede; if (r) r.sair(); }
+    async acabou() { this.rede = null; for (const id of [...this.pessoas.keys()]) this.foi({ id }); if (this.som) { this.som.getTracks().forEach(t => t.stop()); this.som = null; } this.visitante = false; this.mostrar(); }
+    chegou(p) {
+        const b = new Boneco(this.jogo), n = this.pessoas.size; b.visible = false; this.jogo.aparencia.vestir(b, this.jogo.aparencia.outro(n)).catch(e => console.warn("aparência:", e)); this.jogo.cena.add(b); const nome = new Mesh(new PlaneGeometry(.7, .14), new MeshBasicMaterial({ transparent: true, depthWrite: false, map: textura(640, 128, g => { g.fillStyle = "#12161bcc"; g.beginPath(); g.roundRect(4, 4, 632, 120, 40); g.fill(); g.fillStyle = "#fff6e0"; g.font = "bold 66px system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(p.nome, 320, 68, 590); }, true, false) })); nome.renderOrder = 4; this.jogo.cena.add(nome); this.pessoas.set(p.id, { par: p, b, n, nome, d: null, vel: 0, pos: new Vector3(), cab: new Vector3(0, 1.6, 0) });
+        this.jogo.aviso(p.nome + " entrou."); this.jogo.som.festa(); if (this.jogo.aparencia.eu) this.mandarEu(p.id); this.jogo.arsenal.contarPara(p.id); for (const b of this.jogo.blocos) if (!b.classe.fixo) this.enviar({ t: "oi", u: b.uid }, p.id); this.mostrar();
+    }
+    foi(p) { const o = this.pessoas.get(p.id); if (!o) return; this.pessoas.delete(p.id); this.jogo.arsenal.largou(p.id); o.b.vezVestir = -1; this.jogo.aparencia.despir(o.b, true); o.b.desmontar(); o.nome.removeFromParent(); o.nome.geometry.dispose(); o.nome.material.map.dispose(); o.nome.material.dispose(); if (o.audio) { o.audio.srcObject = null; o.audio.remove(); } for (const x of this.jogo.blocos) x.amigoSaiu(o.par); this.jogo.aviso(o.par.nome + " saiu."); this.mostrar(); }
+
+    /* ---------------- recados ---------------- */
+    enviar(m, id) { if (this.rede) this.rede.enviar(m, id); }
+    doBloco(b, m, id) { if (this.rede && this.pessoas.size) this.enviar({ t: "b", u: b.uid, m }, id); }
+    /* este aparelho acabou de carregar um jogo */
+    carregou(b) { if (this.rede && this.pessoas.size) this.enviar({ t: "oi", u: b.uid }); }
+    /* { id do ambiente: [nomes] } */
+    onde() { const s = {}; for (const o of this.pessoas.values()) { const d = o.d && DESTINOS[o.d[21]]; if (d) (s[d.id] = s[d.id] || []).push(o.par.nome); } return s; }
+    get aqui() { return DESTINOS.findIndex(d => d.id === this.jogo.viagem.id); }
+    /* troquei de ambiente: manda o lugar novo já no próximo quadro */
+    mudei() { this.t = 1; }
+    /* a aparência de cada um */
+    mandarEu(id) { if (this.rede && this.pessoas.size) this.enviar({ t: "eu", e: this.jogo.aparencia.eu }, id); }
+    async chegouEu(p, m) { const o = this.pessoas.get(p.id); if (!o) return; o.eu = conferir(m.e); await this.jogo.aparencia.vestir(o.b, o.eu || this.jogo.aparencia.outro(o.n)); }
+    /* uma coisa de cada vez: montar um bloco demora, e os recados dele têm de esperar */
+    ouvir(p, m) { this.fila = (this.fila || Promise.resolve()).then(() => this.tratar(p, m)).catch(e => console.warn("amigos:", e)); }
+    async tratar(p, m) {
+        const J = this.jogo; if (m.t === "oi") { const b = J.blocos.find(b => b.uid === m.u); if (b) b.amigoEntrou(p); } else if (m.t === "b") { const b = J.blocos.find(b => b.uid === m.u); if (b && m.m && typeof m.m === "object") b.receber(m.m, p.id); } else if (m.t === "arma" || m.t === "tiro") J.arsenal.ouvir(p.id, m); else if (m.t === "eu") this.chegouEu(p, m).catch(e => console.warn("aparência:", e));
+    }
+    /* ---------------- corpos ---------------- */
+    lugar(p, buf) { const o = this.pessoas.get(p.id); if (!o || buf.byteLength !== N * 4) return; const a = new Float32Array(buf); if (a[0] !== 1 || !a.every(x => num(x, 1000))) return; const antes = o.d; o.d = a; if (antes && antes[21] !== a[21]) { const d = DESTINOS[a[21]]; if (d) this.jogo.aviso(p.nome + " foi para: " + d.nome + "."); o.pos.set(a[1], a[2], a[3]); if (o.d[21] !== this.aqui) for (const x of this.jogo.blocos) x.amigoSaiu(o.par); } o.v = performance.now(); if (!antes) o.pos.set(a[1], a[2], a[3]); }
+    meuLugar() {
+        const J = this.jogo, j = J.jogador, a = new Float32Array(N); a[0] = 1; a[1] = j.pos.x; a[2] = j.monta ? 0 : j.pos.y; a[3] = j.pos.z; a[4] = j.monta ? j.monta.a : J.emVR ? j.rumo + Math.PI : j.corpo.rotation.y; a[5] = J.emVR ? j.velVR || 0 : Math.hypot(j.vel.x, j.vel.z) + (j.passo || 0); a[6] = J.emVR ? 1 : 0; J.camera.getWorldPosition(v); J.camera.getWorldQuaternion(q); if (!J.emVR) v.copy(j.pos).setY(j.pos.y + 1.62); a.set([v.x, v.y, v.z, q.x, q.y, q.z, q.w], 7);
+        if (J.emVR) for (const h of J.maos.lista) a.set(h.ativa ? h.pinca.toArray() : [0, -9, 0], h.lado === "left" ? 14 : 17); a[20] = j.monta ? 2 : 0; a[21] = this.jogo.viagem.indo ? -1 : this.aqui; return a;
+    }
+    /* cabeça do amigo, no mundo */
+    cabeca(id) { const o = this.pessoas.get(id); return o && o.d && o.d[21] === this.aqui ? o.cab : null; }
+    animar(dt) {
+        if (!this.rede) return; if (this.pessoas.size && (this.t += dt) > .066) { this.t = 0; this.rede.rapido(this.meuLugar().buffer); } const J = this.jogo; J.camera.getWorldPosition(w);
+        for (const o of this.pessoas.values()) {
+            const a = o.d, b = o.b; const junto = !!a && a[21] === this.aqui; b.visible = o.nome.visible = junto && Math.hypot(o.pos.x - w.x, o.pos.z - w.z) > .42; if (!junto) { if (o.audio) o.audio.volume = .8; continue; } const k = 1 - Math.exp(-dt * 12), vr = a[6] > .5; v.set(a[1], a[2], a[3]); if (v.distanceTo(o.pos) > 4) o.pos.copy(v); else o.pos.lerp(v, k); o.cab.set(a[7], a[8], a[9]).add(o.pos).sub(v); o.vel = MathUtils.lerp(o.vel, a[5], k); b.position.copy(o.pos); const mont = a[20] === 2; if (mont) { b.position.x += Math.sin(a[4]) * NA_SELA.z; b.position.z += Math.cos(a[4]) * NA_SELA.z; b.position.y += NA_SELA.y; } const g = a[4] - b.rotation.y; b.rotation.y += Math.atan2(Math.sin(g), Math.cos(g)) * k; b.animar(dt, mont ? 0 : o.vel); if (mont) cavalgar(b);
+            if (vr) for (const [l, i] of [["e", 14], ["d", 17]]) if (a[i + 1] > -5) b.alcancar(l, v.set(a[i], a[i + 1], a[i + 2])); if (!mont) J.arsenal.noAmigo(o.par.id, b, dt, vr && a[18] > -5 ? new Vector3(a[17], a[18], a[19]) : null); if (o.pose) o.pose(b, dt); o.nome.position.set(o.pos.x, o.pos.y + (mont ? 2.75 : 2.05), o.pos.z); o.nome.lookAt(w); if (o.audio) o.audio.volume = MathUtils.clamp(1.15 - w.distanceTo(o.pos) / 30, .15, 1);
+        }
+    }
+
+    /* ---------------- voz ---------------- */
+    voz(p, s) { const o = this.pessoas.get(p.id), a = document.createElement("audio"); a.autoplay = true; a.srcObject = s; document.body.append(a); a.play().catch(() => { }); if (o) o.audio = a; else { const t = setInterval(() => { const o = this.pessoas.get(p.id); if (o) { o.audio = a; clearInterval(t); } else if (!this.rede) { a.remove(); clearInterval(t); } }, 500); } }
+    async microfone() {
+        if (this.som) { this.som.getTracks().forEach(t => t.stop()); this.som = null; if (this.rede) this.rede.mic(null); return this.mostrar(); }
+        try { this.som = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); if (this.rede) this.rede.mic(this.som); } catch (e) { this.estado = this.jogo.emVR ? "Saia do VR para permitir o microfone: o pedido não aparece aqui dentro." : "O microfone não foi permitido."; this.erro = true; } this.mostrar();
+    }
+
+    /* ---------------- painel ---------------- */
+    mostrar() { if (this.cx && this.cx.isConnected) this.desenhar(this.cx); this.jogo.marca = ""; }
+    painel() { this.jogo.painel({ nome: "Jogar com amigos", faz: c => { this.cx = document.createElement("div"); c.append(this.cx); this.desenhar(this.cx); } }); }
+    desenhar(cx) {
+        const foco = document.activeElement && cx.contains(document.activeElement) ? document.activeElement.id : "", txt = cx.querySelector("#am-chave"), dig = txt ? txt.value : ""; cx.textContent = ""; const el = (t, c, x, pai = cx) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; pai.append(e); return e; }, bt = (x, f, c, pai = cx) => { const b = el("button", c, x, pai); b.type = "button"; aoTocar(b, f); return b; };
+        if (this.rede) {
+            el("p", "nota", "Chave da sala"); el("p", "chave", this.codigo); if (this.estado) el("p", this.erro ? "nota erro" : "nota", this.estado).setAttribute("role", "status"); const l = el("div", "linha"); bt("Mandar convite", () => this.convidar(), "jogar", l); bt(this.som ? "Desligar microfone" : "Ligar microfone", () => this.microfone(), "", l); el("h3", "", "Na sala (até " + MAX + ")"); el("p", "nota", [(this.nome || "Você") + " (você)", ...this.lista.map(p => p.nome + (p.dono ? " (dono)" : ""))].join(", ")); if (!this.visitante) for (const p of this.lista) bt("Tirar " + p.nome, () => this.rede.expulsar(p.id), "opcao"); bt("Sair da sala", () => this.sair(), "opcao");
+        } else {
+            if (this.estado) el("p", this.erro ? "nota erro" : "nota", this.estado).setAttribute("role", "status"); el("h3", "", "Seu nome"); const n = el("input", "campo"); n.type = "text"; n.id = "am-nome"; n.maxLength = 20; n.placeholder = "Como os amigos vão ver você"; n.value = this.nome; n.setAttribute("aria-label", "Seu nome"); n.oninput = () => { this.nome = texto(n.value, 20); this.guardar(); };
+            el("h3", "", "A minha sala"); el("p", "nota", "A sua chave é " + this.chave + "."); const l = el("div", "linha"); bt("Abrir a minha sala", () => this.entrar(this.chave, true), "jogar", l); bt("Trocar a chave", () => { this.chave = novoCodigo(); this.guardar(); this.mostrar(); }, "", l);
+            el("h3", "", "Sala de um amigo"); const f = el("form", "linha"), i = el("input", "", "", f); i.type = "text"; i.id = "am-chave"; i.maxLength = 20; i.autocapitalize = "characters"; i.placeholder = "Chave dele"; i.value = dig; i.setAttribute("aria-label", "Chave da sala do amigo"); const b = el("button", "jogar", "Entrar", f); b.type = "submit"; f.onsubmit = e => { e.preventDefault(); const c = limpar(i.value); if (!valido(c)) { this.estado = "A chave tem de 6 a 20 letras e números."; this.erro = true; return this.mostrar(); } if (c === this.chave) { this.estado = "Esta é a sua chave. Para receber amigos, aperte Abrir a minha sala."; this.erro = true; return this.mostrar(); } this.entrar(c, false); };
+        }
+        if (foco) { const e = cx.querySelector("#" + foco); if (e) e.focus(); }
+    }
+    async convidar() { const u = this.link(); try { if (navigator.share && !this.jogo.emVR) { await navigator.share({ title: "Caixa de Jogos", text: "Venha jogar comigo. Chave: " + this.codigo, url: u }); return; } } catch (e) { if (e.name === "AbortError") return; } try { await navigator.clipboard.writeText(u); this.estado = "Convite copiado. Cole numa mensagem para o amigo."; this.erro = false; } catch (e) { this.estado = "Passe a chave para o amigo: " + this.codigo; } this.mostrar(); }
+    /* abriu a página por um convite */
+    convite() { const m = /#sala=([A-Za-z0-9]+)/.exec(location.hash), c = m && limpar(m[1]); if (!c || !valido(c)) return; history.replaceState(null, "", location.pathname + location.search); if (c === this.chave) return; this.painel(); const i = this.cx.querySelector("#am-chave"); if (i) i.value = c; this.jogo.aviso("Escreva seu nome e aperte Entrar."); }
+}

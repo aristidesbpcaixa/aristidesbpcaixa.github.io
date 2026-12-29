@@ -7,7 +7,7 @@ import { Group, InstancedMesh, CylinderGeometry, TorusGeometry, BoxGeometry, Mat
 import { Partida } from "kit/Partida"; import { Modelo, metal, liso, laca, madeira } from "kit/Modelar";
 const { PI, sin, cos } = Math, R = 6.6, H = 8.8, N = 10, VOLTA = 70, PISO = -1.95, v = new Vector3(), M = new Matrix4(), CORES = [0xb8402e, 0xd9a13a, 0x2f7a6a, 0x34588a, 0xd8cfb8];
 export class Roda extends Partida {
-    static id = "roda"; static nome = "Roda-gigante"; static icone = "🎡"; static descricao = "Suba e veja o mapa inteiro lá de cima."; static cor = 0x9a2f26; static area = { x0: -4.6, x1: 4.6, z0: -2.2, z1: 2.6 }; static limite = 1; static lugar = [0, 0];
+    static id = "roda"; static nome = "Roda-gigante"; static icone = "🎡"; static descricao = "Suba e veja o parque inteiro lá de cima."; static cor = 0x9a2f26; static area = { x0: -4.6, x1: 4.6, z0: -2.2, z1: 2.6 }; static limite = 1; static lugar = [0, 0];
     static mini() { const g = new Group(), m = new Modelo(), f = metal(0xb8bcc2, .3); m.peca(f, new TorusGeometry(1, .05, 8, 40)); for (let i = 0; i < 5; i++) m.peca(f, new CylinderGeometry(.02, .02, 2, 6), 0, 0, 0, 0, 0, i * PI / 5); m.pronto(g); for (let i = 0; i < N; i++) { const q = new Modelo(); q.caixa(laca(CORES[i % 5]), sin(i * PI / 5), cos(i * PI / 5) - .14, 0, .26, .24, .3, .05); q.pronto(g); } const p = new Modelo(), a = laca(0x9a2f26); for (const s of [-1, 1]) for (const z of [-.2, .2]) p.caixa(a, s * .34, -.62, z, .06, 1.35, .06, .01, 0, 0, s * .5); p.pronto(g); return g; }
     convite() { return "Subir na roda-gigante"; }
     get ang() { return (Date.now() / 1000 % VOLTA) / VOLTA * PI * 2; }
