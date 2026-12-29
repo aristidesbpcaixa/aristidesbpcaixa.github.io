@@ -1,6 +1,6 @@
 /* =====================================================================
    kit — blocos/cabine/Cabine.js
-   A cabine: onde a pessoa arruma o personagem. Bloco fixo, perto do baú; se um jogo ocupar o lugar dela, ela muda de lugar (Jogo.arrumarFixos).
+   A cabine: onde a pessoa arruma o personagem. Bloco fixo e escondido: Menu > Meu personagem faz ela aparecer perto do baú, no primeiro de "lugares" que estiver livre (Jogo.vestir).
    Celular e PC: a cortina fecha o espelho, o personagem fica de frente e as opções abrem ao lado (painel lateral). Arrastar gira o personagem.
    VR: a cortina abre. O espelho é um vão com outra sala atrás, onde um gêmeo espelhado acompanha a cabeça e as mãos. As opções ficam na tela do VR.
    Quem guarda e veste é o nucleo/Aparencia.js; o que se pode escolher está em nucleo/pessoa/opcoes.js. As barras mudam o corpo enquanto a pessoa arrasta.
