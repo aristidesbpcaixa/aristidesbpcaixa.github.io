@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<!-- CAIXA DE JOGOS. Página feita por ferramentas/versao.py a partir de ferramentas/pagina.html: não editar à mão. O motor está em nucleo/, o parque em mundo/ e cada jogo em jogos/. O "importmap" diz onde está cada arquivo (nome curto -> endereço). -->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Caixa de Jogos</title>
+<link rel="stylesheet" href="estilo.css?v=2912260836">
+<script type="importmap">
+{
+ "imports": {
+  "three": "./lib/tres.min.js?v=2912260836",
+  "cj/Ajustes": "./nucleo/Ajustes.js?v=2912260836",
+  "cj/Amigos": "./nucleo/Amigos.js?v=2912260836",
+  "cj/Aparencia": "./nucleo/Aparencia.js?v=2912260836",
+  "cj/Arsenal": "./nucleo/Arsenal.js?v=2912260836",
+  "cj/Bloco": "./nucleo/Bloco.js?v=2912260836",
+  "cj/Boneco": "./nucleo/Boneco.js?v=2912260836",
+  "cj/Cenario": "./nucleo/Cenario.js?v=2912260836",
+  "cj/Controles": "./nucleo/Controles.js?v=2912260836",
+  "cj/Gestos": "./nucleo/Gestos.js?v=2912260836",
+  "cj/Jogador": "./nucleo/Jogador.js?v=2912260836",
+  "cj/Jogo": "./nucleo/Jogo.js?v=2912260836",
+  "cj/Lugares": "./nucleo/Lugares.js?v=2912260836",
+  "cj/MaoControle": "./nucleo/MaoControle.js?v=2912260836",
+  "cj/Maos": "./nucleo/Maos.js?v=2912260836",
+  "cj/Mesa": "./nucleo/Mesa.js?v=2912260836",
+  "cj/Modelar": "./nucleo/Modelar.js?v=2912260836",
+  "cj/Partida": "./nucleo/Partida.js?v=2912260836",
+  "cj/Rede": "./nucleo/Rede.js?v=2912260836",
+  "cj/Som": "./nucleo/Som.js?v=2912260836",
+  "cj/Tela": "./nucleo/Tela.js?v=2912260836",
+  "cj/armas": "./nucleo/armas.js?v=2912260836",
+  "cj/icones": "./nucleo/icones.js?v=2912260836",
+  "cj/pessoa/Pessoa": "./nucleo/pessoa/Pessoa.js?v=2912260836",
+  "cj/pessoa/opcoes": "./nucleo/pessoa/opcoes.js?v=2912260836",
+  "cj/pessoa/pacote": "./nucleo/pessoa/pacote.js?v=2912260836",
+  "cj/pessoa/pelos": "./nucleo/pessoa/pelos.js?v=2912260836",
+  "cj/Casa": "./mundo/Casa.js?v=2912260836",
+  "cj/Parque": "./mundo/Parque.js?v=2912260836",
+  "cj/cabine/Cabine": "./mundo/cabine/Cabine.js?v=2912260836",
+  "cj/obra": "./mundo/obra.js?v=2912260836",
+  "cj/planta": "./mundo/planta.js?v=2912260836",
+  "cj/basquete/Basquete": "./jogos/basquete/Basquete.js?v=2912260836",
+  "cj/basquete/fisica": "./jogos/basquete/fisica.js?v=2912260836",
+  "cj/batalha/Batalha": "./jogos/batalha/Batalha.js?v=2912260836",
+  "cj/boliche/Boliche": "./jogos/boliche/Boliche.js?v=2912260836",
+  "cj/boliche/fisica": "./jogos/boliche/fisica.js?v=2912260836",
+  "cj/boliche/regras": "./jogos/boliche/regras.js?v=2912260836",
+  "cj/boliche/vetor": "./jogos/boliche/vetor.js?v=2912260836",
+  "cj/cavalo/Cavalo": "./jogos/cavalo/Cavalo.js?v=2912260836",
+  "cj/cavalo/corpo": "./jogos/cavalo/corpo.js?v=2912260836",
+  "cj/cavalo/montaria": "./jogos/cavalo/montaria.js?v=2912260836",
+  "cj/cinema/Cinema": "./jogos/cinema/Cinema.js?v=2912260836",
+  "cj/cinema/filmes": "./jogos/cinema/filmes.js?v=2912260836",
+  "cj/combate/armas": "./jogos/combate/armas.js?v=2912260836",
+  "cj/combate/magia": "./jogos/combate/magia.js?v=2912260836",
+  "cj/combate/pedra": "./jogos/combate/pedra.js?v=2912260836",
+  "cj/combate/personagens": "./jogos/combate/personagens.js?v=2912260836",
+  "cj/corrida/Corrida": "./jogos/corrida/Corrida.js?v=2912260836",
+  "cj/dama/Dama": "./jogos/dama/Dama.js?v=2912260836",
+  "cj/dama/regras": "./jogos/dama/regras.js?v=2912260836",
+  "cj/duelo/Duelo": "./jogos/duelo/Duelo.js?v=2912260836",
+  "cj/duelo/tracos": "./jogos/duelo/tracos.js?v=2912260836",
+  "cj/ritmo/Ritmo": "./jogos/ritmo/Ritmo.js?v=2912260836",
+  "cj/ritmo/musica": "./jogos/ritmo/musica.js?v=2912260836",
+  "cj/roda/Roda": "./jogos/roda/Roda.js?v=2912260836",
+  "cj/sinuca/Sinuca": "./jogos/sinuca/Sinuca.js?v=2912260836",
+  "cj/sinuca/fisica": "./jogos/sinuca/fisica.js?v=2912260836",
+  "cj/sinuca/regras": "./jogos/sinuca/regras.js?v=2912260836",
+  "cj/tabuleiro/Tabuleiro": "./jogos/tabuleiro/Tabuleiro.js?v=2912260836",
+  "cj/xadrez/Xadrez": "./jogos/xadrez/Xadrez.js?v=2912260836",
+  "cj/xadrez/regras": "./jogos/xadrez/regras.js?v=2912260836"
+ }
+}
+</script>
+</head>
+<body>
+<canvas id="tela" aria-label="Jogo em 3D"></canvas>
+<div id="topo"><div><button id="bt-menu" type="button" data-ic="menu"><span>Menu</span></button><a id="bt-lista" href="../">Projetos</a></div><div><button id="bt-sair" type="button" data-ic="sair" hidden><span>Sair</span></button><button id="bt-jogos" type="button" data-ic="jogos"><span>Mapa</span></button><button id="bt-opcoes" type="button" data-ic="opcoes" hidden><span>Opções</span></button><button id="bt-mic" type="button" data-ic="mic" aria-pressed="false" hidden><span>Voz</span></button><button id="bt-amigos" type="button" data-ic="amigos"><span>Amigos</span></button><button id="bt-cheia" type="button" data-ic="tela"><span>Tela</span></button><button id="bt-vr" type="button" hidden>Entrar no VR</button></div></div>
+<div id="placar" hidden><p id="placar-titulo"></p><div id="placar-celas"></div></div>
+<p id="aviso" role="status"></p>
+<div id="alavanca" aria-label="Andar"><span id="pino"></span></div>
+<div id="forca" role="slider" tabindex="-1" aria-label="Força da tacada: puxe para baixo e solte" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden></div>
+<div id="lado"><button id="bt-mais" type="button" hidden></button><button id="bt-outro" type="button" hidden></button><button id="bt-usar" type="button" hidden></button><div id="extras"></div><div class="par"><button id="bt-correr" type="button" data-ic="correr" aria-label="Correr" aria-pressed="false"></button><button id="bt-pular" type="button" data-ic="pular" aria-label="Pular"></button></div></div>
+<div id="gatilhos" hidden></div>
+<div id="dor" aria-hidden="true"></div>
+<span id="mira" aria-hidden="true"></span>
+<button id="balas" type="button" hidden><b></b><span></span><small></small></button>
+<p id="ajuda"><kbd>W A S D</kbd> andar <kbd>mouse</kbd> olhar <kbd>Shift</kbd> correr <kbd>E</kbd> usar <kbd>M</kbd> menu <kbd>H</kbd> esconder</p>
+<div id="painel" hidden><section role="dialog" aria-labelledby="painel-nome"><header><h2 id="painel-nome"></h2><button id="painel-fechar" type="button">Fechar</button></header><div id="painel-corpo"></div></section></div>
+<!-- a tela do VR: nucleo/Tela.js põe aqui o placar, os avisos, os botões e o painel, e desenha tudo num quadro 3D -->
+<div id="tela-vr" hidden><header id="tv-topo"><b id="tv-titulo"></b><button id="tv-menu" type="button">☰ Menu</button><button id="tv-encolher" type="button" aria-label="Encolher">−</button><button id="tv-sair" type="button">Sair</button></header><div id="tv-corpo"></div><div id="tv-teclado" hidden></div></div>
+<div id="entrada" hidden><h1>Caixa de Jogos</h1><p>Onde você vai jogar?</p><nav aria-label="Aparelho"><button type="button" data-modo="cel" data-ic="celular"><b>Celular</b><small>Toque na tela</small><em hidden>Seu aparelho</em></button><button type="button" data-modo="pc" data-ic="pc"><b>PC</b><small>Teclado e mouse</small><em hidden>Seu aparelho</em></button><button type="button" data-modo="vr" data-ic="vr"><b>VR</b><small>Óculos, com as mãos ou o controle</small><em hidden>Seu aparelho</em></button></nav><p id="entrada-aviso" role="status"></p><p id="entrada-pe"><a href="../">Outros projetos</a><span id="entrada-autor">Criado por Aristides</span><span id="entrada-versao"></span></p></div>
+<div id="carga"><h1>Caixa de Jogos</h1><p id="carga-texto">Montando o parque…</p><div><span id="carga-barra"></span></div></div>
+<script type="module" src="inicio.js?v=2912260836"></script>
+</body>
+</html>
