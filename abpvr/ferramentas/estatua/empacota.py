@@ -1,0 +1,53 @@
+import bpy
+import pickle,numpy as np,json,gzip,struct,sys
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+import importlib.util
+R,S=pickle.load(open('pecas.pkl','rb')); rng=np.random.default_rng(5); ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+def tri(F): return np.array([t for f in F for t in ([f] if len(f)==3 else [[f[0],f[i],f[i+1]] for i in range(1,len(f)-1)])])
+def normais(P,F): n=np.zeros_like(P); c=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]); [np.add.at(n,F[:,k],c) for k in range(3)]; return n/(np.linalg.norm(n,axis=1,keepdims=True)+1e-12)
+RA=rng.normal(size=(56,3)); RA/=np.linalg.norm(RA,axis=1,keepdims=True)
+def bv(P,F): return BVHTree.FromPolygons([Vector(p) for p in P],[list(map(int,f)) for f in F])
+def ao(P,N,Ts,mx=.4):
+    o=np.zeros(len(P))
+    for i,(p,n) in enumerate(zip(P,N)):
+        c=RA@n; a=0;b=0; q=Vector(p+n*.0025)
+        for r,k in zip(RA,c):
+            if k<.08: continue
+            b+=k; d=min([h[3] if (h:=T.ray_cast(q,Vector(r),mx))[0] else mx for T in Ts]); a+=k*min(1,d/mx)**.6
+        o[i]=a/b
+    return o
+BIT={'camiseta':1,'calca':2,'short':4,'vestido':8,'tenis':16}; saida=sys.argv[1]
+for s in 'hm':
+    B=R[s]; P=B['P']; F=tri(B['F']); J=B['J']; n=len(P); N=normais(P,F); T=bv(P,F); W=np.zeros((n,len(B['ossos']))); np.put_along_axis(W,B['WI'],B['WW'],1)
+    viz=[set() for _ in range(n)]; [viz[a].update(f) for f in F for a in f]
+    cob=np.zeros(n,int); braco=W[:,[i for i,k in enumerate(B['ossos']) if k[-3:]=='Arm' or 'Hand' in k]].sum(1)>.5; hem=J['LeftLeg'][1]+.035; cin=J['Spine'][1]
+    for k,b in BIT.items():
+        p=S[s][k]; Tp=bv(p[0],p[1]); d=np.array([Tp.ray_cast(Vector(x-m*.004),Vector(m),.07)[0] is not None for x,m in zip(P,N)])
+        if k=='vestido': d|=(~braco)&(P[:,1]>hem+.09)&(P[:,1]<cin)
+        if k=='tenis': d|=P[:,1]<J['LeftFoot'][1]-.01
+        for _ in range(1): d=np.array([all(d[j] for j in viz[i]) for i in range(n)])
+        cob|=d*b; print(s,k,'escondidos',d.sum())
+    a=ao(P,N,[T]); a=np.clip((a-.25)/.62,0,1)**.8*.62+.38
+    # sobrancelha e boca: so um tom, como entalhe
+    e=B['olhos'][0][0].mean(0); x=np.abs(P[:,0]); arco=e[1]+.0225+.004*np.cos((x-.036)/.02*1.2); so=np.exp(-((P[:,1]-arco)/.0042)**2)*ss(.010,.016,x)*ss(.058,.050,x)*(P[:,2]>.08); a*=1-.38*so
+    V=[P];I=[F];A=[a];WW=[W];C=[cob]; o=n
+    for E,ef in B['olhos']:
+        ef=tri(ef); c=E.mean(0); r=np.linalg.norm(E-c,axis=1).max(); u=(E-c)/np.linalg.norm(E-c,axis=1,keepdims=True); g=np.degrees(np.arccos(np.clip(u[:,2],-1,1))); t=.97-.42*ss(32,26,g)-.35*ss(14,10,g); w=np.zeros((len(E),W.shape[1])); w[:,B['ossos'].index('Head')]=1; V.append(E);I.append(ef+o);A.append(t);WW.append(w);C.append(np.zeros(len(E),int)); o+=len(E)
+    malhas={'corpo':(np.vstack(V),np.vstack(I),np.vstack(WW),np.concatenate(A),np.concatenate(C))}
+    for k,p in S[s].items():
+        q,f,w=p[0],np.array(p[1]),p[2]; m=normais(q,f); t=ao(q,m,[bv(q,f),T] if k[:3]!='cab' else [bv(q,f)],.25); t=np.clip((t-.2)/.65,0,1)**.8*.6+.4
+        if len(p)>3: t=np.where(p[3]>.5,np.minimum(1,t*1.0),t*.86)
+        malhas[k]=(q,f,w,t,None)
+    H={'altura':float(P[:,1].max()),'olhos':float(e[1]),'ossos':[{'n':k,'p':[round(float(x),5) for x in J[k]]} for k in B['ossos']],'malhas':{}}; buf=b''
+    def poe(a):
+        global buf
+        while len(buf)%4: buf+=b'\0'
+        i=len(buf); buf+=a.tobytes(); return i
+    for k,(q,f,w,t,c) in malhas.items():
+        # so pontos usados, em ordem de uso
+        lo=q.min(0); es=(q.max(0)-lo)/65535; ix=np.argsort(-w,1)[:,:4]; ww=np.take_along_axis(w,ix,1); ww=ww/ww.sum(1,keepdims=True); wq=np.round(ww*255).astype(int); wq[:,0]+=255-wq.sum(1)
+        d={'n':len(q),'f':len(f)*3,'min':lo.tolist(),'esc':es.tolist(),'pos':poe(np.round((q-lo)/es).astype('<u2')),'osso':poe(ix.astype('u1')),'peso':poe(wq.astype('u1')),'luz':poe(np.round(np.clip(t,0,1)*255).astype('u1')),'faces':poe(f.astype('<u2'))}
+        if c is not None: d['cob']=poe(c.astype('u1'))
+        H['malhas'][k]=d
+    h=json.dumps(H,separators=(',',':')).encode(); h+=b' '*(-len(h)%4); z=gzip.compress(struct.pack('<I',len(h))+h+buf,9); open(f'{saida}/{s}.bin','wb').write(z); print(s,'KB',len(z)//1024)

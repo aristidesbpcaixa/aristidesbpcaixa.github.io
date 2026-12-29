@@ -5,7 +5,7 @@
      conferir(o)  limpa o que veio do aparelho ou de um amigo (null se não servir)     gerar(sorte)  uma pessoa aleatória
    Todos são adultos: a idade vai de 18 a 90, e a roupa nunca fica vazia.
    ===================================================================== */
-import { Color } from "three";
+import { Color } from "three"; import { conferirNovo } from "abpvr/pessoa/novo";
 const par = (d, n, a = "decr", b = "incr") => [[d + "/" + n + "-" + a], [d + "/" + n + "-" + b]], dois = (d, n, a = "decr", b = "incr") => [["l", "r"].map(l => `${d}/${l}-${n}-${a}`), ["l", "r"].map(l => `${d}/${l}-${n}-${b}`)], so = n => [[], [n]];
 /* medida: [nome, grupo, formas para menos, formas para mais] */
 export const MEDIDAS = Object.fromEntries([
@@ -39,7 +39,7 @@ export function conferir(o) {
     if (!o || typeof o !== "object" || o.v !== 3) return null; const e = { ...PADRAO, sexo: o.sexo === "m" ? "m" : "h" }, s = e.sexo; if (s === "m") Object.assign(e, { sobr: "eyebrow002", cabelo: "long01", roupa: "female_casualsuit01", sapato: "shoes05" });
     for (const k in GERAIS) e[k] = inteiro(o[k], GERAIS[k][1], GERAIS[k][2], e[k]); if (tem(TRACOS, o.tracos)) e.tracos = o.tracos; e.det = {}; if (o.det && typeof o.det === "object") for (const k in MEDIDAS) { const v = Object.hasOwn(o.det, k) ? inteiro(o.det[k], MEDIDAS[k].menos.length ? -10 : 0, 10, 0) : 0; if (v) e.det[k] = v; }
     if (tem(TONS, o.tom)) e.tom = o.tom; if (tem(OLHOS, o.olhos)) e.olhos = o.olhos; if (SOBRANCELHAS.includes(o.sobr)) e.sobr = o.sobr; if (o.cabelo === null) e.cabelo = null; else if (tem(CABELOS, o.cabelo) && serve(CABELOS[o.cabelo], s)) e.cabelo = o.cabelo; if (hex(o.corCabelo)) e.corCabelo = o.corCabelo; if (s === "h" && tem(BARBAS, o.barba)) e.barba = o.barba; if (tem(OCULOS, o.oculos)) e.oculos = o.oculos;
-    if (tem(ROUPAS, o.roupa) && serve(ROUPAS[o.roupa], s)) e.roupa = o.roupa; if (hex(o.corRoupa)) e.corRoupa = o.corRoupa; if (tem(SAPATOS, o.sapato)) e.sapato = o.sapato; if (tem(CHAPEUS, o.chapeu) && serve(CHAPEUS[o.chapeu], s)) e.chapeu = o.chapeu; return e;
+    if (tem(ROUPAS, o.roupa) && serve(ROUPAS[o.roupa], s)) e.roupa = o.roupa; if (hex(o.corRoupa)) e.corRoupa = o.corRoupa; if (tem(SAPATOS, o.sapato)) e.sapato = o.sapato; if (tem(CHAPEUS, o.chapeu) && serve(CHAPEUS[o.chapeu], s)) e.chapeu = o.chapeu; const novo = conferirNovo(o.novo); if (novo) e.novo = novo; return e;
 }
 /* números sempre iguais para a mesma semente: o amigo número 2 tem a mesma cara em todo jogo */
 export const semente = n => () => { n = n + 0x6d2b79f5 | 0; let t = Math.imul(n ^ n >>> 15, 1 | n); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
