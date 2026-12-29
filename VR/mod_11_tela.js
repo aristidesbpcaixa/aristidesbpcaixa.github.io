@@ -223,7 +223,7 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 5: TOQUES DO VR (apontar, apertar, arrastar) */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    let sobre = [], apertado = null, pos = [0, -9, 0], q = Q0, alvoP = null, alvoQ = Q0, anc = null, costas = 0, alca = null, item = null, moldura = null, estava = false, rolou = 0;
+    let sobre = [], apertado = null, pos = [0, -9, 0], q = Q0, alvoP = null, alvoQ = Q0, anc = null, alca = null, item = null, moldura = null, estava = false, rolou = 0;
     const local = p => qRot(qInv(q), sub(p, pos)), ehMini = () => tela.classList.contains("mini"), paraPx = (x, y) => [(x / W + .5) * PW, (.5 - y / H) * PH];
     function em(x, y) { for (let i = alvos.length - 1; i >= 0; i--) { const c = alvos[i][1]; if (x >= c[0] && x <= c[2] && y >= c[1] && y <= c[3]) return alvos[i][0]; } return null; }
     const botao = el => { const b = el && el.closest(CLICAVEL + ",[data-rk-alt]"); return b && tela.contains(b) && !b.disabled ? b : null; };
@@ -280,12 +280,11 @@
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 6: LUGAR DO QUADRO FLUTUANTE NA SALA      */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    /* Fica à direita e um pouco abaixo dos olhos (a professora está à esquerda) e acompanha o jogador. */
-    const LUGAR = { giro: -.62, longe: .62, baixo: -.2 }, NA_MESA = -1.2;   /* à mesa de xadrez ela vai mais para o lado, para não tapar o tabuleiro */
-    let giroT = LUGAR.giro;
+    /* Abre a LONGE metros, bem na frente da pessoa, e fica parada ali (pedido do dono, 28/12/2026: não pode abrir em cima de quem joga). */
+    const LONGE = 1, BAIXO = -.12;
     /* ---- mover a telinha, como as janelas do Quest ----
-       Depois de movida ela não segue mais a cabeça: fica onde foi deixada e só acompanha o teleporte e o giro.
-       meu = lugar em relação ao chão do jogador (JM.rig). guardado = [direita, altura, frente] a partir da cabeça, para a próxima entrada no VR. */
+       Nunca segue a cabeça: fica onde abriu, ou onde foi deixada, e só acompanha o teleporte e o giro.
+       meu = lugar em relação ao chão do jogador (JM.rig). guardado = [direita, altura, frente] a partir da cabeça, só de quando a pessoa moveu, para a próxima entrada no VR. */
     const CHAVE = "salamagia_telinha", ALCA = [.12, .042];   /* meia largura da alça e distância dela até a borda */
     let levando = null, meu = null, guardado = null;
     try { const g = JSON.parse(localStorage.getItem(CHAVE)); if (Array.isArray(g) && g.length === 3 && g.every(Number.isFinite)) guardado = g; } catch (e) { }
@@ -319,23 +318,16 @@
     const esquecer = () => { if (levando) levando.h.leva = false; levando = meu = anc = null; };
     /* escondida, a telinha some de vez. Quem abre: o gesto do menu (mod_08), o botão B ou Y do controle ou o botão fixo de um jogo (mod_37). */
     const sumida = () => ehMini();
-    /* gesto do menu: abre logo acima da mão (m = ponto da pinça), virada para o rosto, ou esconde. Sem a mão, abre no último lugar. */
-    function alternar(m) { if (!JM.emVR) return; const abrir = ehMini(); if (abrir) { escolher(); esquecer(); if (m) naMao(m); } esconder(!abrir); mudou(); }   /* no meio de um jogo ela abre no Início, onde está o Sair */
-    /* aberta por um botão fixo: na frente da pessoa, ao alcance da mão */
-    function naFrente() { if (!JM.emVR || !JM.cabeca) return; const c = JM.cabeca; esquecer(); naMao(add(c.p, [c.fh[0] * .5, -.5, c.fh[2] * .5])); esconder(false); mudou(); }
-    function naMao(m) {
-        const c = JM.cabeca, v = [m[0] - c.p[0], 0, m[2] - c.p[2]], l = len(v), f = l > .05 ? mul(v, 1 / l) : c.fh, longe = clamp(l + .05, .48, .7);   /* um pouco atrás da mão, para a mão não ficar tapada */
-        const p = [c.p[0] + f[0] * longe, clamp(m[1] + H / 2 + .13, .5, c.p[1] - .05), c.p[2] + f[2] * longe]; fixar(p, virada(p, c.p));
+    /* gesto do menu, botão B ou Y: abre a 1 metro na frente da pessoa, ou esconde. */
+    function alternar() { if (!JM.emVR) return; const abrir = ehMini(); if (abrir) { escolher(); umMetro(); } esconder(!abrir); mudou(); }   /* no meio de um jogo ela abre no Início, onde está o Sair */
+    /* aberta por um botão fixo: no mesmo lugar */
+    function naFrente() { if (!JM.emVR || !JM.cabeca) return; umMetro(); esconder(false); mudou(); }
+    /* com uma parede no caminho, fica antes dela */
+    function umMetro() {
+        esquecer(); const c = JM.cabeca; if (!c) return; let d = LONGE; while (d > .5 && JM.castelo.solido(c.p[0] + c.fh[0] * (d + .1), c.p[2] + c.fh[2] * (d + .1))) d -= .1;
+        const p = [c.p[0] + c.fh[0] * d, max(.7, c.p[1] + BAIXO), c.p[2] + c.fh[2] * d]; meu = { p: paraRig(p), q: qMul(qInv(giroRig()), virada(p, c.p)) };
     }
     function lugarPadrao() { esquecer(); guardado = null; try { localStorage.removeItem(CHAVE); } catch (e) { } }
-    /* enquanto não foi movida: acompanha a cabeça */
-    function seguir(dt, c) {
-        const para = norm([pos[0] - c.p[0], 0, pos[2] - c.p[2]]); costas = dot(para, c.fh) < -.2 ? costas + dt : 0;
-        const gq = JM.xadrez && JM.xadrez.alunoNaMesa || JM.dama && JM.dama.alunoNaMesa ? NA_MESA : LUGAR.giro; if (gq !== giroT) { giroT = gq; if (anc) anc.p = [0, -9, 0]; }
-        if (!anc || len(sub(c.p, anc.p)) > .5 || abs(JM.rig.yaw - anc.yaw) > .01 || costas > 1.2) {
-            const primeira = !anc; anc = { p: c.p, yaw: JM.rig.yaw }; costas = 0; alvoP = add(c.p, add(mul(qRot(qAxis(Y, giroT), c.fh), LUGAR.longe), [0, LUGAR.baixo, 0])); const n = norm(sub(c.p, alvoP)); alvoQ = qMul(qAxis(Y, Math.atan2(n[0], n[2])), qAxis(X, -Math.asin(clamp(n[1], -1, 1)))); if (primeira) { pos = alvoP; q = alvoQ; }
-        }
-    }
     /* o jogador passou por uma porta: a telinha vai junto, no mesmo lugar em relação a ele */
     function cruzou(P, V, g) { const Q = qAxis(Y, g); pos = P(pos); q = qMul(Q, q); if (alvoP) alvoP = P(alvoP); alvoQ = qMul(Q, alvoQ); if (anc) anc = { p: P(anc.p), yaw: anc.yaw + g }; if (levando) levando.d = V(levando.d); }
     function flutuar(dt) {
@@ -345,11 +337,11 @@
         const c = JM.cabeca, maos = JM.maos ? [...JM.maos.values()] : []; let k = 1 - Math.exp(-dt * 12);
         if (levando && !maos.includes(levando.h)) largar();   /* a mão sumiu da vista: a telinha fica onde está */
         if (levando) { arrastar(); k = 1 - Math.exp(-dt * 28); }
-        else if (guardado) {
-            if (!meu) { const p = add(c.p, add(add(mul(ladoDe(c.fh), guardado[0]), [0, guardado[1], 0]), mul(c.fh, guardado[2]))); meu = { p: paraRig(p), q: qMul(qInv(giroRig()), virada(p, c.p)) }; }
+        else {
+            if (!meu && !guardado) umMetro(); if (!meu) { const p = add(c.p, add(add(mul(ladoDe(c.fh), guardado[0]), [0, guardado[1], 0]), mul(c.fh, guardado[2]))); meu = { p: paraRig(p), q: qMul(qInv(giroRig()), virada(p, c.p)) }; }
             alvoP = doRig(meu.p); alvoQ = qMul(giroRig(), meu.q); if (!anc || anc.yaw !== JM.rig.yaw || len(sub(anc.p, JM.rig.p)) > 1e-5) k = 1;   /* andou, girou ou teleportou: vai junto na hora */
             anc = { p: JM.rig.p.slice(), yaw: JM.rig.yaw };
-        } else seguir(dt, c);
+        }
         pos = pos.map((x, i) => x + (alvoP[i] - x) * k); q = qLerp(q, alvoQ, k); item.M = moldura.M = trs(pos, q);
         alca.M = trs(add(pos, qRot(q, [0, alcaY(), 0])), q); alca.hi = levando ? 1.2 : maos.some(h => h.alca) ? .6 : 0;
         const s = []; for (const h of maos) if (h.painel) s.push(h.painel); if (s.length !== sobre.length || s.some((e, i) => e !== sobre[i])) { sobre = s; repinta = true; }

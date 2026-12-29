@@ -51,7 +51,7 @@ export class Duelo extends Mesa {
     cabecaMinha(s = new Vector3()) { const J = this.jogo; if (J.emVR) return this.paraLocal(J.camera.getWorldPosition(s), s); return s.set(this.x, 1.62, LONGE * this.s); }
     cabecaDele(s = new Vector3()) { if (this.rival) { const c = this.jogo.amigos.cabeca(this.rival); if (c) return this.paraLocal(c, s); } return s.set(this.mx, 1.66, -LONGE * this.s); }
     ponta(h, s = new Vector3()) { return this.paraLocal(s.copy(h.pinca).addScaledVector(this.rumoV(h), .27), s); }
-    rumoV(h) { return new Vector3(0, .5, 0).add(h.aponta).normalize(); }
+    rumoV(h) { return new Vector3(0, .5, 0).add(h.eixo).normalize(); }
 
     /* ---------------- desenhar e lançar ---------------- */
     largar() { this.pontos = null; if (this.trEu) this.trEu.tirar(); if (this.mandouTr) { this.mandouTr = false; this.mandar({ k: "tr" }); } }
