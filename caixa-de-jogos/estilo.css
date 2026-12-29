@@ -78,3 +78,5 @@ body:not(.vr) .abas{position:sticky;top:0;z-index:1;background:#1a2027;padding:8
 #dor{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at center,#0000 52%,#4a0c08b0 100%)}
 .escolhe{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}.escolhe button[aria-pressed=true]{background:var(--ouro);color:#1c1406}
 #painel .presa{position:sticky;bottom:0;margin:0;padding:8px 0 4px;background:inherit}.presa .jogar{background:var(--ouro);color:#1c1406;box-shadow:0 0 0 6px #1b222b}
+
+#viagem{position:fixed;inset:0;z-index:5;background:#000;color:#ffe2a0;display:grid;place-content:center;font-size:24px;font-weight:700;padding:24px;text-align:center}#viagem[hidden]{display:none}

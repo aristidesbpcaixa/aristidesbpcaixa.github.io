@@ -1,6 +1,6 @@
 /* =====================================================================
    caixa de jogos — jogos/cabine/Cabine.js
-   A cabine: onde a pessoa arruma o personagem. Bloco fixo, perto do baú; se um jogo ocupar o lugar dela, ela muda de lugar (Jogo.arrumarFixos).
+   A cabine: onde a pessoa arruma o personagem. Fica na casa.
    Celular e PC: a cortina fecha o espelho, o personagem fica de frente e as opções abrem ao lado (painel lateral). Arrastar gira o personagem.
    VR: a cortina abre. O espelho é um vão com outra sala atrás, onde um gêmeo espelhado acompanha a cabeça e as mãos. As opções ficam na tela do VR.
    Quem guarda e veste é o nucleo/Aparencia.js; o que se pode escolher está em nucleo/pessoa/opcoes.js. As barras mudam o corpo enquanto a pessoa arrasta.
@@ -13,7 +13,6 @@ const SUBS = O.GRUPOS;
 export class Cabine extends Partida {
     static id = "cabine"; static nome = "Cabine"; static icone = "🪞"; static descricao = "Monte a sua pessoa: homem ou mulher, idade, corpo, rosto, cabelo e roupa."; static cor = 0x5a3320; static fixo = true; static veste = true; static limite = 1; static area = { x0: -1.25, x1: 1.25, z0: -2.95, z1: 1 };
     static lugar = [0, -.1, Math.PI]; static lugarVR = [0, .2, 0]; static mostraCorpo = true; static telaVR = [-.78, 1.25, -.42];
-    static lugares = [[-3.6, -3.2, .5], [3.8, -3.2, .2], ...[5.5, 7.5, 10, 13, 17, 22, 28, 34].flatMap(r => Array.from({ length: 14 }, (_, i) => { const a = Math.PI + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 7; return [Math.sin(a) * r, Math.cos(a) * r, .5]; }))];
     get chao() { return CH; }
     convite() { return "Montar o personagem"; }
     acoes(p) { return this.raiz.visible ? super.acoes(p) : []; }

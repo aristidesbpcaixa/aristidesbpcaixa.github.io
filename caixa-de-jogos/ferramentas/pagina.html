@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<!-- CAIXA DE JOGOS. Página feita por ferramentas/versao.py a partir de ferramentas/pagina.html: não editar à mão. O motor está em nucleo/, o parque em mundo/ e cada jogo em jogos/. O "importmap" diz onde está cada arquivo (nome curto -> endereço). -->
+<!-- CAIXA DE JOGOS. Página feita por ferramentas/versao.py a partir de ferramentas/pagina.html: não editar à mão. O motor está em nucleo/, peças de mais de um jogo em pecas/ e cada lugar em ambientes/. O "importmap" diz onde está cada arquivo (nome curto -> endereço). -->
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
@@ -27,7 +27,8 @@
 <!-- a tela do VR: nucleo/Tela.js põe aqui o placar, os avisos, os botões e o painel, e desenha tudo num quadro 3D -->
 <div id="tela-vr" hidden><header id="tv-topo"><b id="tv-titulo"></b><button id="tv-menu" type="button">☰ Menu</button><button id="tv-encolher" type="button" aria-label="Encolher">−</button><button id="tv-sair" type="button">Sair</button></header><div id="tv-corpo"></div><div id="tv-teclado" hidden></div></div>
 <div id="entrada" hidden><h1>Caixa de Jogos</h1><p>Onde você vai jogar?</p><nav aria-label="Aparelho"><button type="button" data-modo="cel" data-ic="celular"><b>Celular</b><small>Toque na tela</small><em hidden>Seu aparelho</em></button><button type="button" data-modo="pc" data-ic="pc"><b>PC</b><small>Teclado e mouse</small><em hidden>Seu aparelho</em></button><button type="button" data-modo="vr" data-ic="vr"><b>VR</b><small>Óculos, com as mãos ou o controle</small><em hidden>Seu aparelho</em></button></nav><p id="entrada-aviso" role="status"></p><p id="entrada-pe"><a href="../">Outros projetos</a><span id="entrada-autor">Criado por Aristides</span><span id="entrada-versao"></span></p></div>
-<div id="carga"><h1>Caixa de Jogos</h1><p id="carga-texto">Montando o parque…</p><div><span id="carga-barra"></span></div></div>
+<div id="viagem" role="status" hidden></div>
+<div id="carga"><h1>Caixa de Jogos</h1><p id="carga-texto">Montando a sua casa…</p><div><span id="carga-barra"></span></div></div>
 <script type="module" src="inicio.js?v=@@V@@"></script>
 </body>
 </html>

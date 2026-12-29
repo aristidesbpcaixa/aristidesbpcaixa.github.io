@@ -1,35 +1,35 @@
 # Caixa de Jogos
 
-Parque temático em three.js (WebGL + WebXR) para celular, PC (terceira pessoa) e Meta Quest 3 (primeira pessoa, com as mãos). Projeto separado do `kit/` e da `VR/`: nasceu de uma cópia do motor do Kit em 29/12/2026 e não usa nenhum arquivo deles. Responder em português, com palavras simples.
+Ambientes isolados em three.js (WebGL + WebXR) para celular, PC (terceira pessoa) e Meta Quest 3 (primeira pessoa, com as mãos). Projeto separado do `kit/` e da `VR/`: nasceu de uma cópia do motor do Kit em 29/12/2026 e não usa nenhum arquivo deles. Responder em português, com palavras simples.
 
-## Ideia do dono
-- Um lugar livre, onde a pessoa faz o que quiser. Nada que trave ou obrigue.
-- **Cada jogo no seu espaço, com o seu arquivo e as suas regras.** Mexer em um não pode quebrar os outros.
-- As ruas e a praça são de todos. O dia e a noite valem para o parque inteiro.
-- A casa é o começo: personagem, atalhos das mãos e ajustes.
-- Montar um jogo de cada vez. O mapa aprovado é o `mapa_parque_v2912260814.png`.
+## Ideia do dono (29/12/2026, 09:09)
+- Acabou a ideia de cidade ou parque aberto: ficou pesado. **Um ambiente de cada vez.** Não trazer de volta.
+- A pessoa começa em casa, a base dela. Ao lado da porta há um mapa: escolhe o lugar e é levada para lá; só então o lugar carrega.
+- Em cada lugar há o mesmo mapa, para voltar para casa ou ir direto a outro.
+- Cada jogo com o seu arquivo e as suas regras. Mexer em um não pode quebrar os outros. Montar um de cada vez.
 
 ## Pastas
-- `nucleo/`: o motor. `Lugares.js` carrega cada jogo quando a pessoa chega perto e solta quando ela se afasta; `Ajustes.js` guarda atalhos e ajustes; `Jogo.js` fecha sozinho o jogo que der erro (portão "EM OBRAS").
-- `mundo/`: `planta.js` (o mapa em metros: lugares, ruas, árvores), `Parque.js` (cercas, portões, prédios, praça, lampiões), `obra.js` (paredes e teto), `Casa.js`, `cabine/` (espelho do personagem).
-- `jogos/`: uma pasta por jogo. `combate/` e `tabuleiro/` são peças que mais de um jogo usa.
+- `nucleo/`: o motor. `Viagem.js` troca o ambiente inteiro (escurece, limpa a memória, monta, clareia); `Mapa.js` é o mapa na parede; `destinos.js` é a lista dele; `Ambiente.js` é a classe mãe dos lugares (sala, cerca, piso, lampiões); `Ajustes.js` guarda atalhos e ajustes.
+- `ambientes/<id>/`: um lugar por pasta, com `ambiente.js` (cenário, chegada, mapa, limite, jogos) e os arquivos do jogo dele. `xadrez/` e `dama/` ficam no ambiente `tabuleiros/`.
+- `pecas/`: o que mais de um jogo usa (combate, tabuleiro).
 - `ferramentas/versao.py`: fecha a versão (página, importmap, `index.html` daqui e link na raiz). A página sai de `ferramentas/pagina.html`; não editar a página pronta.
 
-## Abrir um jogo novo
-1. Pasta em `jogos/`, com a classe que herda de `Partida` (ou `Mesa`, ou `Bloco`): ver as portas em `nucleo/Bloco.js`.
-2. Pôr `jogos: [j("id", "Classe", x, z, giro)]` no lugar dele em `mundo/planta.js`.
-3. Rodar `python3 ferramentas/versao.py`.
-4. Testar em `?lugar=id`, que começa no portão dele.
-- Um jogo não importa outro jogo nem mexe no parque. O que ele guarda fica em `localStorage.caixadejogos_j_<id>`.
-- O enfeite do terreno está em `Parque.js` (`enfeite[id]`); quando o jogo existir, passa para a pasta dele.
+## Abrir um lugar novo
+1. Pasta em `ambientes/`, com o jogo (herda de `Partida`, `Mesa` ou `Bloco`; ver as portas em `nucleo/Bloco.js`) e o `ambiente.js`.
+2. Uma linha em `nucleo/destinos.js` (no fim da lista: a ordem é o número do lugar que os amigos recebem).
+3. `python3 ferramentas/versao.py`.
+4. Testar em `?lugar=id`, que começa direto lá.
+- O que o jogo guarda fica em `localStorage.caixadejogos_j_<id>`. Se o lugar não abre, a pessoa volta para casa; se só o jogo falha, o lugar abre sem ele.
 
 ## Regras
-- REGRA DO DONO: andar com as mãos é sempre mão fechada e polegar na lateral do indicador (toque = mira, outro toque = ir, lados = virar, frente ou trás = passo). Não trazer de volta dedão + médio ou anelar para andar. Eles só servem de atalho, com a palma para o rosto. O pega-pega (braços) será a exceção, só dentro da selva.
+- REGRA DO DONO: andar com as mãos é sempre mão fechada e polegar na lateral do indicador (toque = mira, outro toque = ir, lados = virar, frente ou trás = passo). Dedão + médio ou anelar só servem de atalho, com a palma para o rosto. O pega-pega (braços) será a exceção, só dentro dele.
 - Menu no VR: abre a 1 metro, preso ao cenário, e a pessoa move. Raio de escolher = o do próprio Quest (`h.mira`).
-- Dia de 10 minutos e noite de 5, pela hora do mundo: igual em todos os aparelhos sem recado nenhum (`Cenario.hora`).
-- Todo jogo funciona no celular, no PC e no VR, sozinho e com amigos. O parque é o mesmo para todos; ao carregar um jogo o aparelho manda "oi" e quem está nele conta como está a partida.
-- Conferir o celular em 390x760 e 640x300. Peso: menos que o Kit; luz de lampião é desenho no chão, não luz de verdade.
+- O mapa tem de aparecer para quem chega: até uns 58 graus para o lado.
+- Peso: sala fechada (`static fechado = true`) não desenha céu, grama nem árvore; preferir quando couber. No Quest o verniz dos materiais é desligado e a sombra é refeita quadro sim, quadro não. Conferir que a memória não cresce depois de várias viagens (`renderizador.info.memory`). O Menu mostra os quadros por segundo.
+- A céu aberto: dia de 10 minutos e noite de 5, pela hora do mundo, igual em todos os aparelhos.
+- Amigos: cada um pode estar num lugar diferente; só aparece quem está no mesmo, e o mapa mostra onde está cada um.
+- Todo jogo funciona no celular, no PC e no VR. Conferir o celular em 390x760 e 640x300.
 - Repositório público: nenhuma chave ou senha. Só modelos CC0 ou MIT, listados em `lib/LICENCAS.txt`. Nada com nome ou cara de jogo ou filme de outros.
 
 ## Falta
-Invasão zumbi com o estande (o código está em `kit/blocos/`; precisa ficar presa dentro do muro), e os lugares "Em breve" da `planta.js`.
+Os lugares de `EM_BREVE`. A invasão zumbi com o estande tem o código em `kit/blocos/`; precisa ficar presa dentro do ambiente dela.

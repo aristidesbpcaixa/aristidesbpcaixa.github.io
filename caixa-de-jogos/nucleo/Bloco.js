@@ -55,5 +55,5 @@ export class Bloco {
     get rumo() { return this.raiz.rotation.y; }
 
     /* tira da cena e libera a memória do aparelho */
-    desmontar() { this.raiz.removeFromParent(); this.raiz.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); } }); }
+    desmontar() { this.raiz.removeFromParent(); this.raiz.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); } }); }
 }

@@ -6,13 +6,13 @@ from pathlib import Path
 R = Path(__file__).resolve().parent.parent
 v = sys.argv[1] if len(sys.argv) > 1 else (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=3)).strftime('%d%m%y%H%M')
 mapa = {'three': f'./lib/tres.min.js?v={v}'}
-for pasta in ('nucleo', 'mundo', 'jogos'):
+for pasta in ('nucleo', 'pecas', 'ambientes'):
     for a in sorted((R / pasta).rglob('*.js')):
         nome = 'cj/' + a.relative_to(R / pasta).as_posix()[:-3]
         assert nome not in mapa, 'nome repetido: ' + nome
         mapa[nome] = f'./{a.relative_to(R).as_posix()}?v={v}'
 # confere: todo import de um arquivo existe no mapa
-for a in [*R.glob('*.js'), *(x for p in ('nucleo', 'mundo', 'jogos') for x in (R / p).rglob('*.js'))]:
+for a in [*R.glob('*.js'), *(x for p in ('nucleo', 'pecas', 'ambientes') for x in (R / p).rglob('*.js'))]:
     for n in re.findall(r'from "(cj/[^"]+)"', a.read_text()):
         assert n in mapa, f'{a.name}: {n} não existe'
 for velha in R.glob('caixa_de_jogos_v*.html'): velha.unlink()

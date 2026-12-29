@@ -2,14 +2,14 @@
    caixa de jogos — nucleo/Amigos.js
    Jogar com amigos: Quest, celular e PC na mesma sala, até 4 pessoas. A ligação é do Rede.js; aqui ficam a sala, os corpos, a voz e os recados dos blocos.
    - A chave da sala é da pessoa e fica no aparelho. Convite: endereço com #sala=CHAVE.
-   - O parque é o mesmo para todos. Cada aparelho carrega um jogo quando a pessoa chega perto; ao carregar, manda "oi" e quem já está nele conta como está a partida.
+   - Cada pessoa pode estar num ambiente diferente: só aparece quem está no mesmo que eu (lugar no fim do pacote), e o mapa mostra onde está cada um. A voz vale em todos. Ao abrir um jogo, o aparelho manda "oi" e quem já está nele conta como está a partida.
    - Recados (canal certo): "oi" { u } · "eu" { e } (aparência) · "b" { u, m } (do bloco u para o mesmo bloco no outro aparelho)
-     Lugar de cada um (canal veloz), 15 vezes por segundo: [1, x, y, z, rumo, velocidade, vr, cabeça x y z, giro x y z w, mão esquerda x y z, mão direita x y z, sentado]
+     Lugar de cada um (canal veloz), 15 vezes por segundo: [1, x, y, z, rumo, velocidade, vr, cabeça x y z, giro x y z w, mão esquerda x y z, mão direita x y z, sentado, ambiente]
    Tudo o que chega é conferido antes de usar.
    ===================================================================== */
 import { Vector3, Quaternion, Mesh, PlaneGeometry, MeshBasicMaterial, MathUtils } from "three";
-import { abrir, novoCodigo, limpar, valido, texto, MAX } from "cj/Rede"; import { conferir } from "cj/Aparencia"; import { Boneco, cavalgar, NA_SELA } from "cj/Boneco"; import { textura } from "cj/Modelar"; import { aoTocar } from "cj/Jogo";
-const GUARDA = "caixadejogos_amigos", N = 21, v = new Vector3(), w = new Vector3(), q = new Quaternion(), num = (x, m) => Number.isFinite(x) && Math.abs(x) <= m;
+import { abrir, novoCodigo, limpar, valido, texto, MAX } from "cj/Rede"; import { conferir } from "cj/Aparencia"; import { Boneco, cavalgar, NA_SELA } from "cj/Boneco"; import { textura } from "cj/Modelar"; import { aoTocar } from "cj/Jogo"; import { DESTINOS } from "cj/destinos";
+const GUARDA = "caixadejogos_amigos", N = 22, v = new Vector3(), w = new Vector3(), q = new Quaternion(), num = (x, m) => Number.isFinite(x) && Math.abs(x) <= m;
 
 export class Amigos {
     constructor(jogo) { this.jogo = jogo; this.rede = null; this.pessoas = new Map(); this.visitante = false; this.estado = ""; this.erro = false; this.t = 0; this.pend = []; let d = {}; try { d = JSON.parse(localStorage.getItem(GUARDA)) || {}; } catch (e) { } this.nome = texto(d.nome, 20); this.chave = valido(d.chave) ? d.chave : novoCodigo(); this.guardar(); }
@@ -37,6 +37,11 @@ export class Amigos {
     doBloco(b, m, id) { if (this.rede && this.pessoas.size) this.enviar({ t: "b", u: b.uid, m }, id); }
     /* este aparelho acabou de carregar um jogo */
     carregou(b) { if (this.rede && this.pessoas.size) this.enviar({ t: "oi", u: b.uid }); }
+    /* { id do ambiente: [nomes] } */
+    onde() { const s = {}; for (const o of this.pessoas.values()) { const d = o.d && DESTINOS[o.d[21]]; if (d) (s[d.id] = s[d.id] || []).push(o.par.nome); } return s; }
+    get aqui() { return DESTINOS.findIndex(d => d.id === this.jogo.viagem.id); }
+    /* troquei de ambiente: manda o lugar novo já no próximo quadro */
+    mudei() { this.t = 1; }
     /* a aparência de cada um */
     mandarEu(id) { if (this.rede && this.pessoas.size) this.enviar({ t: "eu", e: this.jogo.aparencia.eu }, id); }
     async chegouEu(p, m) { const o = this.pessoas.get(p.id); if (!o) return; o.eu = conferir(m.e); await this.jogo.aparencia.vestir(o.b, o.eu || this.jogo.aparencia.outro(o.n)); }
@@ -46,17 +51,17 @@ export class Amigos {
         const J = this.jogo; if (m.t === "oi") { const b = J.blocos.find(b => b.uid === m.u); if (b) b.amigoEntrou(p); } else if (m.t === "b") { const b = J.blocos.find(b => b.uid === m.u); if (b && m.m && typeof m.m === "object") b.receber(m.m, p.id); } else if (m.t === "arma" || m.t === "tiro") J.arsenal.ouvir(p.id, m); else if (m.t === "eu") this.chegouEu(p, m).catch(e => console.warn("aparência:", e));
     }
     /* ---------------- corpos ---------------- */
-    lugar(p, buf) { const o = this.pessoas.get(p.id); if (!o || buf.byteLength !== N * 4) return; const a = new Float32Array(buf); if (a[0] !== 1 || !a.every(x => num(x, 1000))) return; const antes = o.d; o.d = a; o.v = performance.now(); if (!antes) o.pos.set(a[1], a[2], a[3]); }
+    lugar(p, buf) { const o = this.pessoas.get(p.id); if (!o || buf.byteLength !== N * 4) return; const a = new Float32Array(buf); if (a[0] !== 1 || !a.every(x => num(x, 1000))) return; const antes = o.d; o.d = a; if (antes && antes[21] !== a[21]) { const d = DESTINOS[a[21]]; if (d) this.jogo.aviso(p.nome + " foi para: " + d.nome + "."); o.pos.set(a[1], a[2], a[3]); if (o.d[21] !== this.aqui) for (const x of this.jogo.blocos) x.amigoSaiu(o.par); } o.v = performance.now(); if (!antes) o.pos.set(a[1], a[2], a[3]); }
     meuLugar() {
         const J = this.jogo, j = J.jogador, a = new Float32Array(N); a[0] = 1; a[1] = j.pos.x; a[2] = j.monta ? 0 : j.pos.y; a[3] = j.pos.z; a[4] = j.monta ? j.monta.a : J.emVR ? j.rumo + Math.PI : j.corpo.rotation.y; a[5] = J.emVR ? j.velVR || 0 : Math.hypot(j.vel.x, j.vel.z) + (j.passo || 0); a[6] = J.emVR ? 1 : 0; J.camera.getWorldPosition(v); J.camera.getWorldQuaternion(q); if (!J.emVR) v.copy(j.pos).setY(j.pos.y + 1.62); a.set([v.x, v.y, v.z, q.x, q.y, q.z, q.w], 7);
-        if (J.emVR) for (const h of J.maos.lista) a.set(h.ativa ? h.pinca.toArray() : [0, -9, 0], h.lado === "left" ? 14 : 17); a[20] = j.monta ? 2 : 0; return a;
+        if (J.emVR) for (const h of J.maos.lista) a.set(h.ativa ? h.pinca.toArray() : [0, -9, 0], h.lado === "left" ? 14 : 17); a[20] = j.monta ? 2 : 0; a[21] = this.jogo.viagem.indo ? -1 : this.aqui; return a;
     }
     /* cabeça do amigo, no mundo */
-    cabeca(id) { const o = this.pessoas.get(id); return o && o.d ? o.cab : null; }
+    cabeca(id) { const o = this.pessoas.get(id); return o && o.d && o.d[21] === this.aqui ? o.cab : null; }
     animar(dt) {
         if (!this.rede) return; if (this.pessoas.size && (this.t += dt) > .066) { this.t = 0; this.rede.rapido(this.meuLugar().buffer); } const J = this.jogo; J.camera.getWorldPosition(w);
         for (const o of this.pessoas.values()) {
-            const a = o.d, b = o.b; b.visible = o.nome.visible = !!a && Math.hypot(o.pos.x - w.x, o.pos.z - w.z) > .42; if (!a) continue; const k = 1 - Math.exp(-dt * 12), vr = a[6] > .5; v.set(a[1], a[2], a[3]); if (v.distanceTo(o.pos) > 4) o.pos.copy(v); else o.pos.lerp(v, k); o.cab.set(a[7], a[8], a[9]).add(o.pos).sub(v); o.vel = MathUtils.lerp(o.vel, a[5], k); b.position.copy(o.pos); const mont = a[20] === 2; if (mont) { b.position.x += Math.sin(a[4]) * NA_SELA.z; b.position.z += Math.cos(a[4]) * NA_SELA.z; b.position.y += NA_SELA.y; } const g = a[4] - b.rotation.y; b.rotation.y += Math.atan2(Math.sin(g), Math.cos(g)) * k; b.animar(dt, mont ? 0 : o.vel); if (mont) cavalgar(b);
+            const a = o.d, b = o.b; const junto = !!a && a[21] === this.aqui; b.visible = o.nome.visible = junto && Math.hypot(o.pos.x - w.x, o.pos.z - w.z) > .42; if (!junto) { if (o.audio) o.audio.volume = .8; continue; } const k = 1 - Math.exp(-dt * 12), vr = a[6] > .5; v.set(a[1], a[2], a[3]); if (v.distanceTo(o.pos) > 4) o.pos.copy(v); else o.pos.lerp(v, k); o.cab.set(a[7], a[8], a[9]).add(o.pos).sub(v); o.vel = MathUtils.lerp(o.vel, a[5], k); b.position.copy(o.pos); const mont = a[20] === 2; if (mont) { b.position.x += Math.sin(a[4]) * NA_SELA.z; b.position.z += Math.cos(a[4]) * NA_SELA.z; b.position.y += NA_SELA.y; } const g = a[4] - b.rotation.y; b.rotation.y += Math.atan2(Math.sin(g), Math.cos(g)) * k; b.animar(dt, mont ? 0 : o.vel); if (mont) cavalgar(b);
             if (vr) for (const [l, i] of [["e", 14], ["d", 17]]) if (a[i + 1] > -5) b.alcancar(l, v.set(a[i], a[i + 1], a[i + 2])); if (!mont) J.arsenal.noAmigo(o.par.id, b, dt, vr && a[18] > -5 ? new Vector3(a[17], a[18], a[19]) : null); if (o.pose) o.pose(b, dt); o.nome.position.set(o.pos.x, o.pos.y + (mont ? 2.75 : 2.05), o.pos.z); o.nome.lookAt(w); if (o.audio) o.audio.volume = MathUtils.clamp(1.15 - w.distanceTo(o.pos) / 30, .15, 1);
         }
     }
@@ -77,7 +82,7 @@ export class Amigos {
             el("p", "nota", "Chave da sala"); el("p", "chave", this.codigo); if (this.estado) el("p", this.erro ? "nota erro" : "nota", this.estado).setAttribute("role", "status"); const l = el("div", "linha"); bt("Mandar convite", () => this.convidar(), "jogar", l); bt(this.som ? "Desligar microfone" : "Ligar microfone", () => this.microfone(), "", l); el("h3", "", "Na sala (até " + MAX + ")"); el("p", "nota", [(this.nome || "Você") + " (você)", ...this.lista.map(p => p.nome + (p.dono ? " (dono)" : ""))].join(", ")); if (!this.visitante) for (const p of this.lista) bt("Tirar " + p.nome, () => this.rede.expulsar(p.id), "opcao"); bt("Sair da sala", () => this.sair(), "opcao");
         } else {
             if (this.estado) el("p", this.erro ? "nota erro" : "nota", this.estado).setAttribute("role", "status"); el("h3", "", "Seu nome"); const n = el("input", "campo"); n.type = "text"; n.id = "am-nome"; n.maxLength = 20; n.placeholder = "Como os amigos vão ver você"; n.value = this.nome; n.setAttribute("aria-label", "Seu nome"); n.oninput = () => { this.nome = texto(n.value, 20); this.guardar(); };
-            el("h3", "", "A minha sala"); el("p", "nota", "Os amigos aparecem no seu parque. A sua chave é " + this.chave + "."); const l = el("div", "linha"); bt("Abrir a minha sala", () => this.entrar(this.chave, true), "jogar", l); bt("Trocar a chave", () => { this.chave = novoCodigo(); this.guardar(); this.mostrar(); }, "", l);
+            el("h3", "", "A minha sala"); el("p", "nota", "A sua chave é " + this.chave + "."); const l = el("div", "linha"); bt("Abrir a minha sala", () => this.entrar(this.chave, true), "jogar", l); bt("Trocar a chave", () => { this.chave = novoCodigo(); this.guardar(); this.mostrar(); }, "", l);
             el("h3", "", "Sala de um amigo"); const f = el("form", "linha"), i = el("input", "", "", f); i.type = "text"; i.id = "am-chave"; i.maxLength = 20; i.autocapitalize = "characters"; i.placeholder = "Chave dele"; i.value = dig; i.setAttribute("aria-label", "Chave da sala do amigo"); const b = el("button", "jogar", "Entrar", f); b.type = "submit"; f.onsubmit = e => { e.preventDefault(); const c = limpar(i.value); if (!valido(c)) { this.estado = "A chave tem de 6 a 20 letras e números."; this.erro = true; return this.mostrar(); } if (c === this.chave) { this.estado = "Esta é a sua chave. Para receber amigos, aperte Abrir a minha sala."; this.erro = true; return this.mostrar(); } this.entrar(c, false); };
         }
         if (foco) { const e = cx.querySelector("#" + foco); if (e) e.focus(); }
