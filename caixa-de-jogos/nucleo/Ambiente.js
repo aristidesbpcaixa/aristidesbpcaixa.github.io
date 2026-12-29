@@ -2,7 +2,7 @@
    caixa de jogos — nucleo/Ambiente.js
    Classe mãe de todos os lugares. Cada um fica em ambientes/<id>/ambiente.js e é dono do próprio cenário. A pessoa chega pelo sul (+z), olhando para o norte.
      static jogos = [["boliche/Boliche", x, z, giro], …]   os jogos que ficam ali
-     static chegada = [x, z, rumo] · static mapa = [x, z, giro, altura]   onde a pessoa aparece e onde fica o mapa
+     static chegada = [x, z, rumo] · static porta = [x, z, giro]   onde a pessoa aparece e onde fica a porta (ou o portão), que abre o mapa
      static limite = { x0, x1, z0, z1 }   até onde se anda
      static fechado = true   sala sem céu, grama nem árvores (o mais leve) · static arvores = quantas em volta, a céu aberto
    Ajudas: sala({…}), cerca(), piso(…), lampioes([[x, z], …]), bate(x0, x1, z0, z1).
@@ -11,15 +11,15 @@ import { Mesh, PlaneGeometry, BoxGeometry, CircleGeometry, MeshStandardMaterial,
 import { Bloco } from "cj/Bloco"; import { Modelo, madeira, liso, textura, sorte } from "cj/Modelar"; import { predio } from "cj/obra";
 export class Ambiente extends Bloco {
     static fixo = true; static ambiente = true; static id = "ambiente"; static nome = "Ambiente"; static area = { x0: 0, x1: .01, z0: 90, z1: 90.01 };
-    static jogos = []; static chegada = [0, 5, 0]; static mapa = [3, 3, -Math.PI / 2]; static limite = { x0: -20, x1: 20, z0: -20, z1: 20 }; static fechado = false; static arvores = 26; static vazios = []; static caminhos = [];
+    static jogos = []; static chegada = [0, 5, 0]; static porta = [3, 3, -Math.PI / 2]; static limite = { x0: -20, x1: 20, z0: -20, z1: 20 }; static fechado = false; static arvores = 26; static vazios = []; static caminhos = [];
     constructor(jogo) { super(jogo); this.muros = []; this.m = new Modelo(); this.luz = new MeshStandardMaterial({ color: 0xffe6bc, emissive: 0xffc27a, emissiveIntensity: .25, roughness: .4 }); }
     async montar() { this.fazer(this.m); this.m.pronto(this.raiz, !this.classe.fechado); this.raiz.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; }); }
     fazer() { }
     bate(x0, x1, z0, z1) { this.obstaculos.push([x0, x1, z0, z1]); }
     bloco(mat, x0, x1, y0, y1, z0, z1, bate) { this.m.peca(mat, new BoxGeometry(x1 - x0, y1 - y0, z1 - z0), (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); if (bate) this.bate(x0, x1, z0, z1); }
-    /* sala fechada, com a porta atrás de quem chega */
+    /* sala fechada; a porta é a do motor (Porta.js), encostada na parede */
     sala({ x0, x1, z0, z1, alto = 3.5, parede = 0xe8dfcc, faixa = 0x8a3a2c, chao, forro = 0xf4f2ee, brilho = .42 }) {
-        const c = liso(faixa, .55); predio(this.m, this, { x0, x1, z0, z1, alto, dentro: true, porta: "S", em: (x0 + x1) / 2, larg: 1.6, altoPorta: 2.2, fechada: madeira("#5e3820", "#1e0e06"), parede: liso(parede, .85), faixa: c, chao: chao || madeira("#8a5f3a", "#3a2010", { claro: "#c08a50", verniz: 0, s: 4 }), teto: c, forro: liso(forro, .9, { emissive: forro, emissiveIntensity: brilho }) });
+        const c = liso(faixa, .55); predio(this.m, this, { x0, x1, z0, z1, alto, dentro: true, parede: liso(parede, .85), faixa: c, chao: chao || madeira("#8a5f3a", "#3a2010", { claro: "#c08a50", verniz: 0, s: 4 }), teto: c, forro: liso(forro, .9, { emissive: forro, emissiveIntensity: brilho }) });
         const nx = Math.max(1, Math.round((x1 - x0) / 5)), nz = Math.max(1, Math.round((z1 - z0) / 5)), v = new MeshStandardMaterial({ color: 0xfff2dc, emissive: 0xfff0d8, emissiveIntensity: .9 }); for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) this.m.peca(v, new BoxGeometry(1.5, .05, .28), x0 + (i + .5) * (x1 - x0) / nx, alto - .08, z0 + (k + .5) * (z1 - z0) / nz);
     }
     piso(x0, x1, z0, z1, cor, y = .02) { const o = new Mesh(new PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), cor.isMaterial ? cor : liso(cor, .95, { envMapIntensity: .4 })); o.material.polygonOffset = true; o.material.polygonOffsetUnits = -4; o.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); o.receiveShadow = true; this.raiz.add(o); return o; }

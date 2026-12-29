@@ -52,4 +52,4 @@ export function mago(jogo, { cor = 0x2a2348, faixa = 0xb58a3c } = {}) {
     for (const [l] of LADOS) { const t = at(l + "_Foot"), p = at(l + "_Toe0"); peca(l + "_Foot", m => m.peca(K, new SphereGeometry(1, 16, 12).scale(.05, .052, .15), (t.x + p.x) / 2, .05, t.z + .07)); }
     return b;
 }
-export function soltar(b) { b.desmontar(); b.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) { o.geometry.dispose(); for (const k of ["map", "bumpMap", "roughnessMap"]) if (o.material[k]) o.material[k].dispose(); o.material.dispose(); } }); }
+export function soltar(b) { b.desmontar(); b.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); if (o.isMesh && !o.isSkinnedMesh) { o.geometry.dispose(); for (const k of ["map", "bumpMap", "roughnessMap"]) if (o.material[k]) o.material[k].dispose(); o.material.dispose(); } }); }

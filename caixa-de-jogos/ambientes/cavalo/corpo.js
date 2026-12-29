@@ -63,5 +63,6 @@ export class Corpo extends Group {
         const s = tras ? -1 : 1, al = acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)), dir = atan2(tz, -ty), a1 = dir + s * al, by = -cos(a1) * l1, bz = sin(a1) * l1, a2 = atan2(tz - bz, -(ty - by)), r1 = atan2(B.p0.z, -B.p0.y), r2 = atan2(C.p0.z, -C.p0.y), wp = v.set(0, 1, 0).applyQuaternion(pai.getWorldQuaternion(q)).transformDirection(inv), gp = atan2(wp.z, wp.y);
         const R1 = -(a1 - r1), R2 = -(a2 - r2); A.rotation.x = R1 - gp; B.rotation.x = R2 - R1; C.rotation.x = -R2 + dobra * (1 + (tras ? .1 : .25)); A.updateMatrixWorld(true);
     }
-    desmontar() { this.removeFromParent(); this.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); }
+    /* o pelo e a crina (comum) servem a todos os cavalos e ficam; o couro e o pano deste vão embora */
+    desmontar() { this.removeFromParent(); this.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); for (const k in o.material) { const t = o.material[k]; if (t && t.isTexture && t !== comum.pelo && t !== comum.mecha) t.dispose(); } o.material.dispose(); }); }
 }

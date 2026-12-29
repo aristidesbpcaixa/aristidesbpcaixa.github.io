@@ -4,13 +4,14 @@ Ambientes isolados em three.js (WebGL + WebXR) para celular, PC (terceira pessoa
 
 ## Ideia do dono (29/12/2026, 09:09)
 - Acabou a ideia de cidade ou parque aberto: ficou pesado. **Um ambiente de cada vez.** Não trazer de volta.
-- A pessoa começa em casa, a base dela. Ao lado da porta há um mapa: escolhe o lugar e é levada para lá; só então o lugar carrega.
-- Em cada lugar há o mesmo mapa, para voltar para casa ou ir direto a outro.
+- A pessoa começa em casa, a base dela. **A porta abre o mapa** (29/12/2026, 10:30; antes ele ficava na parede): escolhe o lugar e é levada para lá; só então o lugar carrega.
+- Todo ambiente tem uma porta (sala) ou um portão (a céu aberto), que abre o mesmo mapa.
+- A casa é a base e tem de parecer uma casa de verdade: quarto, banheiro completo, mini cozinha, sala.
 - Cada jogo com o seu arquivo e as suas regras. Mexer em um não pode quebrar os outros. Montar um de cada vez.
 
 ## Pastas
-- `nucleo/`: o motor. `Viagem.js` troca o ambiente inteiro (escurece, limpa a memória, monta, clareia); `Mapa.js` é o mapa na parede; `destinos.js` é a lista dele; `Ambiente.js` é a classe mãe dos lugares (sala, cerca, piso, lampiões); `Ajustes.js` guarda atalhos e ajustes.
-- `ambientes/<id>/`: um lugar por pasta, com `ambiente.js` (cenário, chegada, mapa, limite, jogos) e os arquivos do jogo dele. `xadrez/` e `dama/` ficam no ambiente `tabuleiros/`.
+- `nucleo/`: o motor. `Viagem.js` troca o ambiente inteiro (escurece, limpa a memória, monta, clareia); `Porta.js` é a porta ou o portão de cada lugar, que abre o mapa (`Jogo.mapa`); `destinos.js` é a lista de lugares; `Ambiente.js` é a classe mãe dos lugares (sala, cerca, piso, lampiões); `Ajustes.js` guarda atalhos e ajustes.
+- `ambientes/<id>/`: um lugar por pasta, com `ambiente.js` (cenário, chegada, porta, limite, jogos) e os arquivos do jogo dele. `xadrez/` e `dama/` ficam no ambiente `tabuleiros/`.
 - `pecas/`: o que mais de um jogo usa (combate, tabuleiro).
 - `ferramentas/versao.py`: fecha a versão (página, importmap, `index.html` daqui e link na raiz). A página sai de `ferramentas/pagina.html`; não editar a página pronta.
 
@@ -26,7 +27,7 @@ Ambientes isolados em three.js (WebGL + WebXR) para celular, PC (terceira pessoa
 - MENU FIXO (regra do dono, 29/12/2026): celular e PC têm a mesma barra de ícones no alto à direita: Mapa, Amigos, Tela e Aparelho (abre a escolha Celular, PC ou VR); em jogo, Sair e Opções; em sala, Voz. Mudou em um, mudou no outro. Não há botão Menu; "Como jogar" fica no fim do Mapa.
 - Menu nos óculos: só na mão esquerda, palma para o rosto e pinça com o indicador, ou o botão ☰ do controle esquerdo (`Maos.botaoMenu`). B não abre; Y só se o navegador não informar o ☰.
 - Menu no VR: abre a 1 metro, preso ao cenário, e a pessoa move. Raio de escolher = o do próprio Quest (`h.mira`).
-- O mapa tem de aparecer para quem chega: até uns 58 graus para o lado.
+- A porta tem de aparecer para quem chega: até uns 58 graus para o lado.
 - Peso: sala fechada (`static fechado = true`) não desenha céu, grama nem árvore; preferir quando couber. No Quest o verniz dos materiais é desligado e a sombra é refeita quadro sim, quadro não. Conferir que a memória não cresce depois de várias viagens (`renderizador.info.memory`). O Menu mostra os quadros por segundo.
 - A céu aberto: dia de 10 minutos e noite de 5, pela hora do mundo, igual em todos os aparelhos.
 - Amigos: cada um pode estar num lugar diferente; só aparece quem está no mesmo, e o mapa mostra onde está cada um.

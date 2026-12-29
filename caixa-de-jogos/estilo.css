@@ -82,3 +82,6 @@ body:not(.vr) .abas{position:sticky;top:0;z-index:1;background:#1a2027;padding:8
 #viagem{position:fixed;inset:0;z-index:5;background:#000;color:#ffe2a0;display:grid;place-content:center;font-size:24px;font-weight:700;padding:24px;text-align:center}#viagem[hidden]{display:none}
 /* linha com desenho, no menu dos óculos */
 .opcao.com{display:grid;grid-template-columns:26px 1fr;column-gap:14px;align-items:center}.opcao.com .ico{grid-row:1/3;color:var(--ouro)}.opcao.com b,.opcao.com small{grid-column:2}
+
+/* o mapa: um cartão por lugar */
+.mapa{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-bottom:10px;grid-column:1/-1}.mapa .opcao{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;text-align:center;margin:0;padding:10px 6px;min-height:108px}.mapa i{font-style:normal;font-size:32px;line-height:1.15}.mapa b{font-size:16px}.mapa small{font-size:12.5px;line-height:1.25}.mapa .opcao:disabled{opacity:1;background:var(--ouro);color:#1c1406}#tela-vr .mapa{grid-template-columns:repeat(4,1fr);gap:6px}#tela-vr .mapa .opcao{min-height:122px;padding:8px 4px}#tela-vr .mapa b{font-size:17px}#tela-vr .mapa small{font-size:13px}#tela-vr .mapa .opcao:disabled{background:var(--ouro)}

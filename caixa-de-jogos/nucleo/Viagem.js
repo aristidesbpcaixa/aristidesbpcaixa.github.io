@@ -20,6 +20,6 @@ export class Viagem {
     async montar(id, falhas) {
         const J = this.jogo; this.id = id; J.limpar(); const A = (await import("cj/" + id + "/ambiente")).default; J.cenario.ajeitar(A); const a = this.agora = await J.colocar(A, { uid: "ambiente" });
         for (const [arquivo, x, z, giro = 0] of A.jogos) { const nome = arquivo.split("/").pop(); try { const C = (await import("cj/" + arquivo))[nome]; if (!C) throw new Error("falta a classe " + nome); J.amigos.carregou(await J.colocar(C, { x, z, giro })); } catch (e) { console.error("jogo " + arquivo + ":", e); falhas.push(nome); } await espera(0); }
-        J.mapaNaParede.por(...A.mapa); J.jogador.ir(new Vector3(A.chegada[0], 0, A.chegada[1]), A.chegada[2] || 0); J.jogador.inclina = -.12; J.marca = ""; try { J.renderizador.compile(J.cena, J.camera); } catch (e) { }
+        J.porta.por(...A.porta); J.jogador.ir(new Vector3(A.chegada[0], 0, A.chegada[1]), A.chegada[2] || 0); J.jogador.inclina = -.12; J.marca = ""; try { J.renderizador.compile(J.cena, J.camera); } catch (e) { }
     }
 }
