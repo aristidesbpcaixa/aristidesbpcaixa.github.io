@@ -10,7 +10,7 @@ const { PI, sin, cos, max, min, hypot } = Math, v = new Vector3(), w = new Vecto
 /* alvos: [x, z]; os de trás são mais altos e valem mais */
 const ALVOS = [[-2.1, -5.4], [0, -5.4], [2.1, -5.4], [-2.3, -8.8], [-.2, -8.8], [2, -8.8], [-2.2, -12.2], [.1, -12.2], [2.3, -12.2]], ALT = z => 1.25 + (z < -7 ? .3 : 0) + (z < -10 ? .35 : 0), RA = .36, ANEIS = [[.075, 10], [.15, 8], [.24, 6], [RA, 4]];
 export class Estande extends Partida {
-    static id = "estande"; static nome = "Estande de tiro"; static icone = "🎯"; static descricao = "Pegue armas para levar pelo parque e treine a mira nos alvos."; static cor = 0x4a5a3a; static area = { x0: -3.5, x1: 3.5, z0: -15.6, z1: 2.2 }; static limite = 1; static lugar = [0, .55]; static livre = true; static armado = true; static caixa = true; static mira = true; static telaVR = [-1.5, 1.35, .35]; static chegada = .01;
+    static id = "estande"; static nome = "Estande de tiro"; static icone = "🎯"; static descricao = "Pegue armas para levar pelo parque e treine a mira nos alvos."; static cor = 0x4a5a3a; static area = { x0: -3.5, x1: 3.5, z0: -15.6, z1: 2.2 }; static limite = 1; static lugar = [0, .55]; static livre = true; static armado = true; static mira = true; static telaVR = [-1.5, 1.35, .35]; static chegada = .01;
     static mini() { const g = new Group(), a = arma("pistola"), m = new Modelo(); a.scale.setScalar(3.4); a.rotation.y = PI / 2; a.position.set(.18, -.22, .16); for (const [i, r] of [.36, .27, .18, .08].entries()) m.peca(liso(i % 2 ? 0xe8e0cc : 0xa8322a), new CylinderGeometry(r, r, .03 + i * .004, 36).rotateX(PI / 2)); m.pronto(g); g.add(a); return g; }
     constructor(jogo) { super(jogo); this.pts = 0; this.recorde = 0; this.t = 0; this.marcas = 0; }
     async montar() {

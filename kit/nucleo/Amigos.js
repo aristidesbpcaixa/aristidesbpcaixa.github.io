@@ -4,12 +4,11 @@
    - A chave da sala é da pessoa e fica no aparelho. Convite: endereço com #sala=CHAVE.
    - O mapa é o do dono da sala: quem entra vê os jogos dele, e volta ao próprio mapa quando sai. Todos podem pôr e guardar jogos.
    - Recados (canal certo): "mapa" { l } · "por" { o } · "tira" { u } · "eu" { e } (aparência) · "b" { u, m } (do bloco u para o mesmo bloco no outro aparelho)
-     Lugar de cada um (canal veloz), 15 vezes por segundo: [1, x, y, z, rumo, velocidade, vr, cabeça x y z, giro x y z w, mão esquerda x y z, mão direita x y z, 2 = a cavalo, 1 = agachado]
-     "caixa" { l } (a caixa invocada: Caixa.js)
+     Lugar de cada um (canal veloz), 15 vezes por segundo: [1, x, y, z, rumo, velocidade, vr, cabeça x y z, giro x y z w, mão esquerda x y z, mão direita x y z, sentado]
    Tudo o que chega é conferido antes de usar.
    ===================================================================== */
 import { Vector3, Quaternion, Mesh, PlaneGeometry, MeshBasicMaterial, MathUtils } from "three";
-import { abrir, novoCodigo, limpar, valido, texto, MAX } from "kit/Rede"; import { conferir } from "kit/Aparencia"; import { Boneco, cavalgar, NA_SELA } from "kit/Boneco"; import { dobrar } from "kit/Jogador"; import { textura } from "kit/Modelar"; import { aoTocar } from "kit/Jogo";
+import { abrir, novoCodigo, limpar, valido, texto, MAX } from "kit/Rede"; import { conferir } from "kit/Aparencia"; import { Boneco, cavalgar, NA_SELA } from "kit/Boneco"; import { textura } from "kit/Modelar"; import { aoTocar } from "kit/Jogo";
 const GUARDA = "kitblocos_amigos", N = 21, v = new Vector3(), w = new Vector3(), q = new Quaternion(), num = (x, m) => Number.isFinite(x) && Math.abs(x) <= m;
 
 export class Amigos {
@@ -27,12 +26,12 @@ export class Amigos {
     }
     sair() { const r = this.rede; if (r) r.sair(); }
     async acabou() { this.rede = null; for (const id of [...this.pessoas.keys()]) this.foi({ id }); if (this.som) { this.som.getTracks().forEach(t => t.stop()); this.som = null; } const vis = this.visitante; this.visitante = false; this.mostrar(); if (vis && this.trocou) { this.trocou = false; this.limparMapa(); await this.jogo.lerSalvo(); this.jogo.aviso("Você voltou ao seu mapa."); } }
-    limparMapa() { const J = this.jogo; if (J.partida) J.partida.sair(); J.largar(); J.caixas.sumir(); for (const b of J.blocos.filter(b => !b.classe.fixo)) J.recolher(b, true); }
+    limparMapa() { const J = this.jogo; if (J.partida) J.partida.sair(); J.largar(); for (const b of J.blocos.filter(b => !b.classe.fixo)) J.recolher(b, true); }
     chegou(p) {
         const b = new Boneco(this.jogo), n = this.pessoas.size; b.visible = false; this.jogo.aparencia.vestir(b, this.jogo.aparencia.outro(n)).catch(e => console.warn("aparência:", e)); this.jogo.cena.add(b); const nome = new Mesh(new PlaneGeometry(.7, .14), new MeshBasicMaterial({ transparent: true, depthWrite: false, map: textura(640, 128, g => { g.fillStyle = "#12161bcc"; g.beginPath(); g.roundRect(4, 4, 632, 120, 40); g.fill(); g.fillStyle = "#fff6e0"; g.font = "bold 66px system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(p.nome, 320, 68, 590); }, true, false) })); nome.renderOrder = 4; this.jogo.cena.add(nome); this.pessoas.set(p.id, { par: p, b, n, nome, d: null, vel: 0, pos: new Vector3(), cab: new Vector3(0, 1.6, 0) });
-        this.jogo.aviso(p.nome + " entrou."); this.jogo.som.festa(); if (this.jogo.aparencia.eu) this.mandarEu(p.id); this.jogo.arsenal.contarPara(p.id); this.jogo.caixas.contar(false, p.id); if (!this.visitante) this.enviar({ t: "mapa", l: this.jogo.blocos.filter(b => !b.classe.fixo).map(b => this.dados(b)) }, p.id); this.mostrar();
+        this.jogo.aviso(p.nome + " entrou."); this.jogo.som.festa(); if (this.jogo.aparencia.eu) this.mandarEu(p.id); this.jogo.arsenal.contarPara(p.id); if (!this.visitante) this.enviar({ t: "mapa", l: this.jogo.blocos.filter(b => !b.classe.fixo).map(b => this.dados(b)) }, p.id); this.mostrar();
     }
-    foi(p) { const o = this.pessoas.get(p.id); if (!o) return; this.pessoas.delete(p.id); this.jogo.arsenal.largou(p.id); this.jogo.caixas.largou(p.id); o.b.vezVestir = -1; this.jogo.aparencia.despir(o.b, true); o.b.desmontar(); o.nome.removeFromParent(); o.nome.geometry.dispose(); o.nome.material.map.dispose(); o.nome.material.dispose(); if (o.audio) { o.audio.srcObject = null; o.audio.remove(); } for (const x of this.jogo.blocos) x.amigoSaiu(o.par); this.jogo.aviso(o.par.nome + " saiu."); this.mostrar(); }
+    foi(p) { const o = this.pessoas.get(p.id); if (!o) return; this.pessoas.delete(p.id); this.jogo.arsenal.largou(p.id); o.b.vezVestir = -1; this.jogo.aparencia.despir(o.b, true); o.b.desmontar(); o.nome.removeFromParent(); o.nome.geometry.dispose(); o.nome.material.map.dispose(); o.nome.material.dispose(); if (o.audio) { o.audio.srcObject = null; o.audio.remove(); } for (const x of this.jogo.blocos) x.amigoSaiu(o.par); this.jogo.aviso(o.par.nome + " saiu."); this.mostrar(); }
 
     /* ---------------- recados ---------------- */
     enviar(m, id) { if (this.rede) this.rede.enviar(m, id); }
@@ -48,7 +47,7 @@ export class Amigos {
     ouvir(p, m) { this.fila = (this.fila || Promise.resolve()).then(() => this.tratar(p, m)).catch(e => console.warn("amigos:", e)); }
     async tratar(p, m) {
         const J = this.jogo; if (m.t === "mapa" && p.dono && this.visitante && Array.isArray(m.l)) { this.limparMapa(); this.trocou = true; for (const o of m.l.slice(0, 30)) await this.por(o, false); J.aviso("Você está no mapa de " + p.nome + "."); this.mandarOi(); }
-        else if (m.t === "oi") { for (const x of J.blocos) x.amigoEntrou(p); } else if (m.t === "por") await this.por(m.o, true); else if (m.t === "tira") { const b = J.blocos.find(b => b.uid === m.u); if (b) J.recolher(b, true); } else if (m.t === "b") { const b = J.blocos.find(b => b.uid === m.u); if (b && m.m && typeof m.m === "object") b.receber(m.m, p.id); } else if (m.t === "arma" || m.t === "tiro") J.arsenal.ouvir(p.id, m); else if (m.t === "caixa") J.caixas.ouvir(p.id, m); else if (m.t === "eu") this.chegouEu(p, m).catch(e => console.warn("aparência:", e));
+        else if (m.t === "oi") { for (const x of J.blocos) x.amigoEntrou(p); } else if (m.t === "por") await this.por(m.o, true); else if (m.t === "tira") { const b = J.blocos.find(b => b.uid === m.u); if (b) J.recolher(b, true); } else if (m.t === "b") { const b = J.blocos.find(b => b.uid === m.u); if (b && m.m && typeof m.m === "object") b.receber(m.m, p.id); } else if (m.t === "arma" || m.t === "tiro") J.arsenal.ouvir(p.id, m); else if (m.t === "eu") this.chegouEu(p, m).catch(e => console.warn("aparência:", e));
     }
     /* mapa montado: quem está jogando conta como está a partida */
     mandarOi() { this.enviar({ t: "oi" }); }
@@ -56,15 +55,15 @@ export class Amigos {
     /* ---------------- corpos ---------------- */
     lugar(p, buf) { const o = this.pessoas.get(p.id); if (!o || buf.byteLength !== N * 4) return; const a = new Float32Array(buf); if (a[0] !== 1 || !a.every(x => num(x, 1000))) return; const antes = o.d; o.d = a; o.v = performance.now(); if (!antes) o.pos.set(a[1], a[2], a[3]); }
     meuLugar() {
-        const J = this.jogo, j = J.jogador, a = new Float32Array(N); a[0] = 1; a[1] = j.pos.x; a[2] = j.monta ? 0 : j.pos.y; a[3] = j.pos.z; a[4] = j.monta ? j.monta.a : J.emVR ? j.rumo + Math.PI : j.corpo.rotation.y; a[5] = J.emVR ? j.velVR || 0 : Math.hypot(j.vel.x, j.vel.z) + (j.passo || 0); a[6] = J.emVR ? 1 : 0; J.camera.getWorldPosition(v); J.camera.getWorldQuaternion(q); if (!J.emVR) v.copy(j.pos).setY(j.pos.y + 1.62 - .62 * j.ag); a.set([v.x, v.y, v.z, q.x, q.y, q.z, q.w], 7);
-        if (J.emVR) for (const h of J.maos.lista) a.set(h.ativa ? h.pinca.toArray() : [0, -9, 0], h.lado === "left" ? 14 : 17); a[20] = j.monta ? 2 : J.emVR ? v.y - j.pos.y < 1.15 ? 1 : 0 : j.agachado ? 1 : 0; return a;
+        const J = this.jogo, j = J.jogador, a = new Float32Array(N); a[0] = 1; a[1] = j.pos.x; a[2] = j.monta ? 0 : j.pos.y; a[3] = j.pos.z; a[4] = j.monta ? j.monta.a : J.emVR ? j.rumo + Math.PI : j.corpo.rotation.y; a[5] = J.emVR ? j.velVR || 0 : Math.hypot(j.vel.x, j.vel.z) + (j.passo || 0); a[6] = J.emVR ? 1 : 0; J.camera.getWorldPosition(v); J.camera.getWorldQuaternion(q); if (!J.emVR) v.copy(j.pos).setY(j.pos.y + 1.62); a.set([v.x, v.y, v.z, q.x, q.y, q.z, q.w], 7);
+        if (J.emVR) for (const h of J.maos.lista) a.set(h.ativa ? h.pinca.toArray() : [0, -9, 0], h.lado === "left" ? 14 : 17); a[20] = j.monta ? 2 : 0; return a;
     }
     /* cabeça do amigo, no mundo */
     cabeca(id) { const o = this.pessoas.get(id); return o && o.d ? o.cab : null; }
     animar(dt) {
         if (!this.rede) return; if (this.pessoas.size && (this.t += dt) > .066) { this.t = 0; this.rede.rapido(this.meuLugar().buffer); } const J = this.jogo; J.camera.getWorldPosition(w);
         for (const o of this.pessoas.values()) {
-            const a = o.d, b = o.b; b.visible = o.nome.visible = !!a && Math.hypot(o.pos.x - w.x, o.pos.z - w.z) > .42; if (!a) continue; const k = 1 - Math.exp(-dt * 12), vr = a[6] > .5; v.set(a[1], a[2], a[3]); if (v.distanceTo(o.pos) > 4) o.pos.copy(v); else o.pos.lerp(v, k); o.cab.set(a[7], a[8], a[9]).add(o.pos).sub(v); o.vel = MathUtils.lerp(o.vel, a[5], k); b.position.copy(o.pos); const mont = a[20] === 2; if (mont) { b.position.x += Math.sin(a[4]) * NA_SELA.z; b.position.z += Math.cos(a[4]) * NA_SELA.z; b.position.y += NA_SELA.y; } const g = a[4] - b.rotation.y; b.rotation.y += Math.atan2(Math.sin(g), Math.cos(g)) * k; b.animar(dt, mont ? 0 : o.vel); o.ag = (o.ag || 0) + ((a[20] === 1 ? 1 : 0) - (o.ag || 0)) * k; if (mont) cavalgar(b); else dobrar(b, o.ag);
+            const a = o.d, b = o.b; b.visible = o.nome.visible = !!a && Math.hypot(o.pos.x - w.x, o.pos.z - w.z) > .42; if (!a) continue; const k = 1 - Math.exp(-dt * 12), vr = a[6] > .5; v.set(a[1], a[2], a[3]); if (v.distanceTo(o.pos) > 4) o.pos.copy(v); else o.pos.lerp(v, k); o.cab.set(a[7], a[8], a[9]).add(o.pos).sub(v); o.vel = MathUtils.lerp(o.vel, a[5], k); b.position.copy(o.pos); const mont = a[20] === 2; if (mont) { b.position.x += Math.sin(a[4]) * NA_SELA.z; b.position.z += Math.cos(a[4]) * NA_SELA.z; b.position.y += NA_SELA.y; } const g = a[4] - b.rotation.y; b.rotation.y += Math.atan2(Math.sin(g), Math.cos(g)) * k; b.animar(dt, mont ? 0 : o.vel); if (mont) cavalgar(b);
             if (vr) for (const [l, i] of [["e", 14], ["d", 17]]) if (a[i + 1] > -5) b.alcancar(l, v.set(a[i], a[i + 1], a[i + 2])); if (!mont) J.arsenal.noAmigo(o.par.id, b, dt, vr && a[18] > -5 ? new Vector3(a[17], a[18], a[19]) : null); if (o.pose) o.pose(b, dt); o.nome.position.set(o.pos.x, o.pos.y + (mont ? 2.75 : 2.05), o.pos.z); o.nome.lookAt(w); if (o.audio) o.audio.volume = MathUtils.clamp(1.15 - w.distanceTo(o.pos) / 30, .15, 1);
         }
     }
