@@ -6,9 +6,9 @@ import datetime, json, re, sys
 from pathlib import Path
 R = Path(__file__).resolve().parent.parent
 # pasta -> prefixo do nome curto (vazio: abpvr/<caminho>)
-PASTAS = {'nucleo': '', 'pecas': '', 'blocos': '', 'comandos': '', 'armas': 'armas/', 'construcoes': 'construcoes/', 'parques': 'parques/'}
+PASTAS = {'nucleo': '', 'pecas': '', 'blocos': '', 'comandos': '', 'armas': 'armas/', 'construcoes': 'construcoes/', 'parques': 'parques/', 'roupas': 'roupas/'}
 # cada pasta só enxerga estas (e, em blocos/ e comandos/, a própria subpasta)
-PODE = {'nucleo': {'nucleo', 'pecas'}, 'pecas': {'nucleo', 'pecas'}, 'blocos': {'nucleo', 'pecas'}, 'comandos': {'nucleo', 'pecas', 'construcoes'}, 'armas': {'nucleo', 'pecas'}, 'construcoes': {'nucleo', 'pecas'}, 'parques': set()}
+PODE = {'nucleo': {'nucleo', 'pecas'}, 'pecas': {'nucleo', 'pecas'}, 'blocos': {'nucleo', 'pecas'}, 'comandos': {'nucleo', 'pecas', 'construcoes'}, 'armas': {'nucleo', 'pecas'}, 'construcoes': {'nucleo', 'pecas'}, 'parques': set(), 'roupas': {'nucleo', 'pecas'}}
 LIBERADO = {('nucleo/Parque.js', 'abpvr/construcoes/placa')}
 mapa, dono = {'three-base': './lib/tres.min.js', 'three': './nucleo/tres.js'}, {}
 for p, pre in PASTAS.items():

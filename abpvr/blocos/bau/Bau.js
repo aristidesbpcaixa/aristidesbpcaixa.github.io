@@ -7,8 +7,8 @@ import { Group, Mesh, MeshStandardMaterial, RoundedBoxGeometry, CylinderGeometry
 import { Bloco } from "abpvr/Bloco"; import { cubinho, aoTocar } from "abpvr/Jogo";
 
 export function madeira(cor, veio, n = 512) { const c = document.createElement("canvas"); c.width = c.height = n; const g = c.getContext("2d"); g.fillStyle = cor; g.fillRect(0, 0, n, n); let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 260; i++) { const y = r() * n, a = 1 + r() * 5, k = r() * 6; g.strokeStyle = veio; g.globalAlpha = .04 + r() * .16; g.lineWidth = .6 + r() * 2.2; g.beginPath(); for (let x = 0; x <= n; x += 16) g.lineTo(x, y + Math.sin(x / n * 6.283 + k) * a); g.stroke(); } g.globalAlpha = 1; const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 8; return t; }
-/* em fileiras de quatro, a de trás mais alta */
-const POR = 4, lugarMini = (i, n) => { const f = Math.floor(i / POR), nf = Math.min(POR, n - f * POR); return new Vector3((i % POR - (nf - 1) / 2) * .36, .86 + f * .36, .14 - f * .16); };
+/* em fileiras de seis, a de trás mais alta */
+const POR = 6, lugarMini = (i, n) => { const f = Math.floor(i / POR), nf = Math.min(POR, n - f * POR); return new Vector3((i % POR - (nf - 1) / 2) * .36, .86 + f * .36, .14 - f * .16); };
 const v = new Vector3();
 export class Bau extends Bloco {
     static id = "bau"; static nome = "Baú"; static icone = "🧰"; static fixo = true; static area = { x0: -.75, x1: .75, z0: -.45, z1: .45 };

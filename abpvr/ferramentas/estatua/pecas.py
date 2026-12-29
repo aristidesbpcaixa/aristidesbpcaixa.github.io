@@ -96,6 +96,14 @@ for s in 'hm':
             c=np.stack([np.interp(Q[:,1],[ank,J['LeftLeg'][1],xx],[J['LeftFoot'][0],J['LeftLeg'][0],J['LeftUpLeg'][0]])*np.sign(Q[:,0]),np.interp(Q[:,1],[ank,J['LeftLeg'][1],xx],[J['LeftFoot'][2],J['LeftLeg'][2],J['LeftUpLeg'][2]])],1); v=Q[:,[0,2]]-c; a=np.arctan2(v[:,0],v[:,1]); jo=np.exp(-((Q[:,1]-J['LeftLeg'][1])/.07)**2)+.9*np.exp(-((Q[:,1]-ank-.05)/.06)**2)+.5*np.exp(-((Q[:,1]-xx+.04)/.05)**2); o=np.sin(Q[:,1]*95+np.sin(a*2+fase[2])*2.2+fase[3]); u=v/(np.linalg.norm(v,axis=1,keepdims=True)+1e-6); k=(jo*(o*.5+.5)*.005*(Q[:,1]<xx)); return np.stack([u[:,0]*k,0*k,u[:,1]*k],1)
         return pano(Q,K,w,f,26,r)
     pecas['calca']=calca(ank-.035,.016 if s=='h' else .010); pecas['short']=calca(J['LeftLeg'][1]+(.045 if s=='h' else .17),.018)
+    # --- roupa de baixo, colada: calcao no homem, macaquinho sem alca na mulher
+    barra_b=J['LeftUpLeg'][1]-(.125 if s=='h' else .10)
+    if s=='h': topo_p,topo_n=np.array([0,cos,0]),np.array([0,1,0])
+    else:
+        a_,b_=np.array([0,.768*H,.12]),np.array([0,.733*H,-.06]); topo_p=a_; topo_n=np.cross([1,0,0],a_-b_); topo_n=topo_n/np.linalg.norm(topo_n)*np.sign(topo_n[1])
+    qb=lambda p:not ebraco(p) and nx(p)<.30
+    Q,K,w=molde([(topo_p,topo_n,qb),(np.array([0,barra_b,0]),np.array([0,1,0]),qb)],lambda p:qb(p) and p[1]>barra_b and (p-topo_p)@topo_n<0)
+    pecas['base']=pano(Q,K,w,lambda p:.003,6 if s=='h' else 12,None,.0025); R[s]['base']=(barra_b,topo_p,topo_n)
     # --- vestido: corpo da camiseta ate a cintura e a saia rodada
     cin=J['Spine'][1]+.045; cb=cin-.022; Q,K,w=molde([gola,(np.array([0,cb,0]),np.array([0,1,0]),lambda p:not ebraco(p) and nx(p)<.25)]+cort_br(.17),lambda p:(ebraco(p) and tb(p)<.17 and (p-g0)@ng<0) or (not ebraco(p) and tronco(p,cb)))
     a1=pano(Q,K,w,lambda p:.007,34,None,.004); hem=J['LeftLeg'][1]+.035; na=72; nr=26; ys=np.linspace(cin+.004,hem,nr); an=np.linspace(0,2*np.pi,na,endpoint=False); raio=np.zeros((nr,na)); cz=np.zeros(nr); corpo=~np.array([ebraco(p) for p in P])&(abs(P[:,0])<.3)
