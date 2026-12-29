@@ -36,3 +36,5 @@ SOFTWARE.
 8) modelos/estatua/ — corpos "Human Base Meshes" v1.1, do Blender Studio e da comunidade do Blender. CC0 1.0 (domínio público). https://www.blender.org/download/demo-files/ (cópia usada: https://github.com/V-Sekai-archive/datasource-mesh-human-base-mesh-1-1). Esqueleto, roupas, cabelos e sombras feitos por este projeto (ferramentas/estatua/).
 
 7) modelos/sons/ — sons de armas reais da "Free Firearm Sound Library", de Ben Jaszczak, com licença CC0 1.0 (domínio público), pela cópia https://github.com/buddingmonkey/FreeFirearmsSFXLibrary. Cortados e misturados por ferramentas/fazer_tiros.py.
+
+9) ia/voz/ — sintetizador de voz eSpeak-NG, licença GPL-3.0 (texto em ia/voz/COPYING), que vale para esta pasta. Origem e alterações em ia/voz/LEIA-ME.md.
