@@ -5,7 +5,7 @@
    na tela do celular aparece aqui sozinho. 1 pixel do HTML = 1 milímetro.
    Lugar: durante um jogo, fica ao lado, no ponto Classe.telaVR = [x, y, z] (medidas do bloco), sempre de frente para a pessoa; fora de jogo, aparece quando
    há algo para fazer perto. Botão B ou Y, ou a pinça com a palma esquerda para o rosto, chama o menu: ele abre a 1 metro (LONGE), na frente da pessoa, e fica PARADO ali.
-   Como as janelas do Quest, só acompanha o andar, o salto e o giro pedidos pelos gestos ou pela alavanca (rel = lugar em relação ao chão do jogador).
+   É presa ao CENÁRIO: se a pessoa anda, salta ou gira, a tela fica onde estava (presaAqui). O gesto com ela perto e à vista fecha; longe ou às costas, traz de volta para a frente.
    Mover: pinça na alça dourada, na moldura ou na barra de cima, de perto ou com o raio; esticar ou recolher o braço afasta ou aproxima. O botão − encolhe.
    Apontar e apertar (pinça ou gatilho), ou tocar com o dedo.
    ===================================================================== */
@@ -13,7 +13,7 @@ import { Group, Mesh, PlaneGeometry, BoxGeometry, CylinderGeometry, MeshBasicMat
 const gid = i => document.getElementById(i), LONGE = 1, ALCA = .12, L = 560, AMAX = 840, E = 2, v = new Vector3(), w = new Vector3(), q = new Quaternion(), GUARDA = "kitblocos_tela", PARTES = ["placar", "aviso", "painel", "lado"], LETRAS = ["1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
 
 export class Tela {
-    constructor(jogo) { this.jogo = jogo; this.sujo = true; this.t = 0; this.chamada = false; this.dono = null; this.dedo = new Map(); this.rel = null; try { this.lugares = JSON.parse(localStorage.getItem(GUARDA)) || {}; } catch (e) { this.lugares = {}; } }
+    constructor(jogo) { this.jogo = jogo; this.sujo = true; this.t = 0; this.chamada = false; this.dono = null; this.dedo = new Map(); this.presaAqui = false; try { this.lugares = JSON.parse(localStorage.getItem(GUARDA)) || {}; } catch (e) { this.lugares = {}; } }
     montar() {
         const c = this.c = document.createElement("canvas"); c.width = L * E; c.height = AMAX * E; this.g = c.getContext("2d"); const t = this.tx = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.generateMipmaps = false; t.minFilter = LinearFilter; t.anisotropy = 4;
         const r = this.raiz = new Group(), fer = new MeshStandardMaterial({ color: 0x23282e, metalness: .85, roughness: .38 }); this.folha = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: t, transparent: true, toneMapped: false })); this.folha.position.z = .009; this.moldura = new Mesh(new BoxGeometry(1, 1, .014), fer); this.haste = new Mesh(new CylinderGeometry(.011, .011, 1, 14), fer); this.pe = new Mesh(new CylinderGeometry(.13, .15, .018, 32), fer); for (const m of [this.moldura, this.haste, this.pe]) { m.castShadow = true; m.receiveShadow = true; } this.alca = new Mesh(new CylinderGeometry(.0085, .0085, ALCA * 2, 16).rotateZ(Math.PI / 2), new MeshBasicMaterial({ color: 0xc9962e, toneMapped: false })); r.add(this.folha, this.moldura, this.alca); r.visible = this.haste.visible = this.pe.visible = false; this.jogo.cena.add(r, this.haste, this.pe);
@@ -26,18 +26,20 @@ export class Tela {
     teclar(i) { if (this.escreve) this.escreve.classList.remove("escreve"); this.escreve = i; if (i) i.classList.add("escreve"); this.teclado.hidden = !i; }
     digitar(x) { const i = this.escreve; if (!i || !i.isConnected) return this.teclar(null); i.value = x === null ? i.value.slice(0, -1) : (i.value + x).slice(0, i.maxLength > 0 ? i.maxLength : 80); i.dispatchEvent(new Event("input", { bubbles: true })); }
     /* entrou ou saiu do VR */
-    ligar(sim) { if (sim) for (const c of this.casas) this.corpo.append(c.e); else { for (const c of this.casas.slice().reverse()) c.pai.insertBefore(c.e, c.antes && c.antes.parentNode === c.pai ? c.antes : null); this.teclar(null); } this.el.hidden = !sim; this.chamada = false; this.dono = this.rel = null; this.el.classList.remove("mini"); if (!sim) this.raiz.visible = this.haste.visible = this.pe.visible = false; this.sujo = true; }
+    ligar(sim) { if (sim) for (const c of this.casas) this.corpo.append(c.e); else { for (const c of this.casas.slice().reverse()) c.pai.insertBefore(c.e, c.antes && c.antes.parentNode === c.pai ? c.antes : null); this.teclar(null); } this.el.hidden = !sim; this.chamada = false; this.dono = null; this.presaAqui = false; this.el.classList.remove("mini"); if (!sim) this.raiz.visible = this.haste.visible = this.pe.visible = false; this.sujo = true; }
     get visivel() { return this.raiz.visible; }
-    alternar() { if (this.visivel && (this.chamada || this.jogo.painelAberto)) { this.chamada = false; this.jogo.painel(null); } else { this.chamada = true; this.dono = null; this.el.classList.remove("mini"); this.jogo.menu(); } this.jogo.som.clique(); }
+    /* perto (até 2,5 m) e na frente da pessoa? */
+    aVista() { const c = this.jogo.camera; c.getWorldPosition(v); w.copy(this.raiz.position).sub(v); if (w.length() > 2.5) return false; const r = this.jogo.jogador.rumo; return -w.x * Math.sin(r) - w.z * Math.cos(r) > 0; }
+    alternar() { if (this.visivel && (this.chamada || this.jogo.painelAberto) && this.aVista()) { this.chamada = false; this.jogo.painel(null); } else { this.chamada = true; this.dono = null; this.el.classList.remove("mini"); this.jogo.menu(); } this.jogo.som.clique(); }
 
     /* ---------------- lugar ---------------- */
     encarar() { this.jogo.camera.getWorldPosition(v); this.raiz.lookAt(v); }
     /* na frente da pessoa, um pouco para a esquerda e abaixo dos olhos */
-    porPerto(d = LONGE, lado = .5) { this.rel = null; const J = this.jogo; J.camera.getWorldPosition(v); const r = J.jogador.rumo + lado; this.raiz.position.set(v.x - Math.sin(r) * d, Math.max(.85, v.y - .32), v.z - Math.cos(r) * d); this.encarar(); this.foi = J.jogador.pos.clone(); }
+    porPerto(d = LONGE, lado = .5) { this.presaAqui = false; const J = this.jogo; J.camera.getWorldPosition(v); const r = J.jogador.rumo + lado; this.raiz.position.set(v.x - Math.sin(r) * d, Math.max(.85, v.y - .32), v.z - Math.cos(r) * d); this.encarar(); this.foi = J.jogador.pos.clone(); }
     /* chamada pela pessoa: a 1 metro, bem na frente, e parada */
     naFrente() { const J = this.jogo; J.camera.getWorldPosition(v); const r = J.jogador.rumo; this.raiz.position.set(v.x - Math.sin(r) * LONGE, Math.max(.8, v.y - .15), v.z - Math.cos(r) * LONGE); this.encarar(); this.prender(); }
-    prender() { const g = this.jogo.jogador.rig; q.copy(g.quaternion).invert(); this.rel = { p: this.raiz.position.clone().sub(g.position).applyQuaternion(q), q: q.clone().multiply(this.raiz.quaternion) }; }
-    noJogo(b) { this.rel = null; const C = b.classe, l = C.lugarVR || C.lugar || [0, 0], g = this.lugares[C.id], p = Array.isArray(g) && g.length === 3 && g.every(Number.isFinite) ? g : b.telaVR || C.telaVR || [l[0] - .74, 1.2 + (b.chao || 0), l[1] - .72]; const o = this.oposto(b); b.paraMundo(this.raiz.position.set(p[0] * o, p[1], p[2] * o), this.raiz.position); this.encarar(); }
+    prender() { this.presaAqui = true; }
+    noJogo(b) { this.presaAqui = false; const C = b.classe, l = C.lugarVR || C.lugar || [0, 0], g = this.lugares[C.id], p = Array.isArray(g) && g.length === 3 && g.every(Number.isFinite) ? g : b.telaVR || C.telaVR || [l[0] - .74, 1.2 + (b.chao || 0), l[1] - .72]; const o = this.oposto(b); b.paraMundo(this.raiz.position.set(p[0] * o, p[1], p[2] * o), this.raiz.position); this.encarar(); }
     /* quem se senta do outro lado da mesa vê a tela no mesmo lugar, só que espelhado */
     oposto(b) { return b.assento && Math.abs(b.assento()[2] || 0) > 2 ? -1 : 1; }
     animar(dt) {
@@ -45,12 +47,11 @@ export class Tela {
         if (dono !== this.dono && !this.arrasta) { const antes = this.dono; this.dono = dono; if (P && dono === P) { this.noJogo(P); this.espera = .25; } else if (dono === "chamada") this.naFrente(); else if (dono && !(antes && dono === "painel")) this.porPerto(); this.sujo = true; }
         /* logo depois de entrar no jogo a pessoa é levada para o lugar dela: vira a tela de novo para ela */
         if (this.espera > 0 && (this.espera -= dt) <= 0 && P) this.encarar(); if (this.chamada && !J.painelAberto) { this.chamada = false; }
-        if (this.rel && dono && dono !== P && !this.arrasta) { const g = J.jogador.rig; this.raiz.position.copy(this.rel.p).applyQuaternion(g.quaternion).add(g.position); this.raiz.quaternion.copy(g.quaternion).multiply(this.rel.q); }
-        if (dono && dono !== P && !this.rel && !this.arrasta && this.foi && J.jogador.pos.distanceTo(this.foi) > 1.5) this.porPerto();
+        if (dono && dono !== P && !this.presaAqui && !this.arrasta && this.foi && J.jogador.pos.distanceTo(this.foi) > 1.5) this.porPerto();
         const segue = dono && dono === P && P.telaAgora ? P.telaAgora(this.raiz.position) : null; this.presa = !!segue; this.raiz.scale.setScalar(segue || 1); if (segue) this.encarar(); this.alca.visible = !segue; this.alca.position.y = this.alcaY; this.alca.material.color.setHex(this.arrasta || J.maos.lista.some(h => h.alca) ? 0xffdf8a : 0xc9962e);
-        const vis = !!dono; this.raiz.visible = vis; this.haste.visible = this.pe.visible = vis && !segue && !this.rel && this.raiz.position.y > .4; if (!vis) return; const tit = gid("tv-titulo"), nome = P ? P.classe.nome : "Kit de Blocos"; if (tit.textContent !== nome) tit.textContent = nome; gid("tv-sair").hidden = !P && !J.mao; if (this.escreve && !this.escreve.isConnected) this.teclar(null);
+        const vis = !!dono; this.raiz.visible = vis; this.haste.visible = this.pe.visible = vis && !segue && !this.presaAqui && this.raiz.position.y > .4; if (!vis) return; const tit = gid("tv-titulo"), nome = P ? P.classe.nome : "Kit de Blocos"; if (tit.textContent !== nome) tit.textContent = nome; gid("tv-sair").hidden = !P && !J.mao; if (this.escreve && !this.escreve.isConnected) this.teclar(null);
         const vivo = document.querySelector("#tela-vr input[type=range]"); if (vivo && this.t > .5) this.sujo = true; if (this.sujo && this.t > .09) { this.sujo = false; this.t = 0; this.pintar(); }
-        const p = this.raiz.position, chao = J.piso(p), h = p.y - this.alt / 2000 - chao; if (h > .05 && !segue && !this.rel) { this.haste.position.set(p.x, chao + h / 2, p.z); this.haste.scale.y = h; this.pe.position.set(p.x, chao + .009, p.z); } else this.haste.visible = this.pe.visible = false;
+        const p = this.raiz.position, chao = J.piso(p), h = p.y - this.alt / 2000 - chao; if (h > .05 && !segue && !this.presaAqui) { this.haste.position.set(p.x, chao + h / 2, p.z); this.haste.scale.y = h; this.pe.position.set(p.x, chao + .009, p.z); } else this.haste.visible = this.pe.visible = false;
     }
 
     /* ---------------- desenhar o HTML ---------------- */

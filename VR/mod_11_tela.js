@@ -283,12 +283,12 @@
     /* Abre a LONGE metros, bem na frente da pessoa, e fica parada ali (pedido do dono, 28/12/2026: não pode abrir em cima de quem joga). */
     const LONGE = 1, BAIXO = -.12;
     /* ---- mover a telinha, como as janelas do Quest ----
-       Nunca segue a cabeça: fica onde abriu, ou onde foi deixada, e só acompanha o teleporte e o giro.
-       meu = lugar em relação ao chão do jogador (JM.rig). guardado = [direita, altura, frente] a partir da cabeça, só de quando a pessoa moveu, para a próxima entrada no VR. */
+       É presa ao CENÁRIO: fica onde abriu, ou onde foi deixada, mesmo que a pessoa ande, teleporte ou gire.
+       meu = { p, q, cen } lugar no cenário; ao trocar de cenário ela abre de novo na frente da pessoa. guardado = [direita, altura, frente] a partir da cabeça, só de quando a pessoa moveu, para a próxima entrada no VR. */
     const CHAVE = "salamagia_telinha", ALCA = [.12, .042];   /* meia largura da alça e distância dela até a borda */
     let levando = null, meu = null, guardado = null;
     try { const g = JSON.parse(localStorage.getItem(CHAVE)); if (Array.isArray(g) && g.length === 3 && g.every(Number.isFinite)) guardado = g; } catch (e) { }
-    const giroRig = () => qAxis(Y, JM.rig.yaw), paraRig = p => qRot(qInv(giroRig()), sub(p, JM.rig.p)), doRig = p => add(JM.rig.p, qRot(giroRig(), p)), ladoDe = f => [-f[2], 0, f[0]];
+    const ladoDe = f => [-f[2], 0, f[0]];
     const alcaY = () => (ehMini() ? (.5 - 506 / PH) * H : -H / 2 - .014) - ALCA[1];   /* 506 = base do botão "Abrir telinha" (tela.css) */
     const virada = (p, c) => { const n = norm(sub(c, p)); return qMul(qAxis(Y, Math.atan2(n[0], n[2])), qAxis(X, -Math.asin(clamp(n[1], -1, 1)))); };
     const dedos = h => h.dedo && h.pol ? mul(add(h.dedo, h.pol), .5) : h.dedo ? null : h.p;
@@ -312,24 +312,26 @@
     }
     /* deixa a telinha parada neste lugar e lembra dele para a próxima entrada no VR */
     function fixar(p, g) {
-        const c = JM.cabeca, v = sub(p, c.p); meu = { p: paraRig(p), q: qMul(qInv(giroRig()), g) };
+        const c = JM.cabeca, v = sub(p, c.p); meu = { p, q: g, cen: JM.cenario };
         guardado = [dot(v, ladoDe(c.fh)), v[1], dot(v, c.fh)]; try { localStorage.setItem(CHAVE, JSON.stringify(guardado)); } catch (e) { }
     }
     const esquecer = () => { if (levando) levando.h.leva = false; levando = meu = anc = null; };
     /* escondida, a telinha some de vez. Quem abre: o gesto do menu (mod_08), o botão B ou Y do controle ou o botão fixo de um jogo (mod_37). */
     const sumida = () => ehMini();
-    /* gesto do menu, botão B ou Y: abre a 1 metro na frente da pessoa, ou esconde. */
-    function alternar() { if (!JM.emVR) return; const abrir = ehMini(); if (abrir) { escolher(); umMetro(); } esconder(!abrir); mudou(); }   /* no meio de um jogo ela abre no Início, onde está o Sair */
+    /* perto (até 2,5 m) e na frente da pessoa? */
+    const aVista = () => { const c = JM.cabeca, v = sub(pos, c.p); return len(v) < 2.5 && dot(v, c.fh) > 0; };
+    /* gesto do menu, botão B ou Y: abre a 1 metro na frente da pessoa, ou esconde. Se ficou longe ou às costas, volta para a frente. */
+    function alternar() { if (!JM.emVR) return; const abrir = ehMini() || !aVista(); if (abrir) { escolher(); umMetro(); } esconder(!abrir); mudou(); }   /* no meio de um jogo ela abre no Início, onde está o Sair */
     /* aberta por um botão fixo: no mesmo lugar */
     function naFrente() { if (!JM.emVR || !JM.cabeca) return; umMetro(); esconder(false); mudou(); }
     /* com uma parede no caminho, fica antes dela */
     function umMetro() {
         esquecer(); const c = JM.cabeca; if (!c) return; let d = LONGE; while (d > .5 && JM.castelo.solido(c.p[0] + c.fh[0] * (d + .1), c.p[2] + c.fh[2] * (d + .1))) d -= .1;
-        const p = [c.p[0] + c.fh[0] * d, max(.7, c.p[1] + BAIXO), c.p[2] + c.fh[2] * d]; meu = { p: paraRig(p), q: qMul(qInv(giroRig()), virada(p, c.p)) };
+        const p = [c.p[0] + c.fh[0] * d, max(.7, c.p[1] + BAIXO), c.p[2] + c.fh[2] * d]; meu = { p, q: virada(p, c.p), cen: JM.cenario };
     }
     function lugarPadrao() { esquecer(); guardado = null; try { localStorage.removeItem(CHAVE); } catch (e) { } }
     /* o jogador passou por uma porta: a telinha vai junto, no mesmo lugar em relação a ele */
-    function cruzou(P, V, g) { const Q = qAxis(Y, g); pos = P(pos); q = qMul(Q, q); if (alvoP) alvoP = P(alvoP); alvoQ = qMul(Q, alvoQ); if (anc) anc = { p: P(anc.p), yaw: anc.yaw + g }; if (levando) levando.d = V(levando.d); }
+    function cruzou(P, V, g) { const Q = qAxis(Y, g); pos = P(pos); q = qMul(Q, q); if (alvoP) alvoP = P(alvoP); alvoQ = qMul(Q, alvoQ); if (meu) { meu.p = P(meu.p); meu.q = qMul(Q, meu.q); } if (levando) levando.d = V(levando.d); }
     function flutuar(dt) {
         if (!item) return; const v = !!(JM.emVR && JM.cabeca);
         if (!!JM.emVR !== estava) { estava = !!JM.emVR; tela.classList.toggle("emvr", estava); if (!estava) { fecharTeclado(); esquecer(); } mudou(); }
@@ -338,9 +340,9 @@
         if (levando && !maos.includes(levando.h)) largar();   /* a mão sumiu da vista: a telinha fica onde está */
         if (levando) { arrastar(); k = 1 - Math.exp(-dt * 28); }
         else {
-            if (!meu && !guardado) umMetro(); if (!meu) { const p = add(c.p, add(add(mul(ladoDe(c.fh), guardado[0]), [0, guardado[1], 0]), mul(c.fh, guardado[2]))); meu = { p: paraRig(p), q: qMul(qInv(giroRig()), virada(p, c.p)) }; }
-            alvoP = doRig(meu.p); alvoQ = qMul(giroRig(), meu.q); if (!anc || anc.yaw !== JM.rig.yaw || len(sub(anc.p, JM.rig.p)) > 1e-5) k = 1;   /* andou, girou ou teleportou: vai junto na hora */
-            anc = { p: JM.rig.p.slice(), yaw: JM.rig.yaw };
+            if (!meu && !guardado) umMetro(); if (!meu) { const p = add(c.p, add(add(mul(ladoDe(c.fh), guardado[0]), [0, guardado[1], 0]), mul(c.fh, guardado[2]))); meu = { p, q: virada(p, c.p), cen: JM.cenario }; }
+            if (meu.cen !== JM.cenario) umMetro(); alvoP = meu.p; alvoQ = meu.q; if (!anc) k = 1;
+            anc = true;
         }
         pos = pos.map((x, i) => x + (alvoP[i] - x) * k); q = qLerp(q, alvoQ, k); item.M = moldura.M = trs(pos, q);
         alca.M = trs(add(pos, qRot(q, [0, alcaY(), 0])), q); alca.hi = levando ? 1.2 : maos.some(h => h.alca) ? .6 : 0;
