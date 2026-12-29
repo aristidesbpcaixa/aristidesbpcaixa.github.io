@@ -31,6 +31,7 @@ Ambientes isolados em three.js (WebGL + WebXR) para celular, PC (terceira pessoa
 - Peso: sala fechada (`static fechado = true`) não desenha céu, grama nem árvore; preferir quando couber. No Quest o verniz dos materiais é desligado e a sombra é refeita quadro sim, quadro não. Conferir que a memória não cresce depois de várias viagens (`renderizador.info.memory`). O Menu mostra os quadros por segundo.
 - A céu aberto: dia de 10 minutos e noite de 5, pela hora do mundo, igual em todos os aparelhos.
 - Amigos: cada um pode estar num lugar diferente; só aparece quem está no mesmo, e o mapa mostra onde está cada um.
+- Cinema (pedido do dono, 29/12/2026): com amigos vale o jeito da Sala de Magia, em que UM aparelho abre o filme e transmite aos outros (`ambientes/cinema/juntos.js`). Não voltar ao jeito de cada um abrir o seu e acertar o ponto: travava. `Rede.cine(stream, altura, quem)`: a altura é a do vídeo de verdade, senão ele vai sem reduzir; só recebe quem está no cinema. Um passa por vez, com preferência do dono da sala; "Só para mim" desliga. Ao sair do cinema o filme pausa e na volta continua (`SESSAO`). `guardados.js`: arquivos guardados no aparelho, para escolher dentro do VR.
 - Todo jogo funciona no celular, no PC e no VR. Conferir o celular em 390x760 e 640x300.
 - Repositório público: nenhuma chave ou senha. Só modelos CC0 ou MIT, listados em `lib/LICENCAS.txt`. Nada com nome ou cara de jogo ou filme de outros.
 

@@ -9,7 +9,7 @@
    A chave da sala tem de 6 a 20 letras e números. Pode ser sorteada ou escolhida pelo dono.
    A chave abaixo é a "publishable", feita para ficar à vista no navegador. NUNCA pôr aqui a chave secreta (service_role).
    Uso: const r = abrir({ codigo, dono, nome, info(), aoEstado(t, erro), aoOla(info), aoEntrar(p), aoSair(p), aoMsg(p, obj), aoDado(p, buf), aoVoz(p, stream), aoFilme(p) })
-        r.enviar(obj, id?)   r.rapido(buf)   r.mic(stream|null)   r.cine(stream|null, altura)   r.expulsar(id)   r.sair()   r.pares (Map id -> { id, nome, dono, ligado })
+        r.enviar(obj, id?)   r.rapido(buf)   r.mic(stream|null)   r.cine(stream|null, altura, quem: Set de ids ou nada = todos)   r.expulsar(id)   r.sair()   r.pares (Map id -> { id, nome, dono, ligado })
    ===================================================================== */
 const URL_WS = "wss://ungbosqmxycchpcehpbo.supabase.co/realtime/v1/websocket", CHAVE = "sb_publishable_y4umwuILDR-I0KwyL2VKGw_JNjRotJH", MAX = 4;
 const ICE = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }];
@@ -20,7 +20,7 @@ const limpar = t => String(t || "").normalize("NFD").toUpperCase().replace(/[^A-
     facil = c => /^(.)\1+$/.test(c) || ["01234567890123456789", "98765432109876543210", "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "QWERTYUIOP"].some(s => s.includes(c)) || /^(SENHA|CHAVE|TESTE)\d{0,3}$/.test(c), texto = (t, n) => String(t == null ? "" : t).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n);
 
 export function abrir(o) {
-    const eu = sorte(12), topico = "realtime:cdj-" + o.codigo, pares = new Map(), barrados = new Set(); let ws = null, fim = false, ref = 0, entrei = false, dentro = !!o.dono, bate = 0, tenta = 0, chama = 0, faixa = null, espera = 0, fImg = null, fSom = null, altura = 720, aberta = 0;
+    const eu = sorte(12), topico = "realtime:cdj-" + o.codigo, pares = new Map(), barrados = new Set(); let ws = null, fim = false, ref = 0, entrei = false, dentro = !!o.dono, bate = 0, tenta = 0, chama = 0, faixa = null, espera = 0, fImg = null, fSom = null, altura = 720, plateia = null, aberta = 0;
     const estado = (t, erro) => { if (!fim) o.aoEstado(t, !!erro); }, cru = (evento, dados, top) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ topic: top || topico, event: evento, payload: dados, ref: String(++ref), join_ref: top ? null : "1" })); };
     const canal = m => { if (entrei) cru("broadcast", { type: "broadcast", event: "s", payload: Object.assign({ de: eu }, m) }); };
     const oi = () => canal({ t: "oi", nome: o.nome, dono: !!o.dono }), cheia = () => pares.size >= MAX - 1;
@@ -66,11 +66,11 @@ export function abrir(o) {
     }
     /* voz, imagem e som do cinema, nesta ordem; vale para quem já está e para quem chegar depois */
     async function trilhas(p) { const [a, b, c] = p.pc.getTransceivers().map(t => t.sender); p.voz = a; p.img = b; p.som = c; if (faixa) await a.replaceTrack(faixa); await filmar(p); }
-    async function filmar(p) { if (!p.img || !p.som) return; await p.img.replaceTrack(fImg); await p.som.replaceTrack(fSom); await ajustar(p); }
+    async function filmar(p) { if (!p.img || !p.som) return; const vai = !plateia || plateia.has(p.id); await p.img.replaceTrack(vai ? fImg : null); await p.som.replaceTrack(vai ? fSom : null); if (vai) await ajustar(p); }
     /* quanto mais gente, menos cada um recebe, para a internet de quem passa o filme aguentar */
     async function ajustar(p) {
         if (!fImg) return; const por = async (s, m) => { const q = s.getParameters(); if (!q.encodings || !q.encodings.length) return; Object.assign(q.encodings[0], m); await s.setParameters(q); };
-        try { await por(p.img, { maxBitrate: [2500000, 1500000, 1000000][Math.min(2, Math.max(0, pares.size - 1))], maxFramerate: 30, scaleResolutionDownBy: Math.max(1, altura / 720) }); if (fSom) await por(p.som, { maxBitrate: 128000 }); } catch (e) { console.warn("filme:", e.message); }
+        try { await por(p.img, { maxBitrate: [2500000, 1500000, 1000000][Math.min(2, Math.max(0, (plateia ? plateia.size : pares.size) - 1))], maxFramerate: 30, scaleResolutionDownBy: Math.max(1, altura / 720) }); if (fSom) await por(p.som, { maxBitrate: 128000 }); } catch (e) { console.warn("filme:", e.message); }
     }
     /* o som do cinema (terceira trilha) vai em estéreo */
     const estereo = t => t.split(/(?=^m=)/m).map((s, i) => i === 3 ? s.replace(/useinbandfec=1/g, "useinbandfec=1;stereo=1;sprop-stereo=1;maxaveragebitrate=128000") : s).join("");
@@ -92,7 +92,7 @@ export function abrir(o) {
         eu, pares, enviar, sair: acabou, get fim() { return fim; },
         rapido(b) { for (const p of pares.values()) if (p.ligado && p.veloz.readyState === "open" && p.veloz.bufferedAmount < 20000) try { p.veloz.send(b); } catch (e) { } },
         mic(s) { faixa = s ? s.getAudioTracks()[0] || null : null; for (const p of pares.values()) if (p.voz) p.voz.replaceTrack(faixa).catch(e => console.warn(e)); },
-        cine(s, alt) { fImg = s ? s.getVideoTracks()[0] || null : null; fSom = s ? s.getAudioTracks()[0] || null : null; altura = alt || 720; for (const p of pares.values()) filmar(p).catch(e => console.warn("filme:", e)); },
+        cine(s, alt, quem) { plateia = quem || null; fImg = s ? s.getVideoTracks()[0] || null : null; fSom = s ? s.getAudioTracks()[0] || null : null; altura = alt || 720; for (const p of pares.values()) filmar(p).catch(e => console.warn("filme:", e)); },
         expulsar(id) { if (!o.dono) return; barrados.add(id); canal({ t: "fora", para: id }); const p = pares.get(id); if (!p) return; enviar({ t: "fora" }, id); setTimeout(() => tirar(p), 400); }
     };
 }
