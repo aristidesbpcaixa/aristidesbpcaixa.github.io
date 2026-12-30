@@ -28,7 +28,7 @@ export function acharPontos(malhas) {
     const P = espalhar(malhas), n = P.length / 3, FT = new Fatias(malhas); let H = 0, larg = 0, z0 = 9, z1 = -9; for (let i = 0; i < n; i++) { H = Math.max(H, P[i * 3 + 1]); z0 = Math.min(z0, P[i * 3 + 2]); z1 = Math.max(z1, P[i * 3 + 2]); }
     let base = 0, canela = 0, todo = 0; for (let i = 0; i < n; i++) { const x = Math.abs(P[i * 3]), y = P[i * 3 + 1] / H; todo = Math.max(todo, x); if (y > .28) larg = Math.max(larg, x); if (y < .04) base = Math.max(base, x); else if (y > .08 && y < .25) canela = Math.max(canela, x); }
     if (base > H * .2 && base > canela * 1.5) throw new Error("Tem uma base embaixo dos pés dele. Esconda ou recorte a base e tente de novo.");
-    if (H < todo * .8 || H < (z1 - z0) * .9) throw new Error("O personagem parece deitado. Na aba Tamanho, toque em Levantar e tente de novo.");
+    if (H < todo * .8 || H < (z1 - z0) * .9) throw new Error("O personagem parece deitado. Na aba Tamanho, toque em Pôr em pé ou gire com as setas, e tente de novo.");
     /* fatias de baixo para cima; em cada uma, [|x|, z] */ const NF = 200, fat = Array.from({ length: NF + 1 }, () => []); for (let i = 0; i < n; i++) fat[Math.max(0, Math.min(NF, Math.floor(P[i * 3 + 1] / H * NF)))].push([Math.abs(P[i * 3]), P[i * 3 + 2]]);
     const corte = (y, e = .01) => { const l = []; for (let f = Math.max(0, Math.round((y / H - e) * NF)); f <= Math.min(NF, Math.round((y / H + e) * NF)); f++) for (const q of fat[f]) l.push(q); return l; }, meioZ = l => { let a = 9, b = -9; for (const [, z] of l) { a = Math.min(a, z); b = Math.max(b, z); } return a > b ? (z0 + z1) / 2 : (a + b) / 2; };
     /* meia largura do tronco nesta altura */ const meia = y => separar(FT.em(y), H, 0, y).meia;
@@ -46,6 +46,7 @@ export function acharPontos(malhas) {
     return { H, vir, caido, pescoco: [0, pes - H * .008, zc], quadril: [0, coxa[1] + H * .02, coxa[2]], ombro: [ox, omb, noBraco(.08)[2]], cotovelo: noBraco(.42), punho: noBraco(.76), mao, coxa, joelho, tornozelo, ponta };
 }
 const mistura = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), outro = p => [-p[0], p[1], p[2]];
+/* os pontos da superfície, sem procurar as juntas */ export { espalhar };
 export function ossosDe(o) {
     const l = [], por = (n, p, pai) => l.push({ n, p: p.slice(), pai }) - 1, q = por("Hips", o.quadril, -1), s = por("Spine", mistura(o.quadril, o.pescoco, .24), q), s2 = por("Spine2", mistura(o.quadril, o.pescoco, .58), s), pe = por("Neck", o.pescoco, s2); por("Head", mistura(o.pescoco, [0, o.H, o.pescoco[2]], .16), pe);
     for (const [n, f] of [["Left", x => x], ["Right", outro]]) { const c = por(n + "Shoulder", f([o.ombro[0] * .2, o.ombro[1], o.ombro[2]]), s2), a = por(n + "Arm", f(o.ombro), c), b = por(n + "ForeArm", f(o.cotovelo), a); por(n + "Hand", f(o.punho), b); const u = por(n + "UpLeg", f(o.coxa), q), g = por(n + "Leg", f(o.joelho), u), t = por(n + "Foot", f(o.tornozelo), g); por(n + "ToeBase", f([o.tornozelo[0] + (o.ponta[0] - o.tornozelo[0]) * .65, o.ponta[1] + o.H * .008, o.tornozelo[2] + (o.ponta[2] - o.tornozelo[2]) * .65]), t); } return l;

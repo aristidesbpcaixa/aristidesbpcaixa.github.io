@@ -25,8 +25,8 @@ export class AbaIa {
     /* ---------------- Fontes ---------------- */
     /* guarda o personagem aberto: a ficha e a foto para a IA ler, e o arquivo para abrir de novo */
     async salvar() {
-        try { const m = await this.carregar(); if (!m.aberta()) { this.ir(); this.espera = true; return this.aviso("Digite a senha da IA. Depois disso eu guardo sozinho."); } this.aviso("Guardando nas Fontes…"); await new Promise(r => setTimeout(r, 60)); const foto = this.retrato(), texto = this.fichaAgora(), { blob, nome } = await this.arquivo(); await m.guardarModelo(nome, "FICHA DO PERSONAGEM 3D " + nome + "\n" + texto, foto, blob); this.aviso("Guardado nas Fontes: " + nome); }
-        catch (e) { console.warn("fontes:", e); this.aviso("Não deu para guardar: " + (e.message || e), true); }
+        try { const m = await this.carregar(); if (!m.aberta()) { this.ir(); this.espera = true; this.aviso("Digite a senha da IA. Depois disso eu guardo sozinho."); return false; } this.aviso("Guardando nas Fontes…"); await new Promise(r => setTimeout(r, 60)); const foto = this.retrato(), texto = this.fichaAgora(), { blob, nome } = await this.arquivo(); await m.guardarModelo(nome, "FICHA DO PERSONAGEM 3D " + nome + "\n" + texto, foto, blob); this.aviso("Guardado nas Fontes: " + nome); return true; }
+        catch (e) { console.warn("fontes:", e); this.aviso("Não deu para guardar: " + (e.message || e), true); return false; }
     }
     /* frente e costas numa foto só */
     retrato(imp = this.fora()) {
@@ -40,7 +40,7 @@ export class AbaIa {
     /* o botão do topo: abre a IA de qualquer lugar e, de novo, volta para onde estava */
     trocar() { const n = this.fora(); if (!this.on) { if (!n) this.antes = this.criador.aba; return this.ir(); } if (n) { n.ir(n.antesIa || "partes"); n.ctx.redesenhar(); } else this.criador.ir(this.antes && this.antes !== "ia" ? this.antes : "corpo"); }
     /* o que a IA fica sabendo. Nada que identifique a pessoa */
-    contexto() { const n = this.fora(); return n ? "Está aberto um personagem IMPORTADO (não é o do criador). Esta é a ficha dele agora:\n" + ficha(n) + "\nAbas dele: Partes (esconder e pintar), Modelar (spray, puxar, encher, afinar, mesclar, recortar, agrupar), Tamanho, Roupas, Movimento, Arquivo e IA. No topo: Desfazer, Importar, Novo, Exportar (baixa o GLB ou guarda nas Fontes) e IA." : this.fichaAgora(); }
+    contexto() { const n = this.fora(); return n ? "Está aberto um personagem IMPORTADO (não é o do criador). Esta é a ficha dele agora:\n" + ficha(n) + "\nAbas dele: Partes (esconder e pintar), Modelar (spray, puxar, encher, afinar, mesclar, recortar, agrupar), Tamanho (altura, largura e girar na plataforma), Roupas, Movimento, Arquivo e IA. No topo: Desfazer, Importar, Novo, Exportar (baixa o GLB ou guarda nas Fontes) e IA." : this.fichaAgora(); }
     fichaAgora() {
         const n = this.fora(); if (n) return ficha(n); const o = this.criador.o, nome = (l, k) => l[k] && (Array.isArray(l[k]) ? l[k][0] : l[k]), maq = Object.values(MAQUIAGEM).flatMap(g => Object.entries(g)).filter(([k]) => o.maq[k] !== SEM_MAQUIAGEM[k]).map(([k, [t, op]]) => t + ": " + op[o.maq[k]]), R = Object.values(o.roupas);
         return ["Personagem agora: " + (o.sexo === "h" ? "homem" : "mulher") + ", cabelo " + nome(CABELOS_NOVOS, o.cabelo) + " cor " + nomeCor(o.cor.cabelo) + (o.sexo === "h" ? ", barba: " + nome(BARBAS_NOVAS, o.barba) : "") + ", corpo cor " + nomeCor(o.cor.corpo) + (maq.length ? ", " + maq.join(", ") : "") + ". Veste: " + (R.map(r => MOLDES_ROUPA[r.base][0] + " " + nomeCor(r.cor)).join(", ") || "nada por cima") + ".",
@@ -50,7 +50,7 @@ export class AbaIa {
     }
     /* ---------------- o que ela cria ---------------- */
     de(t) { const n = this.fora(); let c = this.l.get(t); if (!c || !c.feita && c.imp !== n) { c = { t, imp: n, lugar: c && c.lugar }; try { const o = lerJson(t); c.r = n ? conferirFora(o) : this.doCriador(o); } catch (e) { c.erro = e.message; } this.l.set(t, c); } return c; }
-    doCriador(o) { if (o && o.fazer === "esqueleto") throw new Error("O personagem do criador já tem esqueleto."); if (o && o.fazer === "ajustar") throw new Error("Este ajuste é para personagem importado."); return comum(o) || conferirReceita(o); }
+    doCriador(o) { if (o && o.fazer === "esqueleto") throw new Error("O personagem do criador já tem esqueleto."); if (o && ["ajustar", "girar"].includes(o.fazer)) throw new Error("Este ajuste é para personagem importado."); return comum(o) || conferirReceita(o); }
     criou(t) { const v = this.l.get(t); if (v && v.imp !== this.fora()) this.l.delete(t); const c = this.de(t); if (c.r) this.faz(c, () => this.usar(c)); }
     faz(c, f) { c.ocupado = true; this.cartoes(); this.fila = this.fila.then(async () => { await new Promise(r => setTimeout(r, 30)); try { await f(); c.erro = ""; } catch (e) { console.warn("criação:", e); c.erro = e.message || "Não deu para montar."; } c.ocupado = false; this.cartoes(); }); return this.fila; }
     async usar(c) {
@@ -64,7 +64,7 @@ export class AbaIa {
         return C.mudar(r.fazer === "roupa" ? { roupas: vestir(C.o.roupas, r) } : (({ ligado, veste, pano, ...v }) => v)(pessoaDe(r, C.o)), false);
     }
     async voltar(c) { this.agora = null; await c.hist.desfazer(); if (c.imp && c.imp === this.fora() && !this.on) c.imp.ctx.redesenhar(); }
-    ver(c) { const k = { roupa: "roupas", tirar_roupa: "roupas", movimento: "movimento", tirar_movimento: "movimento", esqueleto: "movimento", ajustar: "partes" }[c.r.fazer]; if (c.imp) { c.imp.ir(k); c.imp.ctx.redesenhar(); } else this.criador.ir(k || "corpo"); }
+    ver(c) { const k = { roupa: "roupas", tirar_roupa: "roupas", movimento: "movimento", tirar_movimento: "movimento", esqueleto: "movimento", ajustar: "partes", girar: "tamanho" }[c.r.fazer]; if (c.imp) { c.imp.ir(k); c.imp.ctx.redesenhar(); } else this.criador.ir(k || "corpo"); }
     cartao(t, lugar) { this.de(t).lugar = lugar; this.desenhaCartao(this.de(t)); }
     cartoes() { for (const t of [...this.l.keys()]) this.desenhaCartao(this.de(t)); }
     desenhaCartao(c) {

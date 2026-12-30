@@ -50,3 +50,5 @@ input[type=text]{width:100%;min-height:46px;font:16px system-ui,sans-serif;color
 
 @media(max-width:400px){#barra button{font-size:10px;letter-spacing:-.35px}#barra{gap:0}}
 #barra #ia-ja{color:var(--ouro)}#barra #ia-ja[aria-pressed=true]{color:#1c1406;background:var(--ouro)}
+
+.linha.giro{flex-wrap:nowrap}.linha.giro button{flex:1 1 auto;min-width:0;padding:0 6px;font-size:14px;white-space:nowrap}

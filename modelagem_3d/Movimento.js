@@ -5,14 +5,9 @@
    Como: cada osso é reconhecido pelo nome (KayKit, Mixamo, Unreal, Rocketbox e parecidos). O que se copia é quanto cada osso girou desde a pose de descanso; braços e pernas são antes postos na mesma direção,
    porque um descansa com os braços abertos e o outro com eles caídos. O quadril anda na proporção das pernas. Dedos ficam como no "parado".
    ===================================================================== */
-import { AnimationClip, AnimationMixer, MathUtils, Matrix4, Quaternion, QuaternionKeyframeTrack, Vector3, VectorKeyframeTrack } from "three";
-const FPS = 30, PRECISA = ["Bip01", "Bip01_L_Thigh", "Bip01_R_Thigh", "Bip01_L_Calf", "Bip01_R_Calf", "Bip01_L_UpperArm", "Bip01_R_UpperArm", "Bip01_L_Forearm", "Bip01_R_Forearm"];
-/* nosso osso: [como reconhecer, osso seguinte, que dá a direção] */
-const MEIO = { Bip01: [/^(hips?|pelvis|bip01|quadril)$/, "Bip01_Spine"], Bip01_Spine: [/^(spine|spine0?1|spine1|abdomen|torso)$/, "Bip01_Spine2"], Bip01_Spine2: [/^(chest|upperchest|spine0?3|spine2|spine3|thorax)$/, "Bip01_Neck"], Bip01_Neck: [/^neck(0?1)?$/, "Bip01_Head"], Bip01_Head: [/^head$/] };
-const PAR = { Clavicle: [/^(clavicle|shoulder|collar)$/, "UpperArm"], UpperArm: [/^(upperarm|uparm|arm)$/, "Forearm"], Forearm: [/^(lowerarm|forearm|loarm)$/, "Hand"], Hand: [/^(hand|wrist)$/, "Finger2"], Thigh: [/^(upperleg|thigh|upleg)$/, "Calf"], Calf: [/^(lowerleg|calf|leg|shin)$/, "Foot"], Foot: [/^(foot|ankle)$/, "Toe0"], Toe0: [/^(toes?|toebase|ball|toe0)$/] };
-/* tira o prefixo, o lado e a pontuação: "mixamorig:LeftForeArm" -> [forearm, L] */
-function limpar(n) { let s = n.replace(/^.*[:|]/, "").replace(/^mixamorig\d*/i, "").replace(/^(bip0?0?1|def|org|cc_base|b)[ _-](?=.)/i, ""); let lado = ""; for (const [re, l] of [[/^left|left$/i, "L"], [/^right|right$/i, "R"], [/[ _.-]l(?=$|[ _.-])/i, "L"], [/[ _.-]r(?=$|[ _.-])/i, "R"], [/^l[ _.-]/i, "L"], [/^r[ _.-]/i, "R"], [/^l(?=[A-Z])/, "L"], [/^r(?=[A-Z])/, "R"], [/(?:arm|leg|hand|foot|toes?|wrist|slot)(l)$/, "L"], [/(?:arm|leg|hand|foot|toes?|wrist|slot)(r)$/, "R"]]) if (re.test(s)) { lado = l; s = /\(l\)|\(r\)/.test(re.source) ? s.slice(0, -1) : s.replace(re, ""); break; } return [s.toLowerCase().replace(/[^a-z0-9]/g, ""), lado]; }
-export function reconhecer(ossos) { const m = new Map(), por = (nosso, o) => { /* FBX com duas peles repete o osso dentro dele mesmo: vale o de fora */ const v = m.get(nosso); let q = v && v.parent; while (q && q !== o) q = q.parent; if (!v || q) m.set(nosso, o); }; for (const o of ossos) { if (/ik|control|roll|twist|slot|pole|target/i.test(o.name)) continue; const [n, l] = limpar(o.name); if (!l) { for (const k in MEIO) if (MEIO[k][0].test(n)) por(k, o); } else for (const k in PAR) if (PAR[k][0].test(n)) por("Bip01_" + l + "_" + k, o); } return m; }
+import { MEIO, PAR, PRECISA, completo, reconhecer } from "modelagem/ossos"; import { AnimationClip, AnimationMixer, MathUtils, Matrix4, Quaternion, QuaternionKeyframeTrack, Vector3, VectorKeyframeTrack } from "three";
+const FPS = 30;
+export { reconhecer };
 const mundo = m => { const p = new Vector3(), q = new Quaternion(); m.decompose(p, q, new Vector3()); return { p, q }; };
 
 export async function abrirFonte(lista) {
@@ -34,7 +29,7 @@ export function alvoDoCorpo(corpo, parado) {
 }
 /* m = Modelavel (personagem de fora já preparado) */
 export function alvoDe(m) {
-    const acha = reconhecer(m.S.bones); for (const k of PRECISA) if (!acha.has(k)) return null; const quadril = acha.get("Bip01"), chave = new Map([...acha].map(([k, o]) => [o, k])), N = new Map(), ordem = [], fim = m.imp.raiz.matrixWorld.clone().invert(), k = m.imp.k, medida = o => { const M = fim.clone().multiply(o.matrixWorld); M.elements.forEach((v, i) => { if (i % 4 < 3) M.elements[i] = v * k; }); return M; };
+    const acha = m.mapa(); if (!completo(acha)) return null; const quadril = acha.get("Bip01"), chave = new Map([...acha].map(([k, o]) => [o, k])), N = new Map(), ordem = [], fim = m.imp.raiz.matrixWorld.clone().invert(), k = m.imp.k, medida = o => { const M = fim.clone().multiply(o.matrixWorld); M.elements.forEach((v, i) => { if (i % 4 < 3) M.elements[i] = v * k; }); return M; };
     m.descansar(); fim.copy(m.imp.raiz.matrixWorld).invert(); let n = 0; const anda = (o, pai) => { if (o.isMesh) return; const c = chave.get(o) || "~" + n++; N.set(c, { ...mundo(medida(o)), pai, o }); ordem.push(c); for (const f of o.children) anda(f, c); }; anda(quadril, null); for (const c of PRECISA) if (!N.has(c)) return null;
     const P = medida(quadril.parent), volta = P.clone().invert(), t = m.imp.t; return completar({ N, ordem, t: t / 1.75, /* cabeçudo: os braços já descansam abertos */ largo: N.has("Bip01_Head") && N.get("Bip01_Head").p.y < t * .72, giro: mundo(P).q, nome: k => N.get(k).o.name, mais: [], solta: (p, l, i) => p.clone().applyMatrix4(volta).toArray(l, i) });
 }

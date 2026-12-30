@@ -5,7 +5,7 @@
    Todas as partes passam para um esqueleto só e para o mesmo espaço (metros, na pose em que a malha foi feita): aí o ponto do arquivo é o ponto da tela. Peça solta (espada, capacete) fica presa ao osso em que estava.
    Faz para as Ferramentas o papel de "corpo" (modelo, partes, malhas, quieto) e de "criador" (o, refazer, mudar, desenhar). As mudanças ficam só na memória, até exportar.
    ===================================================================== */
-import { Bone, BufferAttribute, DoubleSide, Matrix4, MeshStandardMaterial, Object3D, Quaternion, Skeleton, SkinnedMesh, Vector3 } from "three"; import { Edicao } from "modelagem/Edicao"; import { Ferramentas } from "modelagem/Ferramentas"; import { geometria } from "modelagem/malha"; import { comPlano, soldar } from "modelagem/plano"; import { cobrir } from "modelagem/tinta"; import { fundir } from "modelagem/fundir"; import { acharPontos, ossosDe, pesar } from "modelagem/esqueleto"; import { alvoDe, reconhecer } from "modelagem/Movimento"; import { CORTE, MOLDES_ROUPA } from "modelagem/moldes"; import { vestirPorCima } from "modelagem/porcima"; import { pintarTecido } from "modelagem/tecido";
+import { Bone, BufferAttribute, DoubleSide, Matrix4, MeshStandardMaterial, Object3D, Quaternion, Skeleton, SkinnedMesh, Vector3 } from "three"; import { Edicao } from "modelagem/Edicao"; import { Ferramentas } from "modelagem/Ferramentas"; import { geometria } from "modelagem/malha"; import { comPlano, soldar } from "modelagem/plano"; import { cobrir } from "modelagem/tinta"; import { fundir } from "modelagem/fundir"; import { acharPontos, ossosDe, pesar } from "modelagem/esqueleto"; import { alvoDe } from "modelagem/Movimento"; import { completo, pelaForma, reconhecer } from "modelagem/ossos"; import { CORTE, MOLDES_ROUPA } from "modelagem/moldes"; import { vestirPorCima } from "modelagem/porcima"; import { pintarTecido } from "modelagem/tecido";
 const UM = new Matrix4(), SOLTA = /cape|capa|cloak|hair|cabelo|hat|helmet|capacete|sword|espada|shield|escudo|weapon|arma|axe|machado|wing|asa|bow|arrow|bag|mochila/i;
 /* leva os ossos para a pose em que as malhas foram feitas. Um arquivo pode ter vários esqueletos com ossos em comum (FBX do Mixamo): o primeiro manda, os outros se encaixam nele pelo osso que já está no lugar */
 function poseDeOrigem(lista) {
@@ -40,6 +40,14 @@ export class Modelavel {
     montar(t) { const k = this.conta = (this.conta || 0) + 1, x = new SkinnedMesh(this.geo(t.m), t.mat); x.name = t.p.o ? t.p.o.name : t.titulo; x.visible = t.veio; x.frustumCulled = false; x.castShadow = x.receiveShadow = true; this.imp.cena.add(x); x.bind(this.S, UM); t.p.o = x; t.p.m = [t.mat]; t.nome = "peca_" + k; t.chave = "fora:" + k; t.malhas = [x]; t.forma = m => m.p.slice(); t.troca = m => { x.geometry.dispose(); x.geometry = this.geo(m); this.veste(t, m); }; }
     /* ---------------- esqueleto ---------------- */
     get alvo() { return alvoDe(this); }
+    /* qual osso dele é qual: pelo nome e, se o nome não diz nada, pelo lugar em relação ao corpo */
+    mapa() {
+        if (this.jaMapa && this.jaMapa.S === this.S) return this.jaMapa.m; const B = this.S.bones, todos = new Set(B); for (const b of B) for (let q = b.parent; q && q !== this.imp.cena; q = q.parent) if (!q.isMesh) todos.add(q); let m = reconhecer(B); if (!completo(m)) m = reconhecer([...todos]);
+        if (!completo(m) && B.length >= 12) try { const L = new Map(B.map((b, i) => [b, new Vector3().setFromMatrixPosition(this.S.boneInverses[i].clone().invert()).toArray()])), f = pelaForma(B, o => L.get(o), this.pts || acharPontos(this.corpos().map(t => t.m))); if (completo(f)) { m = f; this.porForma = true; } } catch (e) { console.info("ossos pela forma:", e.message); }
+        this.jaMapa = { S: this.S, m }; return m;
+    }
+    /* o personagem girou ou mudou de escala: M leva os pontos de antes para os de agora */
+    levar(M) { const v = new Vector3(), feito = new Set(), leva = m => { if (!m || feito.has(m)) return; feito.add(m); const p = new Float32Array(m.p.length); for (let i = 0; i < p.length; i += 3) v.fromArray(m.p, i).applyMatrix4(M).toArray(p, i); m.p = p; leva(m.plano); }; for (const t of this.todas) { leva(t.m0); leva(t.m); leva(this.ed.malhas.get(t.chave)); } const V = M.clone().invert(); for (const x of this.S.boneInverses) x.multiply(V); this.pts = null; this.jaMapa = null; for (const t of this.todas) t.troca(t.m); this.imp.raiz.updateMatrixWorld(true); }
     get temEsqueleto() { return !!this.alvo; }
     /* o corpo, sem as roupas feitas aqui nem o que é solto (capa, espada, chapéu) */
     corpos() { const l = this.partes.filter(t => !t.roupa), c = l.filter(t => !SOLTA.test(t.titulo)); return c.length ? c : l; }
@@ -56,7 +64,7 @@ export class Modelavel {
     /* ---------------- roupas ---------------- saem do corpo dele (roupas/porcima.js) e viram partes como as outras */
     get roupas() { return this.todas.filter(t => t.roupa); }
     vestir(r, nome) {
-        if (!this.temEsqueleto) this.esqueletar(); const acha = new Map([...reconhecer(this.S.bones)].map(([k, o]) => [o, k])), B = this.S.bones, ossos = B.map((b, i) => { let q = b.parent; while (q && !B.includes(q)) q = q.parent; return { n: acha.get(b) || "", p: new Vector3().setFromMatrixPosition(this.S.boneInverses[i].clone().invert()).toArray(), pai: q ? B.indexOf(q) : -1 }; });
+        if (!this.temEsqueleto) this.esqueletar(); const acha = new Map([...this.mapa()].map(([k, o]) => [o, k])), B = this.S.bones, ossos = B.map((b, i) => { let q = b.parent; while (q && !B.includes(q)) q = q.parent; return { n: acha.get(b) || "", p: new Vector3().setFromMatrixPosition(this.S.boneInverses[i].clone().invert()).toArray(), pai: q ? B.indexOf(q) : -1 }; });
         const l = this.corpos(); let alto = 0; for (const t of l) for (let i = 1; i < t.m.p.length; i += 3) alto = Math.max(alto, t.m.p[i]);
         const m = vestirPorCima(l.map(t => t.m), ossos, alto, r), lugar = CORTE[r.base][0], mat = new MeshStandardMaterial({ map: pintarTecido(r, m.peito), roughness: .92, vertexColors: true, side: DoubleSide }), titulo = nome || MOLDES_ROUPA[r.base][0], t = { p: { cor: "", veio: true, antes: [mat.color.clone()] }, m0: m, m, mat, titulo, veio: true, roupa: r, lugar }; this.montar(t); t.p.roupa = true;
         const tira = lugar === "corpo" ? ["corpo", "cima", "baixo"] : lugar === "pes" ? ["pes"] : [lugar, "corpo"], sai = this.roupas.filter(x => tira.includes(x.lugar)); for (const x of sai) this.tirar(x); this.entra(t); this.hist.por(() => this.tirar(t)); return t;
