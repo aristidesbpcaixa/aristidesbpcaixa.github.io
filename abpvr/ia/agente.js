@@ -5,7 +5,7 @@
    Não põe nada em window: o que os outros arquivos de ia/ usam fica em IA (ia/banco.js).
    ===================================================================== */
 import { IA, gid, esc, b64, enc, db, SESSAO, DEV_ID, catalogoAtual, abaAtual, baixar, nomeVersao, carimbo, mostrarAlerta, mostrarAba, regLer, regGravar, lerTabela, ctxGravar, salvarNoIndexedDB, chavePublicaSegura, ehHttps, temCripto, pedido, cxCifrar, cxDecifrar, comprimirImagem, ITER, ITER_NOVO } from "abpvr/ia/banco";
-import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/papel"; import { MIC } from "abpvr/ia/microfone"; import { ehReceita, receitasEm } from "abpvr/ia/criacoes";
+import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/papel"; import { MIC } from "abpvr/ia/microfone"; import { ehReceita, receitasEm, arrumarReceitas } from "abpvr/ia/criacoes";
 
 (function () {
     "use strict";
@@ -3215,7 +3215,7 @@ import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/p
             const finalRes = await iaCompletarResposta(sys, msgs, primeira, ctrl.signal);
             if (ctrl.signal.aborted) return;
 
-            iaHistoricoChat.push({ role: "assistant", content: PAPEL.arrumarFala(finalRes.texto, iaSoResposta), modeloLabel: finalRes.conn.nome + " (" + finalRes.conn.modelo + ")" });
+            iaHistoricoChat.push({ role: "assistant", content: IA.oficina ? arrumarReceitas(PAPEL.arrumarFala(finalRes.texto, iaSoResposta)) : PAPEL.arrumarFala(finalRes.texto, iaSoResposta), modeloLabel: finalRes.conn.nome + " (" + finalRes.conn.modelo + ")" });
             if (IA.oficina) receitasEm(iaHistoricoChat[iaHistoricoChat.length - 1].content).forEach(function (r) { IA.oficina.criou(r); });
             iaStatus("🟢 " + finalRes.conn.nome + " (" + finalRes.conn.modelo + ") • ~" + Math.max(1, Math.round(iaTamanhoPayload(sys, msgs) / 3500)) + "k tokens enviados" + (finalRes.conn.id !== conn.id ? " • " + conn.nome + " não respondeu; volta a ser usado depois" : "") + (partes.fora.length ? " • 🧠 últimas " + recorte.length + " mensagens" : ""));
             if (iaOpts.vozAuto) iaLerMensagem(iaHistoricoChat.length - 1);

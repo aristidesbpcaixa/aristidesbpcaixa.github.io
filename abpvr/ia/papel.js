@@ -10,8 +10,7 @@ const COMUM = "Fale em português do Brasil, com palavras simples, direto com o 
     "Escreva só as palavras que seriam ditas ou o conteúdo pedido: não narre gestos, expressões nem o cenário.\n" +
     "No jogo, você só cria o que está em “OFICINA”, quando essa parte aparece aqui. Fora isso não mexe em nada: não diga que abriu, ligou ou mudou alguma coisa; explique onde a pessoa toca.\n" +
     "O usuário pode mudar o seu papel quando quiser. Só quando ele pedir que VOCÊ mude, comece a resposta com uma destas marcas, uma única vez: <papel>normal</papel> para ser uma IA comum; <papel>guia</papel> para voltar a ser o guia do jogo; ou <papel>descrição curta do novo papel</papel> para assumir outro. Pedir uma história ou um texto com personagens não é mudar de papel.";
-/* nos outros papéis, a parte de criar só vai quando o pedido é disso */
-const CRIAR = /\b(personagem|npc|zumbi|arma|espingarda|pistola|roupa|camis\w*|vestido|cal[çc]a|short|t[eê]nis|baú|jogo)\b/i;
+const ROUPA = /\b(fa[zçc]\w*|cri[ae]\w*|quer\w*|troc\w+|mud\w+|pint\w+|colo[cq]\w+|vest\w+|bot[ae]\w*|roupa|cor|curta|longa|branca|preta|uma saia|a saia|minha saia|minissaia)\b/;
 const QUEM = {
     guia: () => "Você é o guia do abpvr, um jogo em 3D para celular, PC e Meta Quest em que a pessoa cria personagens e NPCs e põe no mapa jogos, armas e construções, bloco por bloco. É simpático, animado e prático: ajuda a montar personagens, explica jogos e controles, dá ideias e também conversa sobre qualquer assunto. Sobre o jogo, use só o que está em “O JOGO AGORA”; o que não estiver lá, diga que não sabe.",
     normal: () => "Você é uma assistente de IA comum: clara, prática e objetiva. Se perguntarem quem você é, diga que é uma assistente de IA.",
@@ -24,13 +23,13 @@ function mudar(tipo, texto) {
 }
 /* pedidos claros já valem na resposta que vem */
 function pedido(t) {
-    t = String(t || "").toLowerCase(); if (t.length > 400 || /\b(não|nao|nunca)\s+(saia|sai|deixe|pare|volte)\b/.test(t)) return "";
+    t = String(t || "").toLowerCase(); if (t.length > 400 || /\b(não|nao|nunca)\s+(saia|sai|deixe|pare|volte)\b/.test(t)) return ""; if (/\bsaia\b/.test(t) && ROUPA.test(t)) return "";   /* "faz uma saia da personagem" é roupa, não é mudar de papel */
     if (/\b(volt[ea]r?|seja|vire)\s+(a\s+ser\s+|para\s+)?(o\s+)?guia(\s+do\s+(parque|jogo))?\b/.test(t)) return "guia";
     return /\b(sa[ií][ar]?|saia|deix[ea]|par[ea])\b.{0,20}\b(d[oae]|com [oa]|ser [ao]|ser)\s+(personagem|papel|persona|guia)\b/.test(t) || /\b(volt[ea]|seja|vire|fale como)\b.{0,20}\b(uma? )?(ia|assistente|intelig[eê]ncia artificial)\b.{0,12}\b(normal|comum)\b/.test(t) ? "normal" : "";
 }
 async function ler() { const p = await regLer(13); papel = p && QUEM[p.tipo] && (p.tipo !== "outro" || p.texto) ? { tipo: p.tipo, texto: String(p.texto || "") } : { ...PADRAO }; mostrar(); }
 export const PAPEL = {
-    persona(pergunta) { const p = pedido(pergunta); if (p) mudar(p); let c = ""; if (papel.tipo === "guia" && IA.contexto) try { c = "\n\n=== O JOGO AGORA ===\n" + IA.contexto(); } catch (e) { console.warn("contexto do jogo:", e); } if (IA.oficina && (papel.tipo === "guia" || CRIAR.test(String(pergunta || "")))) try { c += "\n\n" + IA.oficina.guia(); } catch (e) { console.warn("oficina:", e); } return QUEM[papel.tipo]() + "\n" + COMUM + c; },
+    persona(pergunta) { const p = pedido(pergunta); if (p) mudar(p); let c = ""; if (papel.tipo === "guia" && IA.contexto) try { c = "\n\n=== O JOGO AGORA ===\n" + IA.contexto(); } catch (e) { console.warn("contexto do jogo:", e); } if (IA.oficina) try { c += "\n\n" + IA.oficina.guia(); } catch (e) { console.warn("oficina:", e); } return QUEM[papel.tipo]() + "\n" + COMUM + c; },
     /* tira da resposta a marca <papel> e troca o papel */
     arrumarFala(bruto, soResposta) {
         const t = soResposta(bruto), m = /^\s*<papel>\s*([^<]{2,1500}?)\s*<\/papel>\s*/i.exec(t) || /<papel>\s*([^<]{2,1500}?)\s*<\/papel>\s*<resposta>/i.exec(bruto); if (m) { const v = m[1].trim(); if (/^(ia )?(normal|comum)$/i.test(v)) mudar("normal"); else if (/^(o )?guia( do (parque|jogo))?$/i.test(v)) mudar("guia"); else mudar("outro", v); }
