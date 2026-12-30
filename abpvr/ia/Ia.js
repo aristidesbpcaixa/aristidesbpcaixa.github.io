@@ -1,13 +1,13 @@
 /* =====================================================================
    abpvr — ia/Ia.js
    A porta da IA: quem quer a IA usa só este arquivo, e ele só é baixado quando a pessoa abre a aba IA do criador. O jogo funciona inteiro sem ele.
-     preparar({ contexto }) uma vez · abrir(lugar, "config" | "chat" | "fontes") mostra dentro de lugar · guardar() tira da vista sem perder nada (a resposta que está chegando continua) · trancar()
+     preparar({ contexto, guia, criou, cartao }) uma vez (guia = o que ela pode criar; criou(receita) = chegou uma; cartao(receita, lugar) = desenhar na conversa) · abrir(lugar, "config" | "chat" | "fontes") mostra dentro de lugar · guardar() tira da vista sem perder nada (a resposta que está chegando continua) · trancar()
    Tudo mora em #ia-raiz: as três telas, a entrada com senha, os avisos e as perguntas. Fora da vista, #ia-raiz espera escondido no fim da página.
    Na primeira vez a pessoa cria uma senha: ela cifra as chaves de IA neste aparelho. Para jogar não precisa de senha.
    ===================================================================== */
-import { IA, banco, gid, regLer, trocarAba, mostrarAlerta, baixar, nomeVersao } from "abpvr/ia/banco"; import "abpvr/ia/agente";
-const TELAS = { config: "Configurações", chat: "Chat", fontes: "Fontes" }, ABERTOS = ["ia-card-conexao", "ia-card-nova-conn", "ia-card-fontes"];
-let raiz = null, casa = null, pronta = null, novo = false, tela = "config", desenhada = false;
+import { IA, banco, gid, regLer, trocarAba, mostrarAlerta, baixar, nomeVersao } from "abpvr/ia/banco"; import "abpvr/ia/agente"; import { MIC } from "abpvr/ia/microfone";
+const TELAS = { chat: "Chat", config: "Configurações", fontes: "Fontes" }, ABERTOS = ["ia-card-conexao", "ia-card-nova-conn", "ia-card-fontes"];
+let raiz = null, casa = null, pronta = null, novo = false, tela = "chat", desenhada = false;
 const el = (tag, id, html = "", classe = "") => { const e = document.createElement(tag); if (id) e.id = id; e.innerHTML = html; e.className = classe; return e; };
 
 /* ---------------- montar (uma vez) ---------------- */
@@ -24,7 +24,7 @@ function modo(n) {
 }
 async function entrar(e) {
     e.preventDefault(); const s = gid("ia-senha").value, erro = gid("ia-l-erro"), b = gid("ia-l-ok"); if (b.disabled) return; if (novo && s !== gid("ia-senha2").value) { erro.textContent = "As senhas não são iguais."; return; }
-    b.disabled = true; erro.textContent = "Abrindo…"; try { await (novo ? banco.criar(s) : banco.entrar(s)); modo(false); const h = await regLer(11), tem = h && h.conexoes && h.conexoes.length; await mostrar(tem ? tela : "config"); if (!tem) mostrarAlerta("Agora ligue uma IA: escolha o provedor, toque em Gerar chave e cole a chave aqui."); } catch (x) { erro.textContent = x.message || "Não deu certo."; } b.disabled = false;
+    b.disabled = true; erro.textContent = "Abrindo…"; try { await (novo ? banco.criar(s) : banco.entrar(s)); modo(false); const h = await regLer(11), tem = h && h.conexoes && h.conexoes.length; await mostrar(tem ? "chat" : "config"); if (!tem) mostrarAlerta("Agora ligue uma IA: escolha o provedor, toque em Gerar chave e cole a chave aqui."); } catch (x) { erro.textContent = x.message || "Não deu certo."; } b.disabled = false;
 }
 async function esqueci() { if (!await IA.confirmar("Sem a senha, a única saída é apagar os dados da IA neste aparelho (chaves, Fontes e conversa) e criar outra. Os seus personagens, NPCs e recordes não mudam.\n\nApagar agora?")) return; await banco.apagarTudo(); limpar(); modo(true); }
 function limpar() { desenhada = false; gid("palco").textContent = ""; const c = gid("chat-flut-painel"); if (c) c.remove(); }
@@ -58,10 +58,10 @@ IA.salvarArquivo = async () => { try { baixar(nomeVersao("abpvr_ia_backup", "jso
 IA.abrirArquivo = async f => { try { await banco.abrirBackup(await f.text(), () => perguntar("Senha de quem salvou este backup:", "", true)); } catch (e) { mostrarAlerta(e.message, "erro"); } };
 
 /* ---------------- para fora ---------------- */
-export function preparar(o) { IA.contexto = o.contexto; }
+export function preparar(o) { IA.contexto = o.contexto; IA.oficina = o.cartao ? { guia: o.guia, criou: o.criou, cartao: o.cartao } : null; }
 export async function abrir(lugar, t) {
-    if (!raiz) { raiz = el("div", "ia-raiz"); casa = el("div"); casa.hidden = true; document.body.append(casa); } lugar.append(raiz); if (!pronta) { raiz.textContent = ""; pronta = montar().catch(e => { pronta = null; throw e; }); } await pronta; await mostrar(t || tela);
+    if (!raiz) { raiz = el("div", "ia-raiz"); casa = el("div"); casa.hidden = true; document.body.append(casa); } lugar.append(raiz); if (!pronta) { raiz.textContent = ""; pronta = montar().catch(e => { pronta = null; throw e; }); } await pronta; await mostrar(t || "chat");
 }
-export function guardar() { if (!raiz) return; if (resposta) resposta(null); casa.append(raiz); }
+export function guardar() { if (!raiz) return; if (resposta) resposta(null); MIC.parar(false); casa.append(raiz); }
 export const aberta = () => banco.aberto;
 export function trancar() { banco.sair(); limpar(); modo(false); mostrar(tela); }

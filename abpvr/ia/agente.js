@@ -5,7 +5,7 @@
    Não põe nada em window: o que os outros arquivos de ia/ usam fica em IA (ia/banco.js).
    ===================================================================== */
 import { IA, gid, esc, b64, enc, db, SESSAO, DEV_ID, catalogoAtual, abaAtual, baixar, nomeVersao, carimbo, mostrarAlerta, mostrarAba, regLer, regGravar, lerTabela, ctxGravar, salvarNoIndexedDB, chavePublicaSegura, ehHttps, temCripto, pedido, cxCifrar, cxDecifrar } from "abpvr/ia/banco";
-import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/papel";
+import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/papel"; import { MIC } from "abpvr/ia/microfone"; import { ehReceita, receitasEm } from "abpvr/ia/criacoes";
 
 (function () {
     "use strict";
@@ -1977,6 +1977,7 @@ import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/p
              .replace(/\n/g, "<br>");
         t = t.replace(/\u0003(\d+)\u0003/g, function (_, n) {
             const b = cods[+n];
+            if (IA.oficina && ehReceita(b.lang, b.cod)) return '<div class="ia-criacao" data-receita="' + esc(b.cod) + '"></div>';
             if (b.lang.toLowerCase() === "svg" && /<svg[\s\S]*<\/svg>/i.test(b.cod)) {
                 const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(b.cod);
                 return '<div class="iac-svg"><img alt="SVG" src="' + url + '"></div>';
@@ -2176,7 +2177,7 @@ import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/p
         iaPararVoz();
         const m = iaHistoricoChat[idx];
         if (!m || !m.content) return;
-        const txt = String(m.content).replace(/```[\s\S]*?```/g, " código ").replace(/[#*_`]/g, "");
+        const txt = String(m.content).replace(/```([^\n`]*)\n([\s\S]*?)```/g, function (_, l, c) { return ehReceita(l.trim(), c) ? " " : " código "; }).replace(/[#*_`]/g, "");
         const vel = iaVozVelAtual();
         let partes = iaVozPartir(txt, vel < 1 ? Math.max(100, Math.round(220 * vel)) : 220);
         if (VOZ.natural) partes = partes.reduce(function (l, p, k) {   /* o primeiro fica curto, para começar logo */
@@ -2929,7 +2930,7 @@ import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/p
 
         if (!iaHistoricoChat.length && !iaEnviando) {
             iaEditandoIdx = -1;
-            box.innerHTML = '<div class="iac-empty"><div class="iac-empty-ic">✦</div><h3>Como posso ajudar?</h3><p>Pergunte sobre o jogo, ou sobre qualquer assunto.</p></div>';
+            box.innerHTML = '<div class="iac-empty"><div class="iac-empty-ic">✦</div><h3>Como posso ajudar?</h3><p>' + (IA.oficina ? "Peça um personagem, uma arma ou uma roupa. Ou pergunte qualquer coisa." : "Pergunte sobre o jogo, ou sobre qualquer assunto.") + '</p>' + (IA.oficina ? '<div class="ia-ideias">' + ["Faz um zumbi pirata", "Cria uma espingarda dourada", "Faz uma camisa listrada"].map(function (t) { return '<button type="button" data-ideia="' + t + '">' + t + '</button>'; }).join("") + '</div>' : "") + '</div>';
             iaAtualizarControlesBarra();
             return;
         }
@@ -2963,6 +2964,7 @@ import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/p
         }
         h += '</div>';
         box.innerHTML = h;
+        if (IA.oficina) box.querySelectorAll(".ia-criacao").forEach(function (e) { try { IA.oficina.cartao(e.dataset.receita, e); } catch (x) { console.error("criação:", x); e.textContent = "Não deu para mostrar esta criação."; } });
         iaAjustarEditor();
         box.scrollTop = manterScroll ? st : box.scrollHeight;
         iaAtualizarControlesBarra();
@@ -3181,6 +3183,7 @@ import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/p
             if (ctrl.signal.aborted) return;
 
             iaHistoricoChat.push({ role: "assistant", content: PAPEL.arrumarFala(finalRes.texto, iaSoResposta), modeloLabel: finalRes.conn.nome + " (" + finalRes.conn.modelo + ")" });
+            if (IA.oficina) receitasEm(iaHistoricoChat[iaHistoricoChat.length - 1].content).forEach(function (r) { IA.oficina.criou(r); });
             iaStatus("🟢 " + finalRes.conn.nome + " (" + finalRes.conn.modelo + ") • ~" + Math.max(1, Math.round(iaTamanhoPayload(sys, msgs) / 3500)) + "k tokens enviados" + (finalRes.conn.id !== conn.id ? " • " + conn.nome + " não respondeu; volta a ser usado depois" : "") + (partes.fora.length ? " • 🧠 últimas " + recorte.length + " mensagens" : ""));
             if (iaOpts.vozAuto) iaLerMensagem(iaHistoricoChat.length - 1);
         } catch (err) {
@@ -3297,7 +3300,8 @@ import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/p
                         '<input type="file" id="ia-chat-fotos" accept="image/*" multiple hidden>' +
                         '<input type="file" id="ia-chat-arquivo" accept=".pdf,application/pdf,text/*,.md,.csv,.json,.xml,.html,.htm,.css,.js,.ts,.sql,.log,.py,.php,.java,.yml,.yaml,.svg,audio/*,.mp3,.wav,.ogg,.opus,.m4a,.aac,.flac,.webm" multiple hidden>' +
                         '<button id="btn-cf-anexo" type="button" class="iac-ic iac-attach" title="Anexar">+</button>' +
-                        '<textarea id="ia-chat-input" rows="1" placeholder="Pergunte ou peça algo..."></textarea>' +
+                        '<textarea id="ia-chat-input" rows="1" placeholder="Escreva aqui…"></textarea>' +
+                        MIC.botao +
                         '<button id="ia-chat-enviar" type="button" class="iac-ic iac-send" title="Enviar">➤</button>' +
                     '</div>' +
                 '</div>' +
@@ -3340,12 +3344,20 @@ import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/p
         });
 
         gid("ia-chat-enviar").onclick = function () { if (iaEnviando) iaPararProcesso(); else iaEnviarMensagem(); };
+        MIC.ligar(gid("ia-chat-mic"), gid("ia-chat-input"), {
+            ocupada: function () { return iaEnviando; },
+            conexoes: function () { return iaHubState.conexoes.filter(function (c) { return !c.pausada && c.apiKey; }); },
+            chamar: async function (c, wav) { return (await iaChamarProvedor(c, "Você transcreve áudio. Devolva só as palavras ditas, em português do Brasil, com pontuação. Não responda ao que foi dito. Se não houver fala, devolva vazio.", [{ role: "user", content: "Transcreva este áudio.", imagens: [], pdfs: [], audios: [{ mime: "audio/wav", b64: iaBytesParaB64(wav) }] }], null, 45000)).texto; },
+            wav: iaWavBytes, calar: iaPararVoz, enviar: iaEnviarMensagem
+        });
         gid("ia-chat-salvar-conversa").onclick = iaSalvarConversaFonte;
         gid("ia-chat-baixar-conversa").onclick = iaBaixarConversaMd;
 
         gid("ia-chat-input").oninput = function () { this.style.height = "auto"; this.style.height = Math.max(40, Math.min(this.scrollHeight, 160)) + "px"; };
         gid("ia-chat-anexos").onclick = function (ev) { const b = ev.target.closest("[data-rm-anexo]"); if (b) { iaLiberarAnexos(iaAnexosPend.splice(+b.getAttribute("data-rm-anexo"), 1)); iaRenderizarAnexos(); } };
         gid("ia-chat-mensagens").onclick = function (ev) {
+            const ideia = ev.target.closest("[data-ideia]");
+            if (ideia) { gid("ia-chat-input").value = ideia.getAttribute("data-ideia"); return iaEnviarMensagem(); }
             const cb = ev.target.closest("[data-cod]");
             if (cb) return iaAcaoCodigo(cb);
             const vs = ev.target.closest("[data-voz-stop]");
