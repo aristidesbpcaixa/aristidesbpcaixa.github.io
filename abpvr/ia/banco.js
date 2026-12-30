@@ -6,7 +6,8 @@
    ===================================================================== */
 /* a ponte entre os arquivos de ia/: confirmar, escrever, aba (Ia.js), agenteIr… (agente.js) */
 export const IA = {};
-const NOME_DB = "abpvr_ia", NOME_STORE = "Registros", ITER_NOVO = 600000;
+const NOME_DB = "abpvr_ia", NOME_STORE = "Registros";
+export const ITER = 200000, ITER_NOVO = 600000;   /* voltas da senha: ITER só para abrir backup antigo */
 export const enc = new TextEncoder();
 export const SESSAO = { chave: null, dek: null, apagado: false };
 export const DEV_ID = "abpvr" + Math.random().toString(36).slice(2, 6);

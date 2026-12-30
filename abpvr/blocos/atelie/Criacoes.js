@@ -4,8 +4,7 @@
      criou(texto)         chegou uma receita agora: o personagem já entra na pessoa; arma e roupa esperam ela escolher
      cartao(texto, lugar) desenha o cartão da receita em lugar. A conversa é redesenhada a toda hora: o que cada cartão sabe fica em this.l, pelo texto da receita
    ===================================================================== */
-import { aoTocar } from "abpvr/Jogo"; import { lerReceita, pessoaDe } from "abpvr/receitas";
-const DE = { camiseta: "Camiseta", calca: "Calça", short: "Short", vestido: "Vestido", tenis: "Tênis" };
+import { aoTocar } from "abpvr/Jogo"; import { lerReceita, pessoaDe, MOLDES_ROUPA } from "abpvr/receitas";
 export class Criacoes {
     constructor(atelie) { this.a = atelie; this.l = new Map(); this.agora = null; this.fila = Promise.resolve(); }
     de(t) { let c = this.l.get(t); if (!c) { c = { t }; try { c.r = lerReceita(t); } catch (e) { c.erro = e.message; } this.l.set(t, c); } return c; }
@@ -24,7 +23,7 @@ export class Criacoes {
     desenhar(c) {
         const L = c.lugar; if (!L || !L.isConnected) return; L.textContent = ""; const el = (t, k, x, pai) => { const e = document.createElement(t); if (k) e.className = k; if (x) e.textContent = x; pai.append(e); return e; }, r = c.r, J = this.a.jogo; if (!r) { el("p", "ia-c-nota", c.erro + " Peça para ela fazer de novo.", L); return; }
         if (!c.foto && r.fazer !== "personagem" && !c.erro && !c.tirando) { c.tirando = true; this.fila = this.fila.then(async () => { try { c.foto = await J.oficina.previa(r); } catch (e) { console.error("prévia:", e); c.erro = "Não deu para montar."; } this.desenhar(c); }); }
-        if (c.foto) { const f = el("img", "", "", L); f.src = c.foto; f.alt = r.nome; } const q = el("div", "ia-c-texto", "", L); el("b", "", r.nome, q); el("span", "", r.fazer === "personagem" ? "Personagem" : r.fazer === "arma" ? "Arma · dano " + r.dano + (r.chumbos > 1 ? " × " + r.chumbos : "") + " · " + r.tiros + " tiros" : DE[r.base], q);
+        if (c.foto) { const f = el("img", "", "", L); f.src = c.foto; f.alt = r.nome; } const q = el("div", "ia-c-texto", "", L); el("b", "", r.nome, q); el("span", "", r.fazer === "personagem" ? "Personagem" : r.fazer === "arma" ? "Arma · dano " + r.dano + (r.chumbos > 1 ? " × " + r.chumbos : "") + " · " + r.tiros + " tiros" : MOLDES_ROUPA[r.base][0], q);
         if (c.erro) { el("p", "ia-c-nota", c.erro + " Peça para ela mudar alguma coisa.", L); return; } if (c.ocupado) { el("p", "ia-c-nota", "Montando…", L); return; }
         const g = el("div", "ia-c-botoes", "", L), bt = (x, f, k) => { const b = el("button", k || "", x, g); b.type = "button"; aoTocar(b, f); }, nota = x => el("p", "ia-c-nota", x, L);
         if (r.fazer === "personagem") { if (this.agora === c) { bt("Ver de perto", () => { const A = this.a; A.aba = "corpo"; A.perto = false; A.desenhar(); }, "ok"); bt("Salvar como NPC", () => this.faz(c, () => this.npc(c))); bt("Voltar como estava", () => this.faz(c, () => this.voltar(c))); nota("Já está em você. Dá para ajustar nas outras abas."); } else { bt("Usar em mim", () => this.faz(c, () => this.usar(c)), "ok"); bt("Salvar como NPC", () => this.faz(c, () => this.npc(c))); } return; }

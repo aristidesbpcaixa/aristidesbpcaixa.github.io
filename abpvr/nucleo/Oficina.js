@@ -7,17 +7,19 @@
    ===================================================================== */
 import { Scene, PerspectiveCamera, DirectionalLight, HemisphereLight, Color } from "three"; import { ARMAS } from "abpvr/armas"; import { ROUPAS, malhaDe } from "abpvr/roupas"; import { blocoDeArma } from "abpvr/BlocoArma"; import { blocoDeRoupa } from "abpvr/BlocoRoupa"; import { ler } from "abpvr/pessoa/malha"; import { conferirReceita } from "abpvr/receitas"; import { fazerArma } from "abpvr/fazerArma"; import { cortarMolde, pintarTecido } from "abpvr/tecido"; import { aoTocar, cubinho } from "abpvr/Jogo"; import { revelar } from "abpvr/Elenco";
 const GUARDA = "abpvr_criacoes", ID = /^c_[a-z0-9]{6}$/, MAX = 24, novoId = () => "c_" + (Math.random().toString(36).slice(2) + "000000").slice(0, 6);
-const MOLDES = { camiseta: ["cima", ["cima"]], calca: ["baixo", ["baixo"]], short: ["baixo", ["baixo"]], vestido: ["corpo", ["cima"]], tenis: ["pes", ["pes"]] };
+const MOLDES = { camiseta: ["cima", ["cima"]], calca: ["baixo", ["baixo"]], short: ["baixo", ["baixo"]], vestido: ["corpo", ["cima"]], tenis: ["pes", ["pes"]], saia: ["baixo", [], "vestido"], blusa: ["cima", ["cima"], ""], legging: ["baixo", ["baixo"], ""], maio: ["corpo", ["cima", "baixo"], ""], biquini_cima: ["cima", ["cima"], ""], biquini_baixo: ["baixo", ["baixo"], ""] };   /* [lugar, o que cobre, de que roupa pronta sai; "" = do próprio corpo] */
+/* no baú e na foto, peça de mulher aparece no molde de mulher */
+const DELA = ["saia", "vestido", "maio", "biquini_cima"], vitrine = r => DELA.includes(r.base) || r.base === "biquini_baixo" && !/sunga/i.test(r.nome) ? "m" : "h";
 
 /* receita -> o mesmo objeto de armas/<id>.js ou roupas/<id>.js */
 function criar(id, r) {
     if (r.fazer === "arma") { const m = ARMAS[r.tipo] || Object.values(ARMAS).find(a => !a.receita); if (!m) throw new Error("Falta a arma que serve de molde."); return fazerArma(id, r, m); }
-    const [lugar, cobre] = MOLDES[r.base]; let tex = null, peito = 0; return { id, nome: r.nome, lugar, cobre, cor: "#ffffff", receita: r, ...r.base === "tenis" ? { sola: .0135 } : {}, mapa: () => tex || (tex = pintarTecido(r, peito || .35)), async malha(sexo) { const [M, C] = await Promise.all([ler("roupas/" + r.base + "_" + sexo), ler("estatua/corpo_" + sexo)]), s = cortarMolde(Object.values(M.malhas)[0], C, r); if (!peito) peito = s.peito; return s; } };
+    const [lugar, cobre, de = r.base] = MOLDES[r.base]; let tex = null, peito = 0; return { id, nome: r.nome, lugar, cobre, cor: "#ffffff", receita: r, vitrine: vitrine(r), ...r.base === "tenis" ? { sola: .0135 } : {}, mapa: () => tex || (tex = pintarTecido(r, peito || .35)), async malha(sexo) { const [M, C] = await Promise.all([de ? ler("roupas/" + de + "_" + sexo) : null, ler("estatua/corpo_" + sexo)]), s = cortarMolde(M && Object.values(M.malhas)[0], C, r); if (!peito) peito = s.peito; return s; } };
 }
 export class Oficina {
     constructor(jogo) { this.jogo = jogo; this.lista = []; this.vindas = new Map(); this.ja = new Map(); let l = []; try { l = JSON.parse(localStorage.getItem(GUARDA)); } catch (e) { } for (const o of Array.isArray(l) ? l.slice(0, MAX) : []) try { if (ID.test(o.id) && !this.de(o.id)) this.entra(o.id, conferirReceita(o.r)); } catch (e) { console.warn("criação:", e); } }
     /* roupa precisa da malha pronta antes de o baú abrir. Sem internet ela fica de fora só desta vez */
-    async preparar() { for (const o of this.lista.slice()) if (o.r.fazer === "roupa") try { await malhaDe(o.id, "h"); } catch (e) { console.error("roupa criada " + o.r.nome + ":", e); this.sai(o.id); this.fora.push(o); } }
+    async preparar() { for (const o of this.lista.slice()) if (o.r.fazer === "roupa") try { await malhaDe(o.id, vitrine(o.r)); } catch (e) { console.error("roupa criada " + o.r.nome + ":", e); this.sai(o.id); this.fora.push(o); } }
     fora = [];
     de(id) { return this.lista.find(o => o.id === id); }
     achar(r) { const k = JSON.stringify(r); return this.lista.find(o => JSON.stringify(o.r) === k); }
@@ -29,7 +31,7 @@ export class Oficina {
     async somar(r) {
         const J = this.jogo, velha = this.lista.find(o => o.r.fazer === r.fazer && o.r.nome.toLowerCase() === r.nome.toLowerCase()); if (!velha && this.lista.length >= MAX) { J.aviso("Já há " + MAX + " criações. Apague uma em Menu, Minhas criações."); return null; } const id = novoId();
         /* testa antes de trocar: uma receita ruim não apaga a que funciona */
-        if (r.fazer === "roupa") { ROUPAS[id] = criar(id, r); try { await malhaDe(id, "h"); } catch (e) { delete ROUPAS[id]; throw e; } } else criar(id, r).montar();
+        if (r.fazer === "roupa") { ROUPAS[id] = criar(id, r); try { await malhaDe(id, vitrine(r)); } catch (e) { delete ROUPAS[id]; throw e; } } else criar(id, r).montar();
         const usava = velha && (J.arsenal.tem.includes(velha.id) || J.vestiario.usa(velha.id)); if (velha) await this.apagar(velha.id, true); const o = this.entra(id, r); this.guardar(); if (J.bau) J.bau.encher(); if (usava) await this.usar(id); return o;
     }
     async usar(id) { const J = this.jogo, o = this.de(id); if (!o) return false; if (o.r.fazer === "arma") { J.arsenal.pegar(id); return true; } return J.vestiario.vestir(id); }
@@ -39,14 +41,14 @@ export class Oficina {
     }
     /* foto antes de guardar */
     async previa(r) {
-        const J = this.jogo, id = novoId(), L = r.fazer === "arma" ? ARMAS : ROUPAS; L[id] = criar(id, r); try { if (r.fazer === "roupa") await malhaDe(id, "h"); const m = cubinho(this.bloco(id, r)), s = new Scene(), c = new PerspectiveCamera(30, 1, .01, 5), l = new DirectionalLight(0xfff0d8, 2.6); s.background = new Color(0x39434f); s.environment = J.cena.environment; s.environmentIntensity = .7; l.position.set(.5, 1, .8); s.add(m, l, new HemisphereLight(0xffffff, 0x60584a, 1.3)); m.rotation.y = r.fazer === "arma" ? -.25 : 0; c.position.set(0, .06, r.fazer === "arma" ? .51 : .56); c.lookAt(0, 0, 0); return revelar(J.renderizador, s, c, 256); } finally { delete L[id]; }
+        const J = this.jogo, id = novoId(), L = r.fazer === "arma" ? ARMAS : ROUPAS; L[id] = criar(id, r); try { if (r.fazer === "roupa") await malhaDe(id, vitrine(r)); const pano = r.fazer === "roupa", m = cubinho(this.bloco(id, r)), s = new Scene(), c = new PerspectiveCamera(30, 1, .01, 5), l = new DirectionalLight(0xfff0d8, pano ? 1.3 : 2.6); s.background = new Color(0x39434f); s.environment = J.cena.environment; s.environmentIntensity = pano ? .45 : .7; l.position.set(.5, 1, .8); s.add(m, l, new HemisphereLight(0xffffff, 0x60584a, pano ? .75 : 1.3)); m.rotation.y = r.fazer === "arma" ? -.25 : 0; c.position.set(0, .06, r.fazer === "arma" ? .51 : .56); c.lookAt(0, 0, 0); return revelar(J.renderizador, s, c, 256); } finally { delete L[id]; }
     }
 
     /* ---------------- amigos ---------------- */
     /* manda as receitas que aquela pessoa (ou todas) ainda não tem, cada uma num recado: um mapa cheio não caberia num só */
     contar(ids, para) { const A = this.jogo.amigos; if (!A || !A.rede) return; for (const p of para ? [para] : A.pessoas.keys()) { if (!this.ja.has(p)) this.ja.set(p, new Set()); const j = this.ja.get(p); for (const id of ids) { const x = id && (Object.hasOwn(ARMAS, id) && ARMAS[id] || Object.hasOwn(ROUPAS, id) && ROUPAS[id]); if (!x || !x.receita || j.has(id)) continue; j.add(id); A.enviar({ t: "receita", o: { id, r: x.receita } }, p); } } }
     receber(o) { try { if (!o || !ID.test(o.id) || Object.hasOwn(ARMAS, o.id) || Object.hasOwn(ROUPAS, o.id) || this.vindas.size > 80) return; const r = conferirReceita(o.r); if (r.fazer === "personagem") return; (r.fazer === "arma" ? ARMAS : ROUPAS)[o.id] = criar(o.id, r); this.vindas.set((r.fazer === "arma" ? "arma_" : "roupa_") + o.id, null); } catch (e) { console.warn("criação do amigo:", e); } }
-    deFora(classe) { if (!this.vindas.has(classe)) return null; let C = this.vindas.get(classe); if (!C) { const roupa = classe.startsWith("roupa_"), id = classe.slice(roupa ? 6 : 5), B = this.bloco(id, (roupa ? ROUPAS : ARMAS)[id].receita); C = roupa ? class extends B { async montar() { await malhaDe(id, "h"); return super.montar(); } } : B; this.vindas.set(classe, C); } return C; }
+    deFora(classe) { if (!this.vindas.has(classe)) return null; let C = this.vindas.get(classe); if (!C) { const roupa = classe.startsWith("roupa_"), id = classe.slice(roupa ? 6 : 5), B = this.bloco(id, (roupa ? ROUPAS : ARMAS)[id].receita); C = roupa ? class extends B { async montar() { await malhaDe(id, ROUPAS[id].vitrine); return super.montar(); } } : B; this.vindas.set(classe, C); } return C; }
 
     /* ---------------- lista, no Menu ---------------- */
     painel() {

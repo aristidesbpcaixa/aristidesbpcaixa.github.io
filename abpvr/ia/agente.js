@@ -4,7 +4,7 @@
    Nasceu do mod_03_agente.js da Sala de Magia (29/12/2026) e agora é do abpvr: mexer aqui não muda a Sala, nem o contrário.
    Não põe nada em window: o que os outros arquivos de ia/ usam fica em IA (ia/banco.js).
    ===================================================================== */
-import { IA, gid, esc, b64, enc, db, SESSAO, DEV_ID, catalogoAtual, abaAtual, baixar, nomeVersao, carimbo, mostrarAlerta, mostrarAba, regLer, regGravar, lerTabela, ctxGravar, salvarNoIndexedDB, chavePublicaSegura, ehHttps, temCripto, pedido, cxCifrar, cxDecifrar } from "abpvr/ia/banco";
+import { IA, gid, esc, b64, enc, db, SESSAO, DEV_ID, catalogoAtual, abaAtual, baixar, nomeVersao, carimbo, mostrarAlerta, mostrarAba, regLer, regGravar, lerTabela, ctxGravar, salvarNoIndexedDB, chavePublicaSegura, ehHttps, temCripto, pedido, cxCifrar, cxDecifrar, comprimirImagem, ITER, ITER_NOVO } from "abpvr/ia/banco";
 import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/papel"; import { MIC } from "abpvr/ia/microfone"; import { ehReceita, receitasEm } from "abpvr/ia/criacoes";
 
 (function () {
@@ -64,7 +64,8 @@ import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/p
     const IA_REC_MAX_S = 300;         /* gravação de áudio: máximo 5 min (WAV 16 kHz mono ≈ 9,6 MB) */
     const IA_REC_TAXA = 16000;        /* taxa de amostragem do WAV gravado */
     const IA_OPTS_KEY = "abpvr_ia_opcoes";
-    const IA_FONTE_MAX_BYTES = 5 * 1024 * 1024;
+    const IA_FONTE_MAX_BYTES = 5 * 1024 * 1024, IA_FONTE_MAX_FOTO = 25 * 1024 * 1024;   /* a foto é diminuída antes de guardar */
+    const IA_FONTE_MIDIAS = 4;   /* fotos e PDFs das Fontes ligadas que vão em cada pergunta */
     const IA_FONTE_MAX_LOTE = 100;
     const IA_FONTE_BINARIOS = /\.(pdf|zip|rar|7z|gz|png|jpe?g|gif|webp|bmp|ico|mp3|wav|mp4|mov|avi|docx?|xlsx?|pptx?|exe|apk)$/i;
     const IA_COD_EXT = { javascript: "js", js: "js", jsx: "js", typescript: "ts", ts: "ts", python: "py", py: "py", html: "html", css: "css", json: "json", sql: "sql", bash: "sh", sh: "sh", shell: "sh", markdown: "md", md: "md", xml: "xml", yaml: "yml", yml: "yml", php: "php", java: "java", csv: "csv", svg: "svg" };
@@ -556,6 +557,22 @@ import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/p
         mostrarAlerta(ocs.length + (ocs.length === 1 ? " ocorrência substituída!" : " ocorrências substituídas!") + " Use Desfazer se precisar voltar.", "sucesso");
     }
 
+    /* Fotos e PDFs guardados numa Fonte */
+    function iaFonteMidias(x) {
+        const ok = function (l, tipo) { return (Array.isArray(l) ? l : []).filter(function (a) { return a && /^data:[^;,]+;base64,/.test(a.dataUrl || ""); }).map(function (a) { return { tipo: tipo, nome: a.nome || x.titulo, mime: a.mime, dataUrl: a.dataUrl, b64: a.dataUrl.split(",")[1] }; }); };
+        return x ? ok(x.imagens, "imagem").concat(ok(x.pdfs, "pdf")) : [];
+    }
+    /* As das Fontes ligadas vão junto da pergunta atual, as mais novas primeiro */
+    function iaJuntarMidiasFontes(msgs) {
+        const u = msgs[msgs.length - 1];
+        if (!iaOpts.fontes || !u || u.role !== "user") return;
+        const l = [];
+        iaFontesCache.forEach(function (x) { if (x.ativo !== false) iaFonteMidias(x).forEach(function (a) { l.push(a); }); });
+        const vai = l.slice(0, IA_FONTE_MIDIAS);
+        vai.forEach(function (a) { u[a.tipo === "pdf" ? "pdfs" : "imagens"].push(a); });
+        if (vai.length) u.content += "\n\n[Das Fontes, em anexo: " + vai.map(function (a) { return a.nome; }).join(", ") + ". Use só se tiver a ver com o pedido.]";
+    }
+
     /* Salva o texto atual no banco (store "contexto") em vez de baixar arquivo */
     async function iaSalvarFonteNoBanco() {
         const titEl = gid("ia-fonte-titulo");
@@ -564,13 +581,14 @@ import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/p
         const insEl = gid("ia-fonte-instrucao");
         const titulo = iaNomePadrao(titEl.value.trim() || "fonte", false);
         const conteudo = txtEl.value;
-        if (!conteudo.trim()) return mostrarAlerta("Digite ou cole algum conteúdo antes de salvar no banco.", "erro");
-
         const anterior = iaFonteEditId != null ? iaFontesCache.find(function (x) { return x.id === iaFonteEditId; }) : null;
+        if (!conteudo.trim() && !iaFonteMidias(anterior).length) return mostrarAlerta("Digite ou cole algum conteúdo antes de salvar no banco.", "erro");
+
         const reg = {
             titulo: titulo,
             conteudo: conteudo,
             imagens: anterior && Array.isArray(anterior.imagens) ? anterior.imagens : [],
+            pdfs: anterior && Array.isArray(anterior.pdfs) ? anterior.pdfs : [],
             ativo: anterior ? anterior.ativo !== false : true,
             instrucao: !!(insEl && insEl.checked),
             atualizadoEm: Date.now()
@@ -760,8 +778,18 @@ import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/p
             if (st) st.textContent = "⏳ Importando " + (i + 1) + "/" + arqs.length + ": " + f.name;
             try {
 
-                if (f.size > IA_FONTE_MAX_BYTES) throw new Error("maior que 5 MB");
-                if (/^(image|audio|video)\//i.test(f.type) || IA_FONTE_BINARIOS.test(f.name)) throw new Error("não é texto");
+                const foto = (/^image\//i.test(f.type) && !/svg/i.test(f.type)) || /\.(png|jpe?g|gif|webp|bmp)$/i.test(f.name), pdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+                if (f.size > (foto ? IA_FONTE_MAX_FOTO : IA_FONTE_MAX_BYTES)) throw new Error("maior que " + (foto ? 25 : 5) + " MB");
+                if (foto || pdf) {   /* foto e PDF ficam inteiros na Fonte e vão junto da pergunta enquanto ela estiver ON */
+                    const url = foto ? await comprimirImagem(f, 1280, 1280, 0.82) : "data:application/pdf;base64," + await iaLerBase64(f);
+                    const m = { nome: f.name, mime: /^data:([^;,]+)/.exec(url)[1], dataUrl: url }, ja = porTitulo[f.name], arqsDe = function (x) { return foto ? x.imagens : x.pdfs; };
+                    if (ja && arqsDe(ja) && arqsDe(ja)[0] && arqsDe(ja)[0].dataUrl === url) { res.iguais++; continue; }
+                    const reg = Object.assign({ titulo: f.name, conteudo: "", ativo: true }, ja || {}, { imagens: foto ? [m] : [], pdfs: foto ? [] : [m], atualizadoEm: Date.now() });
+                    reg.id = await iaGravarFonteRegistro(reg); porTitulo[f.name] = reg; res[ja ? "atualizadas" : "midias"]++;
+                    continue;
+                }
+                if (/^(audio|video)\//i.test(f.type)) throw new Error("áudio vai pelo + do chat; vídeo ainda não dá");
+                if (IA_FONTE_BINARIOS.test(f.name)) throw new Error("este tipo não abre aqui; salve como PDF, foto ou texto");
                 const txt = await f.text();
                 if (!iaEhTextoValido(txt)) throw new Error("vazio ou não é texto");
                 const atual = porTitulo[f.name];
@@ -788,7 +816,7 @@ import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/p
         if (st) st.textContent = "";
 
         const partes = [];
-        if (res.midias) partes.push(res.midias + " arquivo(s) guardado(s) para o 🎬 Cinema");
+        if (res.midias) partes.push(res.midias + " foto(s) ou PDF guardado(s) e ligado(s): a IA já vê");
         if (res.novas) partes.push(res.novas + " nova(s) (🤖 OFF: ative para a IA usar)");
         if (res.atualizadas) partes.push(res.atualizadas + " atualizada(s)");
         if (res.iguais) partes.push(res.iguais + " igual(is), ignorada(s)");
@@ -1051,9 +1079,10 @@ import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/p
             return '<div class="py-2 flex flex-wrap items-center gap-2 ' + (emEdicao ? 'bg-amber-50 px-2 rounded' : '') + '">' +
                 '<label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">' +
                     '<input type="checkbox" data-fonte-sel="' + id + '" ' + (iaFontesSel.has(String(x.id)) ? 'checked' : '') + ' class="h-5 w-5 flex-none">' +
+                    ((x.imagens || [])[0] && iaImpSrcOk(x.imagens[0].dataUrl) ? '<img class="ia-fonte-foto" alt="" src="' + x.imagens[0].dataUrl + '">' : '') +
                     '<span class="min-w-0">' +
                         '<span class="block text-xs font-bold text-gray-800 truncate">' + (x.instrucao ? '📌 ' : '') + esc(x.titulo || "Sem título") + '</span>' +
-                        '<span class="block text-[11px] text-gray-500">' + tam + ' caracteres' + (x.instrucao ? ' • instrução fixa' : '') + '</span>' +
+                        '<span class="block text-[11px] text-gray-500">' + (tam || !iaFonteMidias(x).length ? tam : '') + (iaFonteMidias(x).length ? (tam ? ' caracteres • ' : '') + ((x.imagens || []).length ? '🖼️ foto' : '📄 PDF') + (ia ? ' • a IA vê' : '') : ' caracteres') + (x.instrucao ? ' • instrução fixa' : '') + '</span>' +
                     '</span>' +
                 '</label>' +
                 '<div class="flex gap-2 flex-none">' +
@@ -1394,6 +1423,9 @@ import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/p
             const ord = (connIni.pausada ? [] : [connIni]).concat(outros);
             fila = ord.filter(function (c) { return !iaBloqueada(c); }).concat(ord.filter(iaBloqueada)).slice(0, IA_MAX_TENTATIVAS);
             if (!fila.length) fila = [connIni];
+            /* foto e PDF: primeiro quem sabe ver. A ordem não muda entre os iguais */
+            const pdf = msgs.some(function (m) { return m.pdfs && m.pdfs.length; }), foto = msgs.some(function (m) { return m.imagens && m.imagens.length; });
+            if (pdf || foto) { const ve = function (c) { return c.provedor === "gemini" || c.provedor === "claude" ? 0 : pdf || /^(groq|cerebras|sambanova|deepseek)$/.test(c.provedor) ? 2 : 1; }; fila = fila.map(function (c, i) { return [ve(c), i, c]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; }); }
             /* Pedido grande: pula modelos que não comportam o tamanho (em vez de falhar e bloqueá-los) */
             const tam = iaTamanhoPayload(sys, msgs);
             const cabem = fila.filter(function (c) { return iaLimiteCtx(c) >= tam; });
@@ -2212,7 +2244,7 @@ import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/p
             if (!ehTextoArq && iaAnexosPend.length >= IA_MAX_ANEXOS) { mostrarAlerta("Máximo de " + IA_MAX_ANEXOS + " anexos.", "erro"); break; }
             try {
                 if (/^image\//i.test(f.type)) {
-                    const dataUrl = await window.comprimirImagem(f, 1280, 1280, 0.85);
+                    const dataUrl = await comprimirImagem(f, 1280, 1280, 0.85);
                     iaAnexosPend.push({ nome: f.name, tipo: "imagem", mime: (String(dataUrl).match(/^data:([^;,]+)/) || [])[1] || "image/jpeg", dataUrl: dataUrl });
                 } else if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) {
                     if (f.size > IA_MAX_BYTES) throw new Error(f.name + " excede 10 MB.");
@@ -3177,6 +3209,7 @@ import { Fala, voz, VOZ } from "abpvr/ia/voz"; import { PAPEL } from "abpvr/ia/p
                 return { role: m.role, content: c || (audios.length ? "Ouça o áudio em anexo e responda." : "Analise o anexo."), imagens: imagens, pdfs: pdfs, audios: audios };
             }));
 
+            iaJuntarMidiasFontes(msgs);
             const primeira = await iaChamarComFallback(conn, sys, msgs, ctrl.signal);
             if (ctrl.signal.aborted) return;
             const finalRes = await iaCompletarResposta(sys, msgs, primeira, ctrl.signal);
