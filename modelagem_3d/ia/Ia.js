@@ -1,7 +1,7 @@
 /* =====================================================================
    modelagem_3d — ia/Ia.js
    A porta da IA: quem quer a IA usa só este arquivo, e ele só é baixado quando a pessoa abre a aba IA do criador. O criador funciona inteiro sem ele.
-     preparar({ contexto, guia, criou, cartao }) uma vez (guia = o que ela pode criar; criou(receita) = chegou uma; cartao(receita, lugar) = desenhar na conversa) · abrir(lugar, "config" | "chat" | "fontes") mostra dentro de lugar · guardar() tira da vista sem perder nada (a resposta que está chegando continua) · trancar()
+     preparar({ contexto, guia, criou, cartao }) uma vez (guia = o que ela pode criar; retrato() = foto do personagem aberto; lerModelo(arquivo) e abrirModelo(blob, nome) = personagem 3D das Fontes; criou(receita) = chegou uma; cartao(receita, lugar) = desenhar na conversa) · abrir(lugar, "config" | "chat" | "fontes") mostra dentro de lugar · guardar() tira da vista sem perder nada (a resposta que está chegando continua) · trancar()
    Tudo mora em #ia-raiz: as três telas, a entrada com senha, os avisos e as perguntas. Fora da vista, #ia-raiz espera escondido no fim da página.
    Na primeira vez a pessoa cria uma senha: ela cifra as chaves de IA neste aparelho. Para modelar não precisa de senha.
    ===================================================================== */
@@ -60,7 +60,9 @@ IA.salvarArquivo = async () => { try { baixar(nomeVersao("modelagem_ia_backup", 
 IA.abrirArquivo = async f => { try { await banco.abrirBackup(await f.text(), () => perguntar("Senha de quem salvou este backup:", "", true)); } catch (e) { mostrarAlerta(e.message, "erro"); } };
 
 /* ---------------- para fora ---------------- */
-export function preparar(o) { IA.contexto = o.contexto; IA.oficina = o.cartao ? { guia: o.guia, criou: o.criou, cartao: o.cartao } : null; }
+export function preparar(o) { IA.contexto = o.contexto; const { contexto, ...resto } = o; IA.oficina = resto.cartao ? resto : null; }
+/* guarda um personagem 3D nas Fontes (precisa estar com a senha posta) */
+export const guardarModelo = (nome, ficha, foto, blob) => IA.agente.guardarModelo(nome, ficha, foto, blob);
 export async function abrir(lugar, t) {
     if (!raiz) { raiz = el("div", "ia-raiz"); casa = el("div"); casa.hidden = true; document.body.append(casa); } lugar.append(raiz); if (!pronta) { raiz.textContent = ""; pronta = montar().catch(e => { pronta = null; throw e; }); } await pronta; await mostrar(t || "chat");
 }

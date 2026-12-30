@@ -5,8 +5,8 @@
    Todas as partes passam para um esqueleto só e para o mesmo espaço (metros, na pose em que a malha foi feita): aí o ponto do arquivo é o ponto da tela. Peça solta (espada, capacete) fica presa ao osso em que estava.
    Faz para as Ferramentas o papel de "corpo" (modelo, partes, malhas, quieto) e de "criador" (o, refazer, mudar, desenhar). As mudanças ficam só na memória, até exportar.
    ===================================================================== */
-import { BufferAttribute, Matrix4, Object3D, Quaternion, Skeleton, SkinnedMesh, Vector3 } from "three"; import { Edicao } from "modelagem/Edicao"; import { Ferramentas } from "modelagem/Ferramentas"; import { geometria } from "modelagem/malha"; import { comPlano, soldar } from "modelagem/plano"; import { cobrir } from "modelagem/tinta"; import { fundir } from "modelagem/fundir";
-const UM = new Matrix4();
+import { Bone, BufferAttribute, DoubleSide, Matrix4, MeshStandardMaterial, Object3D, Quaternion, Skeleton, SkinnedMesh, Vector3 } from "three"; import { Edicao } from "modelagem/Edicao"; import { Ferramentas } from "modelagem/Ferramentas"; import { geometria } from "modelagem/malha"; import { comPlano, soldar } from "modelagem/plano"; import { cobrir } from "modelagem/tinta"; import { fundir } from "modelagem/fundir"; import { acharPontos, ossosDe, pesar } from "modelagem/esqueleto"; import { alvoDe, reconhecer } from "modelagem/Movimento"; import { CORTE, MOLDES_ROUPA } from "modelagem/moldes"; import { vestirPorCima } from "modelagem/porcima"; import { pintarTecido } from "modelagem/tecido";
+const UM = new Matrix4(), SOLTA = /cape|capa|cloak|hair|cabelo|hat|helmet|capacete|sword|espada|shield|escudo|weapon|arma|axe|machado|wing|asa|bow|arrow|bag|mochila/i;
 /* leva os ossos para a pose em que as malhas foram feitas. Um arquivo pode ter vários esqueletos com ossos em comum (FBX do Mixamo): o primeiro manda, os outros se encaixam nele pelo osso que já está no lugar */
 function poseDeOrigem(lista) {
     const W = new Map(), fundo = o => { let n = 0; for (; o; o = o.parent) n++; return n; }; for (const S of [...new Set(lista)].sort((a, b) => b.bones.length - a.bones.length)) {
@@ -33,9 +33,36 @@ export class Modelavel {
             const m = { p: P, oss, pes, luz: new Uint8Array(n).fill(255), cor, uv, faces: n > 65535 ? faces : Uint16Array.from(faces), junta }, mat = p.m[0]; mat.vertexColors = true; mat.needsUpdate = true; this.todas.push({ p, m0: m, m, mat, titulo: (o.name || "Parte " + (k + 1)).replace(/[_.]+/g, " ").trim(), veio: o.visible });
         });
         R.updateMatrixWorld(true); this.solto = ossos.map(b => [b, b.position.clone(), b.quaternion.clone(), b.scale.clone()]); const S = this.S = new Skeleton(ossos, ossos.map(b => b.matrixWorld.clone().invert()));
-        this.todas.forEach((t, k) => { const x = new SkinnedMesh(this.geo(t.m), t.mat); x.name = t.p.o.name; x.visible = t.veio; x.frustumCulled = false; x.castShadow = x.receiveShadow = true; cena.add(x); x.bind(S, UM); t.p.o.geometry.dispose(); t.p.o = x; t.p.m = [t.mat]; t.nome = "peca_" + k; t.chave = "fora:" + k; t.malhas = [x]; t.forma = m => m.p.slice(); t.troca = m => { x.geometry.dispose(); x.geometry = this.geo(m); this.veste(t, m); }; });
+        this.todas.forEach(t => { const velha = t.p.o; this.montar(t); velha.geometry.dispose(); });
         R.rotation.y = giro; R.scale.copy(esc); if (pai) pai.add(R);
     }
+    /* a malha da parte, presa ao esqueleto */
+    montar(t) { const k = this.conta = (this.conta || 0) + 1, x = new SkinnedMesh(this.geo(t.m), t.mat); x.name = t.p.o ? t.p.o.name : t.titulo; x.visible = t.veio; x.frustumCulled = false; x.castShadow = x.receiveShadow = true; this.imp.cena.add(x); x.bind(this.S, UM); t.p.o = x; t.p.m = [t.mat]; t.nome = "peca_" + k; t.chave = "fora:" + k; t.malhas = [x]; t.forma = m => m.p.slice(); t.troca = m => { x.geometry.dispose(); x.geometry = this.geo(m); this.veste(t, m); }; }
+    /* ---------------- esqueleto ---------------- */
+    get alvo() { return alvoDe(this); }
+    get temEsqueleto() { return !!this.alvo; }
+    /* o corpo, sem as roupas feitas aqui nem o que é solto (capa, espada, chapéu) */
+    corpos() { const l = this.partes.filter(t => !t.roupa), c = l.filter(t => !SOLTA.test(t.titulo)); return c.length ? c : l; }
+    /* os pontos por onde os ossos passam, achados na malha */
+    pontos() { return this.pts || acharPontos(this.corpos().map(t => t.m)); }
+    /* cria (ou refaz) o esqueleto e prende todas as partes nele */
+    esqueletar(pts = this.pontos()) {
+        const I = this.imp, C = I.cena, livre = n => C.getObjectByName(n) ? "DEF_" + n : n; I.parar(); this.descansar(); const antes = { S: this.S, solto: this.solto, pts: this.pts, clips: I.clips, raizes: this.raizes || [] }, M = new Set(); for (const t of this.todas) for (const m of [t.m0, t.m, this.ed.malhas.get(t.chave)]) if (m) { M.add(m); if (m.plano) M.add(m.plano); } const pesos = [...M].map(m => [m, m.oss, m.pes]);
+        for (const r of antes.raizes) r.removeFromParent();
+        /* o osso fica no lugar certo do mundo, seja qual for o giro e a escala da cena do arquivo */ const pai = I.raiz.parent, gira = I.raiz.rotation.y, esc = I.raiz.scale.clone(); if (pai) pai.remove(I.raiz); I.raiz.rotation.y = 0; I.raiz.scale.setScalar(I.k); I.raiz.updateMatrixWorld(true); const l = ossosDe(pts), ossos = l.map(o => { const b = new Bone(); b.name = livre(o.n); return b; }), v = new Vector3(), q = new Quaternion(), e = new Vector3(); C.matrixWorld.decompose(v, q, e); l.forEach((o, i) => { const b = ossos[i], p = new Vector3(...o.p); if (o.pai < 0) { C.add(b); b.position.copy(C.worldToLocal(p)); b.quaternion.copy(q).invert(); } else { ossos[o.pai].add(b); b.position.copy(p.sub(v.set(...l[o.pai].p))).divide(e); } b.updateMatrixWorld(true); });
+        const S = new Skeleton(ossos, ossos.map(b => b.matrixWorld.clone().invert())), prende = s => { this.S = s; for (const t of this.todas) { t.malhas[0].bind(s, UM); t.troca(t.m); } }; for (const m of M) Object.assign(m, pesar(m.p, m.faces, pts)); this.solto = ossos.map(b => [b, b.position.clone(), b.quaternion.clone(), b.scale.clone()]); this.pts = pts; this.raizes = [ossos[0]]; I.clips = []; prende(S); I.raiz.rotation.y = gira; I.raiz.scale.copy(esc); if (pai) pai.add(I.raiz); I.raiz.updateMatrixWorld(true);
+        this.hist.por(() => { I.parar(); ossos[0].removeFromParent(); for (const r of antes.raizes) C.add(r); for (const [m, oss, pes] of pesos) Object.assign(m, { oss, pes }); this.solto = antes.solto; this.pts = antes.pts; this.raizes = antes.raizes; I.clips = antes.clips; prende(antes.S); this.descansar(); I.voltarATocar(); });
+    }
+    /* ---------------- roupas ---------------- saem do corpo dele (roupas/porcima.js) e viram partes como as outras */
+    get roupas() { return this.todas.filter(t => t.roupa); }
+    vestir(r, nome) {
+        if (!this.temEsqueleto) this.esqueletar(); const acha = new Map([...reconhecer(this.S.bones)].map(([k, o]) => [o, k])), B = this.S.bones, ossos = B.map((b, i) => { let q = b.parent; while (q && !B.includes(q)) q = q.parent; return { n: acha.get(b) || "", p: new Vector3().setFromMatrixPosition(this.S.boneInverses[i].clone().invert()).toArray(), pai: q ? B.indexOf(q) : -1 }; });
+        const l = this.corpos(); let alto = 0; for (const t of l) for (let i = 1; i < t.m.p.length; i += 3) alto = Math.max(alto, t.m.p[i]);
+        const m = vestirPorCima(l.map(t => t.m), ossos, alto, r), lugar = CORTE[r.base][0], mat = new MeshStandardMaterial({ map: pintarTecido(r, m.peito), roughness: .92, vertexColors: true, side: DoubleSide }), titulo = nome || MOLDES_ROUPA[r.base][0], t = { p: { cor: "", veio: true, antes: [mat.color.clone()] }, m0: m, m, mat, titulo, veio: true, roupa: r, lugar }; this.montar(t); t.p.roupa = true;
+        const tira = lugar === "corpo" ? ["corpo", "cima", "baixo"] : lugar === "pes" ? ["pes"] : [lugar, "corpo"], sai = this.roupas.filter(x => tira.includes(x.lugar)); for (const x of sai) this.tirar(x); this.entra(t); this.hist.por(() => this.tirar(t)); return t;
+    }
+    entra(t) { this.todas.push(t); this.imp.partes.push(t.p); this.imp.cena.add(t.malhas[0]); t.malhas[0].bind(this.S, UM); }
+    tirar(t) { const i = this.todas.indexOf(t); if (i < 0) return; this.todas.splice(i, 1); this.imp.partes.splice(this.imp.partes.indexOf(t.p), 1); t.malhas[0].removeFromParent(); this.hist.por(() => this.entra(t)); }
     geo(m) { const g = geometria(m, m.p.slice()); if (m.oss.BYTES_PER_ELEMENT > 1) g.setAttribute("skinIndex", new BufferAttribute(m.oss, 4)); return g; }
     veste(t, m) { if (m.tin && !t.mat.userData.tinta) cobrir(t.mat, this.ed.folha(t.chave)); }
     /* ---------------- no papel de corpo ---------------- */

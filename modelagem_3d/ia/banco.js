@@ -4,6 +4,7 @@
    Veio do abpvr. Só abre os bancos "modelagem_ia…" (ia/trazer.js lê os do abpvr, se a pessoa pedir): os outros moram no mesmo endereço e não são tocados.
    Avisos no document: "modelagem:ia-aberta", "modelagem:ia-fechando", "modelagem:ia-fechada", "modelagem:ia-conexoes", "modelagem:ia-restaurada".
    ===================================================================== */
+import { apagarArquivos } from "modelagem/ia/modelos";
 /* a ponte entre os arquivos de ia/: confirmar, escrever, aba (Ia.js), agenteIr… (agente.js) */
 export const IA = {};
 const NOME_DB = "modelagem_ia", NOME_STORE = "Registros";
@@ -31,7 +32,7 @@ export function ehHttps(u) { if (!u) return true; try { return new URL(u).protoc
 export function carimbo() { const d = new Date(), p = n => String(n).padStart(2, "0"); return p(d.getDate()) + p(d.getMonth() + 1) + p(d.getFullYear() % 100) + p(d.getHours()) + p(d.getMinutes()); }
 export function nomeVersao(base, tipo) { return base + "_v" + carimbo() + "." + tipo; }
 export function baixar(nome, texto) {
-    const a = document.createElement("a"), url = URL.createObjectURL(new Blob([texto], { type: "text/plain" }));
+    const a = document.createElement("a"), url = URL.createObjectURL(texto instanceof Blob ? texto : new Blob([texto], { type: "text/plain" }));
     a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 export function mostrarAlerta(msg, tipo) {
@@ -187,7 +188,7 @@ export const banco = (function () {
         },
         /* esqueceu a senha: só dá para começar de novo (apaga só os bancos do jogo) */
         async apagarTudo() {
-            SESSAO.apagado = true; SESSAO.dek = SESSAO.chave = null; if (db) db.close(); db = null; localStorage.removeItem(LK);
+            await apagarArquivos().catch(e => console.warn(e)); SESSAO.apagado = true; SESSAO.dek = SESSAO.chave = null; if (db) db.close(); db = null; localStorage.removeItem(LK);
             await Promise.all([NOME_DB, "modelagem_ia_chat"].map(n => new Promise(ok => { const rq = indexedDB.deleteDatabase(n), t = setTimeout(ok, 4000); rq.onsuccess = rq.onerror = () => { clearTimeout(t); ok(); }; })));
             SESSAO.apagado = false; await abrirBanco();
         }

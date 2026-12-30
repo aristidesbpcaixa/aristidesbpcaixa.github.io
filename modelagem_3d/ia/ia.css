@@ -212,3 +212,5 @@
 @media(max-height:420px){.cel:not(.vr) #ia-raiz #ia-sub-chat .iac-empty{padding-top:4px;padding-bottom:4px}.cel:not(.vr) #painel #ia-raiz .ia-ideias button{min-height:42px;padding:4px 8px;font-size:14px}}
 #ia-raiz .ia-fonte-foto{width:46px;height:46px;object-fit:cover;border-radius:10px;flex:none}
 #ia-raiz #ia-fontes-lista label{flex:1 1 100%}
+
+.ia-fonte-foto{object-fit:contain!important}.ia-fonte-botoes{width:100%}

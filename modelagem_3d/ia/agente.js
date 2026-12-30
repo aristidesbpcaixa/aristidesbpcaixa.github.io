@@ -4,6 +4,7 @@
    É o mod_03_agente.js, vindo da Sala de Magia pelo abpvr (30/12/2026): mexer aqui não muda os outros, nem o contrário.
    Não põe nada em window: o que os outros arquivos de ia/ usam fica em IA (ia/banco.js).
    ===================================================================== */
+import { EH_3D, apagarArquivo, guardarArquivo, lerArquivo, novoId } from "modelagem/ia/modelos";
 import { IA, gid, esc, b64, enc, db, SESSAO, DEV_ID, catalogoAtual, abaAtual, baixar, nomeVersao, carimbo, mostrarAlerta, mostrarAba, regLer, regGravar, lerTabela, ctxGravar, salvarNoIndexedDB, chavePublicaSegura, ehHttps, temCripto, pedido, cxCifrar, cxDecifrar, comprimirImagem, ITER, ITER_NOVO } from "modelagem/ia/banco";
 import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modelagem/ia/papel"; import { MIC } from "modelagem/ia/microfone"; import { ehReceita, receitasEm, arrumarReceitas } from "modelagem/ia/criacoes";
 
@@ -569,7 +570,7 @@ import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modela
         const l = [];
         iaFontesCache.forEach(function (x) { if (x.ativo !== false) iaFonteMidias(x).forEach(function (a) { l.push(a); }); });
         const vai = l.slice(0, IA_FONTE_MIDIAS);
-        vai.forEach(function (a) { u[a.tipo === "pdf" ? "pdfs" : "imagens"].push(a); });
+        vai.forEach(function (a) { a.daFonte = true; u[a.tipo === "pdf" ? "pdfs" : "imagens"].push(a); });
         if (vai.length) u.content += "\n\n[Das Fontes, em anexo: " + vai.map(function (a) { return a.nome; }).join(", ") + ". Use só se tiver a ver com o pedido.]";
     }
 
@@ -589,6 +590,7 @@ import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modela
             conteudo: conteudo,
             imagens: anterior && Array.isArray(anterior.imagens) ? anterior.imagens : [],
             pdfs: anterior && Array.isArray(anterior.pdfs) ? anterior.pdfs : [],
+            modelo: anterior && anterior.modelo || undefined,
             ativo: anterior ? anterior.ativo !== false : true,
             instrucao: !!(insEl && insEl.checked),
             atualizadoEm: Date.now()
@@ -728,6 +730,7 @@ import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modela
         if (!item) return;
         if (!await IA.confirmar('Excluir a Fonte "' + String(item.titulo || "") + '"?')) return;
         await iaExcluirFonteRegistro(item.id);
+        if (item.modelo) apagarArquivo(item.modelo.id).catch(function (e) { console.warn(e); });
         iaConvApagarFonte(item.id);
         iaFontesSel.delete(String(item.id));
         iaFontesSessao.delete(String(item.id));
@@ -771,7 +774,7 @@ import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modela
         const porTitulo = {};
         iaFontesCache.forEach(function (x) { const t = String(x.titulo || ""); if (!porTitulo[t]) porTitulo[t] = x; });
         const st = gid("ia-fontes-status");
-        const res = { midias: 0, novas: 0, atualizadas: 0, iguais: 0, puladas: [] };
+        const res = { modelos: 0, midias: 0, novas: 0, atualizadas: 0, iguais: 0, puladas: [] };
 
         for (let i = 0; i < arqs.length; i++) {
             const f = arqs[i];
@@ -779,6 +782,12 @@ import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modela
             try {
 
                 const foto = (/^image\//i.test(f.type) && !/svg/i.test(f.type)) || /\.(png|jpe?g|gif|webp|bmp)$/i.test(f.name), pdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+                if ((EH_3D.test(f.name) || /\.zip$/i.test(f.name)) && IA.oficina && IA.oficina.lerModelo) {   /* personagem 3D: a IA recebe a ficha e a foto; o arquivo fica guardado inteiro */
+                    const m = await IA.oficina.lerModelo(f);
+                    await iaGuardarModelo(m.nome, m.ficha, m.foto, f); res.modelos++;
+                    continue;
+                }
+                if (/\.(blend|max|ma|mb|c4d|unitypackage)$/i.test(f.name)) throw new Error("é o projeto de outro programa; peça o modelo em GLB ou FBX");
                 if (f.size > (foto ? IA_FONTE_MAX_FOTO : IA_FONTE_MAX_BYTES)) throw new Error("maior que " + (foto ? 25 : 5) + " MB");
                 if (foto || pdf) {   /* foto e PDF ficam inteiros na Fonte e vão junto da pergunta enquanto ela estiver ON */
                     const url = foto ? await comprimirImagem(f, 1280, 1280, 0.82) : "data:application/pdf;base64," + await iaLerBase64(f);
@@ -816,12 +825,31 @@ import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modela
         if (st) st.textContent = "";
 
         const partes = [];
+        if (res.modelos) partes.push(res.modelos + " personagem(ns) 3D guardado(s): a IA já vê");
         if (res.midias) partes.push(res.midias + " foto(s) ou PDF guardado(s) e ligado(s): a IA já vê");
         if (res.novas) partes.push(res.novas + " nova(s) (🤖 OFF: ative para a IA usar)");
         if (res.atualizadas) partes.push(res.atualizadas + " atualizada(s)");
         if (res.iguais) partes.push(res.iguais + " igual(is), ignorada(s)");
         if (res.puladas.length) partes.push("não importada(s): " + res.puladas.slice(0, 3).join("; ") + (res.puladas.length > 3 ? " e mais " + (res.puladas.length - 3) : ""));
-        mostrarAlerta(partes.join(" • ") || "Nada foi importado.", (res.novas || res.atualizadas || res.midias) ? "sucesso" : "erro");
+        mostrarAlerta(partes.join(" • ") || "Nada foi importado.", (res.novas || res.atualizadas || res.midias || res.modelos) ? "sucesso" : "erro");
+    }
+
+    /* Guarda um personagem 3D nas Fontes: ficha e foto para a IA, arquivo inteiro para abrir de novo */
+    async function iaGuardarModelo(nome, ficha, foto, blob) {
+        if (!db) throw new Error("Banco local indisponível.");
+        const id = novoId();
+        await guardarArquivo(id, blob, nome);
+        try {
+            const reg = { titulo: nome, conteudo: ficha, imagens: foto ? [{ nome: nome, mime: (/^data:([^;,]+)/.exec(foto) || [])[1], dataUrl: foto }] : [], pdfs: [], ativo: true, modelo: { id: id, tam: blob.size }, atualizadoEm: Date.now() };
+            await iaGravarFonteRegistro(reg);
+        } catch (e) { await apagarArquivo(id).catch(function () { }); throw e; }
+        await iaCarregarFontes();
+        iaRenderizarFontesLista();
+    }
+    async function iaModeloDaFonte(id, abrir) {
+        const x = iaFontesCache.find(function (f) { return String(f.id) === String(id); }), a = x && x.modelo && await lerArquivo(x.modelo.id);
+        if (!a) throw new Error("O arquivo 3D não está neste aparelho. O backup guarda a ficha e a foto, não o arquivo.");
+        if (abrir) await IA.oficina.abrirModelo(a.blob, a.nome); else baixar(a.nome, a.blob);
     }
 
     /* ---- Seleção em massa: só valem as Fontes VISÍVEIS na lista (respeita o filtro) ---- */
@@ -888,7 +916,7 @@ import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modela
             "\n\nEsta ação não pode ser desfeita. Dica: baixe o .md antes.";
         if (!await IA.confirmar(msg)) return;
         await iaExcluirFontesLote(lista.map(function (x) { return x.id; }));
-        lista.forEach(function (x) { iaConvApagarFonte(x.id); });
+        lista.forEach(function (x) { iaConvApagarFonte(x.id); if (x.modelo) apagarArquivo(x.modelo.id).catch(function (e) { console.warn(e); }); });
         lista.forEach(function (x) {
             iaFontesSel.delete(String(x.id));
             iaFontesSessao.delete(String(x.id));
@@ -1082,11 +1110,12 @@ import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modela
                     ((x.imagens || [])[0] && iaImpSrcOk(x.imagens[0].dataUrl) ? '<img class="ia-fonte-foto" alt="" src="' + x.imagens[0].dataUrl + '">' : '') +
                     '<span class="min-w-0">' +
                         '<span class="block text-xs font-bold text-gray-800 truncate">' + (x.instrucao ? '📌 ' : '') + esc(x.titulo || "Sem título") + '</span>' +
-                        '<span class="block text-[11px] text-gray-500">' + (tam || !iaFonteMidias(x).length ? tam : '') + (iaFonteMidias(x).length ? (tam ? ' caracteres • ' : '') + ((x.imagens || []).length ? '🖼️ foto' : '📄 PDF') + (ia ? ' • a IA vê' : '') : ' caracteres') + (x.instrucao ? ' • instrução fixa' : '') + '</span>' +
+                        '<span class="block text-[11px] text-gray-500">' + (tam || !iaFonteMidias(x).length ? tam : '') + (iaFonteMidias(x).length ? (tam ? ' caracteres • ' : '') + (x.modelo ? '🧍 3D, ' + (x.modelo.tam / 1048576).toFixed(1).replace('.', ',') + ' MB' : (x.imagens || []).length ? '🖼️ foto' : '📄 PDF') + (ia ? ' • a IA vê' : '') : ' caracteres') + (x.instrucao ? ' • instrução fixa' : '') + '</span>' +
                     '</span>' +
                 '</label>' +
-                '<div class="flex gap-2 flex-none">' +
+                '<div class="flex flex-wrap gap-2 ia-fonte-botoes">' +
                     '<button type="button" data-fonte-ia="' + id + '" title="Ligar/desligar o uso pela IA" class="text-xs font-bold px-2 py-1 rounded ' + (ia ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-600') + '">🤖 ' + (ia ? 'ON' : 'OFF') + '</button>' +
+                    (x.modelo ? '<button type="button" data-fonte-abrir="' + id + '" class="bg-green-700 text-white text-xs font-bold px-2 py-1 rounded">Abrir</button><button type="button" data-fonte-baixar="' + id + '" title="Baixar o arquivo 3D" class="bg-gray-700 text-white text-xs font-bold px-2 py-1 rounded">⬇️</button>' : '') +
                     (iaConvIds.has(String(x.id)) ? '<button type="button" data-fonte-chat="' + id + '" title="Abrir esta conversa (com imagens e áudios) no chat" class="bg-purple-700 text-white text-xs font-bold px-2 py-1 rounded">💬</button>' : '') +
                     '<button type="button" data-fonte-imprimir="' + id + '" title="Imprimir com as imagens" class="bg-gray-700 text-white text-xs font-bold px-2 py-1 rounded">🖨️</button>' +
                     '<button type="button" data-fonte-editar="' + id + '" class="bg-blue-600 text-white text-xs font-bold px-2 py-1 rounded">Editar</button>' +
@@ -1412,6 +1441,11 @@ import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modela
     }
 
     /* Troca automaticamente de modelo/conexão quando houver erro ou bloqueio temporário */
+    /* modelo só de texto não aceita imagem: as fotos que vieram das Fontes ficam de fora (a ficha em texto vai). Foto que a pessoa anexou continua indo */
+    function iaSoVe(c, msgs) {
+        if (!/^(groq|cerebras|sambanova|deepseek)$/.test(c.provedor) || /vision|scout|maverick|llava|vl\b/i.test(c.modelo)) return msgs;
+        return msgs.map(function (m) { return (m.imagens || []).some(function (a) { return a.daFonte; }) ? Object.assign({}, m, { imagens: m.imagens.filter(function (a) { return !a.daFonte; }) }) : m; });
+    }
     async function iaChamarComFallback(connIni, sys, msgs, signal, rotuloExtra) {
         let fila = [connIni];
         let grande = false;
@@ -1447,7 +1481,7 @@ import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modela
             }
             try {
                 iaStatus((rotuloExtra || "⏳ Consultando") + (grande ? " (contexto grande)" : "") + " " + c.nome + " (" + c.modelo + ")" + (k ? " [" + (k + 1) + "/" + fila.length + "]" : "") + "...");
-                const r = await iaChamarProvedor(c, sys, msgs, signal, k ? 45000 : 90000);
+                const r = await iaChamarProvedor(c, sys, iaSoVe(c, msgs), signal, k ? 45000 : 90000);
                 if (!r.texto || r.texto === "Sem resposta textual.") throw new Error("Modelo respondeu vazio.");
                 if (c.bloqueadoAte) { delete c.bloqueadoAte; mudouEstado = true; }
                 /* outro modelo só cobre a falha: o escolhido na Config continua escolhido e volta a ser usado quando se recuperar */
@@ -2237,7 +2271,8 @@ import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modela
     }
 
     async function iaAdicionarArquivos(lista) {
-        const arqs = Array.prototype.slice.call(lista || []);
+        const todos = Array.prototype.slice.call(lista || []), tresD = todos.filter(function (f) { return EH_3D.test(f.name); }), arqs = todos.filter(function (f) { return !EH_3D.test(f.name); });
+        if (tresD.length) await iaImportarArquivosFontes(tresD);   /* modelo 3D vai para as Fontes, e de lá a pessoa abre */
         for (let i = 0; i < arqs.length; i++) {
             const f = arqs[i];
             const ehTextoArq = !/^image\//i.test(f.type) && !(f.type === "application/pdf" || /\.pdf$/i.test(f.name)) && (/^text\//.test(f.type) || IA_EXT_TEXTO.test(f.name));
@@ -3323,6 +3358,7 @@ import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modela
                         '<button id="ia-anx-cam" type="button"><span>📷</span>Câmera</button>' +
                         '<button id="ia-anx-fotos" type="button"><span>🖼️</span>Fotos</button>' +
                         '<button id="ia-anx-arq" type="button"><span>📁</span>Arquivos</button>' +
+                        (IA.oficina && IA.oficina.retrato ? '<button id="ia-anx-3d" type="button"><span>🧍</span>Foto do personagem aberto</button>' : '') +
                         '<div class="iac-sep"></div>' +
                         '<button id="ia-anx-audio" type="button"><span>🎤</span>Gravar áudio</button>' +
                     '</div>' +
@@ -3331,7 +3367,7 @@ import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modela
                     '<div class="iac-row">' +
                         '<input type="file" id="ia-chat-cam" accept="image/*" capture="environment" hidden>' +
                         '<input type="file" id="ia-chat-fotos" accept="image/*" multiple hidden>' +
-                        '<input type="file" id="ia-chat-arquivo" accept=".pdf,application/pdf,text/*,.md,.csv,.json,.xml,.html,.htm,.css,.js,.ts,.sql,.log,.py,.php,.java,.yml,.yaml,.svg,audio/*,.mp3,.wav,.ogg,.opus,.m4a,.aac,.flac,.webm" multiple hidden>' +
+                        '<input type="file" id="ia-chat-arquivo" multiple hidden>' +
                         '<button id="btn-cf-anexo" type="button" class="iac-ic iac-attach" title="Anexar">+</button>' +
                         '<textarea id="ia-chat-input" rows="1" placeholder="Escreva aqui…"></textarea>' +
                         MIC.botao +
@@ -3366,6 +3402,7 @@ import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modela
         gid("ia-anx-cam").onclick = function () { menuAnexo.hidden = true; gid("ia-chat-cam").click(); };
         gid("ia-anx-fotos").onclick = function () { menuAnexo.hidden = true; gid("ia-chat-fotos").click(); };
         gid("ia-anx-arq").onclick = function () { menuAnexo.hidden = true; gid("ia-chat-arquivo").click(); };
+        if (gid("ia-anx-3d")) gid("ia-anx-3d").onclick = function () { menuAnexo.hidden = true; const u = IA.oficina.retrato(); if (!u) return mostrarAlerta("Não deu para tirar a foto agora.", "erro"); if (iaAnexosPend.length >= IA_MAX_ANEXOS) return mostrarAlerta("Máximo de " + IA_MAX_ANEXOS + " anexos.", "erro"); iaAnexosPend.push({ nome: "personagem.jpg", tipo: "imagem", mime: "image/jpeg", dataUrl: u }); iaRenderizarAnexos(); };
         gid("ia-anx-audio").onclick = function () { menuAnexo.hidden = true; iaGravarIniciar(); };
         gid("ia-rec-ok").onclick = function () { iaGravarParar(true); };
         gid("ia-rec-cancel").onclick = function () { iaGravarParar(false); };
@@ -3431,6 +3468,7 @@ import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modela
     });
 
     IA.agente = {
+        guardarModelo: iaGuardarModelo,
         desenhar: async function (root) {
             await iaCarregarHub();
             await iaCarregarFontes();
@@ -3681,6 +3719,8 @@ import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modela
                     if (it) iaAlternarFonteAtiva(id, it.ativo === false).catch(function (e) { mostrarAlerta(e.message, "erro"); });
                     return;
                 }
+                const mo = ev.target.closest("[data-fonte-abrir],[data-fonte-baixar]");
+                if (mo) { iaModeloDaFonte(mo.getAttribute("data-fonte-abrir") || mo.getAttribute("data-fonte-baixar"), mo.hasAttribute("data-fonte-abrir")).catch(function (e) { mostrarAlerta(e.message, "erro"); }); return; }
                 const ch = ev.target.closest("[data-fonte-chat]");
                 if (ch) { iaConvAbrirDaFonte(ch.getAttribute("data-fonte-chat")).catch(function (e) { mostrarAlerta(e.message, "erro"); }); return; }
                 const im = ev.target.closest("[data-fonte-imprimir]");
