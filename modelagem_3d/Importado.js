@@ -6,7 +6,7 @@
    Dá para: mostrar ou esconder cada parte, pintar cada parte, mudar altura e largura, ver os movimentos. A malha e o esqueleto de quem fez só mudam se a pessoa abrir a aba Modelar (Modelavel.js), que usa as mesmas ferramentas do criador.
    ===================================================================== */
 import { AnimationMixer, Box3, Color, Group, Quaternion, Vector3 } from "three";
-import { abrirArquivos } from "modelagem/Formatos"; import { Historico } from "modelagem/Historico"; import { Modelavel } from "modelagem/Modelavel"; import { opcoes } from "modelagem/Opcoes"; import { desenharMovimento, desenharRoupas } from "modelagem/AbasFora"; import { numero, nomeCor, acharCor, letra } from "modelagem/cores";
+import { abrirArquivos } from "modelagem/Formatos"; import { Historico } from "modelagem/Historico"; import { Modelavel } from "modelagem/Modelavel"; import { umaVez } from "modelagem/Gestos"; import { opcoes } from "modelagem/Opcoes"; import { desenharMovimento, desenharRoupas } from "modelagem/AbasFora"; import { numero, nomeCor, acharCor, letra } from "modelagem/cores";
 const CORES = ["#ffffff", "#c9c9c9", "#6b6f76", "#2a2c30", "#c0392b", "#e67e22", "#f0bc5a", "#4f9d55", "#2f8f8f", "#3d74a8", "#7a4a9a", "#e08bb0", "#8a5a38"], ALVO = 1.75;
 const nome = t => String(t || "").replace(/[_.]+/g, " ").trim().slice(0, 40), clar = (a, b, v) => Math.max(a, Math.min(b, v));
 export async function abrirImportado(lista) { const g = await abrirArquivos(lista); return new Importado(g, g.nome); }
@@ -22,12 +22,12 @@ class Importado {
     }
     get altura() { return this.t * this.alto; }
     medir() { this.raiz.scale.set(this.k * this.alto * this.largo, this.k * this.alto, this.k * this.alto * this.largo); if (this.mudou) this.mudou(); if (this.mod) this.mod.medir(); }
-    parar() { this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.cena); this.acao = null; }
+    parar() { if (this.ctx) this.ctx.palco.seguir(null); this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.cena); this.acao = null; }
     /* volta ao movimento de antes, ou à pose de descanso se ele não existe mais */
     voltarATocar() { if (this.mod && this.mod.quieto) return; if (this.clip && this.clips.includes(this.clip)) return this.tocar(this.clip); this.clip = null; if (this.mod) this.mod.descansar(); if (this.clips[0]) this.tocar(this.clips[0]); }
     por(c) { const velho = this.clips.find(x => x.name === c.name); if (velho) this.tirarClip(velho); this.clips = [...this.clips, c]; this.hist.por(() => this.tirarClip(c)); if (!this.mod.quieto) this.tocar(c); else this.clip = c; }
     tirarClip(c) { if (!this.clips.includes(c)) return; const antes = this.clips; this.clips = antes.filter(x => x !== c); this.hist.por(() => { this.clips = antes; }); if (this.clip === c) { this.parar(); this.voltarATocar(); } }
-    tocar(c) { if (this.acao) this.acao.fadeOut(.2); this.clip = c; this.acao = this.mixer.clipAction(c); this.acao.reset().fadeIn(.2).play(); }
+    tocar(c) { if (this.ctx) this.ctx.palco.seguir(c.userData, this.alto); if (this.acao) this.acao.fadeOut(.2); this.clip = c; this.acao = umaVez(this.mixer.clipAction(c)); this.acao.reset().fadeIn(.2).play(); }
     quadro(dt) { if (!this.mod || !this.mod.quieto) this.mixer.update(dt); }
     /* a aba Modelar: na primeira vez, prepara as malhas para as ferramentas */
     ir(k) { if (k === this.aba) return; const M = this.mod; if (this.pontos) this.pontos.fechar(); if (this.aba === "modelar" && M) { M.aba = ""; M.ferramentas.sair(); } if (this.aba === "ia") this.ctx.ia.sair(); else this.antesIa = this.aba; this.aba = k; if (k === "ia") return this.ctx.ia.entrar(); if (k !== "modelar") return; try { this.modelavel().aba = "ferramentas"; this.mod.ferramentas.entrar(); } catch (e) { console.error("modelar:", e); this.aba = "partes"; this.ctx.aviso("Não deu para modelar este arquivo: " + (e.message || e), true); } }
@@ -37,7 +37,7 @@ class Importado {
     pintar(p, c) { const antes = p.cor; if (c !== antes) this.hist.por(() => this.pintar(p, antes), "cor" + p.o.uuid); p.cor = c; p.m.forEach((m, i) => { if (m.color) m.color.copy(c ? new Color(c) : p.antes[i]); }); }
     /* as animações param e o esqueleto volta à pose de origem; parte escondida não vai no arquivo */
     async gravar() { const { GLTFExporter } = await import("modelagem/GLTFExporter"), c = this.clip; this.gravando = true; this.mixer.stopAllAction(); this.raiz.updateMatrixWorld(true); const pai = this.raiz.parent, gira = this.raiz.rotation.y; if (pai) pai.remove(this.raiz); try { const faz = async () => new Blob([await new GLTFExporter().parseAsync(this.raiz, { binary: true, animations: this.clips, onlyVisible: true })], { type: "model/gltf-binary" }); return this.mod ? await this.mod.comArquivo(faz) : await faz(); } finally { if (pai) pai.add(this.raiz); this.raiz.rotation.y = gira; this.acao = null; if (this.mod && this.mod.quieto) this.mod.descansar(); else if (c) this.tocar(c); this.gravando = false; } }
-    soltar() { if (this.pontos) this.pontos.fechar(); if (this.aba === "ia") this.ctx.ia.sair(); if (this.mod) this.mod.soltar(); this.mixer.stopAllAction(); this.raiz.removeFromParent(); for (const p of this.partes) { p.o.geometry.dispose(); for (const m of p.m) { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); } if (p.o.skeleton) p.o.skeleton.dispose(); } }
+    soltar() { if (this.ctx) this.ctx.palco.seguir(null); if (this.pontos) this.pontos.fechar(); if (this.aba === "ia") this.ctx.ia.sair(); if (this.mod) this.mod.soltar(); this.mixer.stopAllAction(); this.raiz.removeFromParent(); for (const p of this.partes) { p.o.geometry.dispose(); for (const m of p.m) { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); } if (p.o.skeleton) p.o.skeleton.dispose(); } }
 
     /* ---------------- opções ---------------- */
     desenhar(abas, cx) {

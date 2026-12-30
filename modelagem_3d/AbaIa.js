@@ -4,7 +4,7 @@
    Aqui fica o que a IA sabe do personagem aberto, o que ela pode fazer nele (roupas/receitas.js no criador, Projeto.js no importado) e os cartões do que ela fez.
    O que ela faz já entra no personagem; "Voltar como estava" desfaz, e o Desfazer do topo também.
    ===================================================================== */
-import { CABELOS_NOVOS, BARBAS_NOVAS, MAQUIAGEM, SEM_MAQUIAGEM, PRONTOS } from "modelagem/novo"; import { MOLDES_ROUPA, vestir } from "modelagem/moldes"; import { conferirReceita, guia, lerJson, pessoaDe } from "modelagem/receitas"; import { nomeCor } from "modelagem/cores"; import { alvoDoCorpo, traduzir } from "modelagem/Movimento"; import { GUIA_MOVIMENTO, aplicar, clipeDe, comum, conferirFora, descreve, ficha, guiaFora } from "modelagem/Projeto";
+import { CABELOS_NOVOS, BARBAS_NOVAS, MAQUIAGEM, SEM_MAQUIAGEM, PRONTOS } from "modelagem/novo"; import { MOLDES_ROUPA, vestir } from "modelagem/moldes"; import { conferirReceita, guia, lerJson, pessoaDe } from "modelagem/receitas"; import { nomeCor } from "modelagem/cores"; import { alvoDoCorpo, traduzir } from "modelagem/Movimento"; import { aplicar, clipeDe, comum, conferirFora, descreve, ficha, guiaFora, guiaMovimento } from "modelagem/Projeto";
 export class AbaIa {
     /* fora() -> o Importado aberto, ou null · abrirBlob(blob, nome) abre um arquivo no lugar dele · arquivo() -> { blob, nome } do personagem aberto */
     constructor(criador, palco, movimento, { fora, abrirBlob, arquivo, aviso }) { Object.assign(this, { criador, palco, movimento, fora, abrirBlob, arquivo, aviso, ia: null, l: new Map(), agora: null, fila: Promise.resolve(), tela: "" }); this.lugar = document.createElement("div"); this.lugar.className = "lugar-ia"; this.lugar.hidden = true; this.painel = document.getElementById("painel"); this.painel.append(this.lugar); document.addEventListener("modelagem:ia-aberta", () => { if (this.espera) { this.espera = false; setTimeout(() => this.salvar(), 300); } }); }
@@ -17,7 +17,7 @@ export class AbaIa {
         if (!this.teclado) this.teclado = () => { const s = this.on && V.scale < 1.05 && innerHeight - V.height > 120; p.style.height = s ? V.height + "px" : ""; p.style.top = s ? V.offsetTop + "px" : ""; p.style.bottom = s ? "auto" : ""; document.body.classList.toggle("teclando", s); };
         for (const e of ["resize", "scroll"]) V[sim ? "addEventListener" : "removeEventListener"](e, this.teclado); this.teclado();
     }
-    async carregar() { if (!this.ia) { const m = await import("modelagem/ia/Ia"); m.preparar({ contexto: () => this.contexto(), guia: () => this.fora() ? guiaFora() : guia() + "\n\n" + GUIA_MOVIMENTO + "\n\nPara tirar uma roupa: {\"fazer\":\"tirar_roupa\",\"lugar\":\"cima\"} (cima, baixo, corpo ou pes).", criou: t => this.criou(t), cartao: (t, e) => this.cartao(t, e), retrato: () => this.retrato(), lerModelo: f => this.lerModelo(f), abrirModelo: (b, n) => this.abrirBlob(b, n) }); this.ia = m; } return this.ia; }
+    async carregar() { if (!this.ia) { const m = await import("modelagem/ia/Ia"); m.preparar({ contexto: () => this.contexto(), guia: q => this.fora() ? guiaFora(q) : guia() + "\n\n" + guiaMovimento(q) + "\n\nPara tirar uma roupa: {\"fazer\":\"tirar_roupa\",\"lugar\":\"cima\"} (cima, baixo, corpo ou pes).", criou: t => this.criou(t), cartao: (t, e) => this.cartao(t, e), retrato: () => this.retrato(), lerModelo: f => this.lerModelo(f), abrirModelo: (b, n) => this.abrirBlob(b, n) }); this.ia = m; } return this.ia; }
     async abrir() {
         const l = this.lugar, tela = this.tela; this.tela = ""; if (!this.ia) l.textContent = "Abrindo a IA…"; try { await this.carregar(); if (!this.on) return; if (!l.querySelector("#ia-raiz")) l.textContent = ""; await this.ia.abrir(l, tela); this.cartoes(); if (!this.on) this.ia.guardar(); }
         catch (e) { console.error("IA:", e); this.ia = null; if (this.on) l.textContent = "A IA não abriu: " + (e.message || e) + ". O resto continua funcionando. Confira a internet e recarregue a página."; }
@@ -59,7 +59,7 @@ export class AbaIa {
     }
     async noCriador(r) {
         const C = this.criador, M = this.movimento; if (r.fazer === "tirar_roupa") { if (!C.o.roupas[r.lugar]) throw new Error("Não tem roupa nesse lugar."); const R = { ...C.o.roupas }; delete R[r.lugar]; return C.mudar({ roupas: R }, false); }
-        if (r.fazer === "movimento") { await C.vestindo; const c = M.todos().find(c => c.name === r.qual); if (c) return M.tocar(c); return M.incluir(await clipeDe(alvoDoCorpo(M.corpo, M.parado), r)); }
+        if (r.fazer === "movimento") { await C.vestindo; const c = M.base.find(c => c.name === r.qual); if (c) return M.tocar(c); return M.incluir(clipeDe(alvoDoCorpo(M.corpo, M.parado), r)); }
         if (r.fazer === "tirar_movimento") { const c = M.todos().find(c => c.name === r.qual || traduzir(c.name) === r.qual); if (!c || M.base.includes(c)) throw new Error("Este movimento não dá para tirar."); return M.tirar(c); }
         return C.mudar(r.fazer === "roupa" ? { roupas: vestir(C.o.roupas, r) } : (({ ligado, veste, pano, ...v }) => v)(pessoaDe(r, C.o)), false);
     }
