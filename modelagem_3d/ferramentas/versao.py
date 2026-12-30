@@ -8,7 +8,9 @@ mapa = {'three': './lib/tres.min.js', 'modelagem/GLTFExporter': './lib/GLTFExpor
 for a in sorted([*R.glob('*.js'), *R.glob('corpo/*.js'), *R.glob('roupas/*.js'), *R.glob('movimentos/*.js')]): mapa['modelagem/' + ('movimentos' if a.parent.name == 'movimentos' else a.stem)] = './' + a.relative_to(R).as_posix()
 for a in sorted(R.glob('ia/*.js')): mapa['modelagem/ia/' + a.stem] = './' + a.relative_to(R).as_posix()
 for a in [*R.glob('*.js'), *R.glob('corpo/*.js'), *R.glob('roupas/*.js'), *R.glob('movimentos/*.js'), *R.glob('ia/*.js')]:
-    for i in re.findall(r'(?:from |import\(|import )\s*"([^"]+)"', a.read_text()): assert i in mapa, f'{a.name}: {i} não existe'
+    for i in re.findall(r'(?:from |import\(|import )\s*"([^"]+)"', a.read_text()): assert i in mapa or i.startswith('abpvr/'), f'{a.name}: {i} não existe'
+J = R / 'jogos/mapa.json'  # jogos copiados do abpvr (trazer_jogos.py)
+if J.exists(): mapa |= {'three-base': './lib/tres.min.js', **{k: './' + x for k, x in json.loads(J.read_text()).items()}}
 velha = next(R.glob('modelagem_3d_v*.html')); vv = velha.stem.split('_v')[1]; h = velha.read_text()
 h = re.sub(r'(<script type="importmap">\n).*?(\n</script>)', lambda m: m[1] + json.dumps({'imports': {k: f'{x}?v={v}' for k, x in mapa.items()}}, indent=1) + m[2], h, flags=re.S).replace(vv, v)
 velha.unlink(); nome = f'modelagem_3d_v{v}.html'; (R / nome).write_text(h)

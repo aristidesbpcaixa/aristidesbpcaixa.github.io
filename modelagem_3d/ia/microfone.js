@@ -6,9 +6,9 @@
    ===================================================================== */
 import { mostrarAlerta } from "modelagem/ia/banco";
 const Reconhece = window.SpeechRecognition || window.webkitSpeechRecognition, ESCREVE = { groq: ["https://api.groq.com/openai/v1/audio/transcriptions", "whisper-large-v3-turbo"], openai: ["https://api.openai.com/v1/audio/transcriptions", "gpt-4o-mini-transcribe"] };
-const noVR = () => document.body.classList.contains("vr"), NEGADO = () => noVR() ? "O microfone não foi permitido. Saia do VR, toque no microfone uma vez para permitir e volte." : "O microfone não foi permitido. Toque no cadeado ao lado do endereço da página e libere o microfone.";
+const noVR = () => document.body.classList.contains("no-vr"), NEGADO = () => noVR() ? "O microfone não foi permitido. Saia do VR, toque no microfone uma vez para permitir e volte." : "O microfone não foi permitido. Toque no cadeado ao lado do endereço da página e libere o microfone.";
 let sabe = !!Reconhece && !/OculusBrowser|Quest/i.test(navigator.userAgent), bt, campo, d, fim = null, dica = "";
-function estado(e) { bt.dataset.estado = e; bt.setAttribute("aria-pressed", e === "ouvindo"); bt.setAttribute("aria-label", e === "ouvindo" ? "Parar e enviar" : "Falar"); if (!dica) dica = campo.placeholder; campo.placeholder = e === "ouvindo" ? "Pode falar…" : e === "escrevendo" ? "Escrevendo o que você falou…" : dica; if (e !== "ouvindo") bt.style.removeProperty("--voz"); }
+function estado(e) { bt.dataset.estado = e; document.dispatchEvent(new CustomEvent("modelagem:mic", { detail: e })); bt.setAttribute("aria-pressed", e === "ouvindo"); bt.setAttribute("aria-label", e === "ouvindo" ? "Parar e enviar" : "Falar"); if (!dica) dica = campo.placeholder; campo.placeholder = e === "ouvindo" ? "Pode falar…" : e === "escrevendo" ? "Escrevendo o que você falou…" : dica; if (e !== "ouvindo") bt.style.removeProperty("--voz"); }
 const por = t => { campo.value = t; campo.dispatchEvent(new Event("input")); campo.scrollTop = campo.scrollHeight; }, junta = (a, b) => (a.trim() + " " + b.trim()).trim();
 
 /* o navegador escreve */

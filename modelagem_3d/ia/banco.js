@@ -36,7 +36,7 @@ export function baixar(nome, texto) {
     a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 export function mostrarAlerta(msg, tipo) {
-    const el = gid("ia-alerta"); if (!el) return;
+    document.dispatchEvent(new CustomEvent("modelagem:alerta", { detail: [msg, tipo] })); const el = gid("ia-alerta"); if (!el) return;
     el.textContent = msg; el.className = tipo === "erro" ? "erro" : ""; el.hidden = false;
     clearTimeout(mostrarAlerta.t); mostrarAlerta.t = setTimeout(() => { el.hidden = true; }, 6000);
 }

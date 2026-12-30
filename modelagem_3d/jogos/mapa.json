@@ -1,0 +1,22 @@
+{
+ "abpvr/Bloco": "jogos/nucleo/Bloco.js",
+ "abpvr/Leve": "jogos/nucleo/Leve.js",
+ "abpvr/Mesa": "jogos/nucleo/Mesa.js",
+ "abpvr/Modelar": "jogos/nucleo/Modelar.js",
+ "abpvr/Partida": "jogos/nucleo/Partida.js",
+ "abpvr/Som": "jogos/nucleo/Som.js",
+ "abpvr/basquete/Basquete": "jogos/blocos/basquete/Basquete.js",
+ "abpvr/basquete/fisica": "jogos/blocos/basquete/fisica.js",
+ "abpvr/boliche/Boliche": "jogos/blocos/boliche/Boliche.js",
+ "abpvr/boliche/fisica": "jogos/blocos/boliche/fisica.js",
+ "abpvr/boliche/regras": "jogos/blocos/boliche/regras.js",
+ "abpvr/dama/Dama": "jogos/blocos/dama/Dama.js",
+ "abpvr/dama/regras": "jogos/blocos/dama/regras.js",
+ "abpvr/sinuca/Sinuca": "jogos/blocos/sinuca/Sinuca.js",
+ "abpvr/sinuca/fisica": "jogos/blocos/sinuca/fisica.js",
+ "abpvr/sinuca/regras": "jogos/blocos/sinuca/regras.js",
+ "abpvr/tabuleiro/Tabuleiro": "jogos/pecas/tabuleiro/Tabuleiro.js",
+ "abpvr/vetor": "jogos/pecas/vetor.js",
+ "abpvr/xadrez/Xadrez": "jogos/blocos/xadrez/Xadrez.js",
+ "abpvr/xadrez/regras": "jogos/blocos/xadrez/regras.js"
+}

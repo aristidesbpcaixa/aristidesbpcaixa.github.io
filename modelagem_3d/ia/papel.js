@@ -29,7 +29,7 @@ function pedido(t) {
 }
 async function ler() { const p = await regLer(13); papel = p && QUEM[p.tipo] && (p.tipo !== "outro" || p.texto) ? { tipo: p.tipo, texto: String(p.texto || "") } : { ...PADRAO }; mostrar(); }
 export const PAPEL = {
-    persona(pergunta) { const p = pedido(pergunta); if (p) mudar(p); let c = ""; if (papel.tipo === "guia" && IA.contexto) try { c = "\n\n=== A MODELAGEM AGORA ===\n" + IA.contexto(); } catch (e) { console.warn("contexto:", e); } if (IA.oficina) try { c += "\n\n" + IA.oficina.guia(pergunta); } catch (e) { console.warn("oficina:", e); } return QUEM[papel.tipo]() + "\n" + COMUM + c; },
+    persona(pergunta) { if (IA.vida) return IA.vida.papel(pergunta) + "\nFale em português do Brasil, com palavras simples. Dê o fato verdadeiro em perguntas reais e, se não souber, diga que não sabe. Nunca ensine nada perigoso; quem fala com você pode ser criança."; const p = pedido(pergunta); if (p) mudar(p); let c = ""; if (papel.tipo === "guia" && IA.contexto) try { c = "\n\n=== A MODELAGEM AGORA ===\n" + IA.contexto(); } catch (e) { console.warn("contexto:", e); } if (IA.oficina) try { c += "\n\n" + IA.oficina.guia(pergunta); } catch (e) { console.warn("oficina:", e); } return QUEM[papel.tipo]() + "\n" + COMUM + c; },
     /* tira da resposta a marca <papel> e troca o papel */
     arrumarFala(bruto, soResposta) {
         const t = soResposta(bruto), m = /^\s*<papel>\s*([^<]{2,1500}?)\s*<\/papel>\s*/i.exec(t) || /<papel>\s*([^<]{2,1500}?)\s*<\/papel>\s*<resposta>/i.exec(bruto); if (m) { const v = m[1].trim(); if (/^(ia )?(normal|comum)$/i.test(v)) mudar("normal"); else if (/^(o )?guia( do (parque|jogo))?$/i.test(v)) mudar("guia"); else mudar("outro", v); }

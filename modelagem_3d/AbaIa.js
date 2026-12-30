@@ -9,7 +9,7 @@ export class AbaIa {
     /* fora() -> o Importado aberto, ou null · abrirBlob(blob, nome) abre um arquivo no lugar dele · arquivo() -> { blob, nome } do personagem aberto */
     constructor(criador, palco, movimento, { fora, abrirBlob, arquivo, aviso }) { Object.assign(this, { criador, palco, movimento, fora, abrirBlob, arquivo, aviso, ia: null, l: new Map(), agora: null, fila: Promise.resolve(), tela: "" }); this.lugar = document.createElement("div"); this.lugar.className = "lugar-ia"; this.lugar.hidden = true; this.painel = document.getElementById("painel"); this.painel.append(this.lugar); document.addEventListener("modelagem:ia-aberta", () => { if (this.espera) { this.espera = false; setTimeout(() => this.salvar(), 300); } }); }
     desenhar() { }
-    entrar() { this.liga(true); document.getElementById("ia-ja").setAttribute("aria-pressed", true); this.abrir(); }
+    entrar() { this.liga(true); document.getElementById("ia-ja").setAttribute("aria-pressed", true); this.pronto = this.abrir(); }
     sair() { this.liga(false); this.espera = false; document.getElementById("ia-ja").setAttribute("aria-pressed", false); if (this.ia) this.ia.guardar(); }
     /* celular: com o teclado aberto, a tela encolhe para o que sobrou */
     liga(sim) {
@@ -22,6 +22,8 @@ export class AbaIa {
         const l = this.lugar, tela = this.tela; this.tela = ""; if (!this.ia) l.textContent = "Abrindo a IA…"; try { await this.carregar(); if (!this.on) return; if (!l.querySelector("#ia-raiz")) l.textContent = ""; await this.ia.abrir(l, tela); this.cartoes(); if (!this.on) this.ia.guardar(); }
         catch (e) { console.error("IA:", e); this.ia = null; if (this.on) l.textContent = "A IA não abriu: " + (e.message || e) + ". O resto continua funcionando. Confira a internet e recarregue a página."; }
     }
+    /* falar com a IA (gesto do microfone) ou, se ele está vivo, com o personagem: aí a conversa não precisa aparecer */
+    async falar() { try { const m = await this.carregar(), vivo = this.vida && this.vida.on; if (vivo && !this.on) await m.oculta(); else if (!this.on) { if (!this.fora()) this.antes = this.criador.aba; this.ir(); await this.pronto; } const falta = await m.falar(); if (!falta) return; if (!this.on) { if (!this.fora()) this.antes = this.criador.aba; this.ir(falta === "conexao" ? "config" : ""); } this.aviso(falta === "senha" ? "Digite a senha da IA e tente de novo." : "Ligue uma IA em Configurações para conversar.", true); } catch (e) { console.warn("falar:", e); this.aviso("A IA não abriu: " + (e.message || e), true); } }
     /* ---------------- Fontes ---------------- */
     /* guarda o personagem aberto: a ficha e a foto para a IA ler, e o arquivo para abrir de novo */
     async salvar() {

@@ -61,10 +61,16 @@ IA.abrirArquivo = async f => { try { await banco.abrirBackup(await f.text(), () 
 
 /* ---------------- para fora ---------------- */
 export function preparar(o) { IA.contexto = o.contexto; const { contexto, ...resto } = o; IA.oficina = resto.cartao ? resto : null; }
+/* o personagem vivo responde no lugar da ajudante. null = volta ao normal */
+export const vida = v => { IA.vida = v; };
+/* a conversa pronta para usar sem aparecer */
+export async function oculta() { if (raiz && raiz.isConnected && !raiz.closest("[hidden]")) return; if (!casa) { casa = el("div"); casa.hidden = true; document.body.append(casa); } await abrir(casa, "chat"); }
+/* liga o microfone (ou, se já está ouvindo, termina e envia); a resposta sai em voz alta. Devolve o que falta: "senha", "conexao" ou "" */
+export async function falar() { if (!banco.aberto) return "senha"; const h = await regLer(11); if (!h || !(h.conexoes || []).length) return "conexao"; if (tela !== "chat") await mostrar("chat"); IA.falaUma = true; gid("ia-chat-mic").click(); return ""; }
 /* guarda um personagem 3D nas Fontes (precisa estar com a senha posta) */
 export const guardarModelo = (nome, ficha, foto, blob) => IA.agente.guardarModelo(nome, ficha, foto, blob);
 export async function abrir(lugar, t) {
-    if (!raiz) { raiz = el("div", "ia-raiz"); casa = el("div"); casa.hidden = true; document.body.append(casa); } lugar.append(raiz); if (!pronta) { raiz.textContent = ""; pronta = montar().catch(e => { pronta = null; throw e; }); } await pronta; await mostrar(t || "chat");
+    if (!raiz) raiz = el("div", "ia-raiz"); if (!casa) { casa = el("div"); casa.hidden = true; document.body.append(casa); } lugar.append(raiz); if (!pronta) { raiz.textContent = ""; pronta = montar().catch(e => { pronta = null; throw e; }); } await pronta; await mostrar(t || "chat");
 }
 export function guardar() { if (!raiz) return; if (resposta) resposta(null); MIC.parar(false); casa.append(raiz); }
 export const aberta = () => banco.aberto;

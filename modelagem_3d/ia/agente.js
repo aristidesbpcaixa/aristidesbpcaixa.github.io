@@ -2168,7 +2168,7 @@ import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modela
         const base = iaVoz.off || 0;
         const texto = iaVoz.partes[iaVoz.pos].slice(base);
         if (!texto.trim()) { iaVoz.pos++; iaVoz.off = 0; iaVozFalarParte(token); return; }
-        const u = new Fala(texto);
+        const u = new Fala(texto); u.homem = !!(IA.vida && IA.vida.homem);
         u.proximas = iaVoz.partes.slice(iaVoz.pos + 1, iaVoz.pos + 2);   /* a voz natural já prepara o trecho seguinte */
         u.lang = "pt-BR";
         u.rate = iaVozVelAtual();
@@ -3210,7 +3210,7 @@ import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modela
         iaRenderizarFontesLista();
 
         iaHistoricoChat.push({ role: "user", content: texto, anexos: anexos });
-        iaEnviando = true;
+        iaEnviando = true; document.dispatchEvent(new CustomEvent("modelagem:pensa", { detail: true }));
         const ctrl = new AbortController();
         iaAbortCtrl = ctrl;
         iaRenderizarChat();
@@ -3250,10 +3250,10 @@ import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modela
             const finalRes = await iaCompletarResposta(sys, msgs, primeira, ctrl.signal);
             if (ctrl.signal.aborted) return;
 
-            iaHistoricoChat.push({ role: "assistant", content: IA.oficina ? arrumarReceitas(PAPEL.arrumarFala(finalRes.texto, iaSoResposta)) : PAPEL.arrumarFala(finalRes.texto, iaSoResposta), modeloLabel: finalRes.conn.nome + " (" + finalRes.conn.modelo + ")" });
-            if (IA.oficina) receitasEm(iaHistoricoChat[iaHistoricoChat.length - 1].content).forEach(function (r) { IA.oficina.criou(r); });
+            iaHistoricoChat.push({ role: "assistant", content: IA.vida ? IA.vida.resposta(iaSoResposta(finalRes.texto)) : IA.oficina ? arrumarReceitas(PAPEL.arrumarFala(finalRes.texto, iaSoResposta)) : PAPEL.arrumarFala(finalRes.texto, iaSoResposta), modeloLabel: finalRes.conn.nome + " (" + finalRes.conn.modelo + ")" });
+            if (IA.oficina && !IA.vida) receitasEm(iaHistoricoChat[iaHistoricoChat.length - 1].content).forEach(function (r) { IA.oficina.criou(r); });
             iaStatus("🟢 " + finalRes.conn.nome + " (" + finalRes.conn.modelo + ") • ~" + Math.max(1, Math.round(iaTamanhoPayload(sys, msgs) / 3500)) + "k tokens enviados" + (finalRes.conn.id !== conn.id ? " • " + conn.nome + " não respondeu; volta a ser usado depois" : "") + (partes.fora.length ? " • 🧠 últimas " + recorte.length + " mensagens" : ""));
-            if (iaOpts.vozAuto) iaLerMensagem(iaHistoricoChat.length - 1);
+            if (iaOpts.vozAuto || IA.vida || IA.falaUma) iaLerMensagem(iaHistoricoChat.length - 1);
         } catch (err) {
             if (err && (err.name === "AbortError" || ctrl.signal.aborted)) {
                 iaStatus("⏹️ Processo interrompido.");
@@ -3263,7 +3263,7 @@ import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modela
                 mostrarAlerta("Erro na IA: " + err.message, "erro");
             }
         } finally {
-            iaEnviando = false;
+            iaEnviando = false; document.dispatchEvent(new CustomEvent("modelagem:pensa", { detail: false })); IA.falaUma = false;
             if (iaAbortCtrl === ctrl) iaAbortCtrl = null;
             iaRenderizarChat();
             iaAtualizarControlesBarra();

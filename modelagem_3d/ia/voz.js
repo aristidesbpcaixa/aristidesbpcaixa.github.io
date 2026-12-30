@@ -10,7 +10,7 @@ export const { Fala, voz, VOZ } = (function () {
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 1: AJUSTES                               */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
-    const TIMBRE = "pt-br+f3";      /* f1 a f5: variações femininas */
+    const TIMBRE = "pt-br+f3", HOMEM = "pt-br+m3";      /* f1 a f5: variações femininas */
     const RITMO = 160, TOM = 52, VOLUME = 1.5;   /* palavras por minuto (na velocidade 1x), altura (0 a 99) e volume */
     const nat = window.speechSynthesis, NatU = window.SpeechSynthesisUtterance;
     const QUEST = /OculusBrowser|Quest/i.test(navigator.userAgent);
@@ -39,7 +39,7 @@ export const { Fala, voz, VOZ } = (function () {
     }
     /* sem emojis e sinais que não se leem; troca caractere por espaço para as posições das palavras continuarem certas */
     const limpar = t => String(t).replace(/\p{Extended_Pictographic}|[\u200d\ufe0f<>|{}\[\]\\^~]/gu, c => " ".repeat(c.length));
-    const sintetizar = u => new Promise((ok, no) => { const id = ++nPed; pedidos.set(id, { ok, no }); try { ligar().postMessage({ id, texto: limpar(u.text), voz: TIMBRE, ritmo: Math.max(80, Math.min(440, Math.round(RITMO * (u.rate || 1)))), tom: TOM }); } catch (e) { pedidos.delete(id); no(e); } });
+    const sintetizar = u => new Promise((ok, no) => { const id = ++nPed; pedidos.set(id, { ok, no }); try { ligar().postMessage({ id, texto: limpar(u.text), voz: u.homem ? HOMEM : TIMBRE, ritmo: Math.max(80, Math.min(440, Math.round(RITMO * (u.rate || 1)))), tom: u.homem ? 38 : TOM }); } catch (e) { pedidos.delete(id); no(e); } });
 
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     /* BLOCO 3B: VOZ NATURAL (Gemini, com a chave da pessoa) */
@@ -74,12 +74,12 @@ export const { Fala, voz, VOZ } = (function () {
         }
         return { som: o, taxa: d.taxa, palavras: [] };
     }
-    async function pedirGemini(texto) {
+    async function pedirGemini(texto, homem) {
         let erro = new Error("Cadastre uma conexão Gemini na Config.");
         for (const [m, c] of livres()) {
             const ct = new AbortController(), t = setTimeout(() => ct.abort(), 25000);
             try {
-                const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent", { method: "POST", signal: ct.signal, referrerPolicy: "no-referrer", headers: { "Content-Type": "application/json", "x-goog-api-key": c }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: texto, speech_metadata: { style: ESTILO } }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { voice: pref.nome } } } }) });
+                const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent", { method: "POST", signal: ct.signal, referrerPolicy: "no-referrer", headers: { "Content-Type": "application/json", "x-goog-api-key": c }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: texto, speech_metadata: { style: ESTILO } }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { voice: homem ? "Charon" : pref.nome } } } }) });
                 const j = await r.json().catch(() => ({}));
                 if (!r.ok) { const tx = JSON.stringify(j.error || {}), s = +(/"retryDelay":"(\d+)/.exec(tx) || [])[1]; descanso.set(m + c, Date.now() + (r.status === 429 ? /PerDay/i.test(tx) ? 3600000 : Math.max(20, s || 60) * 1000 : 600000)); throw new Error(r.status === 429 ? "A cota da voz natural acabou por enquanto." : "Gemini: " + ((j.error && j.error.message) || r.status)); }
                 const p = (((j.candidates || [])[0] || {}).content || {}).parts || [], a = p.map(x => x.inlineData || x.inline_data).find(x => x && x.data); if (!a) throw new Error("A voz natural veio vazia."); ultimoErro = ""; return abrirSom(a.data, a.mimeType || a.mime_type);
@@ -87,17 +87,17 @@ export const { Fala, voz, VOZ } = (function () {
         }
         throw erro;
     }
-    function preparada(texto) {
-        const tx = limpar(texto).replace(/\s+/g, " ").trim(), k = pref.nome + "|" + tx; if (!tx) return Promise.resolve({ som: new Float32Array(0), taxa: 24000, palavras: [] });
-        if (!prontas.has(k)) { const p = pedirGemini(tx); prontas.set(k, p); p.catch(() => prontas.delete(k)); if (prontas.size > 12) prontas.delete(prontas.keys().next().value); }
+    function preparada(texto, homem) {
+        const tx = limpar(texto).replace(/\s+/g, " ").trim(), k = pref.nome + !!homem + "|" + tx; if (!tx) return Promise.resolve({ som: new Float32Array(0), taxa: 24000, palavras: [] });
+        if (!prontas.has(k)) { const p = pedirGemini(tx, homem); prontas.set(k, p); p.catch(() => prontas.delete(k)); if (prontas.size > 12) prontas.delete(prontas.keys().next().value); }
         return prontas.get(k);
     }
     let avisouCota = 0;
     async function peloGemini(x) {
         let d;
-        try { d = acelerar(await preparada(x.u.text), Math.max(.5, Math.min(3, x.u.rate || 1))); }
+        try { d = acelerar(await preparada(x.u.text, x.u.homem), Math.max(.5, Math.min(3, x.u.rate || 1))); }
         catch (e) { console.warn("Voz natural:", e.message); if (x.fim) return; estado(); if (Date.now() - avisouCota > 300000) { avisouCota = Date.now(); mostrarAlerta(e.message + " Continuo na voz rápida."); } return temNativa() ? peloAparelho(x) : peloJogo(x); }
-        if (x.fim) return; tocar(x, d); const prox = (x.u.proximas || [])[0]; if (prox && naturalAgora()) preparada(prox).catch(() => { });
+        if (x.fim) return; tocar(x, d); const prox = (x.u.proximas || [])[0]; if (prox && naturalAgora()) preparada(prox, x.u.homem).catch(() => { });
     }
     /* ---- escolha na Config (cartão "Voz da IA", montado no agente.js) ---- */
     const el = i => document.getElementById(i);
@@ -125,13 +125,13 @@ export const { Fala, voz, VOZ } = (function () {
     class Fala extends EventTarget {
         constructor(t) { super(); this.text = t === undefined ? "" : String(t); this.lang = "pt-BR"; this.rate = 1; this.pitch = 1; this.volume = 1; this.voice = null; this.onstart = this.onend = this.onerror = this.onboundary = this.onpause = this.onresume = this.onmark = null; }
     }
-    function avisar(u, tipo, mais) { const e = Object.assign(new Event(tipo), { utterance: u, charIndex: 0, elapsedTime: 0 }, mais); if (typeof u["on" + tipo] === "function") try { u["on" + tipo](e); } catch (x) { console.error(x); } u.dispatchEvent(e); }
+    function avisar(u, tipo, mais) { if (/^(start|end|error)$/.test(tipo)) document.dispatchEvent(new CustomEvent("modelagem:fala", { detail: tipo === "start" })); const e = Object.assign(new Event(tipo), { utterance: u, charIndex: 0, elapsedTime: 0 }, mais); if (typeof u["on" + tipo] === "function") try { u["on" + tipo](e); } catch (x) { console.error(x); } u.dispatchEvent(e); }
     let fila = [], agora = null, avisou = false;
     function terminar(x, tipo, mais) { if (x.fim) return; x.fim = true; clearTimeout(x.vigia); clearInterval(x.rel); if (x.fonte) { x.fonte.onended = null; try { x.fonte.stop(); } catch (e) { } } if (agora === x) agora = null; avisar(x.u, tipo, mais); proxima(); }
     function proxima() { if (agora || !fila.length) return; const x = agora = { u: fila.shift(), fim: false }; if (naturalAgora()) peloGemini(x); else if (temNativa()) peloAparelho(x); else peloJogo(x); }
     const temNativa = () => !nativaRuim && nat.getVoices().some(v => /^pt/i.test(v.lang));
     function peloAparelho(x) {
-        const n = new NatU(x.u.text); let largou = false; n.lang = x.u.lang || "pt-BR"; n.rate = x.u.rate; n.pitch = x.u.pitch; n.volume = x.u.volume; x.nativa = n;
+        const n = new NatU(x.u.text); let largou = false; n.lang = x.u.lang || "pt-BR"; n.rate = x.u.rate; n.pitch = x.u.homem ? .7 : x.u.pitch; n.volume = x.u.volume; x.nativa = n;
         /* não começou a falar: daqui em diante usa a voz do jogo */
         const trocar = () => { if (largou || x.fim) return; largou = nativaRuim = true; clearTimeout(x.vigia); x.nativa = null; nat.cancel(); peloJogo(x); };
         x.vigia = setTimeout(trocar, 4000);
