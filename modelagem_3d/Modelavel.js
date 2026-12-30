@@ -1,0 +1,48 @@
+/* =====================================================================
+   modelagem_3d — Modelavel.js
+   Deixa um personagem importado (Importado.js) pronto para as mesmas ferramentas do criador (Ferramentas.js).
+     const m = new Modelavel(importado, { palco, aviso, gotas, redesenhar });     m.ferramentas = a aba · m.gravaveis() -> o que vai para o arquivo
+   Todas as partes passam para um esqueleto só e para o mesmo espaço (metros, na pose em que a malha foi feita): aí o ponto do arquivo é o ponto da tela. Peça solta (espada, capacete) fica presa ao osso em que estava.
+   Faz para as Ferramentas o papel de "corpo" (modelo, partes, malhas, quieto) e de "criador" (o, refazer, mudar, desenhar). As mudanças ficam só na memória, até exportar.
+   ===================================================================== */
+import { BufferAttribute, Matrix4, Object3D, Skeleton, SkinnedMesh, Vector3 } from "three"; import { Edicao } from "modelagem/Edicao"; import { Ferramentas } from "modelagem/Ferramentas"; import { geometria } from "modelagem/malha"; import { comPlano, soldar } from "modelagem/plano"; import { cobrir } from "modelagem/tinta"; import { fundir } from "modelagem/fundir";
+const UM = new Matrix4();
+export class Modelavel {
+    constructor(imp, { palco, aviso, gotas, redesenhar }) {
+        Object.assign(this, { imp, palco, aviso, gotas, redesenhar, fora: true, quieto: false, aba: "", o: { grupo: false, fios: {}, sexo: "x" }, ed: new Edicao(true) }); this.modelo = new Object3D(); this.converter(); palco.lugar.add(this.modelo); this.medir();
+        this.ferramentas = new Ferramentas(this, this, palco, { parar: () => { imp.mixer.stopAllAction(); this.descansar(); }, tocar: () => { if (imp.clip) imp.tocar(imp.clip); } }, aviso, this.ed);
+    }
+    converter() {
+        const I = this.imp, R = I.raiz, pai = R.parent, cena = I.cena; I.mixer.stopAllAction(); I.mixer.uncacheRoot(cena); if (pai) pai.remove(R); const giro = R.rotation.y, esc = R.scale.clone(); R.rotation.y = 0; R.scale.setScalar(I.k); R.updateMatrixWorld(true); const feitos = new Set(); for (const p of I.partes) if (p.o.isSkinnedMesh && !feitos.has(p.o.skeleton)) { feitos.add(p.o.skeleton); p.o.skeleton.pose(); } R.updateMatrixWorld(true);
+        const ossos = [], num = new Map(), osso = b => { if (!num.has(b)) { num.set(b, ossos.length); ossos.push(b); } return num.get(b); }, v = new Vector3(), q = new Vector3(); this.todas = [];
+        I.partes.forEach((p, k) => {
+            const o = p.o, g = o.geometry, A = g.attributes, n = A.position.count, P = new Float32Array(n * 3), oss = new Uint16Array(n * 4), pes = new Float32Array(n * 4), cor = new Uint8Array(n * 3).fill(255); for (let i = 0; i < n; i++) o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld).toArray(P, i * 3);
+            if (o.isSkinnedMesh) { const mapa = o.skeleton.bones.map(osso); for (let i = 0; i < n; i++) { let s = 0; for (let j = 0; j < 4; j++) { const w = A.skinWeight.getComponent(i, j); oss[i * 4 + j] = w > 0 ? mapa[A.skinIndex.getComponent(i, j)] || 0 : 0; pes[i * 4 + j] = w; s += w; } if (s > 0) for (let j = 0; j < 4; j++) pes[i * 4 + j] /= s; else pes[i * 4] = 1; } }
+            /* no lugar da malha fica um nó igual: as animações que mexem nele continuam valendo */ const no = new Object3D(); no.name = o.name; no.position.copy(o.position); no.quaternion.copy(o.quaternion); no.scale.copy(o.scale); for (const f of [...o.children]) no.add(f); const dono = o.parent; dono.remove(o); if (!o.isSkinnedMesh || no.children.length) dono.add(no); if (!o.isSkinnedMesh) { const b = osso(no); for (let i = 0; i < n; i++) { oss[i * 4] = b; pes[i * 4] = 1; } }
+            if (A.color) for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) cor[i * 3 + j] = Math.max(0, Math.min(1, A.color.getComponent(i, j))) * 255; const uv = new Float32Array(n * 2); if (A.uv) for (let i = 0; i < n; i++) { uv[i * 2] = A.uv.getX(i); uv[i * 2 + 1] = A.uv.getY(i); } const faces = g.index ? Uint32Array.from(g.index.array) : Uint32Array.from({ length: n }, (_, i) => i);
+            /* quina viva continua viva: só divide a luz quem já dividia */ const de = soldar(P), mapaN = new Map(), junta = new Uint32Array(n); for (let i = 0; i < n; i++) { const c = de[i] + (A.normal ? "," + [0, 1, 2].map(j => Math.round(A.normal.getComponent(i, j) * 12)).join() : ""); if (!mapaN.has(c)) mapaN.set(c, mapaN.size); junta[i] = mapaN.get(c); }
+            const m = { p: P, oss, pes, luz: new Uint8Array(n).fill(255), cor, uv, faces: n > 65535 ? faces : Uint16Array.from(faces), junta }, mat = p.m[0]; mat.vertexColors = true; mat.needsUpdate = true; this.todas.push({ p, m0: m, m, mat, titulo: (o.name || "Parte " + (k + 1)).replace(/[_.]+/g, " ").trim(), veio: o.visible });
+        });
+        R.updateMatrixWorld(true); this.solto = ossos.map(b => [b, b.position.clone(), b.quaternion.clone(), b.scale.clone()]); const S = this.S = new Skeleton(ossos, ossos.map(b => b.matrixWorld.clone().invert()));
+        this.todas.forEach((t, k) => { const x = new SkinnedMesh(this.geo(t.m), t.mat); x.name = t.p.o.name; x.visible = t.veio; x.frustumCulled = false; x.castShadow = x.receiveShadow = true; cena.add(x); x.bind(S, UM); t.p.o.geometry.dispose(); t.p.o = x; t.p.m = [t.mat]; t.nome = "peca_" + k; t.chave = "fora:" + k; t.malhas = [x]; t.forma = m => m.p.slice(); t.troca = m => { x.geometry.dispose(); x.geometry = this.geo(m); this.veste(t, m); }; });
+        R.rotation.y = giro; R.scale.copy(esc); if (pai) pai.add(R);
+    }
+    geo(m) { const g = geometria(m, m.p.slice()); if (m.oss.BYTES_PER_ELEMENT > 1) g.setAttribute("skinIndex", new BufferAttribute(m.oss, 4)); return g; }
+    veste(t, m) { if (m.tin && !t.mat.userData.tinta) cobrir(t.mat, this.ed.folha(t.chave)); }
+    /* ---------------- no papel de corpo ---------------- */
+    get partes() { return this.todas.filter(t => t.p.o.visible); }
+    get malhas() { return this.partes.map(t => t.malhas[0]); }
+    descansar() { for (const [b, p, q, s] of this.solto) { b.position.copy(p); b.quaternion.copy(q); b.scale.copy(s); } this.imp.raiz.updateMatrixWorld(true); }
+    medir() { const { alto, largo } = this.imp; this.modelo.scale.set(alto * largo, alto, alto * largo); this.modelo.updateMatrixWorld(true); }
+    /* ---------------- no papel de criador ---------------- */
+    async refazer() { for (const t of this.todas) { let m = this.ed.malhas.get(t.chave) || t.m0; if (!m.tin && this.ed.temFolha(t.chave)) m = m.plano || (m.plano = comPlano(m)); if (m !== t.m) { t.m = m; t.troca(m); } } if (this.quieto) this.descansar(); }
+    async mudar(m) { Object.assign(this.o, m); this.desenhar(); }
+    desenhar() { this.redesenhar(); }
+    /* ---------------- gravar ---------------- */
+    /* o que entra no arquivo: agrupado, uma malha só; senão, cada parte (com a tinta já na pintura) */
+    async comArquivo(f) {
+        const vivas = this.partes, novas = [], junta = l => { const x = fundir(l.map(t => t.malhas[0])), o = new SkinnedMesh(x.geometry, x.material); o.name = l.length > 1 || this.o.grupo ? "personagem" : l[0].p.o.name; this.imp.cena.add(o); o.bind(this.S, UM); novas.push(o); for (const t of l) t.malhas[0].visible = false; }; if (!vivas.length) throw new Error("Todas as partes estão escondidas.");
+        try { if (this.o.grupo) junta(vivas); else for (const t of vivas) if (t.m.tin) junta([t]); return await f(); } finally { for (const o of novas) { o.removeFromParent(); o.geometry.dispose(); o.material.map.dispose(); o.material.dispose(); } for (const t of vivas) t.malhas[0].visible = true; }
+    }
+    soltar() { if (this.aba) this.ferramentas.sair(); this.modelo.removeFromParent(); this.S.dispose(); this.ed.esvaziar(); }
+}
