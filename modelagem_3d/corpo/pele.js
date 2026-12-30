@@ -1,0 +1,4 @@
+/* modelagem_3d — corpo/pele.js: lê a pele aberta num plano (ferramentas/pele/abrir_pele.py). ler(sexo) -> { origem, uv, faces }; faces na mesma ordem das faces do corpo. */
+const RAIZ = new URL("../modelos/estatua/", import.meta.url).href, V = new URL(import.meta.url).search, prontas = {};
+export function ler(s) { return prontas[s] || (prontas[s] = baixar(s).catch(e => { delete prontas[s]; throw e; })); }
+async function baixar(s) { const r = await fetch(RAIZ + "pele_" + s + ".bin" + V); if (!r.ok) throw new Error("pele: " + r.status); let b = new Uint8Array(await r.arrayBuffer()); if (b[0] === 0x1f && b[1] === 0x8b) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()); const n = new DataView(b.buffer).getUint32(0, true), u = new Uint16Array(b.buffer.slice(4)); return { origem: u.slice(0, n), uv: Float32Array.from(u.subarray(n, n * 3), x => x / 65535), faces: u.slice(n * 3) }; }

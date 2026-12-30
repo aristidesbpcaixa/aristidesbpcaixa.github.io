@@ -1,6 +1,6 @@
 /* modelagem_3d — Exportar.js: grava o personagem num arquivo .glb (abre no Blender, Unity, Unreal, Godot e em visualizadores 3D).
      await exportar(corpo, animacoes) -> Blob
-   Vai: corpo, rosto pintado, olhos, cabelo, barba e roupa de baixo, em malhas separadas; esqueleto com os pesos; as três animações (parado, andar, correr). Medida em metros, pés em y = 0, de frente para +z, na pose de descanso.
+   Vai: corpo, rosto pintado, olhos, cabelo, barba, roupas e roupa de baixo, em malhas separadas; esqueleto com os pesos; as animações da aba Movimento. Medida em metros, pés em y = 0, de frente para +z, na pose de descanso.
    O personagem da tela não é tocado: tudo é feito numa cópia. */
 import { Bone, BufferAttribute, BufferGeometry, Group, Matrix4, Skeleton, SkinnedMesh } from "three"; import { GLTFExporter } from "modelagem/GLTFExporter";
 const PRIMEIRO = ["corpo", "rosto", "olhos"];
