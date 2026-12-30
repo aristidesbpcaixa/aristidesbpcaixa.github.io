@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<!-- MODELAGEM 3D. A página só tem a tela e o painel. O "importmap" diz onde está cada arquivo; quem o escreve é ferramentas/versao.py. -->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="icon" href="data:,">
+<title>Modelagem 3D</title>
+<link rel="stylesheet" href="estilo.css?v=3012261459">
+<script type="importmap">
+{
+ "imports": {
+  "three": "./lib/tres.min.js?v=3012261459",
+  "modelagem/GLTFExporter": "./lib/GLTFExporter.js?v=3012261459",
+  "modelagem/AbaIa": "./AbaIa.js?v=3012261459",
+  "modelagem/AbaMovimento": "./AbaMovimento.js?v=3012261459",
+  "modelagem/AbasFora": "./AbasFora.js?v=3012261459",
+  "modelagem/ContaGotas": "./ContaGotas.js?v=3012261459",
+  "modelagem/Criador": "./Criador.js?v=3012261459",
+  "modelagem/Edicao": "./Edicao.js?v=3012261459",
+  "modelagem/Exportar": "./Exportar.js?v=3012261459",
+  "modelagem/Ferramentas": "./Ferramentas.js?v=3012261459",
+  "modelagem/Formatos": "./Formatos.js?v=3012261459",
+  "modelagem/Gestos": "./Gestos.js?v=3012261459",
+  "modelagem/Historico": "./Historico.js?v=3012261459",
+  "modelagem/Importado": "./Importado.js?v=3012261459",
+  "modelagem/Modelavel": "./Modelavel.js?v=3012261459",
+  "modelagem/Movimento": "./Movimento.js?v=3012261459",
+  "modelagem/Opcoes": "./Opcoes.js?v=3012261459",
+  "modelagem/Palco": "./Palco.js?v=3012261459",
+  "modelagem/Pose": "./Pose.js?v=3012261459",
+  "modelagem/Projeto": "./Projeto.js?v=3012261459",
+  "modelagem/Ra": "./Ra.js?v=3012261459",
+  "modelagem/Roupas": "./Roupas.js?v=3012261459",
+  "modelagem/Vr": "./Vr.js?v=3012261459",
+  "modelagem/Corpo": "./corpo/Corpo.js?v=3012261459",
+  "modelagem/cores": "./corpo/cores.js?v=3012261459",
+  "modelagem/corte": "./corpo/corte.js?v=3012261459",
+  "modelagem/efeitos": "./corpo/efeitos.js?v=3012261459",
+  "modelagem/empe": "./corpo/empe.js?v=3012261459",
+  "modelagem/esqueleto": "./corpo/esqueleto.js?v=3012261459",
+  "modelagem/fundir": "./corpo/fundir.js?v=3012261459",
+  "modelagem/inteiro": "./corpo/inteiro.js?v=3012261459",
+  "modelagem/malha": "./corpo/malha.js?v=3012261459",
+  "modelagem/medidas": "./corpo/medidas.js?v=3012261459",
+  "modelagem/novo": "./corpo/novo.js?v=3012261459",
+  "modelagem/ossos": "./corpo/ossos.js?v=3012261459",
+  "modelagem/pele": "./corpo/pele.js?v=3012261459",
+  "modelagem/pintura": "./corpo/pintura.js?v=3012261459",
+  "modelagem/plano": "./corpo/plano.js?v=3012261459",
+  "modelagem/tinta": "./corpo/tinta.js?v=3012261459",
+  "modelagem/inicio": "./inicio.js?v=3012261459",
+  "modelagem/movimentos": "./movimentos/base.js?v=3012261459",
+  "modelagem/moldes": "./roupas/moldes.js?v=3012261459",
+  "modelagem/porcima": "./roupas/porcima.js?v=3012261459",
+  "modelagem/receitas": "./roupas/receitas.js?v=3012261459",
+  "modelagem/tecido": "./roupas/tecido.js?v=3012261459",
+  "modelagem/ia/Ia": "./ia/Ia.js?v=3012261459",
+  "modelagem/ia/agente": "./ia/agente.js?v=3012261459",
+  "modelagem/ia/banco": "./ia/banco.js?v=3012261459",
+  "modelagem/ia/criacoes": "./ia/criacoes.js?v=3012261459",
+  "modelagem/ia/microfone": "./ia/microfone.js?v=3012261459",
+  "modelagem/ia/modelos": "./ia/modelos.js?v=3012261459",
+  "modelagem/ia/papel": "./ia/papel.js?v=3012261459",
+  "modelagem/ia/trazer": "./ia/trazer.js?v=3012261459",
+  "modelagem/ia/voz": "./ia/voz.js?v=3012261459"
+ }
+}
+</script>
+</head>
+<body>
+<canvas id="tela" aria-label="Personagem em 3D. Arraste para girar."></canvas>
+<nav id="barra" aria-label="Arquivo e tela"><button id="desfazer" type="button" class="apagado"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Desfazer</span></button><button id="abrir" type="button"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg><span>Importar</span></button><button id="novo" type="button"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo</span></button><button id="exportar" type="button" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M4 20h16"/></svg><span>Exportar</span></button><button id="ia-ja" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3l2 6.5L20.500 12 14 14.500 12 21l-2-6.500L3.500 12 10 9.500z"/></svg><span>IA</span></button><button id="cheia" type="button"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Tela cheia</span></button><button id="vr" type="button"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 8h18v9h-6l-3-3-3 3H3z"/></svg><span>VR e RA</span></button><button id="esconder" type="button"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 5h16M6 11l6 6 6-6"/></svg><span>Esconder</span></button></nav>
+<div id="mini" hidden><button id="mini-girar" type="button">Girar</button><button id="mini-usar" type="button"></button></div>
+<section id="painel" aria-label="Opções do personagem">
+<div id="alca" role="slider" tabindex="0" aria-label="Altura do menu" aria-orientation="vertical" aria-valuemin="25" aria-valuemax="85" aria-valuenow="56"></div>
+<header hidden id="cabeca"><div id="quem"></div><button id="fechar-glb" type="button">Fechar</button></header>
+<nav id="abas"></nav>
+<div id="rola"><div id="opcoes"></div></div>
+</section>
+<div id="abrir-painel" class="janela" hidden><section role="dialog" aria-label="Importar um personagem"><h2>Importar um personagem</h2><p>Abro GLB, VRM, GLTF, FBX, OBJ, DAE, USDZ, 3DS, PLY, STL e ZIP. O arquivo não sai do seu aparelho.</p>
+<label class="botao">Escolher arquivo<input id="arquivo" type="file" multiple></label><p class="nota">Se as pinturas vieram em imagens separadas, escolha o ZIP inteiro ou marque o modelo e as imagens de uma vez.</p><button id="das-fontes" type="button">Das Fontes da IA</button><button id="exemplo" type="button">Usar o exemplo: cavaleiro</button><p class="nota">Exemplo da KayKit, de Kay Lousberg. Licença livre (CC0).</p><button id="abrir-nao" type="button">Cancelar</button></section></div>
+<div id="fechar-painel" class="janela" hidden><section role="alertdialog" aria-labelledby="fechar-motivo" aria-describedby="fechar-texto"><h2 id="fechar-motivo">Fechar este personagem?</h2><p id="fechar-texto"></p><button id="fechar-nao" class="forte" type="button">Continuar com ele</button><button id="fechar-guardar" type="button">Guardar nas Fontes e fechar</button><button id="fechar-sim" type="button">Fechar e perder</button></section></div>
+<div id="exportar-painel" class="janela" hidden><section role="dialog" aria-label="Exportar o personagem"><h2>Exportar</h2><button id="baixar-glb" class="forte" type="button">Baixar o arquivo (GLB)</button><p class="nota">Vai para os Downloads. É o arquivo para vender, usar no jogo ou abrir em outro programa.</p><button id="salvar-fontes" type="button">Salvar nas Fontes da IA</button><p class="nota">Fica guardado neste aparelho. A IA recebe a foto e a ficha, e você abre de novo quando quiser.</p><button id="exportar-nao" type="button">Cancelar</button></section></div>
+<div id="vr-painel" class="janela" hidden><section role="dialog" aria-label="Ver em tamanho real"><h2>Ver em tamanho real</h2><button id="entrar-ra" class="forte" type="button">Realidade mista (RA)</button><p class="nota" id="nota-ra"></p><button id="entrar-vr" type="button">Realidade virtual (VR)</button><p class="nota" id="nota-vr"></p><button id="vr-nao" type="button">Cancelar</button></section></div>
+<div id="ra-barra" hidden><button id="ra-por" class="forte" type="button">Pôr aqui</button><button id="ra-real" type="button">Tamanho real</button><button id="ra-sair" type="button">Sair</button></div>
+<div id="novo-painel" class="janela" hidden><section role="dialog" aria-label="Começar um personagem novo"><h2>Começar um novo?</h2><p>O personagem de agora será apagado deste aparelho, com roupas, tinta, modelagem e movimentos. Isto não tem Desfazer. Se quiser guardar, exporte antes.</p><button id="novo-h" class="forte" type="button">Novo homem</button><button id="novo-m" class="forte" type="button">Nova mulher</button><button id="novo-nao" type="button">Cancelar</button></section></div>
+<p id="aviso" role="status" style="margin:0"></p>
+<div id="carga"><span id="carga-texto">Abrindo o personagem…</span></div>
+<script type="module">import "modelagem/inicio";</script>
+</body>
+</html>

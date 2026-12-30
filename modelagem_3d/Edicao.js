@@ -6,12 +6,12 @@
    composta(onde, sexo, fundo, cor) -> CanvasTexture: a pele (cor ou quadro do rosto) com a tinta por cima. pintar = true: há uma ferramenta de tinta aberta.
    ===================================================================== */
 import { AnimationClip, CanvasTexture, SRGBColorSpace } from "three";
-const CAMPOS = ["p", "oss", "pes", "luz", "cor", "uv", "faces", "junta", "cobre", "orelha", "uv1", "cara", "dono", "novo", "quanto", "tin"], LADO = { corpo: 1536, rosto: 1024, peca: 1024 }, tela = n => { const c = document.createElement("canvas"); c.width = c.height = n; return c; };
+const CAMPOS = ["p", "oss", "pes", "luz", "cor", "uv", "faces", "junta", "cobre", "orelha", "uv1", "cara", "dono", "novo", "quanto", "tin"], LADO = { corpo: 1536, rosto: 1024, peca: 1024 }, /* o rosto na tela tem o dobro dos pontos da camada de tinta: a maquiagem fica nítida de perto */ DOBRO = { corpo: 1, rosto: 2 }, tela = n => { const c = document.createElement("canvas"); c.width = c.height = n; return c; };
 export class Edicao {
     constructor(mudo = false) { this.mudo = mudo; }
     folhas = {};
     temFolha(k) { return !!this.tinta["peca_" + k]; }
-    folha(k) { const n = "peca_" + k; this.pontos("peca", k); let t = this.folhas[n]; if (!t || t.image !== this.tinta[n]) { if (t) t.dispose(); t = this.folhas[n] = new CanvasTexture(this.tinta[n]); t.premultiplyAlpha = true; t.anisotropy = 4; } return t; }
+    folha(k) { const n = "peca_" + k; this.pontos("peca", k); let t = this.folhas[n]; if (!t || t.image !== this.tinta[n]) { if (t) t.dispose(); t = this.folhas[n] = new CanvasTexture(this.tinta[n]); t.premultiplyAlpha = true; } return t; }
     esvaziar() { for (const k in this.folhas) this.folhas[k].dispose(); this.folhas = {}; this.tinta = {}; this.lidos = {}; this.malhas.clear(); }
     malhas = new Map(); tinta = {}; clips = []; pintar = false; prontas = {}; lidos = {};
     temTinta(s) { return !!(this.tinta["corpo_" + s] || this.tinta["rosto_" + s]); }
@@ -19,8 +19,8 @@ export class Edicao {
     pontos(onde, s) { const k = onde + "_" + s, c = this.tinta[k] || (this.tinta[k] = tela(LADO[onde])); if (!this.lidos[k] || this.lidos[k].c !== c) this.lidos[k] = { c, d: c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, c.width, c.height) }; return this.lidos[k].d; }
     mostrar(onde, s, x, y, l, a) { const k = onde + "_" + s; this.tinta[k].getContext("2d").putImageData(this.lidos[k].d, 0, 0, x, y, l, a); this.refazer(onde, s, x, y, l, a); if (this.folhas[k]) this.folhas[k].needsUpdate = true; this.guardar("tinta:" + k); }
     limpar(onde, s) { const k = onde + "_" + s; if (onde === "peca") { const D = this.pontos(onde, s); D.data.fill(0); this.mostrar(onde, s, 0, 0, D.width, D.height); return; } delete this.tinta[k]; delete this.lidos[k]; this.refazer(onde, s); this.guardar("tinta:" + k); }
-    composta(onde, s, fundo, cor) { const k = onde + "_" + s; let q = this.prontas[k]; if (!q || q.t.userData.n < 1) { const c = tela(LADO[onde]), t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; t.userData.n = 0; q = this.prontas[k] = { c, t, g: c.getContext("2d") }; } q.fundo = fundo; q.cor = cor; this.refazer(onde, s); return q.t; }
-    refazer(onde, s, x = 0, y = 0, l = LADO[onde], a = l) { const k = onde + "_" + s, q = this.prontas[k]; if (!q) return; const g = q.g; if (q.fundo) g.drawImage(q.fundo.image, x, y, l, a, x, y, l, a); else { g.fillStyle = q.cor; g.fillRect(x, y, l, a); } if (this.tinta[k]) g.drawImage(this.tinta[k], x, y, l, a, x, y, l, a); q.t.needsUpdate = true; }
+    composta(onde, s, fundo, cor) { const k = onde + "_" + s; let q = this.prontas[k]; if (!q || q.t.userData.n < 1) { const c = tela(LADO[onde] * DOBRO[onde]), t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.userData.n = 0; q = this.prontas[k] = { c, t, g: c.getContext("2d") }; } q.fundo = fundo; q.cor = cor; this.refazer(onde, s); return q.t; }
+    refazer(onde, s, x = 0, y = 0, l = LADO[onde], a = l) { const k = onde + "_" + s, q = this.prontas[k]; if (!q) return; const g = q.g, D = DOBRO[onde], F = q.fundo && q.fundo.image.width / LADO[onde]; if (q.fundo) g.drawImage(q.fundo.image, x * F, y * F, l * F, a * F, x * D, y * D, l * D, a * D); else { g.fillStyle = q.cor; g.fillRect(x * D, y * D, l * D, a * D); } if (this.tinta[k]) g.drawImage(this.tinta[k], x, y, l, a, x * D, y * D, l * D, a * D); q.t.needsUpdate = true; }
     /* ---------------- guardar ---------------- */
     banco() { return this.db || (this.db = new Promise((ok, no) => { const r = indexedDB.open("modelagem_3d", 1); r.onupgradeneeded = () => r.result.createObjectStore("edicao"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
     async por(k, v) { const b = await this.banco(); return new Promise((ok, no) => { const t = b.transaction("edicao", "readwrite"), s = t.objectStore("edicao"); v === undefined ? s.delete(k) : s.put(v, k); t.oncomplete = ok; t.onerror = () => no(t.error); }); }

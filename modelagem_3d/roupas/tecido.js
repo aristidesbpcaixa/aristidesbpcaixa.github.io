@@ -10,7 +10,7 @@ import { COM_PEITO } from "modelagem/moldes";
 const METRO = 1.005, PI2 = Math.PI * 2;
 function sorte(s) { return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
 export function pintarTecido(r, peito = .35) {
-    const N = 1024, c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d"), cm = N / 100.5, r0 = sorte(77), t = r.tamanho; g.fillStyle = r.cor; g.fillRect(0, 0, N, N); g.fillStyle = r.cor2;
+    const N = 2048, c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d"), cm = N / 100.5, r0 = sorte(77), t = r.tamanho; g.fillStyle = r.cor; g.fillRect(0, 0, N, N); g.fillStyle = r.cor2;
     /* o desenho se repete um número inteiro de vezes em volta do corpo: não aparece emenda nas costas */
     const vezes = l => Math.max(2, Math.round(100.5 / l)), grade = (l, f) => { const n = vezes(l), p = N / n; for (let y = 0; y < n + 1; y++) for (let x = -1; x <= n; x++) f((x + (y % 2 ? .75 : .25)) * p, (y + .5) * p, p); };
     const forma = { estrela: (x, y, R) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? R * .42 : R; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); }, flor: (x, y, R) => { g.fillStyle = r.cor2; for (let i = 0; i < 5; i++) { const a = i * PI2 / 5; g.beginPath(); g.arc(x + Math.cos(a) * R * .55, y + Math.sin(a) * R * .55, R * .42, 0, 7); g.fill(); } g.fillStyle = "#e8b83a"; g.beginPath(); g.arc(x, y, R * .3, 0, 7); g.fill(); g.fillStyle = r.cor2; }, coracao: (x, y, R) => { g.beginPath(); g.moveTo(x, y + R); g.bezierCurveTo(x - R * 1.7, y - R * .2, x - R * .7, y - R * 1.3, x, y - R * .35); g.bezierCurveTo(x + R * .7, y - R * 1.3, x + R * 1.7, y - R * .2, x, y + R); g.fill(); } };
@@ -24,7 +24,7 @@ export function pintarTecido(r, peito = .35) {
         case "degrade": { const d = g.createLinearGradient(0, N * .15, 0, N); d.addColorStop(0, r.cor); d.addColorStop(1, r.cor2); g.fillStyle = d; g.fillRect(0, 0, N, N); break; }
     }
     if ((r.texto || r.emoji) && COM_PEITO.includes(r.base)) { const y = N - peito * 100 * cm, tx = r.texto; g.textAlign = "center"; g.textBaseline = "middle"; if (r.emoji) { g.font = (tx ? 9 : 13) * cm + "px system-ui,'Noto Color Emoji',sans-serif"; g.fillStyle = r.cor2; g.fillText(r.emoji, N / 2, y - (tx ? 4.5 * cm : 0), 18 * cm); } if (tx) { let T = 8 * cm; g.font = "900 " + T + "px system-ui,sans-serif"; const L = g.measureText(tx).width; if (L > 21 * cm) T *= 21 * cm / L; g.font = "900 " + T + "px system-ui,sans-serif"; g.lineWidth = T * .16; g.lineJoin = "round"; g.strokeStyle = r.cor; g.fillStyle = r.cor2; const Y = y + (r.emoji ? 4 * cm : 0); if (r.estampa !== "lisa") g.strokeText(tx, N / 2, Y); g.fillText(tx, N / 2, Y); } }
-    /* a trama do pano */ g.globalAlpha = .05; for (let i = 0; i < 9000; i++) { g.fillStyle = i % 2 ? "#000" : "#fff"; g.fillRect(r0() * N, r0() * N, 2, 2); } g.globalAlpha = 1; const x = new CanvasTexture(c); x.colorSpace = SRGBColorSpace; x.wrapS = x.wrapT = RepeatWrapping; x.anisotropy = 4; return x;
+    /* a trama do pano */ g.globalAlpha = .05; for (let i = 0; i < 16000; i++) { g.fillStyle = i % 2 ? "#000" : "#fff"; g.fillRect(r0() * N, r0() * N, 2, 2); } g.globalAlpha = 1; const x = new CanvasTexture(c); x.colorSpace = SRGBColorSpace; x.wrapS = x.wrapT = RepeatWrapping; return x;
 }
 const mistura = (a, b, k) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
 
