@@ -1,0 +1,1 @@
+export { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'; export { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js'; export { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'; export { decompress } from 'three/examples/jsm/utils/WebGLTextureUtils.js';

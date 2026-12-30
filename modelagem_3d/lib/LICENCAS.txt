@@ -11,6 +11,11 @@ O que veio de fora neste projeto, com as licenças. Este arquivo deve ir junto q
 6) modelos/roupas/ — roupas feitas pelo projeto abpvr sobre os corpos do item 3.
 7) ia/voz/ — sintetizador de voz eSpeak-NG, licença GPL-3.0 (texto em ia/voz/COPYING), que vale para esta pasta. Origem e alterações em ia/voz/LEIA-ME.md. Não vai no personagem exportado.
 
+8) lib/formatos/ — leitores de arquivos do three.js r188 (MIT), montados por ferramentas/formatos/montar.mjs, com fflate (MIT, Copyright (c) 2023 Arjun Barrett) e meshoptimizer (MIT, Copyright (c) 2016-2025 Arseny Kapoulkine).
+   lib/formatos/draco/ — Draco, do Google, licença Apache 2.0. https://github.com/google/draco
+   lib/formatos/basis/ — Basis Universal, da Binomial LLC, licença Apache 2.0. https://github.com/BinomialLLC/basis_universal
+   Texto da Apache 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
 O texto abaixo vale para os itens 1, 2 e 4, com o aviso de copyright de cada um.
 
 MIT License

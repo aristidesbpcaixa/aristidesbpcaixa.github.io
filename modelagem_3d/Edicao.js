@@ -28,6 +28,8 @@ export class Edicao {
         try { const b = await this.banco(), l = await new Promise((ok, no) => { const s = b.transaction("edicao").objectStore("edicao"), r = [], c = s.openCursor(); c.onsuccess = () => { const x = c.result; if (!x) return ok(r); r.push([x.key, x.value]); x.continue(); }; c.onerror = () => no(c.error); });
             for (const [k, v] of l) try { if (k.startsWith("malha:")) this.malhas.set(k.slice(6), v); else if (k.startsWith("tinta:")) { const i = await createImageBitmap(v), n = k.slice(6), c = tela(LADO[n.split("_")[0]]); c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); this.tinta[n] = c; } else if (k === "clips") this.clips = v.map(x => AnimationClip.parse(x)); } catch (e) { console.warn("edição " + k + ":", e); } } catch (e) { console.warn("sem banco:", e); }
     }
+    /* personagem novo: esquece tudo, aqui e no banco */
+    async zerar() { clearTimeout(this.tempo); if (this.fila) this.fila.clear(); this.esvaziar(); this.clips = []; try { const b = await this.banco(); await new Promise((ok, no) => { const t = b.transaction("edicao", "readwrite"); t.objectStore("edicao").clear(); t.oncomplete = ok; t.onerror = () => no(t.error); }); } catch (e) { console.warn("zerar:", e); } }
     /* uma espera curta junta várias mudanças numa gravação */
     guardar(que) { if (this.mudo) return; this.fila = this.fila || new Set(); this.fila.add(que); clearTimeout(this.tempo); this.tempo = setTimeout(() => this.gravar(), 700); }
     async gravar() {

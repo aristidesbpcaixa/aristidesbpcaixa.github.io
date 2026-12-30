@@ -5,15 +5,24 @@
    Todas as partes passam para um esqueleto só e para o mesmo espaço (metros, na pose em que a malha foi feita): aí o ponto do arquivo é o ponto da tela. Peça solta (espada, capacete) fica presa ao osso em que estava.
    Faz para as Ferramentas o papel de "corpo" (modelo, partes, malhas, quieto) e de "criador" (o, refazer, mudar, desenhar). As mudanças ficam só na memória, até exportar.
    ===================================================================== */
-import { BufferAttribute, Matrix4, Object3D, Skeleton, SkinnedMesh, Vector3 } from "three"; import { Edicao } from "modelagem/Edicao"; import { Ferramentas } from "modelagem/Ferramentas"; import { geometria } from "modelagem/malha"; import { comPlano, soldar } from "modelagem/plano"; import { cobrir } from "modelagem/tinta"; import { fundir } from "modelagem/fundir";
+import { BufferAttribute, Matrix4, Object3D, Quaternion, Skeleton, SkinnedMesh, Vector3 } from "three"; import { Edicao } from "modelagem/Edicao"; import { Ferramentas } from "modelagem/Ferramentas"; import { geometria } from "modelagem/malha"; import { comPlano, soldar } from "modelagem/plano"; import { cobrir } from "modelagem/tinta"; import { fundir } from "modelagem/fundir";
 const UM = new Matrix4();
+/* leva os ossos para a pose em que as malhas foram feitas. Um arquivo pode ter vários esqueletos com ossos em comum (FBX do Mixamo): o primeiro manda, os outros se encaixam nele pelo osso que já está no lugar */
+function poseDeOrigem(lista) {
+    const W = new Map(), fundo = o => { let n = 0; for (; o; o = o.parent) n++; return n; }; for (const S of [...new Set(lista)].sort((a, b) => b.bones.length - a.bones.length)) {
+        const inv = i => S.boneInverses[i].clone().invert(); let R = null; const comum = S.bones.findIndex(b => W.has(b)); if (comum >= 0) R = W.get(S.bones[comum]).clone().multiply(S.boneInverses[comum]);
+        else { let i = 0; S.bones.forEach((b, k) => { if (fundo(b) < fundo(S.bones[i])) i = k; }); R = S.bones[i].matrixWorld.clone().multiply(S.boneInverses[i]); /* o quadril pode estar inclinado pela animação: endireita para o eixo mais perto */ const p = new Vector3(), q = new Quaternion(), s = new Vector3(); R.decompose(p, q, s); const e = new Matrix4().makeRotationFromQuaternion(q).elements, reto = [0, 0, 0], usados = new Set(); let ok = true; const M = new Matrix4().identity(); for (let c = 0; c < 3; c++) { const v = [e[c * 4], e[c * 4 + 1], e[c * 4 + 2]], m = v.map(Math.abs), k = m.indexOf(Math.max(...m)); if (usados.has(k) || m[k] < .8) ok = false; usados.add(k); reto[c] = [k, Math.sign(v[k])]; } if (ok) { for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) M.elements[c * 4 + r] = r === reto[c][0] ? reto[c][1] : 0; const alvo = new Vector3().setFromMatrixPosition(S.bones[i].matrixWorld); R.compose(new Vector3(), new Quaternion().setFromRotationMatrix(M), s); const osso = new Vector3().setFromMatrixPosition(inv(i)).applyMatrix4(R); R.setPosition(alvo.sub(osso)); } }
+        S.bones.forEach((b, i) => { if (!W.has(b)) W.set(b, R.clone().multiply(inv(i))); });
+    }
+    for (const b of [...W.keys()].sort((a, b) => fundo(a) - fundo(b))) { const m = W.get(b); if (b.parent) { b.parent.updateWorldMatrix(true, false); b.matrix.copy(b.parent.matrixWorld).invert().multiply(m); } else b.matrix.copy(m); b.matrix.decompose(b.position, b.quaternion, b.scale); b.updateMatrixWorld(true); }
+}
 export class Modelavel {
     constructor(imp, { palco, aviso, gotas, redesenhar }) {
         Object.assign(this, { imp, palco, aviso, gotas, redesenhar, fora: true, quieto: false, aba: "", o: { grupo: false, fios: {}, sexo: "x" }, ed: new Edicao(true) }); this.modelo = new Object3D(); this.converter(); palco.lugar.add(this.modelo); this.medir();
         this.ferramentas = new Ferramentas(this, this, palco, { parar: () => { imp.mixer.stopAllAction(); this.descansar(); }, tocar: () => { if (imp.clip) imp.tocar(imp.clip); } }, aviso, this.ed);
     }
     converter() {
-        const I = this.imp, R = I.raiz, pai = R.parent, cena = I.cena; I.mixer.stopAllAction(); I.mixer.uncacheRoot(cena); if (pai) pai.remove(R); const giro = R.rotation.y, esc = R.scale.clone(); R.rotation.y = 0; R.scale.setScalar(I.k); R.updateMatrixWorld(true); const feitos = new Set(); for (const p of I.partes) if (p.o.isSkinnedMesh && !feitos.has(p.o.skeleton)) { feitos.add(p.o.skeleton); p.o.skeleton.pose(); } R.updateMatrixWorld(true);
+        const I = this.imp, R = I.raiz, pai = R.parent, cena = I.cena; I.mixer.stopAllAction(); I.mixer.uncacheRoot(cena); if (pai) pai.remove(R); const giro = R.rotation.y, esc = R.scale.clone(); R.rotation.y = 0; R.scale.setScalar(I.k); R.updateMatrixWorld(true); poseDeOrigem(I.partes.filter(p => p.o.isSkinnedMesh).map(p => p.o.skeleton)); R.updateMatrixWorld(true);
         const ossos = [], num = new Map(), osso = b => { if (!num.has(b)) { num.set(b, ossos.length); ossos.push(b); } return num.get(b); }, v = new Vector3(), q = new Vector3(); this.todas = [];
         I.partes.forEach((p, k) => {
             const o = p.o, g = o.geometry, A = g.attributes, n = A.position.count, P = new Float32Array(n * 3), oss = new Uint16Array(n * 4), pes = new Float32Array(n * 4), cor = new Uint8Array(n * 3).fill(255); for (let i = 0; i < n; i++) o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld).toArray(P, i * 3);
@@ -36,7 +45,8 @@ export class Modelavel {
     medir() { const { alto, largo } = this.imp; this.modelo.scale.set(alto * largo, alto, alto * largo); this.modelo.updateMatrixWorld(true); }
     /* ---------------- no papel de criador ---------------- */
     async refazer() { for (const t of this.todas) { let m = this.ed.malhas.get(t.chave) || t.m0; if (!m.tin && this.ed.temFolha(t.chave)) m = m.plano || (m.plano = comPlano(m)); if (m !== t.m) { t.m = m; t.troca(m); } } if (this.quieto) this.descansar(); }
-    async mudar(m) { Object.assign(this.o, m); this.desenhar(); }
+    async mudar(m) { const n = { ...this.o }; this.hist.por(() => { this.o = n; this.desenhar(); }); this.o = { ...n, ...m }; this.desenhar(); }
+    get hist() { return this.imp.hist; }
     desenhar() { this.redesenhar(); }
     /* ---------------- gravar ---------------- */
     /* o que entra no arquivo: agrupado, uma malha só; senão, cada parte (com a tinta já na pintura) */

@@ -4,17 +4,21 @@
    O personagem fica guardado neste aparelho (localStorage.modelagem_3d) e volta quando a página abre.
    ===================================================================== */
 import { SOBRANCELHAS_NOVAS } from "modelagem/pintura"; import { CABELOS_NOVOS, BARBAS_NOVAS, CORES_OLHO, MAQUIAGEM, SEM_MAQUIAGEM, CORES_MAQ, PRONTOS, CORES, padraoNovo, conferirNovo } from "modelagem/novo"; import { MEDIDAS, GRUPOS_MEDIDA, MODELOS, FORMATOS, sortearMedidas } from "modelagem/medidas";
-import { conferirRoupas } from "modelagem/moldes"; import { opcoes } from "modelagem/Opcoes";
+import { conferirRoupas } from "modelagem/moldes"; import { opcoes } from "modelagem/Opcoes"; import { Historico } from "modelagem/Historico";
 const GUARDA = "modelagem_3d", ABAS = [["corpo", "Corpo"], ["rosto", "Rosto"], ["cabelo", "Cabelo"], ["maquiagem", "Maquiagem"], ["efeitos", "Efeitos"], ["roupas", "Roupas"], ["ferramentas", "Ferramentas"], ["movimento", "Movimento"], ["ia", "IA"]], DE_CORPO = ["corpo", "roupas", "ferramentas", "movimento", "ia"];
 /* grupo = corpo, cabelo e roupas são uma peça só para as ferramentas e no arquivo; fios = { comp, volume } do cabelo, de -10 a 10; roupas: ver moldes.js */
 const dez = v => Number.isFinite(v) ? Math.round(Math.max(-10, Math.min(10, v))) : 0;
 export function conferir(o) { const n = conferirNovo(o); if (n) { n.fios = { comp: dez(o.fios && o.fios.comp), volume: dez(o.fios && o.fios.volume) }; n.roupas = conferirRoupas(o.roupas); n.grupo = o.grupo === true; } return n; }
 export class Criador {
-    constructor(corpo, palco, aviso) { Object.assign(this, { corpo, palco, aviso, aba: "corpo", sub: "modelo", tipo: null, antes: null, qual: null }); this.abas = document.getElementById("abas"); this.cx = document.getElementById("opcoes"); this.rola = document.getElementById("rola"); let o = null; try { o = conferir(JSON.parse(localStorage.getItem(GUARDA))); } catch (e) { } this.o = o || conferir(padraoNovo("h")); this.extras = {}; }
+    constructor(corpo, palco, aviso) { Object.assign(this, { corpo, palco, aviso, aba: "corpo", sub: "modelo", tipo: null, antes: null, qual: null }); this.abas = document.getElementById("abas"); this.cx = document.getElementById("opcoes"); this.rola = document.getElementById("rola"); let o = null; try { o = conferir(JSON.parse(localStorage.getItem(GUARDA))); } catch (e) { } this.o = o || conferir(padraoNovo("h")); this.extras = {}; this.hist = new Historico(); }
     ir(n) { if (this.gotas) this.gotas.some(); const a = this.extras[this.aba], b = this.extras[n]; if (n !== this.aba) { this.aba = n; if (a && a.sair) a.sair(); if (b && b.entrar) b.entrar(); } this.palco.enquadrar(DE_CORPO.includes(n) ? "corpo" : "rosto"); this.desenhar(); this.rola.scrollTop = 0; }
     /* só o último pedido vale; quem chega no meio espera a vez */
     async refazer() { const p = this.corpo.por(this.o); this.vestindo = p; if (await p) this.palco.olhos = this.corpo.modelo.userData.olhos; }
-    async mudar(m, redesenha = true) { const n = this.o; this.o = conferir({ ...n, ...m, cor: { ...n.cor, ...m.cor }, maq: { ...n.maq, ...m.maq } }) || n; try { localStorage.setItem(GUARDA, JSON.stringify(this.o)); } catch (e) { } if (redesenha) this.desenhar(); try { await this.refazer(); } catch (e) { console.warn(e); this.aviso("Não deu para mudar. Confira a internet."); } }
+    async mudar(m, redesenha = true) { const n = this.o; this.o = conferir({ ...n, ...m, cor: { ...n.cor, ...m.cor }, maq: { ...n.maq, ...m.maq } }) || n; if (JSON.stringify(n) !== JSON.stringify(this.o)) this.hist.por(() => this.volta(n), Object.keys(m).map(k => k + (["med", "cor"].includes(k) ? Object.keys(m[k]).filter(j => m[k][j] !== n[k][j]) : "")).join()); this.salvar(); if (redesenha) this.desenhar(); try { await this.refazer(); } catch (e) { console.warn(e); this.aviso("Não deu para mudar. Confira a internet."); } }
+    salvar() { try { localStorage.setItem(GUARDA, JSON.stringify(this.o)); } catch (e) { } }
+    async volta(o) { this.o = o; this.salvar(); this.desenhar(); await this.refazer(); }
+    /* começa do zero; quem chama já limpou o que foi modelado */
+    async novo(sexo) { this.quer = null; this.antes = this.qual = this.tipo = null; this.sub = "modelo"; this.o = conferir(padraoNovo(sexo)); this.salvar(); this.hist.limpar(); await this.refazer(); this.ir("corpo"); }
     /* arrastando a barra: uma conta de cada vez, sempre com o último valor. m = o que muda, como em mudar() */
     async arrastar(m) { const q = this.quer || {}; this.quer = { ...q, ...m, ...m.med ? { med: { ...q.med, ...m.med } } : {} }; if (this.indo) return; this.indo = true; while (this.quer) { const q = this.quer; this.quer = null; await this.mudar(q.med ? { ...q, med: { ...this.o.med, ...q.med } } : q, false); await new Promise(r => setTimeout(r, 0)); } this.indo = false; }
     /* personagem pronto (zumbi, bruxa...): guarda como a pessoa estava, para poder voltar */

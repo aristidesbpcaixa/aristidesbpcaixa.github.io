@@ -14,6 +14,7 @@ export class Ferramentas {
     entrar() { this.ed.pintar = this.corpo.quieto = true; document.getElementById("painel").classList.add("baixo"); this.movimento.parar(); this.ligar(); return this.criador.refazer().then(() => { this.preparar(); if (this.criador.aba === "ferramentas") this.criador.desenhar(); }); }
     sair() { this.ed.pintar = this.corpo.quieto = false; document.getElementById("painel").classList.remove("baixo"); this.palco.ferramenta = null; this.anel.hidden = true; this.linha = null; this.criador.refazer().then(() => { if (!this.corpo.quieto) this.movimento.tocar(); }); }
     ligar() { this.palco.ferramenta = this.qual === "girar" ? null : this.qual === "cor" ? this.criador.gotas.modo(r => { this.vista = r; this.criador.desenhar(); }) : this; }
+    get titulo() { return LISTA[this.qual][0]; }
     get grupo() { return this.criador.o.grupo; }
     todas() { return (this.corpo.partes || []).filter(p => p.chave); }
     /* olho sozinho não se modela: ele só anda com o grupo. Roupa de baixo sozinha não se recorta */
@@ -23,7 +24,7 @@ export class Ferramentas {
     naPele() { return TINTA.includes(this.qual) || this.qual === "mesclar" && this.alvo === "pele"; }
     /* o comprimento e o volume do cabelo viram forma de verdade antes da primeira mexida */
     async preparar() { const l = this.pecas(); if (!l.some(p => p.chave === this.alvo) && !(this.qual === "mesclar" && this.alvo === "pele")) this.alvo = l[0] ? l[0].chave : null; }
-    assar(p) { const f = this.criador.o.fios; if (p.nome !== "cabelo" || !f.comp && !f.volume) return false; const m = { ...p.m, p: p.m.p.slice() }; fios(m.p, this.corpo.base.H.olhos, f); this.ed.malhas.set(p.chave, m); this.ed.guardar("malha:" + p.chave); this.criador.mudar({ fios: { comp: 0, volume: 0 } }, false); this.aviso("Cabelo pronto para mexer. Pode começar."); return true; }
+    assar(p) { const f = this.criador.o.fios; if (p.nome !== "cabelo" || !f.comp && !f.volume) return false; const m = { ...p.m, p: p.m.p.slice() }, antes = this.ed.malhas.get(p.chave), H = this.criador.hist, o = this.criador.o; fios(m.p, this.corpo.base.H.olhos, f); this.ed.malhas.set(p.chave, m); this.ed.guardar("malha:" + p.chave); H.quieto = true; this.criador.mudar({ fios: { comp: 0, volume: 0 } }, false); H.quieto = false; H.por(() => { this.poe(p.chave, antes); return this.criador.volta(o); }); this.aviso("Cabelo pronto para mexer. Pode começar."); return true; }
     /* ---------------- achar o ponto tocado ---------------- */
     mira(x, y, malhas) {
         const { o, d } = this.palco.raio(x, y, this.corpo.modelo); let melhor = 1e9, r = null; const [ox, oy, oz] = o, [dx, dy, dz] = d;
@@ -133,7 +134,8 @@ export class Ferramentas {
     fecha(l) { for (const [k] of l) this.ed.guardar("malha:" + k); this.guarda({ pecas: l }); this.criador.refazer(); }
     async agrupar() { const sim = !this.grupo; this.linha = null; await this.criador.mudar({ grupo: sim }); this.aviso(sim ? "Agora é uma peça só. As ferramentas mexem em tudo junto." : "Peças separadas de novo. O que você modelou continua."); }
     /* ---------------- desfazer ---------------- */
-    guarda(x) { this.volta.push(x); if (this.volta.length > MAX) this.volta.shift(); this.criador.desenhar(); }
+    /* o botão Desfazer é um só, no topo (Historico.js) */
+    guarda(x) { this.volta.push(x); this.criador.hist.por(() => this.desfazer(), null, this); if (this.volta.length > MAX) { this.volta.shift(); this.criador.hist.esquecer(this); } this.criador.desenhar(); }
     desfazer() { const x = this.volta.pop(); this.linha = null; if (!x) return; if (x.tinta) x.tinta.forEach(a => this.devolve(a)); else { for (const [k, m] of x.pecas) this.poe(k, m); this.criador.refazer(); } this.criador.desenhar(); }
     deNovo() {
         this.linha = null; const s = this.criador.o.sexo; if (this.naPele()) { const l = [...["corpo", "rosto"].filter(k => this.ed.tinta[k + "_" + s]).map(k => [k, s]), ...this.todas().filter(p => this.ed.temFolha(p.chave)).map(p => ["peca", p.chave])].map(([onde, s]) => ({ onde, s, d: new Uint8ClampedArray(this.ed.pontos(onde, s).data) })).filter(a => a.d.some(v => v)); if (!l.length) return; l.forEach(a => this.ed.limpar(a.onde, a.s)); this.guarda({ tinta: l }); return; }
@@ -145,7 +147,7 @@ export class Ferramentas {
     desenhar({ el, bt, grupo, cores, faixa, zerar }) {
         this.preparar(); this.ligar(); if (this.corpo.fora && this.todas().length < 2) el("p", "nota", "Este personagem já é uma peça só."); else { const d = el("div", "linha"), b = bt(this.grupo ? "Separar as peças" : "Agrupar tudo numa peça só", () => this.agrupar(), d, this.grupo, ""); b.id = "agrupar"; el("p", "nota", this.grupo ? "Agrupado: corpo, cabelo e roupas são uma peça só, aqui e no arquivo exportado." : "Peças separadas: você escolhe qual modelar."); }
         const g = grupo(""), muda = f => () => { f(); this.linha = null; this.criador.desenhar(); }; for (const k in LISTA) bt(LISTA[k][0], muda(() => { this.qual = k; }), g, this.qual === k); el("p", "nota", LISTA[this.qual][1]);
-        const d = el("div", "linha"), v = bt("Desfazer", () => this.desfazer(), d, undefined, ""); v.disabled = !this.volta.length; if (this.linha) bt("Trocar o lado", () => { this.linha.s *= -1; this.cortaLinha(); }, d, undefined, "");
+        const d = el("div", "linha"); if (this.linha) bt("Trocar o lado", () => { this.linha.s *= -1; this.cortaLinha(); }, d, undefined, "");
         if (this.qual === "cor") { const r = this.vista; if (r) { const q = el("div", "cor-achada"), i = el("i", "", "", q), x = el("div", "", "", q); i.style.background = r.hex; el("b", "", r.igual ? "Nº " + r.n : r.hex, x); el("span", "", r.peca + (r.igual ? " · " + r.hex : " · parecida com a " + nomeCor(r.perto)), x); const c = el("div", "linha"); bt("Usar no spray", () => { this.cor = r.hex; this.qual = "spray"; this.criador.desenhar(); }, c, undefined, ""); bt("Copiar código", () => navigator.clipboard.writeText(r.hex).then(() => this.aviso("Copiado: " + r.hex), () => this.aviso("Não deu para copiar. O código é " + r.hex, true)), c, undefined, ""); } return; } if (this.qual === "girar") return; const forma = FORMA.includes(this.qual), l = this.pecas();
         if (forma || this.qual === "mesclar") if (this.qual === "mesclar" || !this.grupo) { const h = grupo(this.grupo ? "Mesclar o quê" : "Em qual peça"); if (this.qual === "mesclar") bt("Tinta", muda(() => { this.alvo = "pele"; }), h, this.alvo === "pele"); if (this.grupo) bt("Forma de tudo", muda(() => { this.alvo = null; }), h, this.alvo !== "pele"); else for (const p of l) bt(this.nome(p), muda(() => { this.alvo = p.chave; }), h, this.alvo === p.chave); }
         if (this.qual !== "tesoura") { faixa("Tamanho", this.tam, x => { this.tam = x; }, { min: .5, max: 20, passo: .5, mostra: x => String(x).replace(".", ",") + " cm" }); if (!["puxar", "recortar"].includes(this.qual)) faixa("Força", this.forca, x => { this.forca = x; }, { min: 1, max: 10 }); const h = grupo(""); bt("Fazer igual do outro lado", muda(() => { this.espelho = !this.espelho; }), h, this.espelho); }

@@ -1,11 +1,11 @@
 /* =====================================================================
    modelagem_3d — Movimento.js
-   Passa os movimentos de um personagem de fora (.glb) para o esqueleto do nosso.
-     const f = await abrirFonte(dados, nome) -> { nome, clips: [nomes], converter(corpo, i, parado) -> AnimationClip }
+   Passa os movimentos de um personagem de fora (qualquer tipo de Formatos.js; pode ser só o esqueleto, como o FBX do Mixamo sem pele) para o esqueleto do nosso.
+     const f = await abrirFonte([{ nome, dados }]) -> { nome, clips: [nomes], converter(corpo, i, parado) -> AnimationClip }
    Como: cada osso é reconhecido pelo nome (KayKit, Mixamo, Unreal, Rocketbox e parecidos). O que se copia é quanto cada osso girou desde a pose de descanso; braços e pernas são antes postos na mesma direção,
    porque um descansa com os braços abertos e o outro com eles caídos. O quadril anda na proporção das pernas. Dedos ficam como no "parado".
    ===================================================================== */
-import { AnimationClip, AnimationMixer, GLTFLoader, MathUtils, Matrix4, Quaternion, QuaternionKeyframeTrack, Vector3, VectorKeyframeTrack } from "three";
+import { AnimationClip, AnimationMixer, MathUtils, Matrix4, Quaternion, QuaternionKeyframeTrack, Vector3, VectorKeyframeTrack } from "three";
 const FPS = 30;
 /* nosso osso: [como reconhecer, osso seguinte, que dá a direção] */
 const MEIO = { Bip01: [/^(hips?|pelvis|bip01|quadril)$/, "Bip01_Spine"], Bip01_Spine: [/^(spine|spine0?1|spine1|abdomen|torso)$/, "Bip01_Spine2"], Bip01_Spine2: [/^(chest|upperchest|spine0?3|spine2|spine3|thorax)$/, "Bip01_Neck"], Bip01_Neck: [/^neck(0?1)?$/, "Bip01_Head"], Bip01_Head: [/^head$/] };
@@ -15,10 +15,10 @@ function limpar(n) { let s = n.replace(/^.*[:|]/, "").replace(/^mixamorig\d*/i, 
 export function reconhecer(ossos) { const m = new Map(), por = (nosso, o) => { if (!m.has(nosso)) m.set(nosso, o); }; for (const o of ossos) { if (/ik|control|roll|twist|slot|pole|target/i.test(o.name)) continue; const [n, l] = limpar(o.name); if (!l) { for (const k in MEIO) if (MEIO[k][0].test(n)) por(k, o); } else for (const k in PAR) if (PAR[k][0].test(n)) por("Bip01_" + l + "_" + k, o); } return m; }
 const mundo = m => { const p = new Vector3(), q = new Quaternion(); m.decompose(p, q, new Vector3()); return { p, q }; };
 
-export async function abrirFonte(dados, nome) {
-    const g = await new GLTFLoader().parseAsync(dados, "").catch(e => { throw new Error("Não consegui abrir: " + e.message); }); if (!g.animations.length) throw new Error("Este arquivo não tem movimentos."); let pele = null; const nos = []; g.scene.traverse(o => { if (o.isSkinnedMesh && (!pele || o.skeleton.bones.length > pele.skeleton.bones.length)) pele = o; if (!o.isMesh) nos.push(o); }); if (!pele) throw new Error("Este arquivo não tem esqueleto.");
-    const ossos = pele.skeleton.bones, acha = reconhecer([...ossos, ...nos.filter(o => !ossos.includes(o))]); for (const k of ["Bip01", "Bip01_L_Thigh", "Bip01_R_Thigh", "Bip01_L_Calf", "Bip01_R_Calf", "Bip01_L_UpperArm", "Bip01_R_UpperArm", "Bip01_L_Forearm", "Bip01_R_Forearm"]) if (!acha.has(k)) throw new Error("Não reconheci o esqueleto deste arquivo (faltou: " + k.replace("Bip01_", "").replace("Bip01", "quadril") + ")."); g.scene.updateMatrixWorld(true);
-    /* descanso da malha de fora, no mundo dela */ const rest = new Map(); for (const [k, o] of acha) { const i = ossos.indexOf(o); rest.set(k, mundo(i < 0 ? o.matrixWorld : pele.matrixWorld.clone().multiply(new Matrix4().copy(pele.bindMatrix).invert()).multiply(new Matrix4().copy(pele.skeleton.boneInverses[i]).invert()))); }
+export async function abrirFonte(lista) {
+    const { abrirArquivos } = await import("modelagem/Formatos"), g = await abrirArquivos(lista), nome = g.nome; if (!g.animations.length) throw new Error("Este arquivo não tem movimentos."); let pele = null; const nos = []; g.scene.traverse(o => { if (o.isSkinnedMesh && (!pele || o.skeleton.bones.length > pele.skeleton.bones.length)) pele = o; if (!o.isMesh) nos.push(o); }); if (!pele && !nos.some(o => o.isBone)) throw new Error("Este arquivo não tem esqueleto.");
+    const ossos = pele ? pele.skeleton.bones : nos.filter(o => o.isBone), acha = reconhecer([...ossos, ...nos.filter(o => !ossos.includes(o))]); for (const k of ["Bip01", "Bip01_L_Thigh", "Bip01_R_Thigh", "Bip01_L_Calf", "Bip01_R_Calf", "Bip01_L_UpperArm", "Bip01_R_UpperArm", "Bip01_L_Forearm", "Bip01_R_Forearm"]) if (!acha.has(k)) throw new Error("Não reconheci o esqueleto deste arquivo (faltou: " + k.replace("Bip01_", "").replace("Bip01", "quadril") + ")."); g.scene.updateMatrixWorld(true);
+    /* descanso da malha de fora, no mundo dela */ const rest = new Map(); for (const [k, o] of acha) { const i = ossos.indexOf(o); rest.set(k, mundo(i < 0 || !pele ? o.matrixWorld : pele.matrixWorld.clone().multiply(new Matrix4().copy(pele.bindMatrix).invert()).multiply(new Matrix4().copy(pele.skeleton.boneInverses[i]).invert()))); }
     /* personagem gordinho fica parado de braços abertos; no nosso, eles fecham o que sobra. Mede no movimento "parado" do arquivo */
     let fecha = 0; const id = g.animations.find(c => /^(.*[|_ ])?(idle|parado)$/i.test(c.name)) || g.animations.find(c => /^unarmed_?idle/i.test(c.name)); if (id) { const mx = new AnimationMixer(g.scene); mx.clipAction(id).play(); mx.setTime(0); g.scene.updateMatrixWorld(true); const abre = ["L", "R"].map(l => { const a = mundo(acha.get("Bip01_" + l + "_UpperArm").matrixWorld).p, b = mundo(acha.get("Bip01_" + l + "_Forearm").matrixWorld).p.sub(a); return Math.atan2(Math.abs(b.x), -b.y); }); mx.stopAllAction(); mx.uncacheRoot(g.scene); fecha = Math.max(0, Math.min(.7, Math.min(...abre) - .2)); }
     return { nome, clips: g.animations.map(c => c.name), fecha, converter: (corpo, i, parado) => converter(g, acha, rest, corpo, g.animations[i], parado, fecha) };
