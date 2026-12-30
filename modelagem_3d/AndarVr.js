@@ -2,7 +2,7 @@
    modelagem_3d — AndarVr.js
    Andar com as mãos na sala virtual. É o Gestos.js do abpvr, com as MESMAS medidas (testadas no Quest pelo dono; não mexer nos números):
      mão fechada, polegar na lateral do indicador = mira no chão; outro toque = vai até lá; deslizar o polegar = vira ou dá um passo; abrir a mão ou girar o punho = cancela.
-   Quem anda de verdade é o Vr.js:  P = { cena, vista: Vector3, rumo, piso, barrar(p), ir(p), desliza(qual, lado), nota(de, até, dura, vol) }. O deslize passa pela lista de atalhos (Atalhos.js).
+   Quem anda de verdade é o Vr.js:  P = { cena, vista: Vector3, rumo, piso, barrar(p), ir(p), desliza(qual, lado), mira(lado), nota(de, até, dura, vol) }. O deslize passa pela lista de atalhos (Atalhos.js); mira(lado) = o toque do polegar abre a mira? Se não, toque e deslize valem direto, sem mira.
    ===================================================================== */
 import { Group, Mesh, InstancedMesh, MeshBasicMaterial, CylinderGeometry, RingGeometry, CircleGeometry, ShapeGeometry, Shape, Vector3, Quaternion, Matrix4, MathUtils } from "three";
 const G = { toca: .0035, solta: .0095, desliza: .012, toque: .009, tempo: .45, punho: 1.3, abre: 1.55, rolar: Math.PI / 4 }, DEDOS = ["index-finger", "middle-finger", "ring-finger", "pinky-finger"], V = () => new Vector3(), Y = new Vector3(0, 1, 0), { clamp } = MathUtils;
@@ -31,7 +31,8 @@ export class AndarVr {
             const q = h.tq, k = Math.min(1, dt * 45); q.t += dt; q.dx += (x - q.x - q.dx) * k; q.dy += (y - q.y - q.dy) * k; const m = Math.hypot(q.dx, q.dy); q.m = Math.max(q.m, m); if (!q.fim && m > G.desliza) { q.fim = true; ev = Math.abs(q.dx) > Math.abs(q.dy) ? (q.dx > 0) === dir ? "esq" : "dir" : q.dy > 0 ? "frente" : "tras"; } if (d > G.solta) { if (!q.fim && q.t < G.tempo && q.m < G.toque) ev = "toque"; h.tq = null; }
         } else if (h.solto && d < G.toca && t.p.distanceTo(I.p) > .022) h.tq = { x, y, dx: 0, dy: 0, m: 0, t: 0 };
         h.solto = pode && d > G.solta ? true : h.tq ? false : h.solto && pode;
-        if (ev && !h.loc) { if (ev === "toque") { for (const o of maos) o.loc = false; h.loc = true; h.rol0 = rol; P.nota(420, 630, .1, .08); } }
+        if (ev && !h.loc && !P.mira(dir ? "d" : "e")) P.desliza(ev, dir ? "d" : "e");
+        else if (ev && !h.loc) { if (ev === "toque") { for (const o of maos) o.loc = false; h.loc = true; h.rol0 = rol; P.nota(420, 630, .1, .08); } }
         else if (ev) { h.icone = [ev, .35]; if (ev === "toque") { if (h.dest) P.ir(h.dest); } else P.desliza(ev, dir ? "d" : "e"); }
         if (h.icone && (h.icone[1] -= dt) <= 0) h.icone = null; if (h.loc) this.desenhar(h, A.p);
     }
