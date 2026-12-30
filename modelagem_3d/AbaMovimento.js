@@ -13,7 +13,8 @@ export class AbaMovimento {
         try { const c = this.fonte.converter(this.corpo, i, this.parado); edicao.clips.push(c); edicao.guardar("clips"); this.criador.hist.por(() => this.tirar(c)); this.tocar(c); } catch (e) { console.warn("converter:", e); this.aviso("Não deu para trazer este movimento.", true); } this.criador.desenhar();
     }
     /* um movimento já pronto para o nosso esqueleto. Mesmo nome troca o de antes */
-    incluir(c) { const velho = edicao.clips.find(x => x.name === c.name); if (velho) this.tirar(velho); edicao.clips.push(c); edicao.guardar("clips"); this.criador.hist.por(() => this.tirar(c)); this.tocar(c); this.criador.desenhar(); }
+    alvo() { return alvoDoCorpo(this.corpo, this.parado); }
+    incluir(c, quieto) { const velho = edicao.clips.find(x => x.name === c.name); if (velho) this.tirar(velho); edicao.clips.push(c); edicao.guardar("clips"); this.criador.hist.por(() => this.tirar(c)); if (quieto) this.atual = c; else this.tocar(c); this.criador.desenhar(); }
     tirar(c) { const i = edicao.clips.indexOf(c); if (i < 0) return; edicao.clips.splice(i, 1); this.criador.hist.por(() => { edicao.clips.splice(i, 0, c); edicao.guardar("clips"); this.criador.desenhar(); }); edicao.guardar("clips"); if (this.atual === c) this.tocar(); this.mixer.uncacheClip(c); this.criador.desenhar(); }
     desenhar({ el, bt, grupo }) {
         const ver = (c, tira) => { const d = el("div", "vestida"); bt(traduzir(c.name), () => { this.tocar(c); this.criador.desenhar(); }, d, this.atual === c); if (tira) bt("Tirar", () => this.tirar(c), d); };

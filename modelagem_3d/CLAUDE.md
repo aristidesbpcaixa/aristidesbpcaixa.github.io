@@ -28,3 +28,8 @@ Pedido do dono (30/12/2026, 00:04): "copia apenas o necessário para executar o 
 
 - PEDIDO DE 30/12/2026, 11:50. (1) Girar na plataforma: aba Tamanho do importado, antes e depois de modelar (`Importado.girar`, `Modelavel.levar`); a IA tem a receita girar. (2) Esqueleto não reconhecido: o Sketchfab põe um número no fim de cada osso. `corpo/ossos.js` reconhece pelo nome (muitos programas) e, sem nome, pelo lugar no corpo. Ao abrir, `corpo/empe.js` põe em pé quem veio deitado ou de costas. (3) Fechar, trocar de arquivo e sair da página perguntam antes; nunca tirar essa pergunta.
 - O texto de erro só pode citar botão que está na tela naquele momento.
+
+- PEDIDO DE 30/12/2026, 12:53, com o arquivo dele (Character Creator pelo Sketchfab, 142 ossos). REGRA: nenhum botão ou ferramenta some. O que não serve no momento fica apagado (`bt(..., porque)` em `Opcoes.js`) e, ao tocar, diz o que falta. As abas são uma grade de duas linhas (`abas()`), sem rolar para o lado; o painel tem uma alça (`#alca`) que muda a altura.
+- Osso sem pele presa pode vir com a posição errada no arquivo (coxa, canela e braço): `poseDeOrigem` em `Modelavel.js` tira o lugar do filho colado nele ou do pai. Depois disso o corpo é centralizado de novo.
+- `Pose.js` (aba Pose, no criador e no importado): arrastar o corpo, guardar poses, virar movimento. Tocar fora das bolinhas gira a câmera (`comeca` devolve false).
+- Agrupar = as ferramentas mexem em tudo junto, mantendo o esqueleto. Criar malha = cópia numa malha só, sem esqueleto (`malhaSolta`), aberta ao lado do original. Vários personagens abertos: `lista` em `inicio.js`, até 3 importados mais o do criador; trocar pelo nome não perde nada.

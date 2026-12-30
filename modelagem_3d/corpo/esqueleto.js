@@ -28,7 +28,7 @@ export function acharPontos(malhas) {
     const P = espalhar(malhas), n = P.length / 3, FT = new Fatias(malhas); let H = 0, larg = 0, z0 = 9, z1 = -9; for (let i = 0; i < n; i++) { H = Math.max(H, P[i * 3 + 1]); z0 = Math.min(z0, P[i * 3 + 2]); z1 = Math.max(z1, P[i * 3 + 2]); }
     let base = 0, canela = 0, todo = 0; for (let i = 0; i < n; i++) { const x = Math.abs(P[i * 3]), y = P[i * 3 + 1] / H; todo = Math.max(todo, x); if (y > .28) larg = Math.max(larg, x); if (y < .04) base = Math.max(base, x); else if (y > .08 && y < .25) canela = Math.max(canela, x); }
     if (base > H * .2 && base > canela * 1.5) throw new Error("Tem uma base embaixo dos pés dele. Esconda ou recorte a base e tente de novo.");
-    if (H < todo * .8 || H < (z1 - z0) * .9) throw new Error("O personagem parece deitado. Na aba Tamanho, toque em Pôr em pé ou gire com as setas, e tente de novo.");
+    if (H < todo * .8 || H < (z1 - z0) * .9) throw new Error("O personagem parece deitado. Na aba Girar, toque em Pôr em pé ou vire com os botões, e tente de novo.");
     /* fatias de baixo para cima; em cada uma, [|x|, z] */ const NF = 200, fat = Array.from({ length: NF + 1 }, () => []); for (let i = 0; i < n; i++) fat[Math.max(0, Math.min(NF, Math.floor(P[i * 3 + 1] / H * NF)))].push([Math.abs(P[i * 3]), P[i * 3 + 2]]);
     const corte = (y, e = .01) => { const l = []; for (let f = Math.max(0, Math.round((y / H - e) * NF)); f <= Math.min(NF, Math.round((y / H + e) * NF)); f++) for (const q of fat[f]) l.push(q); return l; }, meioZ = l => { let a = 9, b = -9; for (const [, z] of l) { a = Math.min(a, z); b = Math.max(b, z); } return a > b ? (z0 + z1) / 2 : (a + b) / 2; };
     /* meia largura do tronco nesta altura */ const meia = y => separar(FT.em(y), H, 0, y).meia;
