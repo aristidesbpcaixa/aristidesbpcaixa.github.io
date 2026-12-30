@@ -1,0 +1,196 @@
+/* =====================================================================
+   modelagem_3d — ia/banco.js
+   Banco da IA (IndexedDB "modelagem_ia"), senha, e o que os outros arquivos de ia/ usam. Tudo é cifrado com a senha da pessoa (PBKDF2 600 mil + AES-256-GCM).
+   Veio do abpvr. Só abre os bancos "modelagem_ia…" (ia/trazer.js lê os do abpvr, se a pessoa pedir): os outros moram no mesmo endereço e não são tocados.
+   Avisos no document: "modelagem:ia-aberta", "modelagem:ia-fechando", "modelagem:ia-fechada", "modelagem:ia-conexoes", "modelagem:ia-restaurada".
+   ===================================================================== */
+/* a ponte entre os arquivos de ia/: confirmar, escrever, aba (Ia.js), agenteIr… (agente.js) */
+export const IA = {};
+const NOME_DB = "modelagem_ia", NOME_STORE = "Registros";
+export const ITER = 200000, ITER_NOVO = 600000;   /* voltas da senha: ITER só para abrir backup antigo */
+export const enc = new TextEncoder();
+export const SESSAO = { chave: null, dek: null, apagado: false };
+export const DEV_ID = "m3d" + Math.random().toString(36).slice(2, 6);
+const CONFIG_PADRAO = { sbUrl: "", sbAnon: "" };
+export let db = null, abaAtual = "";
+export const trocarAba = n => { abaAtual = n; };
+export let catalogoAtual = { config: Object.assign({}, CONFIG_PADRAO) };
+
+export const gid = i => document.getElementById(i);
+export const b64 = b => btoa(String.fromCharCode.apply(null, new Uint8Array(b)));
+const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+export const temCripto = () => !!(window.crypto && crypto.subtle);
+export function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+export function chavePublicaSegura(k) {
+    if (!k) return true; if (/^sb_secret_/i.test(k)) return false;
+    try { const p = k.split("."); if (p.length === 3 && JSON.parse(atob(p[1].replace(/-/g, "+").replace(/_/g, "/"))).role === "service_role") return false; } catch (e) { }
+    return true;
+}
+export function ehHttps(u) { if (!u) return true; try { return new URL(u).protocol === "https:"; } catch (e) { return false; } }
+/* Nome de arquivo no padrão nome_vDDMMAAHHMM.tipo */
+export function carimbo() { const d = new Date(), p = n => String(n).padStart(2, "0"); return p(d.getDate()) + p(d.getMonth() + 1) + p(d.getFullYear() % 100) + p(d.getHours()) + p(d.getMinutes()); }
+export function nomeVersao(base, tipo) { return base + "_v" + carimbo() + "." + tipo; }
+export function baixar(nome, texto) {
+    const a = document.createElement("a"), url = URL.createObjectURL(new Blob([texto], { type: "text/plain" }));
+    a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+export function mostrarAlerta(msg, tipo) {
+    const el = gid("ia-alerta"); if (!el) return;
+    el.textContent = msg; el.className = tipo === "erro" ? "erro" : ""; el.hidden = false;
+    clearTimeout(mostrarAlerta.t); mostrarAlerta.t = setTimeout(() => { el.hidden = true; }, 6000);
+}
+/* "agente" = Config ou Fontes: o mod_03 pede esta aba quando a tela dele ainda não foi desenhada */
+export function mostrarAba(nome) { IA.mostrar(nome); }
+
+/* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+/* BLOCO 3: BANCO CIFRADO                          */
+/* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+/* Registros: 1 = configuração, 4 = senha (só o verificador e a chave embrulhada), 11 = conexões de IA, 13 = personagem da IA. contexto: Fontes. */
+const cxAleat = n => crypto.getRandomValues(new Uint8Array(n));
+export async function cxCifrar(chave, obj, aad) {
+    const iv = cxAleat(12), ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc.encode(aad) }, chave, enc.encode(JSON.stringify(obj === undefined ? null : obj)));
+    return { cif: 1, iv, ct: new Uint8Array(ct) };
+}
+export async function cxDecifrar(chave, iv, ct, aad) { return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv, additionalData: enc.encode(aad) }, chave, ct))); }
+function abrirBanco() {
+    return new Promise((ok, no) => {
+        const rq = indexedDB.open(NOME_DB, 1);
+        rq.onupgradeneeded = () => { rq.result.createObjectStore(NOME_STORE, { keyPath: "id" }); rq.result.createObjectStore("contexto", { keyPath: "id", autoIncrement: true }); };
+        rq.onsuccess = () => { db = rq.result; db.onversionchange = () => { db.close(); }; ok(); };
+        rq.onerror = () => no(new Error("Não foi possível abrir o banco da IA."));
+    });
+}
+/* faz um pedido ao banco e espera terminar de gravar */
+export function pedido(loja, modo, fn) {
+    return new Promise((ok, no) => {
+        if (!db) return no(new Error("O banco da IA não está aberto."));
+        const tx = db.transaction([loja], modo), rq = fn(tx.objectStore(loja));
+        tx.oncomplete = () => ok(rq.result); tx.onerror = tx.onabort = () => no(tx.error || new Error("Erro no banco da IA."));
+    });
+}
+const comChave = () => { if (!SESSAO.dek) throw new Error("Entre com a sua senha primeiro."); return SESSAO.dek; };
+export async function regLer(id) {
+    const r = await pedido(NOME_STORE, "readonly", s => s.get(id)); if (!r) return null;
+    return r.cif ? cxDecifrar(comChave(), r.iv, r.ct, "cat:" + id) : r.dados;
+}
+export async function regGravar(id, dados) {
+    if (id === 4) return pedido(NOME_STORE, "readwrite", s => s.put({ id, dados }));
+    const c = await cxCifrar(comChave(), dados, "cat:" + id);
+    await pedido(NOME_STORE, "readwrite", s => s.put(Object.assign({ id }, c)));
+    if (id === 11) document.dispatchEvent(new CustomEvent("modelagem:ia-conexoes"));
+}
+export async function lerTabela(nome) {
+    const out = [];
+    for (const r of await pedido(nome, "readonly", s => s.getAll())) {
+        try { out.push(Object.assign({}, await cxDecifrar(comChave(), r.iv, r.ct, "ctx"), { id: r.id })); } catch (e) { console.warn("Registro ilegível em " + nome + " (id " + r.id + ")"); }
+    }
+    return out;
+}
+export async function ctxGravar(rec) {
+    const o = Object.assign({}, rec), id = o.id; delete o.id;
+    const reg = await cxCifrar(comChave(), o, "ctx"); if (id !== undefined && id !== null) reg.id = id;
+    return pedido("contexto", "readwrite", s => s.put(reg));
+}
+export async function salvarNoIndexedDB(dados) { catalogoAtual = dados; await regGravar(1, { config: dados.config }); }
+/* Usado pelo cartão "Backup na nuvem" e pelo backup local (BLOCO 4: salvarBackup, abrirBackup). As chaves de IA só vão no backup local, e só se a pessoa marcar. */
+/* diminui a foto antes de mandar para a IA (WebP; JPEG onde não houver) */
+export function comprimirImagem(arq, maxW, maxH, qualidade) {
+    return new Promise((ok, no) => {
+        const url = URL.createObjectURL(arq), img = new Image();
+        img.onerror = () => { URL.revokeObjectURL(url); no(new Error("Não consegui abrir a imagem " + arq.name + ".")); };
+        img.onload = () => {
+            const k = Math.min(1, maxW / img.naturalWidth, maxH / img.naturalHeight), cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(img.naturalWidth * k)); cv.height = Math.max(1, Math.round(img.naturalHeight * k));
+            const g = cv.getContext("2d"); g.drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); let s = cv.toDataURL("image/webp", qualidade);
+            if (!s.startsWith("data:image/webp")) { g.globalCompositeOperation = "destination-over"; g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); s = cv.toDataURL("image/jpeg", qualidade); }
+            ok(s);
+        };
+        img.src = url;
+    });
+}
+/* Vai no backup: Fontes, configurações, personagem da IA (reg. 13) e o texto da conversa atual. Não vai: chaves de IA, fotos e áudios. */
+const ACEITA = ["modelagem_3d", "abpvr"];   /* o backup salvo no abpvr também abre aqui */
+IA.BackupLocal = {
+    async montar() { return { jogo: "modelagem_3d", versao: 1, config: catalogoAtual.config, fontes: await lerTabela("contexto"), personagem: await regLer(13) || null, conversa: IA.agenteConversa ? await IA.agenteConversa.exportar() : [] }; },
+    async mesclar(texto) {
+        const j = JSON.parse(texto); if (!j || !ACEITA.includes(j.jogo)) throw new Error("Este backup não é daqui nem do abpvr.");
+        const ja = new Set((await lerTabela("contexto")).map(f => f.titulo + "|" + f.conteudo)); let n = 0;
+        for (const f of j.fontes || []) if (!ja.has(f.titulo + "|" + f.conteudo)) { const o = Object.assign({}, f); delete o.id; await ctxGravar(o); n++; }
+        /* o que já existe neste aparelho vale mais que o do backup */
+        catalogoAtual.config = Object.assign({}, j.config || {}, Object.fromEntries(Object.entries(catalogoAtual.config).filter(([, v]) => v))); await salvarNoIndexedDB(catalogoAtual); if (j.personagem && !(await regLer(13))) await regGravar(13, j.personagem);
+        document.dispatchEvent(new CustomEvent("modelagem:ia-restaurada")); const c = Array.isArray(j.conversa) && j.conversa.length && IA.agenteConversa ? await IA.agenteConversa.importar(j.conversa) : ""; mostrarAlerta("Backup aberto: " + n + " Fonte(s) nova(s)" + (c ? ", " + c : "") + ".");
+    }
+};
+
+/* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+/* BLOCO 4: SENHA (criar, entrar, sair, apagar)    */
+/* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
+export const banco = (function () {
+    const LK = "modelagem_ia_espera";   /* senhas erradas: a espera dobra a cada erro, até 30 s */
+    const lkLer = () => { try { const o = JSON.parse(localStorage.getItem(LK) || "null"); if (o && isFinite(o.n) && isFinite(o.ate)) return o; } catch (e) { } return { n: 0, ate: 0 }; };
+    async function derivar(senha, salt, it) {
+        const km = await crypto.subtle.importKey("raw", enc.encode(senha), "PBKDF2", false, ["deriveBits"]);
+        const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: it, hash: "SHA-256" }, km, 512));
+        return { v: b64(bits.slice(0, 32)), chave: await crypto.subtle.importKey("raw", bits.slice(32), "AES-GCM", false, ["encrypt", "decrypt"]) };
+    }
+    async function liberar(dek, chave) {
+        SESSAO.dek = dek; SESSAO.chave = chave;
+        const r = await regLer(1); catalogoAtual = { config: Object.assign({}, CONFIG_PADRAO, r && r.config) };
+        try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); } catch (e) { }
+        document.dispatchEvent(new CustomEvent("modelagem:ia-aberta"));
+    }
+    /* base64 aos pedaços: o backup pode ter vários MB */
+    const b64Longo = u => { let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
+    const banco = {
+        /* ---- BACKUP LOCAL ---- um arquivo cifrado com a chave do jogo; dentro vai a chave embrulhada pela senha, então ele abre em qualquer aparelho com a senha de quem salvou */
+        async salvarBackup(comChaves) {
+            const S = await regLer(4), j = await IA.BackupLocal.montar(); if (comChaves) j.conexoes = await regLer(11);
+            const c = await cxCifrar(comChave(), j, "backup"); return JSON.stringify({ jogo: "modelagem_3d", tipo: "backup-local", versao: 1, em: new Date().toISOString(), salt: S.salt, it: S.it, wrap: S.wrap, iv: b64(c.iv), ct: b64Longo(c.ct) });
+        },
+        /* pedirSenha só é chamada quando o arquivo é de outro aparelho ou de outra senha */
+        async abrirBackup(texto, pedirSenha) {
+            comChave(); let a; try { a = JSON.parse(texto); } catch (e) { } if (!a || !ACEITA.includes(a.jogo) || a.tipo !== "backup-local" || a.versao !== 1 || !a.wrap || !(a.it >= 1e5 && a.it <= 5e6)) throw new Error("Este arquivo não é um backup daqui nem do abpvr.");
+            const S = await regLer(4); let dek = SESSAO.dek;
+            if (a.salt !== S.salt || a.wrap.ct !== S.wrap.ct) {
+                const senha = await pedirSenha(); if (!senha) return false; const d = await derivar(senha, unb64(a.salt), a.it);
+                try { dek = await crypto.subtle.importKey("raw", await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(a.wrap.iv), additionalData: enc.encode("dek") }, d.chave, unb64(a.wrap.ct)), "AES-GCM", false, ["decrypt"]); } catch (e) { throw new Error("Senha do backup incorreta."); }
+            }
+            let j; try { j = await cxDecifrar(dek, unb64(a.iv), unb64(a.ct), "backup"); } catch (e) { throw new Error("O arquivo de backup está corrompido."); }
+            const novas = j.conexoes && Array.isArray(j.conexoes.conexoes) ? j.conexoes.conexoes.filter(c => c && c.id) : [];
+            if (novas.length) { const h = (await regLer(11)) || { ativaId: "", conexoes: [] }, ja = new Set((h.conexoes || []).map(c => c.id)), mais = novas.filter(c => !ja.has(c.id)); if (mais.length) await regGravar(11, Object.assign({}, h, { ativaId: h.ativaId || j.conexoes.ativaId || "", conexoes: (h.conexoes || []).concat(mais) })); }
+            delete j.conexoes; await IA.BackupLocal.mesclar(JSON.stringify(j)); return true;
+        },
+        get aberto() { return !!SESSAO.dek; },
+        abrir: abrirBanco,
+        async novo() { return !(await regLer(4)); },
+        async criar(senha) {
+            if (senha.length < 8) throw new Error("Use pelo menos 8 caracteres.");
+            if (!await banco.novo()) throw new Error("A IA já tem uma senha. Recarregue a página.");
+            const salt = cxAleat(16), d = await derivar(senha, salt, ITER_NOVO), dek = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+            const iv = cxAleat(12), ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc.encode("dek") }, d.chave, await crypto.subtle.exportKey("raw", dek));
+            await regGravar(4, { salt: b64(salt), v: d.v, it: ITER_NOVO, wrap: { iv: b64(iv), ct: b64(ct) } });
+            await liberar(dek, d.chave);
+        },
+        async entrar(senha) {
+            const lk = lkLer(), resta = Math.min(30000, lk.ate - Date.now()); if (resta > 0) throw new Error("Aguarde " + Math.ceil(resta / 1000) + " s para tentar de novo.");
+            const S = await regLer(4), d = await derivar(senha, unb64(S.salt), S.it);
+            if (d.v !== S.v) { const n = lk.n + 1; localStorage.setItem(LK, JSON.stringify({ n, ate: Date.now() + Math.min(30000, 1000 * Math.pow(2, n - 1)) })); throw new Error("Senha incorreta."); }
+            localStorage.removeItem(LK);
+            const raw = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(S.wrap.iv), additionalData: enc.encode("dek") }, d.chave, unb64(S.wrap.ct));
+            await liberar(await crypto.subtle.importKey("raw", raw, "AES-GCM", true, ["encrypt", "decrypt"]), d.chave);
+        },
+        sair() {
+            document.dispatchEvent(new CustomEvent("modelagem:ia-fechando")); SESSAO.dek = SESSAO.chave = null;
+            catalogoAtual = { config: Object.assign({}, CONFIG_PADRAO) };
+            document.querySelectorAll('[id^="chat-flut"]').forEach(e => e.remove());
+            if (IA.agenteAoBloquear) IA.agenteAoBloquear();
+            document.dispatchEvent(new CustomEvent("modelagem:ia-fechada"));
+        },
+        /* esqueceu a senha: só dá para começar de novo (apaga só os bancos do jogo) */
+        async apagarTudo() {
+            SESSAO.apagado = true; SESSAO.dek = SESSAO.chave = null; if (db) db.close(); db = null; localStorage.removeItem(LK);
+            await Promise.all([NOME_DB, "modelagem_ia_chat"].map(n => new Promise(ok => { const rq = indexedDB.deleteDatabase(n), t = setTimeout(ok, 4000); rq.onsuccess = rq.onerror = () => { clearTimeout(t); ok(); }; })));
+            SESSAO.apagado = false; await abrirBanco();
+        }
+    };
+    return banco;
+})();

@@ -5,7 +5,7 @@
    composta(onde, sexo, fundo, cor) -> CanvasTexture: a pele (cor ou quadro do rosto) com a tinta por cima. pintar = true: há uma ferramenta de tinta aberta.
    ===================================================================== */
 import { AnimationClip, CanvasTexture, SRGBColorSpace } from "three";
-const LADO = { corpo: 1536, rosto: 1024 }, tela = n => { const c = document.createElement("canvas"); c.width = c.height = n; return c; };
+const CAMPOS = ["p", "oss", "pes", "luz", "cor", "uv", "faces", "junta", "cobre", "orelha", "uv1", "cara", "dono", "novo", "quanto"], LADO = { corpo: 1536, rosto: 1024 }, tela = n => { const c = document.createElement("canvas"); c.width = c.height = n; return c; };
 class Edicao {
     malhas = new Map(); tinta = {}; clips = []; pintar = false; prontas = {}; lidos = {};
     temTinta(s) { return !!(this.tinta["corpo_" + s] || this.tinta["rosto_" + s]); }
@@ -25,7 +25,7 @@ class Edicao {
     /* uma espera curta junta várias mudanças numa gravação */
     guardar(que) { this.fila = this.fila || new Set(); this.fila.add(que); clearTimeout(this.tempo); this.tempo = setTimeout(() => this.gravar(), 700); }
     async gravar() {
-        const f = [...this.fila || []]; if (this.fila) this.fila.clear(); for (const q of f) try { if (q === "clips") await this.por("clips", this.clips.map(c => AnimationClip.toJSON(c))); else if (q.startsWith("tinta:")) { const c = this.tinta[q.slice(6)]; await this.por(q, c ? await new Promise(ok => c.toBlob(ok, "image/png")) : undefined); } else { const m = this.malhas.get(q.slice(6)); await this.por(q, m ? { p: m.p, oss: m.oss, pes: m.pes, luz: m.luz, cor: m.cor, uv: m.uv, faces: m.faces, junta: m.junta || null, cobre: m.cobre || null, orelha: m.orelha || null, furada: !!m.furada } : undefined); } } catch (e) { console.warn("guardar " + q + ":", e); }
+        const f = [...this.fila || []]; if (this.fila) this.fila.clear(); for (const q of f) try { if (q === "clips") await this.por("clips", this.clips.map(c => AnimationClip.toJSON(c))); else if (q.startsWith("tinta:")) { const c = this.tinta[q.slice(6)]; await this.por(q, c ? await new Promise(ok => c.toBlob(ok, "image/png")) : undefined); } else { const m = this.malhas.get(q.slice(6)); await this.por(q, m ? Object.fromEntries(CAMPOS.map(k => [k, m[k] ?? null]).concat([["furada", !!m.furada]])) : undefined); } } catch (e) { console.warn("guardar " + q + ":", e); }
     }
 }
 export const edicao = new Edicao();

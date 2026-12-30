@@ -1,7 +1,7 @@
 # modelagem_3d
 Pedido do dono (30/12/2026, 00:04): "copia apenas o necessário para executar o sistema do novo personagem, depois um botão para exportar". Projeto separado do abpvr: um não usa arquivo do outro.
 - `Criador.js` (opções) · `Palco.js` (cena e câmera) · `Exportar.js` (.glb) · `corpo/` (o personagem; veio de `abpvr/nucleo/pessoa/`) · `modelos/estatua`, `modelos/cabeca` · `modelos/esqueleto.glb` (só ossos e as animações parado, andar e correr do `pessoa.glb`).
-- Ficaram de fora: IA, NPCs, armas, jogos, VR e amigos.
+- Ficaram de fora: NPCs, armas, jogos, VR e amigos.
 - Opção nova: `corpo/novo.js` ou `corpo/medidas.js`; a tela se ajusta sozinha. Arquivo novo entra no mapa por `ferramentas/versao.py`, que fecha a versão (`modelagem_3d_vDDMMAAHHMM.html`).
 - Exportar grava uma cópia na pose de descanso. Conferir mudança abrindo o .glb no Blender: malha, ossos e as três animações com os pés no chão.
 - A câmera do rosto fica sempre à mesma distância; quem aproxima é a pessoa. Roupa de baixo: corte reto, lisa, sem elástico.
@@ -10,3 +10,6 @@ Pedido do dono (30/12/2026, 00:04): "copia apenas o necessário para executar o 
 - `Edicao.js` guarda no aparelho (IndexedDB) a tinta, as malhas mexidas (por chave da peça) e os movimentos trazidos. Nunca recortar o corpo nem a roupa de baixo; onde a roupa é recortada, a de baixo volta a aparecer.
 - `modelos/estatua/pele_h.bin` e `pele_m.bin`: a pele aberta num plano, feita por `ferramentas/pele/abrir_pele.py`. Se a malha do corpo mudar, refazer.
 - Movimento de fora: copia quanto cada osso girou; fecha os braços de personagem gordinho, encosta no chão quem deita ou senta e diminui o pulinho da corrida.
+- AGRUPAR (pedido do dono, 30/12/2026, 02:20: "uma única peça para ser remodelado por completo"): `criador.o.grupo`. O gesto vale em todas as peças ao mesmo tempo (`g.l` em `Ferramentas.js`), `acerta()` tira o que viria em dobro (roupa e cabelo já seguem o corpo sozinhos, `segue` em `Corpo.js`), e `Exportar.js` grava uma malha só. Separar volta às peças sem perder a modelagem. O corpo é uma malha só (`corpo/inteiro.js`), lisa embaixo da roupa de baixo (`modelos/estatua/liso_*.bin`, `ferramentas/pele/corpo_liso.py`). A pessoa nunca fica sem a roupa de baixo.
+- COR COM NÚMERO (mesmo pedido): `corpo/cores.js`. O número é o lugar na lista `REF` e a pessoa anota: cor nova entra sempre no fim, nunca trocar de lugar. `ContaGotas.js` lê a cor do material, sem a luz.
+- IA (mesmo pedido): `AbaIa.js` + `ia/`, a mesma tela do mod_03 que está no abpvr (Chat, Configurações, Fontes), com bancos próprios `modelagem_ia…`. `ia/trazer.js` copia a IA do abpvr quando a pessoa pede; só lê os bancos de lá. A IA cria personagem e roupa por receita (`roupas/receitas.js`), nunca código. Não tirar campo sem ele pedir. Nenhuma chave no repositório.

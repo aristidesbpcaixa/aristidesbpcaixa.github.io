@@ -24,6 +24,8 @@ export class Palco {
     medir() { const W = innerWidth, A = innerHeight, q = this.painel.getBoundingClientRect(); this.r.setPixelRatio(Math.min(devicePixelRatio, 2)); this.r.setSize(W, A, false); this.W = W; this.A = A; this.livre = q.top > A * .25 ? [W, q.top] : [Math.max(W * .3, q.left), A]; }
     /* o raio do ponto da tela, no espaço do objeto o -> { o: origem, d: direção } */
     raio(x, y, o) { const a = new Vector3(), b = new Vector3(x / this.W * 2 - 1, 1 - y / this.A * 2, .5), m = o.matrixWorld.clone().invert(); this.camera.updateMatrixWorld(); a.setFromMatrixPosition(this.camera.matrixWorld).applyMatrix4(m); b.unproject(this.camera).applyMatrix4(m).sub(a).normalize(); return { o: a, d: b }; }
+    /* um retrato pequeno do personagem, de frente -> endereço da imagem */
+    foto(rosto) { const { r, camera: c } = this, g = this.lugar.rotation.y, y = ALTO + (rosto ? this.olhos - .06 : .9), d = (rosto ? .62 : 2.05) / 2 / Math.tan(c.fov * Math.PI / 360); r.setPixelRatio(1); r.setSize(256, 256, false); c.clearViewOffset(); c.aspect = 1; c.position.set(0, y, d); c.lookAt(0, y, 0); c.updateProjectionMatrix(); this.lugar.rotation.y = -.3; try { r.render(this.cena, c); return this.tela.toDataURL("image/jpeg", .82); } finally { this.lugar.rotation.y = g; this.medir(); this.quadro(0); } }
     /* quantos pontos da tela tem um metro, na altura do personagem */
     escala() { return this.A / (2 * Math.tan(this.camera.fov * Math.PI / 360) * this.longe); }
     quadro(dt) {

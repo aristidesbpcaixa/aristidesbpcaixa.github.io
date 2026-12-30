@@ -8,6 +8,9 @@ O que veio de fora neste projeto, com as licenças. Este arquivo deve ir junto q
 
 5) modelos/exemplo/cavaleiro.glb — "Knight", do KayKit Adventurers Character Pack 1.0, de Kay Lousberg (www.kaylousberg.com). CC0 1.0 (domínio público). https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0
 
+6) modelos/roupas/ — roupas feitas pelo projeto abpvr sobre os corpos do item 3.
+7) ia/voz/ — sintetizador de voz eSpeak-NG, licença GPL-3.0 (texto em ia/voz/COPYING), que vale para esta pasta. Origem e alterações em ia/voz/LEIA-ME.md. Não vai no personagem exportado.
+
 O texto abaixo vale para os itens 1, 2 e 4, com o aviso de copyright de cada um.
 
 MIT License
