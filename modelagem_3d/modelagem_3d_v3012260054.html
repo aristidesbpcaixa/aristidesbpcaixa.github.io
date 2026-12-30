@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<!-- MODELAGEM 3D. A página só tem a tela e o painel. O "importmap" diz onde está cada arquivo; quem o escreve é ferramentas/versao.py. -->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="icon" href="data:,">
+<title>Modelagem 3D</title>
+<link rel="stylesheet" href="estilo.css?v=3012260054">
+<script type="importmap">
+{
+ "imports": {
+  "three": "./lib/tres.min.js?v=3012260054",
+  "modelagem/GLTFExporter": "./lib/GLTFExporter.js?v=3012260054",
+  "modelagem/Criador": "./Criador.js?v=3012260054",
+  "modelagem/Exportar": "./Exportar.js?v=3012260054",
+  "modelagem/Importado": "./Importado.js?v=3012260054",
+  "modelagem/Palco": "./Palco.js?v=3012260054",
+  "modelagem/Corpo": "./corpo/Corpo.js?v=3012260054",
+  "modelagem/efeitos": "./corpo/efeitos.js?v=3012260054",
+  "modelagem/malha": "./corpo/malha.js?v=3012260054",
+  "modelagem/medidas": "./corpo/medidas.js?v=3012260054",
+  "modelagem/novo": "./corpo/novo.js?v=3012260054",
+  "modelagem/pintura": "./corpo/pintura.js?v=3012260054",
+  "modelagem/inicio": "./inicio.js?v=3012260054"
+ }
+}
+</script>
+</head>
+<body>
+<canvas id="tela" aria-label="Personagem em 3D. Arraste para girar."></canvas>
+<section id="painel" aria-label="Opções do personagem">
+<header><h1 id="titulo">Modelagem 3D</h1><button id="abrir" type="button">Abrir GLB</button><button id="fechar-glb" type="button" hidden>Fechar</button><button id="exportar" type="button" disabled>Exportar</button></header>
+<nav id="abas"></nav>
+<div id="rola"><div id="opcoes"></div></div>
+</section>
+<div id="abrir-painel" hidden><section role="dialog" aria-label="Abrir um personagem GLB"><h2>Abrir um personagem</h2><p>Abra um arquivo .glb para ver, modificar e exportar de novo. O arquivo não sai do seu aparelho.</p>
+<label class="botao">Escolher arquivo GLB<input id="arquivo" type="file" accept=".glb,model/gltf-binary,application/octet-stream"></label><button id="exemplo" type="button">Usar o exemplo: cavaleiro</button><p class="nota">Exemplo da KayKit, de Kay Lousberg. Licença livre (CC0).</p><button id="abrir-nao" type="button">Cancelar</button></section></div>
+<p id="aviso" role="status" style="margin:0"></p>
+<div id="carga"><span id="carga-texto">Abrindo o personagem…</span></div>
+<script type="module">import "modelagem/inicio";</script>
+</body>
+</html>

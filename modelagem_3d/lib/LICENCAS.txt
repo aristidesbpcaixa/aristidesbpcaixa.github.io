@@ -6,6 +6,8 @@ O que veio de fora neste projeto, com as licenças. Este arquivo deve ir junto q
 3) modelos/estatua/ — corpos "Human Base Meshes" v1.1, do Blender Studio e da comunidade do Blender. CC0 1.0 (domínio público). https://www.blender.org/download/demo-files/ Esqueleto encaixado, cabelos (modelos/cabeca/), roupa de baixo e sombras feitos pelo projeto abpvr.
 4) corpo/Corpo.js — o encaixe dos ossos foi adaptado do humanforge. MIT. Copyright (c) 2026 humanforge contributors. https://github.com/abdulrehman043/humanforge
 
+5) modelos/exemplo/cavaleiro.glb — "Knight", do KayKit Adventurers Character Pack 1.0, de Kay Lousberg (www.kaylousberg.com). CC0 1.0 (domínio público). https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0
+
 O texto abaixo vale para os itens 1, 2 e 4, com o aviso de copyright de cada um.
 
 MIT License
