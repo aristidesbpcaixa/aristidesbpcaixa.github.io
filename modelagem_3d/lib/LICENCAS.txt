@@ -39,3 +39,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---------------------------------------------------------------------
+modelos/maos/*.glb — "generic-hand" do WebXR Input Profiles. MIT. Copyright (c) 2019 Amazon. https://github.com/immersive-web/webxr-input-profiles (mesmo texto da licença MIT acima)
