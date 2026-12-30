@@ -1,0 +1,28 @@
+/* modelagem_3d — Palco.js: a cena. Um pedestal, a luz e a câmera. Não sabe o que está em cima.
+   Arrastar gira e inclina; dois dedos ou a roda do mouse aproximam. enquadrar("corpo" | "rosto") volta à vista de partida. A câmera usa só a parte da tela que o painel deixa livre. */
+import { ACESFilmicToneMapping, BackSide, CircleGeometry, Color, CylinderGeometry, DirectionalLight, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, SphereGeometry, WebGLRenderer } from "three";
+const ALTO = .16, VISTA = { corpo: { alt: 2.02, giro: -.3, sobe: .04 }, rosto: { alt: .62, giro: -.3, sobe: .02 } };
+export class Palco {
+    constructor(tela, painel) {
+        this.tela = tela; this.painel = painel; const r = this.r = new WebGLRenderer({ canvas: tela, antialias: true, alpha: true, preserveDrawingBuffer: !!window.TESTE }); r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = .78; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap;
+        const c = this.cena = new Scene(); this.camera = new PerspectiveCamera(30, 1, .05, 60); this.lugar = new Group(); this.lugar.position.y = ALTO; c.add(this.lugar);
+        /* o reflexo do ambiente: céu claro em cima, chão escuro, uma janela de cada lado */
+        const s = new Scene(), bola = (cor, raio, x, y, z) => { const m = new Mesh(new SphereGeometry(raio, 24, 16), new MeshBasicMaterial({ color: cor, side: BackSide })); m.position.set(x, y, z); s.add(m); return m; }; bola(new Color(.62, .7, .8), 50, 0, 0, 0); const chao = new Mesh(new CircleGeometry(49, 32).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: new Color(.16, .15, .14) })); chao.position.y = -1; s.add(chao); for (const [x, z] of [[-9, 7], [10, 3]]) { const j = bola(new Color(3.8, 3.8, 3.8), 2.4, x, 5, z); j.material.side = 0; } const pm = new PMREMGenerator(r); c.environment = pm.fromScene(s, .04).texture; c.environmentIntensity = .75; pm.dispose();
+        const L = new DirectionalLight(0xffffff, 2.7); L.position.set(1.6, 3.4, 2.6); L.castShadow = true; L.shadow.mapSize.set(1024, 1024); Object.assign(L.shadow.camera, { left: -1.3, right: 1.3, top: 2.2, bottom: -1.3, near: .5, far: 8 }); L.shadow.bias = -.0004; L.shadow.normalBias = .012; L.target.position.set(0, .8, 0); const fundo = new DirectionalLight(0xbfd4ff, 1.1); fundo.position.set(-2.4, 2.2, -2.6); c.add(L, L.target, fundo, new HemisphereLight(0xe8f0ff, 0x4a443c, .55));
+        const pe = new MeshStandardMaterial({ color: 0x5c6168, roughness: .85 }); for (const [a, b, h, y] of [[.6, .64, ALTO - .04, (ALTO - .04) / 2], [.55, .57, .04, ALTO - .02]]) { const m = new Mesh(new CylinderGeometry(a, b, h, 64), pe); m.position.y = y; m.receiveShadow = m.castShadow = true; c.add(m); }
+        this.vista = "corpo"; this.olhos = 1.58; Object.assign(this, { giro: -.3, giroQuer: -.3, sobe: .04, sobeQuer: .04, zoom: 1, zoomQuer: 1, y: .9, alt: 2.02 }); this.dedos(); addEventListener("resize", () => this.medir()); if (window.ResizeObserver) new ResizeObserver(() => this.medir()).observe(painel); this.medir();
+    }
+    enquadrar(v) { if (this.vista === v) return; this.vista = v; this.zoomQuer = 1; this.sobeQuer = VISTA[v].sobe; if (v === "rosto") this.giroQuer = Math.round((this.giroQuer + .3) / (Math.PI * 2)) * Math.PI * 2 - .3; }
+    dedos() {
+        const t = this.tela, D = new Map(); let longe = 0; const dist = () => { const [a, b] = [...D.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+        t.addEventListener("pointerdown", e => { t.setPointerCapture(e.pointerId); D.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (D.size === 2) longe = dist(); });
+        t.addEventListener("pointermove", e => { const d = D.get(e.pointerId); if (!d) return; const x = e.clientX - d.x, y = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; if (D.size === 1) { this.giroQuer += x * .01; this.sobeQuer = MathUtils.clamp(this.sobeQuer + y * .006, -.5, 1.35); } else if (D.size === 2) { const n = dist(); this.aproxima(longe / Math.max(20, n)); longe = n; } });
+        for (const n of ["pointerup", "pointercancel"]) t.addEventListener(n, e => { D.delete(e.pointerId); if (D.size === 2) longe = dist(); }); t.addEventListener("wheel", e => { e.preventDefault(); this.aproxima(Math.exp(e.deltaY * .0012)); }, { passive: false });
+    }
+    aproxima(k) { this.zoomQuer = MathUtils.clamp(this.zoomQuer * k, this.vista === "corpo" ? .25 : .55, 1.6); }
+    medir() { const W = innerWidth, A = innerHeight, q = this.painel.getBoundingClientRect(); this.r.setPixelRatio(Math.min(devicePixelRatio, 2)); this.r.setSize(W, A, false); this.W = W; this.A = A; this.livre = q.top > A * .25 ? [W, q.top] : [Math.max(W * .3, q.left), A]; }
+    quadro(dt) {
+        const k = 1 - Math.exp(-dt * 9), L = MathUtils.lerp, V = VISTA[this.vista], [lw, la] = this.livre, { W, A, camera: c } = this; this.giro = L(this.giro, this.giroQuer, k); this.sobe = L(this.sobe, this.sobeQuer, k); this.zoom = L(this.zoom, this.zoomQuer, k); this.alt = L(this.alt, V.alt, k);
+        /* de perto no corpo, a mira sobe do meio para o peito */ const y = this.vista === "rosto" ? this.olhos - .03 : L(1.25, .9, MathUtils.clamp((this.zoom - .25) / .75, 0, 1)); this.y = L(this.y, y, k); c.aspect = W / A; const tg = Math.tan(c.fov * Math.PI / 360), h = this.alt * this.zoom, d = Math.max(h / 2 / tg * A / la, h * .3 / (tg * c.aspect) * W / lw) + .1, Y = this.y + ALTO; c.position.set(0, Y + Math.sin(this.sobe) * d, Math.cos(this.sobe) * d); c.lookAt(0, Y, 0); c.setViewOffset(W, A, (W - lw) / 2, (A - la) / 2, W, A); this.lugar.rotation.y = this.giro; this.r.render(this.cena, c);
+    }
+}
