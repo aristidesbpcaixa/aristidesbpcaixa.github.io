@@ -35,8 +35,12 @@ export class Edicao {
     async zerar() { clearTimeout(this.tempo); if (this.fila) this.fila.clear(); this.esvaziar(); this.clips = []; try { const b = await this.banco(); await new Promise((ok, no) => { const t = b.transaction("edicao", "readwrite"); t.objectStore("edicao").clear(); t.oncomplete = ok; t.onerror = () => no(t.error); }); } catch (e) { console.warn("zerar:", e); } }
     /* uma espera curta junta várias mudanças numa gravação */
     guardar(que) { if (this.mudo) return; this.fila = this.fila || new Set(); this.fila.add(que); clearTimeout(this.tempo); this.tempo = setTimeout(() => this.gravar(), 700); }
-    async gravar() {
+    /* uma gravação de cada vez: quem espera por gravar() sabe que a anterior também acabou, e pode trocar de banco (Dupla.js, Npcs.js) */
+    gravar() { return this.gravando = Promise.resolve(this.gravando).then(() => this.gravaJa()); }
+    async gravaJa() {
         const f = [...this.fila || []]; if (this.fila) this.fila.clear(); for (const q of f) try { if (q === "clips") await this.por("clips", this.clips.map(c => AnimationClip.toJSON(c))); else if (q.startsWith("tinta:")) { const c = this.tinta[q.slice(6)]; await this.por(q, c ? await new Promise(ok => c.toBlob(ok, "image/png")) : undefined); } else { const m = this.malhas.get(q.slice(6)); await this.por(q, m ? Object.fromEntries(CAMPOS.map(k => [k, m[k] ?? null]).concat([["furada", !!m.furada]])) : undefined); } } catch (e) { console.warn("guardar " + q + ":", e); }
     }
 }
-export const edicao = new Edicao();
+/* a pintura e a modelagem do NPC escolhido (Npcs.js) */
+const banco = () => { try { const d = JSON.parse(localStorage.getItem("modelagem_3d_npcs")); return d.x[d.atual].banco || "modelagem_3d"; } catch (e) { return "modelagem_3d"; } };
+export const edicao = new Edicao(false, banco());

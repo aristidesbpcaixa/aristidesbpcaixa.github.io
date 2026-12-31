@@ -3469,6 +3469,11 @@ import { Fala, voz, VOZ } from "modelagem/ia/voz"; import { PAPEL } from "modela
 
     IA.agente = {
         guardarModelo: iaGuardarModelo,
+        /* textos das Fontes, para o cérebro dos NPCs (Cerebro.js) */
+        textos: async function () { return (await iaCarregarFontes()).filter(function (x) { return !x.modelo && String(x.conteudo || "").trim(); }).map(function (x) { return { id: x.id, titulo: x.titulo || "sem nome", conteudo: String(x.conteudo) }; }); },
+        guardarTexto: async function (titulo, conteudo) { const t = iaNomePadrao(titulo, false); await iaGravarFonteRegistro({ titulo: t, conteudo: conteudo, imagens: [], pdfs: [], ativo: false, instrucao: false, atualizadoEm: Date.now() }); await iaCarregarFontes(); iaRenderizarFontesLista(); return t; },
+        /* uma pergunta só, fora da conversa */
+        perguntar: async function (sys, texto) { await iaCarregarHub(); const c = iaObterConexaoAtiva(); if (!c) throw new Error("ligue uma IA em Configurações, na aba IA."); return iaSoResposta((await iaChamarComFallback(c, sys, [{ role: "user", content: texto, imagens: [], pdfs: [], audios: [] }], null, "")).texto); },
         desenhar: async function (root) {
             await iaCarregarHub();
             await iaCarregarFontes();

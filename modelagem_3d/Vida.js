@@ -8,25 +8,31 @@
    vr = a casa onde ele está: Vr.js nos óculos, Cel.js no celular. travado = desmaiado (Luta.js), não obedece.
    Andar = vr.onde(): o personagem fica no zero da cena, o resto é que muda.
    ===================================================================== */
-import { Quaternion, Vector3 } from "three"; import { JEITOS } from "modelagem/Jeitos"; import { MOVIMENTOS } from "modelagem/movimentos"; import { conferirGesto, fazerGesto, umaVez } from "modelagem/Gestos"; import { traduzir } from "modelagem/Movimento"; import { aoTocar } from "modelagem/Opcoes";
+import { programa, sorteia } from "modelagem/Programa"; import { Quaternion, Vector3 } from "three"; import { JEITOS } from "modelagem/Jeitos"; import { MOVIMENTOS } from "modelagem/movimentos"; import { conferirGesto, fazerGesto, umaVez } from "modelagem/Gestos"; import { traduzir } from "modelagem/Movimento"; import { aoTocar } from "modelagem/Opcoes";
 const gid = i => document.getElementById(i), CHAVE = "modelagem_3d_vida", Y = new Vector3(0, 1, 0), v = new Vector3(), w = new Vector3(), q = new Quaternion(), p = new Quaternion(), D = new Quaternion(), volta = a => Math.atan2(Math.sin(a), Math.cos(a)), limpa = t => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+/* NPC pré-programado que ainda não tem falas */ const FALAS = programa("Estou com você!\nVamos jogar alguma coisa?\nPode contar comigo.\nEscolha um jogo no baú.\nEu topo qualquer jogo.").tocar;
 const JOGO = { lutar: "começar uma luta com a pessoa", paz: "parar de lutar", abrir_bau: "abrir o baú de jogos" };
 const LUGAR = { vem: "vir até a pessoa", anda: "passear um pouco", segue: "acompanhar a pessoa", fica: "parar de acompanhar" };
 export class Vida {
     constructor(o) {
         Object.assign(this, o); this.on = false; this.estado = ""; this.vr = null; document.addEventListener("modelagem:mic", e => { this.mudou(e.detail === "ouvindo" ? "ouvindo" : e.detail === "escrevendo" ? "pensando" : this.estado === "ouvindo" ? "" : this.estado); }); document.addEventListener("modelagem:pensa", e => this.mudou(e.detail ? "pensando" : this.estado === "pensando" ? "" : this.estado)); document.addEventListener("modelagem:fala", e => { clearTimeout(this.cala); if (e.detail) this.mudou("falando"); else this.cala = setTimeout(() => { if (this.estado === "falando") this.mudou(""); }, 350); });
-        aoTocar(gid("vida-nao"), () => { gid("vida-painel").hidden = true; }); aoTocar(gid("vida-sim"), () => { const c = this.cfg(); c.nome = gid("vida-nome").value.trim().slice(0, 40); c.jeito = gid("vida-jeito").value.trim().slice(0, 1200); this.guardar(c); gid("vida-painel").hidden = true; this.aviso(c.nome ? "Prazer, " + c.nome + "!" : "Guardado."); if (this.jogo) this.jogo.mudou(); });
+        aoTocar(gid("vida-nao"), () => { gid("vida-painel").hidden = true; }); aoTocar(gid("vida-sim"), () => { const id = this.pede && this.pede !== this.chave ? this.pede : null, c = id ? { ...this.todos()[id] } : this.cfg(); c.nome = gid("vida-nome").value.trim().slice(0, 40); c.jeito = gid("vida-jeito").value.trim().slice(0, 4000); if (id) this.porCfg(id, c); else this.guardar(c); if (this.npcs && (id || !this.fora())) this.npcs.renomear(id || this.chave, c.nome); gid("vida-painel").hidden = true; this.aviso(c.nome ? "Prazer, " + c.nome + "!" : "Guardado."); if (this.jogo) this.jogo.mudou(); });
     }
     /* nome e jeito, guardados por personagem */
-    get chave() { const n = this.fora(); return n ? n.titulo : "*"; }
+    get chave() { const n = this.fora(); return n ? n.titulo : this.npcs ? this.npcs.d.atual : "*"; }
+    todos() { try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch (e) { return {}; } }
+    porCfg(id, c) { try { localStorage.setItem(CHAVE, JSON.stringify({ ...this.todos(), [id]: c })); } catch (e) { /* sem guardar */ } }
+    /* NPC sem inteligência artificial (Npcs.js) usa falas prontas. O importado conversa */
+    get comIa() { const n = this.npcs && !this.fora() && this.npcs.agora; return !n || n.ia; }
     cfg() { try { return { nome: "", jeito: "", ...(JSON.parse(localStorage.getItem(CHAVE)) || {})[this.chave] }; } catch (e) { return { nome: "", jeito: "" }; } }
     guardar(c) { try { const t = JSON.parse(localStorage.getItem(CHAVE)) || {}; t[this.chave] = c; localStorage.setItem(CHAVE, JSON.stringify(t)); } catch (e) { /* sem guardar */ } this.eu = c; }
-    pedir() { const c = this.cfg(); gid("vida-nome").value = c.nome; gid("vida-jeito").value = c.jeito; gid("vida-painel").hidden = false; }
+    /* id = de outro NPC da lista, sem trocar o escolhido */
+    pedir(id = null, nome = "") { this.pede = id; const c = id ? { nome, jeito: "", ...this.todos()[id] } : this.cfg(); if (!c.nome && !this.fora() && this.npcs && this.npcs.agora) c.nome = this.npcs.agora.nome; gid("vida-nome").value = c.nome; gid("vida-jeito").value = c.jeito; gid("vida-painel").hidden = false; }
     /* true = ganhou vida */
     async comecar(jogo) {
         if (this.on) return true; try {
             const n = this.n = this.fora(); if (n) { n.parar(); const m = n.modelavel(); if (!m.temEsqueleto) { n.voltarATocar(); this.aviso("Este personagem não tem esqueleto. Crie um na aba Esqueleto e tente de novo.", true); return false; } n.parar(); this.alvo = m.alvo; this.mx = n.mixer; } else { await this.criador.vestindo; if (["pose", "movimento"].includes(this.criador.aba)) this.criador.ir("corpo"); this.movimento.parar(); this.alvo = this.movimento.alvo(); this.mx = this.mixer; }
-            const O = k => n ? (this.alvo.N.get(k) || {}).o : this.modelo.getObjectByName(k); this.ossos = [["Bip01_Neck", .35], ["Bip01_Head", .65]].map(([k, f]) => ({ o: O(k), f, q: new Quaternion() })).filter(x => x.o); if (this.ossos.length === 1) this.ossos[0].f = 1; this.clips = new Map(); this.eu = this.cfg(); Object.assign(this, { on: true, estado: "", t: 0, base: "parado", acao: null, um: null, yaw: 0, pit: 0, vira: 0, alvoAnda: null, segue: false, travado: false, espera: 9, fila: [], posto: false }); this.toca("parado"); this.marca(); this.ia.carregar().then(m => { if (this.on) m.vida(this.papel()); }).catch(e => console.warn("ia:", e)); if (jogo) return true; this.gesto("acenar"); this.aviso((this.eu.nome || "O personagem") + " ganhou vida. " + (this.palco.vr ? "Aponte para ele e aperte para falar." : "Toque nele para falar.")); return true;
+            const O = k => n ? (this.alvo.N.get(k) || {}).o : this.modelo.getObjectByName(k); this.ossos = [["Bip01_Neck", .35], ["Bip01_Head", .65]].map(([k, f]) => ({ o: O(k), f, q: new Quaternion() })).filter(x => x.o); if (this.ossos.length === 1) this.ossos[0].f = 1; this.clips = new Map(); this.eu = this.cfg(); if (!this.eu.nome && !n && this.npcs && this.npcs.agora) this.eu.nome = this.npcs.agora.nome; Object.assign(this, { on: true, estado: "", t: 0, base: "parado", acao: null, um: null, yaw: 0, pit: 0, vira: 0, alvoAnda: null, segue: false, travado: false, espera: 9, fila: [], posto: false }); this.toca("parado"); this.marca(); if (this.comIa) this.ia.carregar().then(m => { if (this.on) m.vida(this.papel()); }).catch(e => console.warn("ia:", e)); if (jogo) return true; this.gesto("acenar"); this.aviso((this.eu.nome || "O personagem") + " ganhou vida. " + (this.palco.vr ? "Aponte para ele e aperte para falar." : "Toque nele para falar.")); return true;
         } catch (e) { console.warn("vida:", e); this.parar(); this.aviso("Não deu para dar vida: " + (e.message || e), true); return false; }
     }
     parar(quieto) { if (!this.on) return; this.antes(); this.on = false; this.estado = ""; if (this.ia.ia) this.ia.ia.vida(null); this.mx.stopAllAction(); for (const c of this.clips.values()) this.mx.uncacheClip(c); this.clips.clear(); if (!quieto) { if (this.n) { this.n.acao = null; this.n.voltarATocar(); } else this.movimento.tocar(); } this.marca(); }
@@ -60,14 +66,21 @@ export class Vida {
     /* ---------------- cada quadro ---------------- */
     antes() { if (this.posto) for (const x of this.ossos) x.o.quaternion.copy(x.q); this.posto = false; }
     depois(dt) {
-        if (this.acao && !this.acao.isScheduled()) { this.parar(true); return; } if (this.n !== this.fora()) return this.parar(true); this.t += dt; if (this.um && (this.um.t -= dt) <= 0) { this.fim1(); this.posar(); } this.passo(dt); if (!this.estado && !this.um && !this.alvoAnda && this.base === "parado" && (this.espera -= dt) < 0) { this.espera = 10 + Math.random() * 14; this.gesto("olhar"); }
+        if (this.acao && !this.acao.isScheduled()) { this.parar(true); return; } if (this.n !== this.fora()) return this.parar(true); this.t += dt; if (this.um && (this.um.t -= dt) <= 0) { this.fim1(); this.posar(); } this.passo(dt); if (!this.comIa && this.jogo && this.jogo.on && !this.jogo.roteiro.length && !this.jogo.emPartida && !this.estado && this.prog.vezes.length && (this.tv = (this.tv ?? 25) - dt) < 0) { this.tv = 25 + Math.random() * 30; this.solta(this.prog.vezes); } if (!this.estado && !this.um && !this.alvoAnda && this.base === "parado" && (this.espera -= dt) < 0) { this.espera = 10 + Math.random() * 14; this.gesto("olhar"); }
         const P = this.palco, cab = this.ossos[this.ossos.length - 1]; if (!cab) return; P.lugar.updateWorldMatrix(true, false); cab.o.getWorldPosition(v); P.camera.getWorldPosition(w); const longe = Math.hypot(w.x - v.x, w.z - v.z); if (this.segue && !this.alvoAnda && longe > 2.1) this.lugar("segue"); w.sub(v); const h = Math.hypot(w.x, w.z), g = volta(Math.atan2(w.x, w.z) - P.lugar.rotation.y), deitado = /deitar|desmaiar|vomitar/.test(this.base), olha = !deitado && !this.alvoAnda && Math.abs(g) < 2.1 && this.agora !== "olhar"; const Yq = olha ? Math.max(-1.05, Math.min(1.05, g)) : 0, Pq = olha ? Math.max(-.45, Math.min(.45, Math.atan2(w.y, h))) : 0, s = 1 - Math.exp(-dt * 5);
         this.yaw += (Yq - this.yaw) * s; this.pit += (Pq - this.pit) * s; /* nos óculos, o corpo vira junto quando a pessoa dá a volta */ if (this.vr.ativa && !this.travado && !this.alvoAnda && !deitado && !this.vr.fixado && Math.abs(g) > .85) { if ((this.vira += dt) > .5) { P.giroQuer = P.giro + g; this.vira = 0; } } else this.vira = 0;
         const a = P.lugar.rotation.y, fala = this.estado === "falando" ? Math.sin(this.t * 9) * .018 + Math.sin(this.t * 5.3) * .02 : 0; for (const x of this.ossos) { x.q.copy(x.o.quaternion); D.setFromAxisAngle(Y, this.yaw * x.f).multiply(q.setFromAxisAngle(w.set(Math.cos(a), 0, -Math.sin(a)), -(this.pit + fala) * x.f)); x.o.parent.updateWorldMatrix(true, false); x.o.parent.getWorldQuaternion(p); x.o.quaternion.premultiply(D.multiply(p).premultiply(p.clone().invert())); } this.posto = true;
     }
 
     /* ---------------- conversar ---------------- */
-    falar() { return this.ia.falar(); }
+    falar() {
+        if (this.comIa) return this.ia.falar(); const p = this.prog, J = this.jogo, M = J && J.on && J.casa.mundo ? J.mundo : null; if (!M || !p.perguntas.length || M.partida) return this.solta(p.tocar.length ? p.tocar : FALAS);
+        /* no jogo, a pessoa escolhe o que perguntar */ M.painel({ nome: J.nome, faz: c => { const bt = (t, f) => { const b = document.createElement("button"); b.type = "button"; b.className = "opcao"; b.textContent = t; aoTocar(b, () => { M.painel(null); this.solta(f); }); c.append(b); }; for (const q of p.perguntas) bt(q.q, [q]); bt("Só conversar", p.tocar.length ? p.tocar : FALAS); } });
+    }
+    /* as falas do NPC pré-programado (Programa.js) */
+    get prog() { const n = this.npcs && this.npcs.agora, t = n && n.prog || ""; if (this.pt !== t) { this.pt = t; this.pg = programa(t); } return this.pg; }
+    solta(l) { const f = this.disse = sorteia(l, this.disse); if (!f) return false; if (f.g) this.gesto(f.g); if (f.t) { if (this.jogo && this.jogo.on) this.jogo.diz(f.t); else this.aviso(f.t); } return true; }
+
     /* o que a IA fica sabendo e o que volta dela. homem = voz de homem */
     papel() {
         const eu = this; return {

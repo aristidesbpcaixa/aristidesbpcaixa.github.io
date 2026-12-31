@@ -68,6 +68,8 @@ export async function oculta() { if (raiz && raiz.isConnected && !raiz.closest("
 /* liga o microfone (ou, se já está ouvindo, termina e envia); a resposta sai em voz alta. Devolve o que falta: "senha", "conexao" ou "" */
 export async function falar() { if (!banco.aberto) return "senha"; const h = await regLer(11); if (!h || !(h.conexoes || []).length) return "conexao"; if (tela !== "chat") await mostrar("chat"); IA.falaUma = true; gid("ia-chat-mic").click(); return ""; }
 /* guarda um personagem 3D nas Fontes (precisa estar com a senha posta) */
+/* textos das Fontes e uma pergunta só (Cerebro.js) */
+export const textos = () => IA.agente.textos(), guardarTexto = (t, c) => IA.agente.guardarTexto(t, c), umaPergunta = (s, t) => IA.agente.perguntar(s, t);
 export const guardarModelo = (nome, ficha, foto, blob) => IA.agente.guardarModelo(nome, ficha, foto, blob);
 export async function abrir(lugar, t) {
     if (!raiz) raiz = el("div", "ia-raiz"); if (!casa) { casa = el("div"); casa.hidden = true; document.body.append(casa); } lugar.append(raiz); if (!pronta) { raiz.textContent = ""; pronta = montar().catch(e => { pronta = null; throw e; }); } await pronta; await mostrar(t || "chat");

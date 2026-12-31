@@ -20,7 +20,7 @@ export class Luta {
     get lutando() { return (this.duelo || this.brava > 0) && !this.apagado && this.ele.fora <= 0; }
     diz(k) { if (this.fala > 0) return; this.fala = 2.6; this.jogo.diz(um(DIZ[k])); }
     bater(dano, como, cabeca) {
-        const J = this.jogo, e = this.ele, V = J.vida; if (e.fora > 0 || J.emPartida || this.apagado) return false; e.v = max(0, e.v - dano); e.t = 0; const s = J.som; if (s && como !== "tiro") { s.sopro(1500, .09, .32); s.nota(170, 70, .1, "sine", .2); } if (como !== "queda") this.brava = 12; if (e.v <= 0) { this.desmaiar(); return true; } if (!J.naMao) V.gesto("apanhar"); this.golpe = 0; this.cd = max(this.cd, .7); this.diz("ai"); J.mudou(); return true;
+        const J = this.jogo, e = this.ele, V = J.vida; if (e.fora > 0 || J.emPartida || this.apagado) return false; e.v = max(0, e.v - dano); e.t = 0; const s = J.som; if (s && como !== "tiro") { s.sopro(1500, .09, .32); s.nota(170, 70, .1, "sine", .2); } if (como !== "queda") this.brava = 12; if (e.v <= 0) { this.desmaiar(); return true; } if (!J.naMao) V.gesto("apanhar"); this.golpe = 0; this.cd = max(this.cd, .7); /* o pré-programado usa a fala dele */ if (V.comIa || !V.prog.apanhar.length) this.diz("ai"); else if (V.t - (V.ta ?? -9) > 3) { V.ta = V.t; V.solta(V.prog.apanhar.map(f => ({ ...f, g: "" }))); } J.mudou(); return true;
     }
     desmaiar() { const J = this.jogo, V = J.vida; J.soltar(); this.ele.fora = FORA; this.golpe = this.brava = 0; this.duelo = false; V.lugar("fica"); V.gesto("desmaiar"); V.travado = true; if (J.som) J.som.nota(300, 70, .5, "sine", .16); J.recado(J.nome + " desmaiou. Volta em " + FORA + " segundos."); J.mudou(); }
     machucar(dano) {

@@ -55,3 +55,9 @@ Pedido do dono (30/12/2026, 00:04): "copia apenas o necessário para executar o 
 
 ## Castelo desfeito (31/12/2026, 16:26)
 O dono não gostou do mapa do castelo e pediu para voltar. O código dele está no histórico, commit ab74dc6. `Mundo.js` devolve ao baú, uma vez, os jogos que o castelo tinha posto no mapa.
+
+## Criador de NPC no lado direito (31/12/2026, 16:37)
+Pedido do dono: a base passa a ser o criador (modelar cenário, arma, roupa, objetos, tudo); os jogos ficam separados, escolhidos antes de entrar, com sala pública ou não e as configurações da sala. Começo: à esquerda o personagem da pessoa, à direita o criador de NPC.
+- `Npcs.js`: a lista (até 20), o escolhido vai para o jogo, os outros ficam no baú. `Cerebro.js`: janela "Nome e cérebro" com IA ou pré-programado. `Programa.js`: as falas prontas, uma regra por linha, sem IA e sem internet.
+- O prompt e as falas podem vir das Fontes e voltar para lá (`textos`, `guardarTexto`, `umaPergunta` em `ia/Ia.js`). Trazer copia o texto para o NPC.
+- Falta: tela de escolher o jogo e a sala; criar cenário, armas e objetos no criador.
