@@ -19,7 +19,7 @@ export class Palco {
     }
     /* sim = os dois lado a lado; ja = sem o passeio */
     juntar(sim, ja) { const p = this.par; p.quer = sim ? 1 : 0; if (ja) p.k = p.quer; this.luzLarga(sim); this.lados(); }
-    lados(dt = 0) { const p = this.par; p.k += (p.quer - p.k) * (1 - Math.exp(-dt * 6)); if (Math.abs(p.quer - p.k) < .004) p.k = p.quer; const x = this.W < this.A ? .56 : .68; this.lugar.position.x = this.base.position.x = p.lado * x * p.k; p.g.visible = p.base.visible = p.k > .02; p.g.position.set(-p.lado * (x + (1 - p.k) * 2.4), ALTO, 0); p.base.position.x = p.g.position.x; p.vira = -p.lado * .2 * p.k; }
+    lados(dt = 0) { const p = this.par; p.k += (p.quer - p.k) * (1 - Math.exp(-dt * 6)); if (Math.abs(p.quer - p.k) < .004) p.k = p.quer; const x = this.W < this.A ? .56 : this.A < 480 ? .86 : .68; /* deitado no celular, um de cada lado da faixa do topo */ this.lugar.position.x = this.base.position.x = p.lado * x * p.k; p.g.visible = p.base.visible = p.k > .02; p.g.position.set(-p.lado * (x + (1 - p.k) * 2.4), ALTO, 0); p.base.position.x = p.g.position.x; p.vira = -p.lado * .2 * p.k; }
     enquadrar(v) { this.desvioQuer = 0; if (this.vista === v) return; this.vista = v; this.zoomQuer = 1; this.sobeQuer = VISTA[v].sobe; if (v === "rosto") this.giroQuer = Math.round((this.giroQuer + .3) / (Math.PI * 2)) * Math.PI * 2 - .3; }
     dedos() {
         const t = this.tela, D = new Map(), toma = (n, e) => { if (!this.toma) return false; this.toma(n, e); return true; }; let longe = 0, usa = null; const dist = () => { const [a, b] = [...D.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
