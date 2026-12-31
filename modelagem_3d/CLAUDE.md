@@ -61,3 +61,9 @@ Pedido do dono: a base passa a ser o criador (modelar cenário, arma, roupa, obj
 - `Npcs.js`: a lista (até 20), o escolhido vai para o jogo, os outros ficam no baú. `Cerebro.js`: janela "Nome e cérebro" com IA ou pré-programado. `Programa.js`: as falas prontas, uma regra por linha, sem IA e sem internet.
 - O prompt e as falas podem vir das Fontes e voltar para lá (`textos`, `guardarTexto`, `umaPergunta` em `ia/Ia.js`). Trazer copia o texto para o NPC.
 - Falta: tela de escolher o jogo e a sala; criar cenário, armas e objetos no criador.
+
+## Modo (Modo.js)
+O botão **Modo** fica no canto de cima à direita da tela principal (`#topo-modo`, no lugar do antigo "Entrar no VR"), na barra do editor (`#modo`, no lugar do "VR e RA") e dentro dos jogos (`#j-bt-modo`, posto por `noJogo()`). Abre sempre a mesma janela, `#modo-painel`: Celular, PC, VR, Realidade aumentada e "Controles e gestos dos óculos".
+- Celular e PC ficam guardados em `modelagem_3d_modo` e valem ao entrar nos jogos (`Mundo.js`). Trocar entre os dois não tira ninguém da partida. Entrar no VR tira.
+- O que o aparelho não tem fica à vista, apagado, com o motivo.
+- No óculos, sem modo escolhido, o jogo ainda pergunta "Onde você vai jogar?" ao entrar.
