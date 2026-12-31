@@ -15,5 +15,5 @@ velha = next(R.glob('modelagem_3d_v*.html')); vv = velha.stem.split('_v')[1]; h 
 h = re.sub(r'(<script type="importmap">\n).*?(\n</script>)', lambda m: m[1] + json.dumps({'imports': {k: f'{x}?v={v}' for k, x in mapa.items()}, 'scopes': {'./jogos/': {'three': f'./jogos/nucleo/tres.js?v={v}'}}}, indent=1) + m[2], h, flags=re.S).replace(vv, v)
 velha.unlink(); nome = f'modelagem_3d_v{v}.html'; (R / nome).write_text(h)
 i = R / 'index.html'; i.write_text(re.sub(r'modelagem_3d_v\d+\.html', nome, i.read_text()))
-i = R.parent / 'index.html'; s = i.read_text(); li = f'<li><a href="modelagem_3d/{nome}"><b>Modelagem 3D</b><span>Versão {v[:2]}/{v[2:4]}/{v[4:6]}, {v[6:8]}:{v[8:]}</span></a></li>'
+i = R.parent / 'index.html'; s = i.read_text(); li = f'<li><a href="modelagem_3d/{nome}"><b>ABP MODELAGEM 3D</b><span>Versão {v[:2]}/{v[2:4]}/{v[4:6]}, {v[6:8]}:{v[8:]}</span></a></li>'
 s = re.sub(r'<li><a href="modelagem_3d/.*?</li>', li, s) if 'href="modelagem_3d/' in s else s.replace('<h2>Jogos VR</h2>', '<h2>Modelagem</h2>\n<ul>\n' + li + '\n</ul>\n\n<h2>Jogos VR</h2>'); i.write_text(s); print(nome)

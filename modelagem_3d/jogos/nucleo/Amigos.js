@@ -89,7 +89,7 @@ export class Amigos {
         }
         if (foco) { const e = cx.querySelector("#" + foco); if (e) e.focus(); }
     }
-    async convidar() { const u = this.link(); try { if (navigator.share && !this.jogo.emVR) { await navigator.share({ title: "Modelagem 3D", text: "Venha jogar comigo. Chave: " + this.codigo, url: u }); return; } } catch (e) { if (e.name === "AbortError") return; } try { await navigator.clipboard.writeText(u); this.estado = "Convite copiado. Cole numa mensagem para o amigo."; this.erro = false; } catch (e) { this.estado = "Passe a chave para o amigo: " + this.codigo; } this.mostrar(); }
+    async convidar() { const u = this.link(); try { if (navigator.share && !this.jogo.emVR) { await navigator.share({ title: "ABP MODELAGEM 3D", text: "Venha jogar comigo. Chave: " + this.codigo, url: u }); return; } } catch (e) { if (e.name === "AbortError") return; } try { await navigator.clipboard.writeText(u); this.estado = "Convite copiado. Cole numa mensagem para o amigo."; this.erro = false; } catch (e) { this.estado = "Passe a chave para o amigo: " + this.codigo; } this.mostrar(); }
     /* abriu a página por um convite */
     convite() { const m = /#sala=([A-Za-z0-9]+)/.exec(location.hash), c = m && limpar(m[1]); if (!c || !valido(c)) return; history.replaceState(null, "", location.pathname + location.search); if (c === this.chave) return; this.painel(); const i = this.cx.querySelector("#am-chave"); if (i) i.value = c; this.jogo.aviso("Escreva seu nome e aperte Entrar."); }
 }
