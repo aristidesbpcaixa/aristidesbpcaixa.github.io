@@ -18,7 +18,7 @@ TROCAS = {
         ('r.xr.setReferenceSpaceType("local-floor");', ''), ('this.controles.ligar(r.domElement)', 'this.controles.ligar(gid("tela"))'), ('const tam = () => { if (r.xr.isPresenting) return;', 'const tam = () => { if (r.xr.isPresenting || !this.ativo) return;'),
         ('xr.addEventListener("sessionstart", () => { if', 'xr.addEventListener("sessionstart", this.abriuVR = () => { if (!this.ativo) return; if'), ('xr.addEventListener("sessionend", () => { if', 'xr.addEventListener("sessionend", this.fechouVR = () => { if (!this.ativo || !this.emVR) return; if')],
     'nucleo/Controles.js': [('document.pointerLockElement === tela', '!!tela && document.pointerLockElement === tela')],
-    'nucleo/Tela.js': [(': "abpvr"; if (tit', ': "Menu do jogo"; if (tit')], 'nucleo/Amigos.js': [('title: "abpvr"', 'title: "ABP MODELAGEM 3D"')], 'nucleo/Rede.js': [('"realtime:abpvr-"', '"realtime:modelagem-"')],
+    'nucleo/Tela.js': [(': "abpvr"; if (tit', ': "Menu do jogo"; if (tit')], 'nucleo/Amigos.js': [('title: "abpvr"', 'title: "Modelagem 3D"')], 'nucleo/Rede.js': [('"realtime:abpvr-"', '"realtime:modelagem-"')],
     'nucleo/Maos.js': [('h.junta.add(fab.createHandModel(h.junta, "mesh"))', 'h.junta.add(h.luva = fab.createHandModel(h.junta, "mesh"))')],
 }
 def muda(t, f):
@@ -63,7 +63,7 @@ for n, e in M.items():
 for a in [x for q in PASTAS for x in (A / q).rglob('*') if x.is_file() and x.suffix not in ('.js', '.py', '.md')]: p = D / a.relative_to(A); p.parent.mkdir(parents=True, exist_ok=True); shutil.copy(a, p)
 shutil.copytree(A / 'modelos', D / 'modelos')
 shutil.copy(A / 'lib/LICENCAS.txt', D / 'LICENCAS.txt')
-corpo = re.sub(r'<!--.*?-->\n?', '', re.sub(r'\bid="([\w-]+)"', r'id="j-\1"', corpo), flags=re.S); corpo = re.sub(r'aria-labelledby="([\w-]+)"', r'aria-labelledby="j-\1"', corpo).replace('<h1>abpvr</h1>', '<h1>ABP MODELAGEM 3D</h1>')
+corpo = re.sub(r'<!--.*?-->\n?', '', re.sub(r'\bid="([\w-]+)"', r'id="j-\1"', corpo), flags=re.S); corpo = re.sub(r'aria-labelledby="([\w-]+)"', r'aria-labelledby="j-\1"', corpo).replace('<h1>abpvr</h1>', '<h1>Modelagem 3D</h1>')
 (D / 'tela.js').write_text('/* os botões e janelas do jogo, feitos por ferramentas/trazer_jogos.py a partir da página do abpvr */\nexport const TELA = ' + json.dumps(corpo, ensure_ascii=False) + ';\n'); feito['abpvr/tela'] = 'jogos/tela.js'
 (D / 'estilo.css').write_text('/* feito por ferramentas/trazer_jogos.py a partir do estilo.css do abpvr */\n' + estilo((A / 'estilo.css').read_text())); feito['abpvr/ia/Ia'] = 'IaMundo.js'
 (D / 'mapa.json').write_text(json.dumps(dict(sorted(feito.items())), indent=1)); print(len(feito), 'arquivos')
