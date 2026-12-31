@@ -1,0 +1,112 @@
+/* =====================================================================
+   modelagem_3d — Jogar.js
+   O modo JOGAR: o personagem criado vira um NPC vivo, recebe a pessoa, mostra o baú de jogos no chão, conversa (com a IA ligada), pode ser segurado, apanhar e revidar.
+     const j = new Jogar({ palco, vida, vr, ra, aviso, ia }); j.trocar() começa ou para · j.casa = onde se joga (Vr.js nos óculos, Cel.js no celular e na RA dele)
+     j.toque(h) = tocou (celular) · j.aperta(h) = apertou nos óculos, devolve o que ficou na mão · j.pegar(id) tira do baú · j.diz(texto) = balão e voz · j.alvo(o, d, max) = o que o tiro acerta
+   Cada parte é um arquivo: Bau.js, Arma.js, Luta.js, Placa.js, Cel.js, Caixa.js (os jogos). Aqui só se juntam. Botões do jogo: acoes(), iguais no celular (#jogo) e na telinha (#tv-play).
+   ===================================================================== */
+import { BufferGeometry, LineBasicMaterial, LineLoop, Mesh, MeshBasicMaterial, RingGeometry, Vector3 } from "three"; import { aoTocar } from "modelagem/Opcoes"; import { Cel } from "modelagem/Cel"; import { Bau, coisa, ehArma, ITENS } from "modelagem/Bau"; import { Arma } from "modelagem/Arma"; import { Luta } from "modelagem/Luta"; import { Placa } from "modelagem/Placa";
+const gid = i => document.getElementById(i), v = new Vector3(), w = new Vector3(), nada = () => { };
+export class Jogar {
+    constructor(o) {
+        Object.assign(this, o); this.on = false; this.casa = null; this.quer = false; this.cel = new Cel(this.palco, this.ra, this.vr, this.aviso); this.cel.jogo = this.vr.jogo = this.ra.jogo = this.vida.jogo = this; this.bau = new Bau(this); this.arma = new Arma(this); this.luta = new Luta(this); this.balao = null; this.t = 0; this.roteiro = []; this.naMao = false; this.colocar = null; this.escolhido = null;
+        aoTocar(gid("vida"), () => this.trocar()); aoTocar(gid("jogo-parar"), () => this.parar()); aoTocar(gid("jogo-bau"), () => this.abrirBau()); aoTocar(gid("jogo-falar"), () => this.falar()); aoTocar(gid("jogo-menu"), () => { this.botoes(gid("jogo-opcoes"), true); gid("jogo-painel").hidden = false; }); aoTocar(gid("jogo-fechar"), () => { gid("jogo-painel").hidden = true; }); aoTocar(gid("jogo-voltar"), () => this.verIa(false)); aoTocar(gid("jogo-tapa"), () => this.tapa()); aoTocar(gid("jogo-pegar"), () => this.segurar()); aoTocar(gid("jogo-guardar"), () => this.arma.guardar()); const t = gid("jogo-tiro"); t.addEventListener("pointerdown", e => { e.preventDefault(); this.arma.aperta(); }); for (const n of ["pointerup", "pointercancel", "pointerleave"]) t.addEventListener(n, () => this.arma.solta());
+    }
+    get nome() { return this.vida.eu && this.vida.eu.nome || "Personagem"; }
+    get som() { return this.casa && this.casa.caixa.J.som; }
+    get emPartida() { return !!(this.casa && this.casa.caixa.J.partida); }
+    get alto() { return this.palco.tamanho > .3 ? 1.78 * this.palco.tamanho : 1.78; }
+
+    /* ---------------- começar e parar ---------------- */
+    trocar() { if (this.on) this.parar(); else this.comecar(); }
+    async comecar() {
+        if (this.on || this.indo) return; if (this.ra.sessao && this.ra.procura) { this.quer = true; return this.aviso("Primeiro aponte para o chão e toque em Pôr aqui."); } this.indo = true; this.quer = false; const oculos = !!this.palco.vr; try {
+            const C = oculos ? this.vr : this.cel; if (this.ia.on) this.ia.trocar(); await C.caixa.somPronto(); if (!await this.vida.comecar(true)) return; this.casa = C; this.vida.vr = C; this.on = true; document.body.classList.add("jogando"); if (oculos) { gid("tv-corpo").hidden = false; C.fixado = false; C.ancora = null; C.modo = "usar"; this.palco.ferramenta = null; C.arruma(); } else C.entrar();
+            this.palco.luzLarga(true); this.naMao = false; this.colocar = this.escolhido = null; if (!this.anel) { this.anel = new Mesh(new RingGeometry(.12, .16, 40).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0x58d08a, toneMapped: false, transparent: true, opacity: .9 })); this.quadro = new LineLoop(new BufferGeometry().setFromPoints([0, 1, 2, 3].map(() => new Vector3())), new LineBasicMaterial({ color: 0x58d08a, toneMapped: false })); this.quadro.frustumCulled = false; this.balao = new Placa(.9, .5, 900); } this.anel.visible = this.quadro.visible = this.balao.visible = false; C.cena.add(this.anel, this.quadro, this.balao);
+            if (oculos) C.chamar(1.7); this.palco.giro = this.palco.giroQuer; this.bau.montar(C); this.arrumarBau(); this.luta.comecar(); await C.caixa.entrar(); if (!this.on) return; if (oculos) C.trazer(-.95); this.mudou(); this.receber();
+        } catch (e) { console.error("jogar:", e); this.parar(); this.aviso("Não deu para começar: " + (e.message || e), true); } finally { this.indo = false; }
+    }
+    parar() {
+        if (!this.on) return; const C = this.casa; this.on = false; this.roteiro = []; this.verIa(false); this.soltar(true); this.arma.tirar(); this.luta.parar(); C.caixa.sair(); this.bau.raiz.removeFromParent(); for (const o of [this.anel, this.quadro, this.balao]) o.removeFromParent(); if (this.voz) this.voz.cancel(); document.body.classList.remove("jogando", "armado", "em-partida"); gid("jogo-fala").hidden = gid("jogo-painel").hidden = gid("caixa-painel").hidden = gid("vida-painel").hidden = true; if (C.altura && !C.naMesa) C.levantar(0); if (C === this.cel) C.sair(); this.palco.luzLarga(false); this.vida.vr = this.vr; this.vida.parar(); this.casa = null; if (this.palco.vr) { this.vr.arruma(); this.vr.marca(); } this.aviso("Jogo parado. Você voltou para o criador.");
+    }
+    /* ao lado dele, do lado direito de quem olha; se já houver um jogo ali, do outro lado */
+    arrumarBau() { const C = this.casa, F = C.fixo.position, g = this.palco.giroQuer, B = this.bau.raiz, lado = s => new Vector3(Math.cos(g) * s * .62 + Math.sin(g) * .45 - F.x, 0, -Math.sin(g) * s * .62 + Math.cos(g) * .45 - F.z), livre = p => !C.caixa.guardado.l.some(o => Math.hypot(o.x - p.x, o.z - p.z) < 1.3), p = lado(1), r = lado(-1); B.position.copy(!livre(p) && livre(r) ? r : p); B.rotation.y = g; }
+    /* boas-vindas: um passo de cada vez */
+    receber() { const n = this.vida.eu && this.vida.eu.nome, o = this.casa.oculos; this.roteiro = [[.4, () => { this.vida.gesto("acenar"); this.diz("Oi! " + (n ? "Eu sou " + n + ". " : "") + "Que bom que você veio! Seja bem-vindo ao nosso espaço."); }], [6, () => { this.vida.gesto("apresentar"); this.diz("Este é o baú de jogos. " + (o ? "Aponte para ele e aperte para abrir." : "Toque nele para abrir.") + " Escolha um jogo e ponha onde quiser."); this.bau.abrir(true); }], [7, () => { this.diz(o ? "Quer conversar? Aponte para mim e aperte. Bom jogo!" : "Quer conversar? Toque em mim. Bom jogo!"); if (!o) this.bau.abrir(false); }]]; }
+
+    /* ---------------- falar ---------------- */
+    async diz(t, quieto) { this.legenda(t); if (quieto || this.vida.estado && this.vida.estado !== "falando") return; try { const m = await import("modelagem/ia/voz"); this.voz = m.voz; if (!this.on) return; m.voz.cancel(); const u = new m.Fala(t); u.homem = this.vida.papel().homem; m.voz.speak(u); } catch (e) { console.warn("voz:", e); } }
+    legenda(t) { if (!this.on || !t) return; t = String(t).trim(); const s = t.length > 190 ? t.slice(0, 186) + "…" : t; this.tb = 2.5 + s.length * .065; if (this.casa.oculos) { this.balao.fala(s); this.balao.visible = true; } else { const e = gid("jogo-fala"); e.textContent = s; e.hidden = false; } }
+    falar() { if (!this.on) return this.vida.falar(); if (this.luta.apagado || this.luta.ele.fora > 0) return this.aviso(this.nome + " não pode responder agora."); this.roteiro = []; if (this.voz && this.vida.estado === "falando" && !(this.ia.ia && this.ia.ia.aberta())) this.voz.cancel(); return this.vida.falar(); }
+    /* o que a IA precisa saber do jogo */
+    resumo() { const L = this.luta, K = this.casa.caixa; return " Vocês estão no modo jogo: você é um personagem do jogo e anfitrião do espaço. No chão há um baú com " + Object.values(ITENS).map(x => x[0].toLowerCase()).join(", ") + "." + (K.l.length ? " Já estão montados: " + K.l.map(b => b.classe.nome.toLowerCase()).join(", ") + "." : "") + (K.J.partida ? " Vocês estão jogando " + K.J.partida.classe.nome.toLowerCase() + " agora." : "") + " Sua vida: " + Math.ceil(L.ele.v) + " de 100; a da pessoa: " + Math.ceil(L.eu.v) + "." + (L.lutando ? " Vocês estão lutando de brincadeira." : "") + " É só um jogo: ninguém morre nem se machuca de verdade."; }
+    /* falta a senha ou a conexão da IA */
+    semIa(falta) { const o = this.casa.oculos ? "IA, na telinha," : "Menu, depois em IA,"; this.diz(falta === "senha" ? "Eu queria conversar, mas falta a senha da IA. Toque em " + o + " e digite a senha." : "Para eu conversar, falta ligar uma IA. Toque em " + o + " e abra Configurações."); }
+    verIa(sim) { document.body.classList.toggle("vendo-ia", sim); if (sim) { gid("jogo-painel").hidden = true; if (!this.ia.on) this.ia.trocar(); } else if (this.ia.on) this.ia.trocar(); this.palco.ferramenta = null; this.mudou(); }
+
+    /* ---------------- baú ---------------- */
+    abrirBau() { if (!this.on) return this.comecar(); if (this.emPartida) return this.aviso("Saia do jogo primeiro."); this.bau.abrir(true); this.casa.caixa.abrir(); }
+    async pegar(id, h = null) {
+        this.casa.caixa.fechar(); if (ehArma(id)) { this.bau.abrir(false); return this.arma.dar(id, h); } if (this.emPartida) this.casa.caixa.pararJogo(); this.escolhido = null; const c = this.colocar = { id, h, area: null, giro: 0, p: null }; this.mudou(); try { const C = await coisa(id); if (this.colocar === c) c.area = C.area; } catch (e) { this.colocar = null; return this.aviso("Não deu para abrir " + ITENS[id][0] + ".", true); } if (!h) this.aviso(this.casa.oculos ? "Aponte para o chão e aperte para pôr." : "Mire o chão e toque em Pôr aqui."); this.bau.abrir(false);
+    }
+    por() { const c = this.colocar; if (!c || !c.p) return; this.colocar = null; this.anel.visible = this.quadro.visible = false; const F = this.casa.fixo.position, K = this.casa.caixa, b = K.l.find(b => b.classe.id === c.id), l = { x: c.p.x - F.x, z: c.p.z - F.z, g: c.g }; this.mudou(); if (b) { b.raiz.position.set(l.x, 0, l.z); b.raiz.rotation.y = l.g; K.abreCaminho(b); K.salvar(); } else K.por(c.id, l, true); }
+    /* onde o raio toca o chão */
+    chao(r, max = 6) { const C = this.casa, y = r.o.y - C.fixo.position.y, t = r.d.y < -.03 ? Math.min(max, y / -r.d.y) : max, p = r.o.clone().addScaledVector(r.d, t); C.espaco.dentro(p, .5); p.y = C.fixo.position.y; return p; }
+    mirarLugar() { const c = this.colocar, C = this.casa; if (!c) return; if (c.h && !c.h.on) { this.colocar = null; this.anel.visible = this.quadro.visible = false; return; } c.p = this.chao(C.oculos ? C.agora(c.h || this.mao()) : C.meio()); const e = C.vista(); c.g = Math.atan2(e.x - c.p.x, e.z - c.p.z) + c.giro; this.anel.visible = true; this.anel.position.copy(c.p).setY(c.p.y + .012); this.quadro.visible = !!c.area; if (c.area) { const a = c.area, P = this.quadro.geometry.attributes.position; [[a.x0, a.z0], [a.x1, a.z0], [a.x1, a.z1], [a.x0, a.z1]].forEach(([x, z], i) => P.setXYZ(i, x, 0, z)); P.needsUpdate = true; this.quadro.position.copy(this.anel.position); this.quadro.rotation.y = c.g; } }
+    mao() { return this.casa.maos.find(h => h.on && h.lado === "right") || this.casa.maos.find(h => h.on) || null; }
+
+    /* ---------------- pegar nele ---------------- */
+    segurar() { if (this.naMao) return this.soltar(); const c = this.casa.vista(); if (this.luta.ele.fora > 0) return this.aviso("Espere " + this.nome + " acordar."); if (Math.hypot(c.x, c.z) > 2.2) return this.aviso("Chegue mais perto para segurar."); this.vida.lugar("fica"); this.pegou(); }
+    pegou() { this.naMao = true; this.vida.base = "pendurar"; this.vida.fim1(); this.vida.posar(); this.tg = 0; this.mudou(); }
+    soltar(ja) { if (!this.naMao) return; this.naMao = false; this.vida.base = "parado"; this.vq = 0; if (!ja) this.vida.posar(); this.mudou(); }
+    /* solto no ar, ele cai em pé; de muito alto, machuca */
+    cair(dt) {
+        const C = this.casa; if (C.oculos) { const s = C.maos.some(h => h.usa && h.usa.ela); if (s && !this.naMao && C.altura > .12) this.pegou(); else if (!s && this.naMao) this.soltar(); } else if (this.naMao) { const c = C.vista(), r = C.andar.P.rumo, a = C.apoio.position, p = { x: c.x - Math.sin(r) * 1.3, z: c.z - Math.cos(r) * 1.3 }; C.altura += (.3 - C.altura) * Math.min(1, dt * 8); C.onde(p.x - a.x, p.z - a.z); const g = r - this.palco.giroQuer; this.palco.giroQuer += Math.atan2(Math.sin(g), Math.cos(g)); }
+        if (this.naMao) { if ((this.tg += dt) > 5) { this.tg = -6; this.diz("Ei, me põe no chão!"); } return; } if (C.altura > 0 && !C.naMesa && !C.maos.some(h => h.usa && h.usa.ela)) { this.vq = (this.vq || 0) + 9.8 * dt; const m = C.altura - this.vq * dt; C.levantar(m); if (C.altura === 0) { if (this.vq > 3.6) this.luta.bater(Math.min(30, (this.vq - 3) * 7), "queda"); this.vq = 0; } } else this.vq = 0;
+    }
+    /* o raio nele: distância e se foi na cabeça */
+    nele(o, d) { const e = this.palco.lugar.scale.x, R = .2 * e, a = d.x * d.x + d.z * d.z, b = o.x * d.x + o.z * d.z, c = o.x * o.x + o.z * o.z - R * R, q = b * b - a * c, deitado = this.luta.ele.fora > 0; if (a < 1e-6 || q < 0) return null; const t = Math.max(0, (-b - Math.sqrt(q)) / a), y = o.y + d.y * t; return -b / a < 0 && c > 0 || y < 0 || y > (deitado ? .4 : this.alto + .04) * e ? null : { d: t, ela: true, cabeca: y > (this.alto - .27) * e }; }
+    alvo(o, d, max) { const C = this.casa, y = C.fixo.position.y; let r = { d: Math.min(max, C.real ? 8 : 20) }; if (d.y < -.001) r.d = Math.min(r.d, (o.y - y) / -d.y); const g = C.caixa.apontado({ r: { o, d }, raio: true }); if (g && g.t < r.d) r = { d: g.t }; const n = this.nele(o, d); return n && n.d < r.d ? n : r; }
+
+    /* ---------------- toque no celular ---------------- */
+    toque(h) {
+        if (this.luta.apagado || this.emPartida || this.colocar) return; const { o, d } = h.r, l = [["bau", this.bau.mira(o, d)], ["ele", (this.nele(o, d) || { d: null }).d]], j = this.casa.caixa.apontado(h); if (j) l.push(["jogo", j.t]); const p = l.filter(x => x[1] !== null).sort((a, b) => a[1] - b[1])[0]; if (!p || p[0] !== "jogo") { this.escolhido = null; this.mudou(); } if (!p) return; if (p[0] === "bau") return this.abrirBau(); if (p[0] === "ele") return this.falar(); this.escolhido = j.b; this.mudou();
+    }
+    tapa() { const c = this.casa.vista(), d = Math.hypot(c.x, c.z); if (this.luta.apagado) return; if (this.som) this.som.sopro(2200, .08, .1); if (d > 1.5 || this.naMao) return this.aviso(this.naMao ? "Solte primeiro." : "Chegue mais perto."); if (this.luta.bater(6 + Math.random() * 6, "tapa")) this.casa.vibra(); }
+
+    /* ---------------- apertar nos óculos ---------------- */
+    /* toque curto faz uma coisa; segurar ou arrastar leva */
+    curto(h, faz, leva) { const t0 = this.t, d0 = this.casa.agora(h).d.clone(), u = { livre: false, mexer: () => { if (!u.L) { if (this.t - t0 < .4 && this.casa.agora(h).d.distanceTo(d0) < .14) return; u.L = leva() || {}; for (const k of ["vira", "longe", "ela"]) if (u.L[k]) u[k] = u.L[k]; } if (u.L.mexer) u.L.mexer(); }, soltar: () => { if (!u.L) faz(); else if (u.L.soltar) u.L.soltar(); }, perdeu: () => { if (u.L && u.L.soltar) u.L.soltar(); } }; return u; }
+    aperta(h) {
+        const C = this.casa, K = C.caixa, r = C.agora(h); if (this.luta.apagado) return {}; if (this.emPartida) { const c = K.aperta(h); return !c || c === true ? {} : c; } if (this.colocar) { this.por(); return {}; }
+        const m = this.bau.mini(r.o, r.d, C.ponta(h)); if (m) { C.vibra(h); if (ehArma(m.id)) { this.pegar(m.id, h); return {}; } this.pegar(m.id, h); this.bau.abrir(true); this.bau.fora = m.id; const c = this.colocar; m.m.visible = false; const fim = () => { this.bau.fora = null; if (this.colocar !== c) return false; this.bau.abrir(false); return true; }; return { soltar: () => { if (fim()) this.por(); }, perdeu: () => { if (fim()) { this.colocar = null; this.anel.visible = this.quadro.visible = false; } } }; }
+        const n = this.nele(r.o, r.d), b = this.bau.mira(r.o, r.d), tb = b !== null && (!n || b < n.d); if (tb) return this.curto(h, () => { this.bau.abrir(); if (this.bau.aberto) this.aviso("Aponte para o que quiser, aperte e leve."); }, () => this.levaBau(h)); if (this.arma.visivel && (!this.arma.mao || this.arma.mao === h || !this.arma.mao.on)) { this.arma.aperta(); return { soltar: () => this.arma.solta(), perdeu: () => this.arma.solta() }; }
+        const g = K.apontado(h); if (n && (!g || n.d < g.t) || C.noCorpo(h) && !g) return this.curto(h, () => this.falar(), () => this.levaEle(h)); if (g) return this.curto(h, () => K.jogar(g.b), () => K.levar(h, g.b)); return {};
+    }
+    levaBau(h) { return this.casa.caixa.levar(h, { raiz: this.bau.raiz }); }
+    levaEle(h) { if (this.luta.ele.fora > 0) return {}; const u = this.casa.levar(h); if (u) u.ela = true; return u; }
+    /* o botão de pegar: leva o que estiver apontado, na hora */
+    leva(h) { if (this.luta.apagado || this.emPartida) return {}; const { o, d } = this.casa.agora(h), n = this.casa.noCorpo(h), b = this.bau.mira(o, d); if (b !== null && !n) return this.levaBau(h); if (n) return this.levaEle(h); const g = this.casa.caixa.apontado(h); return g ? this.casa.caixa.levar(h, g.b) : {}; }
+
+    /* ---------------- telas ---------------- */
+    acoes() {
+        const C = this.casa, L = this.luta, l = [["Baú de jogos", () => this.abrirBau()], ["Falar", () => this.falar()], [L.duelo ? "Fazer as pazes" : "Lutar", () => L.lutar(!L.duelo)], ["Trazer para perto", () => C.chamar(1.4)]]; if (this.arma.A) l.push(["Recarregar", () => this.arma.recarregar()], ["Guardar a arma", () => this.arma.guardar()]); if (C.oculos) l.push([this.vr.real ? "Sala virtual" : "Ver minha sala", () => gid("tv-real").click()], ["Meu espaço", () => C.espaco.abrir()]); else l.push(["Controles", () => this.vr.gestos.abrir()], ["Câmera ou óculos", () => { this.parar(); this.quer = true; gid("vr").click(); }]); l.push(["Nome e jeito", () => this.vida.pedir()], [document.body.classList.contains("vendo-ia") ? "Voltar ao jogo" : "IA", () => this.verIa(!document.body.classList.contains("vendo-ia"))], ["Parar de jogar", () => this.parar()]); return l;
+    }
+    botoes(cx, fecha) { cx.textContent = ""; for (const [t, f] of this.acoes()) { const b = document.createElement("button"); b.type = "button"; b.textContent = t; aoTocar(b, () => { if (fecha) gid("jogo-painel").hidden = true; f(); }); cx.append(b); } }
+    /* algo mudou: refaz as telas no próximo quadro */
+    mudou() { this.suja = true; }
+    telas() {
+        const C = this.casa, L = this.luta, B = document.body.classList; B.toggle("armado", this.arma.visivel); B.toggle("em-partida", this.emPartida); const vida = Math.ceil(L.eu.v) + "|" + Math.ceil(L.ele.v); if (C.oculos) { const k = this.acoes().map(a => a[0]) + vida; if (k === this.k) return; this.k = k; gid("tv-vidas").textContent = "Você: " + Math.ceil(L.eu.v) + "  ·  " + this.nome + ": " + (L.ele.fora > 0 ? "desmaiou" : Math.ceil(L.ele.v)); this.botoes(gid("tv-play")); return; }
+        for (const [i, x, n] of [["eu", L.eu, "Você"], ["ele", L.ele, this.nome]]) { const e = gid("jogo-vida-" + i); e.style.setProperty("--v", x.v + "%"); e.classList.toggle("baixa", x.v <= 25); e.firstElementChild.textContent = n; e.lastElementChild.textContent = x.fora > 0 ? "desmaiou" : Math.ceil(x.v); } gid("jogo-pegar").textContent = this.naMao ? "Soltar" : "Segurar"; const A = this.arma; if (A.A) gid("jogo-tiro").firstElementChild.textContent = A.rec > 0 ? "…" : A.balas + "/" + A.A.tiros;
+        /* a faixa de baixo: o que fazer com o jogo tocado, ou onde pôr o que saiu do baú. Na partida quem escreve é Caixa.js */
+        if (this.emPartida) { this.ff = "p"; return; } const c = this.colocar, b = this.escolhido && C.caixa.l.includes(this.escolhido) ? this.escolhido : null, k = c ? "c" + c.id : b ? "b" + b.classe.id : ""; if (k === this.ff) return; this.ff = k; const T = gid("jogo-faixa"); T.hidden = !k; T.textContent = ""; if (!k) return; const h = document.createElement("b"), g = document.createElement("div"); h.textContent = c ? ITENS[c.id][0] + ": mire o chão" : b.classe.nome; g.className = "grade"; T.append(h, g); const bt = (t, f, forte) => { const e = document.createElement("button"); e.type = "button"; e.textContent = t; if (forte) e.className = "forte"; aoTocar(e, f); g.append(e); };
+        if (c) { bt("Pôr aqui", () => this.por(), true); bt("Virar", () => { c.giro += Math.PI / 4; }); bt("Cancelar", () => { this.colocar = null; this.anel.visible = this.quadro.visible = false; this.mudou(); }); } else { const fim = f => () => { this.escolhido = null; f(); this.mudou(); }; bt("Jogar", fim(() => C.caixa.jogar(b)), true); bt("Mudar lugar", fim(() => this.pegar(b.classe.id))); bt("Virar", () => { b.raiz.rotation.y += Math.PI / 4; C.caixa.salvar(); }); bt("Guardar", fim(() => C.caixa.tirar(b))); }
+    }
+
+    /* ---------------- a cada quadro ---------------- */
+    animar(dt) {
+        if (!this.on) return; if (!this.vida.on) return this.parar(); this.t += dt; const R = this.roteiro[0]; if (R && !this.vida.estado.match(/ouvindo|pensando/) && (R[0] -= dt) <= 0) { this.roteiro.shift(); R[1](); } if (this.luta.lutando && this.roteiro.length) this.roteiro = []; const p = this.emPartida; if (p !== this.ep) { this.ep = p; this.ff = null; /* na partida o baú não fica no meio do jogo */ this.bau.raiz.visible = !p; if (p) { this.luta.duelo = false; this.luta.brava = 0; this.soltar(); } this.mudou(); }
+        if (this.casa.oculos) { let a = null; for (const h of this.casa.maos) if (h.on && !h.usa && !a) { const r = this.casa.agora(h), m = this.bau.mini(r.o, r.d, this.casa.ponta(h)); if (m) { a = m.id; h.alcance = m.t; } else { const b = this.bau.mira(r.o, r.d); if (b !== null) h.alcance = b; } } this.bau.acesa = a; } this.bau.animar(dt); this.cair(dt); this.mirarLugar(); this.arma.animar(dt); this.luta.animar(dt);
+        if (this.tb > 0 && (this.tb -= dt) <= 0) { this.balao.visible = false; gid("jogo-fala").hidden = true; } if (this.balao.visible) { const e = this.palco.lugar.scale.x, deit = this.luta.caido; this.balao.position.set(0, (deit ? .9 : this.alto + .06) * e + .25 + (this.luta.placa.visible ? .17 : 0), 0); this.balao.olhar(this.palco.camera); } if (this.suja) { this.suja = false; this.telas(); }
+    }
+}

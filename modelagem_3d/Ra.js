@@ -20,16 +20,18 @@ export class Ra {
     marca() { const b = gid("ra-fixar"); b.textContent = this.fixado ? "Soltar" : "Fixar"; b.setAttribute("aria-pressed", this.fixado); }
     procurar() { this.fixado = false; this.altura = 0; this.marca(); this.sombra.position.y = .002; this.procura = true; this.achou = null; this.palco.lugar.visible = this.sombra.visible = false; gid("ra-por").textContent = "Pôr aqui"; this.aviso("Aponte para o chão e mexa o celular devagar até aparecer o anel."); }
     por() {
-        if (!this.achou) return this.aviso("Ainda não achei o chão. Mexa o celular devagar, com luz.", true); const P = this.palco; this.procura = false; this.anel.visible = false; this.apoio.position.copy(this.achou).negate(); this.apoio.updateMatrixWorld(true); P.lugar.visible = this.sombra.visible = true; gid("ra-por").textContent = "Mudar lugar"; P.camera.getWorldPosition(v); /* de frente para quem segura o celular */ P.giro = P.giroQuer = Math.atan2(v.x, v.z); this.aviso("Um dedo gira. Dois dedos mudam o tamanho e levam ele. Mostrar abre o menu.");
+        if (!this.achou) return this.aviso("Ainda não achei o chão. Mexa o celular devagar, com luz.", true); const P = this.palco; this.procura = false; this.anel.visible = false; this.apoio.position.copy(this.achou).negate(); this.apoio.updateMatrixWorld(true); P.lugar.visible = this.sombra.visible = true; gid("ra-por").textContent = "Mudar lugar"; P.camera.getWorldPosition(v); /* de frente para quem segura o celular */ P.giro = P.giroQuer = Math.atan2(v.x, v.z); this.aviso("Um dedo gira. Dois dedos mudam o tamanho e levam ele. Mostrar abre o menu."); if (this.jogo && this.jogo.quer) this.jogo.comecar();
     }
     some(sim) { if (sim) this.vis = this.cena.visible; this.cena.visible = sim ? false : this.vis; }
     /* dois dedos: tamanho e lugar no chão */
     dois(x, y, k) { if (this.fixado) return; const P = this.palco, l = P.lugar, e = 1 / this.escala(), c = P.camera, a = this.apoio.position; l.scale.setScalar(Math.max(.1, Math.min(3, l.scale.x * k))); c.getWorldDirection(w); w.y = 0; if (w.lengthSq() < 1e-4) return; w.normalize(); a.x -= (-w.z * x - w.x * y * 2) * e / 2; a.z -= (w.x * x - w.z * y * 2) * e / 2; }
     escala() { const c = this.palco.camera; c.getWorldPosition(v); v.y -= .9 * this.palco.lugar.scale.x; return innerHeight / 2 * c.projectionMatrix.elements[5] / Math.max(.2, v.length()); }
-    quadro() {
+    quadro(dt) { this.procurando(); if (this.palco.cel) this.palco.cel.quadro(dt); }
+    procurando() {
         const P = this.palco, r = P.r, f = r.xr.getFrame(), q = r.xr.getReferenceSpace(); P.W = innerWidth; P.A = innerHeight; if (!this.procura || !this.fonte || !f || !q) return; const l = f.getHitTestResults(this.fonte), p = l.length && l[0].getPose(q); this.anel.visible = !!p; if (!p) return; const { x, y, z } = p.transform.position; this.achou = (this.achou || new Vector3()).set(x, y, z); this.anel.position.copy(this.achou);
     }
     saiu() {
+        if (this.jogo) { this.jogo.quer = false; this.jogo.parar(); }
         const P = this.palco, c = P.camera; P.ra = null; P.r.xr.enabled = false; this.sessao = this.fonte = null; document.documentElement.classList.remove("na-ra"); gid("ra-barra").hidden = true; this.cena.removeFromParent(); c.removeFromParent(); c.fov = 30; c.zoom = 1; c.scale.setScalar(1); P.lugar.visible = true; P.lugar.scale.setScalar(1); setTimeout(() => { P.medir(); if (this.aoSair) this.aoSair(); }, 0);
     }
 }
