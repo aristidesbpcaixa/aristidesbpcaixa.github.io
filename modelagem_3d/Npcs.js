@@ -52,9 +52,9 @@ export class Npcs {
     porCerebro(id, ia, prog) { this.d.x[id] = { ...this.mais(id), o: this.mais(id).o || this.inteiro(id), ia, prog }; this.anota(); if (this.jogo().on) this.jogo().mudou(); }
 
     /* ---------------- a janela ---------------- */
-    async painel() { await this.guardar(); this.apagando = null; this.desenhar(); gid("npcs-painel").hidden = false; }
+    async painel() { await this.dupla.indo; await this.guardar(); this.apagando = null; this.desenhar(); gid("npcs-painel").hidden = false; }
     fechar() { gid("npcs-painel").hidden = true; }
-    async faz(f, fecha = true) { if (this.ocupado) return; this.ocupado = true; const s = gid("npcs-painel").firstElementChild; s.inert = true; s.classList.add("espera"); try { await f(); if (fecha) this.fechar(); else this.desenhar(); } catch (e) { console.error("npcs:", e); this.aviso("Não deu: " + (e.message || e), true); this.desenhar(); } s.inert = false; s.classList.remove("espera"); this.ocupado = false; }
+    async faz(f, fecha = true) { if (this.ocupado) return; this.ocupado = true; const s = gid("npcs-painel").firstElementChild; s.inert = true; s.classList.add("espera"); try { await f(); /* na tela principal quem aparece é o personagem da pessoa */ if (this.dupla.on) await this.dupla.trocar("eu"); if (fecha) this.fechar(); else this.desenhar(); } catch (e) { console.error("npcs:", e); this.aviso("Não deu: " + (e.message || e), true); this.desenhar(); } s.inert = false; s.classList.remove("espera"); this.ocupado = false; }
     desenhar() {
         const cx = gid("npcs-lista"), el = (t, c, x, pai = cx) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; pai.append(e); return e; }, bt = (x, f, pai, c = "", on) => { const b = el("button", c, x, pai); b.type = "button"; if (on !== undefined) b.setAttribute("aria-pressed", on); aoTocar(b, f); return b; }; cx.textContent = "";
         const g = el("div", "npc-novos"); bt("Novo homem", () => this.faz(() => this.novo("h", false).then(id => id && this.dupla.editar("ia"))), g, "forte"); bt("Nova mulher", () => this.faz(() => this.novo("m", false).then(id => id && this.dupla.editar("ia"))), g, "forte");

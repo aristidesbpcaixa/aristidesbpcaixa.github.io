@@ -67,3 +67,9 @@ O botão **Modo** fica no canto de cima à direita da tela principal (`#topo-mod
 - Celular e PC ficam guardados em `modelagem_3d_modo` e valem ao entrar nos jogos (`Mundo.js`). Trocar entre os dois não tira ninguém da partida. Entrar no VR tira.
 - O que o aparelho não tem fica à vista, apagado, com o motivo.
 - No óculos, sem modo escolhido, o jogo ainda pergunta "Onde você vai jogar?" ao entrar.
+
+## Um personagem só na tela principal e modo leve no criador (pedido do dono, 31/12/2026, 17:33 e 17:53)
+- A tela principal mostra só o personagem da pessoa. O NPC aparece ao tocar em "Criar e editar NPC" e dentro do jogo. Existe um Corpo só na memória; `Dupla.js` troca os dados. Não voltar a pôr dois: pesou no Moto G54.
+- `Palco.js` tem o modo leve do abpvr (`LEVE`, a mesma escolha "Gráficos" do menu do jogo): até 1,6 ponto de nitidez (era 3), sombra de 1024 refeita a cada 3 quadros, 60 quadros por segundo no máximo.
+- Medido em celular simulado (914x380, tela 2,625), tempo por quadro: tela principal 223 -> 84 ms; editor 184 -> 98 ms. Só serve para comparar um com o outro.
+- O motor dos jogos (`jogos/`) é o do abpvr.
