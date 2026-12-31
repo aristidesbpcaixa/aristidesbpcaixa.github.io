@@ -52,3 +52,6 @@ Pedido do dono (30/12/2026, 00:04): "copia apenas o necessário para executar o 
 - LOBBY, SALVAR E TOPO (pedido do dono, 31/12/2026, 11:56). Ele chama a tela dos dois personagens de "lobby". JOGAR só existe no lobby (e na câmera de RA); editando, no lugar dele fica SALVAR, que grava e volta. O topo (#topo: logo, faixa, DUO, som, moedas, cristais, configurações, amigos, perfil) é só para ver por enquanto: `data-falta` avisa "em breve"; ligou um, tire o data-falta. O JOGAR dourado e a tira azul copiam a imagem dele.
 - TOPO COM FUNÇÃO (pedido do dono, 31/12/2026, 12:46). Logo ABP MODELAGEM 3D (o projeto mudou de nome na tela; pasta e arquivos continuam modelagem_3d). No lugar do DUO, a caixa com o nome da pessoa (`modelagem_jogo_amigos`.nome: o mesmo que os amigos veem; a IA também recebe). Som = `Musica.js`, música nossa feita por `ferramentas/fazer_musica.py`, só no lobby e no editor. No lugar de engrenagem, amigos e perfil: Amigos, Tela e Entrar no VR, iguais aos do jogo. Moedas e cristais ainda são só para ver.
   O celular dele deitado, com as barras do navegador, tem uns 819 x 321: conferir sempre nesse tamanho.
+
+## Castelo desfeito (31/12/2026, 16:26)
+O dono não gostou do mapa do castelo e pediu para voltar. O código dele está no histórico, commit ab74dc6. `Mundo.js` devolve ao baú, uma vez, os jogos que o castelo tinha posto no mapa.
