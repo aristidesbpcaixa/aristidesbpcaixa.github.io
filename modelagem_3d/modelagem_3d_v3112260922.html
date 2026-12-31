@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<!-- MODELAGEM 3D. A página só tem a tela e o painel. O "importmap" diz onde está cada arquivo; quem o escreve é ferramentas/versao.py. -->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="icon" href="data:,">
+<title>Modelagem 3D</title>
+<link rel="stylesheet" href="estilo.css?v=3112260922">
+<script type="importmap">
+{
+ "imports": {
+  "three": "./lib/tres.min.js?v=3112260922",
+  "modelagem/GLTFExporter": "./lib/GLTFExporter.js?v=3112260922",
+  "modelagem/AbaIa": "./AbaIa.js?v=3112260922",
+  "modelagem/AbaMovimento": "./AbaMovimento.js?v=3112260922",
+  "modelagem/AbasFora": "./AbasFora.js?v=3112260922",
+  "modelagem/Ajustes": "./Ajustes.js?v=3112260922",
+  "modelagem/AndarVr": "./AndarVr.js?v=3112260922",
+  "modelagem/Arma": "./Arma.js?v=3112260922",
+  "modelagem/Atalhos": "./Atalhos.js?v=3112260922",
+  "modelagem/Bau": "./Bau.js?v=3112260922",
+  "modelagem/Botoes": "./Botoes.js?v=3112260922",
+  "modelagem/Caixa": "./Caixa.js?v=3112260922",
+  "modelagem/Cel": "./Cel.js?v=3112260922",
+  "modelagem/Cine": "./Cine.js?v=3112260922",
+  "modelagem/ContaGotas": "./ContaGotas.js?v=3112260922",
+  "modelagem/Criador": "./Criador.js?v=3112260922",
+  "modelagem/Dar": "./Dar.js?v=3112260922",
+  "modelagem/Edicao": "./Edicao.js?v=3112260922",
+  "modelagem/Espaco": "./Espaco.js?v=3112260922",
+  "modelagem/Exportar": "./Exportar.js?v=3112260922",
+  "modelagem/Ferramentas": "./Ferramentas.js?v=3112260922",
+  "modelagem/Formatos": "./Formatos.js?v=3112260922",
+  "modelagem/Gestos": "./Gestos.js?v=3112260922",
+  "modelagem/Guardado": "./Guardado.js?v=3112260922",
+  "modelagem/Historico": "./Historico.js?v=3112260922",
+  "modelagem/IaMundo": "./IaMundo.js?v=3112260922",
+  "modelagem/Importado": "./Importado.js?v=3112260922",
+  "modelagem/Jeitos": "./Jeitos.js?v=3112260922",
+  "modelagem/Jogar": "./Jogar.js?v=3112260922",
+  "modelagem/Luta": "./Luta.js?v=3112260922",
+  "modelagem/MaoControle": "./MaoControle.js?v=3112260922",
+  "modelagem/Modelavel": "./Modelavel.js?v=3112260922",
+  "modelagem/Movimento": "./Movimento.js?v=3112260922",
+  "modelagem/Mundo": "./Mundo.js?v=3112260922",
+  "modelagem/MundoCasa": "./MundoCasa.js?v=3112260922",
+  "modelagem/MundoControles": "./MundoControles.js?v=3112260922",
+  "modelagem/Opcoes": "./Opcoes.js?v=3112260922",
+  "modelagem/Palco": "./Palco.js?v=3112260922",
+  "modelagem/Placa": "./Placa.js?v=3112260922",
+  "modelagem/Pose": "./Pose.js?v=3112260922",
+  "modelagem/Projeto": "./Projeto.js?v=3112260922",
+  "modelagem/Ra": "./Ra.js?v=3112260922",
+  "modelagem/Roupas": "./Roupas.js?v=3112260922",
+  "modelagem/Teclas": "./Teclas.js?v=3112260922",
+  "modelagem/TelaGestos": "./TelaGestos.js?v=3112260922",
+  "modelagem/Vida": "./Vida.js?v=3112260922",
+  "modelagem/Vr": "./Vr.js?v=3112260922",
+  "modelagem/Corpo": "./corpo/Corpo.js?v=3112260922",
+  "modelagem/cores": "./corpo/cores.js?v=3112260922",
+  "modelagem/corte": "./corpo/corte.js?v=3112260922",
+  "modelagem/efeitos": "./corpo/efeitos.js?v=3112260922",
+  "modelagem/empe": "./corpo/empe.js?v=3112260922",
+  "modelagem/esqueleto": "./corpo/esqueleto.js?v=3112260922",
+  "modelagem/fundir": "./corpo/fundir.js?v=3112260922",
+  "modelagem/inteiro": "./corpo/inteiro.js?v=3112260922",
+  "modelagem/malha": "./corpo/malha.js?v=3112260922",
+  "modelagem/medidas": "./corpo/medidas.js?v=3112260922",
+  "modelagem/novo": "./corpo/novo.js?v=3112260922",
+  "modelagem/ossos": "./corpo/ossos.js?v=3112260922",
+  "modelagem/pele": "./corpo/pele.js?v=3112260922",
+  "modelagem/pintura": "./corpo/pintura.js?v=3112260922",
+  "modelagem/plano": "./corpo/plano.js?v=3112260922",
+  "modelagem/tinta": "./corpo/tinta.js?v=3112260922",
+  "modelagem/inicio": "./inicio.js?v=3112260922",
+  "modelagem/movimentos": "./movimentos/base.js?v=3112260922",
+  "modelagem/moldes": "./roupas/moldes.js?v=3112260922",
+  "modelagem/porcima": "./roupas/porcima.js?v=3112260922",
+  "modelagem/receitas": "./roupas/receitas.js?v=3112260922",
+  "modelagem/tecido": "./roupas/tecido.js?v=3112260922",
+  "modelagem/ia/Ia": "./ia/Ia.js?v=3112260922",
+  "modelagem/ia/agente": "./ia/agente.js?v=3112260922",
+  "modelagem/ia/banco": "./ia/banco.js?v=3112260922",
+  "modelagem/ia/criacoes": "./ia/criacoes.js?v=3112260922",
+  "modelagem/ia/microfone": "./ia/microfone.js?v=3112260922",
+  "modelagem/ia/modelos": "./ia/modelos.js?v=3112260922",
+  "modelagem/ia/papel": "./ia/papel.js?v=3112260922",
+  "modelagem/ia/trazer": "./ia/trazer.js?v=3112260922",
+  "modelagem/ia/voz": "./ia/voz.js?v=3112260922",
+  "three-base": "./lib/tres.min.js?v=3112260922",
+  "abpvr/Amigos": "./jogos/nucleo/Amigos.js?v=3112260922",
+  "abpvr/Aparencia": "./jogos/nucleo/Aparencia.js?v=3112260922",
+  "abpvr/Arsenal": "./jogos/nucleo/Arsenal.js?v=3112260922",
+  "abpvr/Bloco": "./jogos/nucleo/Bloco.js?v=3112260922",
+  "abpvr/BlocoArma": "./jogos/nucleo/BlocoArma.js?v=3112260922",
+  "abpvr/BlocoNpc": "./jogos/nucleo/BlocoNpc.js?v=3112260922",
+  "abpvr/BlocoRoupa": "./jogos/nucleo/BlocoRoupa.js?v=3112260922",
+  "abpvr/Boneco": "./jogos/nucleo/Boneco.js?v=3112260922",
+  "abpvr/Cenario": "./jogos/nucleo/Cenario.js?v=3112260922",
+  "abpvr/Controles": "./jogos/nucleo/Controles.js?v=3112260922",
+  "abpvr/Elenco": "./jogos/nucleo/Elenco.js?v=3112260922",
+  "abpvr/Gestos": "./jogos/nucleo/Gestos.js?v=3112260922",
+  "abpvr/Jogador": "./jogos/nucleo/Jogador.js?v=3112260922",
+  "abpvr/Jogo": "./jogos/nucleo/Jogo.js?v=3112260922",
+  "abpvr/Leve": "./jogos/nucleo/Leve.js?v=3112260922",
+  "abpvr/MaoControle": "./jogos/nucleo/MaoControle.js?v=3112260922",
+  "abpvr/Maos": "./jogos/nucleo/Maos.js?v=3112260922",
+  "abpvr/Mesa": "./jogos/nucleo/Mesa.js?v=3112260922",
+  "abpvr/Modelar": "./jogos/nucleo/Modelar.js?v=3112260922",
+  "abpvr/Oficina": "./jogos/nucleo/Oficina.js?v=3112260922",
+  "abpvr/Parque": "./jogos/nucleo/Parque.js?v=3112260922",
+  "abpvr/Partida": "./jogos/nucleo/Partida.js?v=3112260922",
+  "abpvr/Rede": "./jogos/nucleo/Rede.js?v=3112260922",
+  "abpvr/Som": "./jogos/nucleo/Som.js?v=3112260922",
+  "abpvr/Tela": "./jogos/nucleo/Tela.js?v=3112260922",
+  "abpvr/Vestiario": "./jogos/nucleo/Vestiario.js?v=3112260922",
+  "abpvr/armas": "./jogos/nucleo/armas.js?v=3112260922",
+  "abpvr/armas/escopeta": "./jogos/armas/escopeta.js?v=3112260922",
+  "abpvr/armas/fuzil": "./jogos/armas/fuzil.js?v=3112260922",
+  "abpvr/armas/metralhadora": "./jogos/armas/metralhadora.js?v=3112260922",
+  "abpvr/armas/pistola": "./jogos/armas/pistola.js?v=3112260922",
+  "abpvr/armas/revolver": "./jogos/armas/revolver.js?v=3112260922",
+  "abpvr/armeiro": "./jogos/pecas/armeiro.js?v=3112260922",
+  "abpvr/atelie/Atelie": "./jogos/blocos/atelie/Atelie.js?v=3112260922",
+  "abpvr/atelie/Criacoes": "./jogos/blocos/atelie/Criacoes.js?v=3112260922",
+  "abpvr/basquete/Basquete": "./jogos/blocos/basquete/Basquete.js?v=3112260922",
+  "abpvr/basquete/fisica": "./jogos/blocos/basquete/fisica.js?v=3112260922",
+  "abpvr/batalha/Batalha": "./jogos/blocos/batalha/Batalha.js?v=3112260922",
+  "abpvr/bau/Bau": "./jogos/blocos/bau/Bau.js?v=3112260922",
+  "abpvr/boliche/Boliche": "./jogos/blocos/boliche/Boliche.js?v=3112260922",
+  "abpvr/boliche/fisica": "./jogos/blocos/boliche/fisica.js?v=3112260922",
+  "abpvr/boliche/regras": "./jogos/blocos/boliche/regras.js?v=3112260922",
+  "abpvr/cabine/Cabine": "./jogos/blocos/cabine/Cabine.js?v=3112260922",
+  "abpvr/catalogo": "./jogos/blocos/catalogo.js?v=3112260922",
+  "abpvr/cavalo/Cavalo": "./jogos/blocos/cavalo/Cavalo.js?v=3112260922",
+  "abpvr/cavalo/corpo": "./jogos/pecas/cavalo/corpo.js?v=3112260922",
+  "abpvr/cavalo/feno": "./jogos/pecas/cavalo/feno.js?v=3112260922",
+  "abpvr/cavalo/montaria": "./jogos/pecas/cavalo/montaria.js?v=3112260922",
+  "abpvr/cinema/Cinema": "./jogos/blocos/cinema/Cinema.js?v=3112260922",
+  "abpvr/cinema/filmes": "./jogos/blocos/cinema/filmes.js?v=3112260922",
+  "abpvr/combate/armas": "./jogos/pecas/combate/armas.js?v=3112260922",
+  "abpvr/combate/magia": "./jogos/pecas/combate/magia.js?v=3112260922",
+  "abpvr/combate/pedra": "./jogos/pecas/combate/pedra.js?v=3112260922",
+  "abpvr/combate/personagens": "./jogos/pecas/combate/personagens.js?v=3112260922",
+  "abpvr/combate/tracos": "./jogos/pecas/combate/tracos.js?v=3112260922",
+  "abpvr/construcoes/banco": "./jogos/construcoes/banco.js?v=3112260922",
+  "abpvr/construcoes/bandeirinhas": "./jogos/construcoes/bandeirinhas.js?v=3112260922",
+  "abpvr/construcoes/canteiro": "./jogos/construcoes/canteiro.js?v=3112260922",
+  "abpvr/construcoes/cerca": "./jogos/construcoes/cerca.js?v=3112260922",
+  "abpvr/construcoes/lampiao": "./jogos/construcoes/lampiao.js?v=3112260922",
+  "abpvr/construcoes/pipoca": "./jogos/construcoes/pipoca.js?v=3112260922",
+  "abpvr/construcoes/placa": "./jogos/construcoes/placa.js?v=3112260922",
+  "abpvr/construcoes/portico": "./jogos/construcoes/portico.js?v=3112260922",
+  "abpvr/construcoes/torre": "./jogos/construcoes/torre.js?v=3112260922",
+  "abpvr/corrida/Corrida": "./jogos/blocos/corrida/Corrida.js?v=3112260922",
+  "abpvr/dama/Dama": "./jogos/blocos/dama/Dama.js?v=3112260922",
+  "abpvr/dama/regras": "./jogos/blocos/dama/regras.js?v=3112260922",
+  "abpvr/duelo/Duelo": "./jogos/blocos/duelo/Duelo.js?v=3112260922",
+  "abpvr/estande/Estande": "./jogos/blocos/estande/Estande.js?v=3112260922",
+  "abpvr/fazerArma": "./jogos/pecas/fazerArma.js?v=3112260922",
+  "abpvr/ia/Ia": "./IaMundo.js?v=3112260922",
+  "abpvr/icones": "./jogos/nucleo/icones.js?v=3112260922",
+  "abpvr/invasao/Invasao": "./jogos/comandos/invasao/Invasao.js?v=3112260922",
+  "abpvr/invasao/campo": "./jogos/comandos/invasao/campo.js?v=3112260922",
+  "abpvr/invasao/horda": "./jogos/comandos/invasao/horda.js?v=3112260922",
+  "abpvr/invasao/jeitos": "./jogos/comandos/invasao/jeitos.js?v=3112260922",
+  "abpvr/invasao/menu": "./jogos/comandos/invasao/menu.js?v=3112260922",
+  "abpvr/parques/campo": "./jogos/parques/campo.js?v=3112260922",
+  "abpvr/parques/cavalos": "./jogos/parques/cavalos.js?v=3112260922",
+  "abpvr/parques/diversoes": "./jogos/parques/diversoes.js?v=3112260922",
+  "abpvr/parques/entrada": "./jogos/parques/entrada.js?v=3112260922",
+  "abpvr/parques/espetaculo": "./jogos/parques/espetaculo.js?v=3112260922",
+  "abpvr/parques/esporte": "./jogos/parques/esporte.js?v=3112260922",
+  "abpvr/parques/magia": "./jogos/parques/magia.js?v=3112260922",
+  "abpvr/parques/mesas": "./jogos/parques/mesas.js?v=3112260922",
+  "abpvr/parques/praca": "./jogos/parques/praca.js?v=3112260922",
+  "abpvr/parques/tiro": "./jogos/parques/tiro.js?v=3112260922",
+  "abpvr/parques/zumbi": "./jogos/parques/zumbi.js?v=3112260922",
+  "abpvr/pessoa/Estatua": "./jogos/nucleo/pessoa/Estatua.js?v=3112260922",
+  "abpvr/pessoa/Pessoa": "./jogos/nucleo/pessoa/Pessoa.js?v=3112260922",
+  "abpvr/pessoa/efeitos": "./jogos/nucleo/pessoa/efeitos.js?v=3112260922",
+  "abpvr/pessoa/malha": "./jogos/nucleo/pessoa/malha.js?v=3112260922",
+  "abpvr/pessoa/medidas": "./jogos/nucleo/pessoa/medidas.js?v=3112260922",
+  "abpvr/pessoa/novo": "./jogos/nucleo/pessoa/novo.js?v=3112260922",
+  "abpvr/pessoa/opcoes": "./jogos/nucleo/pessoa/opcoes.js?v=3112260922",
+  "abpvr/pessoa/pacote": "./jogos/nucleo/pessoa/pacote.js?v=3112260922",
+  "abpvr/pessoa/pelos": "./jogos/nucleo/pessoa/pelos.js?v=3112260922",
+  "abpvr/pessoa/pintura": "./jogos/nucleo/pessoa/pintura.js?v=3112260922",
+  "abpvr/receitas": "./jogos/pecas/receitas.js?v=3112260922",
+  "abpvr/ritmo/Ritmo": "./jogos/blocos/ritmo/Ritmo.js?v=3112260922",
+  "abpvr/ritmo/musica": "./jogos/blocos/ritmo/musica.js?v=3112260922",
+  "abpvr/roda/Roda": "./jogos/blocos/roda/Roda.js?v=3112260922",
+  "abpvr/roupas": "./jogos/nucleo/roupas.js?v=3112260922",
+  "abpvr/roupas/calca": "./jogos/roupas/calca.js?v=3112260922",
+  "abpvr/roupas/camiseta": "./jogos/roupas/camiseta.js?v=3112260922",
+  "abpvr/roupas/short": "./jogos/roupas/short.js?v=3112260922",
+  "abpvr/roupas/tenis": "./jogos/roupas/tenis.js?v=3112260922",
+  "abpvr/roupas/vestido": "./jogos/roupas/vestido.js?v=3112260922",
+  "abpvr/sinuca/Sinuca": "./jogos/blocos/sinuca/Sinuca.js?v=3112260922",
+  "abpvr/sinuca/fisica": "./jogos/blocos/sinuca/fisica.js?v=3112260922",
+  "abpvr/sinuca/regras": "./jogos/blocos/sinuca/regras.js?v=3112260922",
+  "abpvr/tabuleiro/Tabuleiro": "./jogos/pecas/tabuleiro/Tabuleiro.js?v=3112260922",
+  "abpvr/tecido": "./jogos/pecas/tecido.js?v=3112260922",
+  "abpvr/tela": "./jogos/tela.js?v=3112260922",
+  "abpvr/vetor": "./jogos/pecas/vetor.js?v=3112260922",
+  "abpvr/xadrez/Xadrez": "./jogos/blocos/xadrez/Xadrez.js?v=3112260922",
+  "abpvr/xadrez/regras": "./jogos/blocos/xadrez/regras.js?v=3112260922"
+ },
+ "scopes": {
+  "./jogos/": {
+   "three": "./jogos/nucleo/tres.js?v=3112260922"
+  }
+ }
+}
+</script>
+</head>
+<body>
+<canvas id="tela" aria-label="Personagem em 3D. Arraste para girar."></canvas>
+<nav id="barra" aria-label="Arquivo e tela"><button id="desfazer" type="button" class="apagado"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Desfazer</span></button><button id="abrir" type="button"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg><span>Importar</span></button><button id="novo" type="button"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo</span></button><button id="exportar" type="button" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M4 20h16"/></svg><span>Exportar</span></button><button id="ia-ja" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3l2 6.5L20.500 12 14 14.500 12 21l-2-6.500L3.500 12 10 9.500z"/></svg><span>IA</span></button><button id="cheia" type="button"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Tela cheia</span></button><button id="vr" type="button"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 8h18v9h-6l-3-3-3 3H3z"/></svg><span>VR e RA</span></button><button id="esconder" type="button"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 5h16M6 11l6 6 6-6"/></svg><span>Esconder</span></button></nav>
+<div id="mini" hidden><button id="mini-girar" type="button">Girar</button><button id="mini-usar" type="button"></button></div>
+<section id="painel" aria-label="Opções do personagem">
+<div id="alca" role="slider" tabindex="0" aria-label="Altura do menu" aria-orientation="vertical" aria-valuemin="25" aria-valuemax="85" aria-valuenow="56"></div>
+<header hidden id="cabeca"><div id="quem"></div><button id="fechar-glb" type="button">Fechar</button></header>
+<nav id="abas"></nav>
+<div id="rola"><div id="opcoes"></div></div>
+</section>
+<div id="abrir-painel" class="janela" hidden><section role="dialog" aria-label="Importar um personagem"><h2>Importar um personagem</h2><p>Abro GLB, VRM, GLTF, FBX, OBJ, DAE, USDZ, 3DS, PLY, STL e ZIP. O arquivo não sai do seu aparelho.</p>
+<label class="botao">Escolher arquivo<input id="arquivo" type="file" multiple></label><p class="nota">Se as pinturas vieram em imagens separadas, escolha o ZIP inteiro ou marque o modelo e as imagens de uma vez.</p><button id="das-fontes" type="button">Das Fontes da IA</button><button id="exemplo" type="button">Usar o exemplo: cavaleiro</button><p class="nota">Exemplo da KayKit, de Kay Lousberg. Licença livre (CC0).</p><button id="abrir-nao" type="button">Cancelar</button></section></div>
+<div id="fechar-painel" class="janela" hidden><section role="alertdialog" aria-labelledby="fechar-motivo" aria-describedby="fechar-texto"><h2 id="fechar-motivo">Fechar este personagem?</h2><p id="fechar-texto"></p><button id="fechar-nao" class="forte" type="button">Continuar com ele</button><button id="fechar-guardar" type="button">Guardar nas Fontes e fechar</button><button id="fechar-sim" type="button">Fechar e perder</button></section></div>
+<div id="exportar-painel" class="janela" hidden><section role="dialog" aria-label="Exportar o personagem"><h2>Exportar</h2><button id="baixar-glb" class="forte" type="button">Baixar o arquivo (GLB)</button><p class="nota">Vai para os Downloads. É o arquivo para vender, usar no jogo ou abrir em outro programa.</p><button id="salvar-fontes" type="button">Salvar nas Fontes da IA</button><p class="nota">Fica guardado neste aparelho. A IA recebe a foto e a ficha, e você abre de novo quando quiser.</p><button id="exportar-nao" type="button">Cancelar</button></section></div>
+<div id="vr-painel" class="janela" hidden><section role="dialog" aria-label="Ver em tamanho real"><h2>Ver em tamanho real</h2><button id="entrar-ra" class="forte" type="button">Realidade mista (RA)</button><p class="nota" id="nota-ra"></p><button id="entrar-vr" type="button">Realidade virtual (VR)</button><p class="nota" id="nota-vr"></p><button id="abrir-gestos" type="button">Controles e gestos</button><p class="nota">Escolha o que cada botão e cada gesto de mão faz nos óculos.</p><button id="vr-nao" type="button">Cancelar</button></section></div>
+<button id="vida" type="button" aria-pressed="false">JOGAR</button>
+<div id="jogo"><div id="jogo-topo"><button id="jogo-parar" type="button">Parar</button><button id="jogo-bau" type="button">Baú</button><button id="jogo-falar" type="button">Falar</button><button id="jogo-menu" type="button">Menu</button></div><div id="jogo-vidas"><div id="jogo-vida-eu"><span>Você</span><b>100</b></div><div id="jogo-vida-ele"><span></span><b>100</b></div></div><p id="jogo-fala" role="status" hidden></p><i id="jogo-mira" aria-hidden="true"></i><div id="jogo-alavanca" aria-label="Andar"><i></i></div><div id="jogo-acoes"><button id="jogo-guardar" type="button">Guardar</button><button id="jogo-tiro" type="button"><b></b><span>Atirar</span></button><button id="jogo-pegar" type="button">Segurar</button><button id="jogo-tapa" type="button">Tapa</button></div><div id="jogo-forca" role="slider" tabindex="-1" aria-label="Força da tacada: puxe para baixo e solte" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden></div><div id="jogo-faixa" hidden></div></div>
+<button id="jogo-voltar" class="forte" type="button">Voltar ao jogo</button>
+<div id="jogo-painel" class="janela" hidden><section role="dialog" aria-label="Menu do jogo"><h2>Menu do jogo</h2><div id="jogo-opcoes" class="grade dois"></div><button id="jogo-fechar" type="button">Fechar</button></section></div>
+<div id="vida-painel" class="janela" hidden><section role="dialog" aria-label="Nome e jeito do personagem"><h2>Nome e jeito</h2><p>É assim que ele se apresenta e conversa com você.</p><label>Nome<input id="vida-nome" type="text" maxlength="40" autocomplete="off" placeholder="Ex.: Nina"></label><label>Como ele é<textarea id="vida-jeito" rows="4" maxlength="1200" placeholder="Ex.: engraçada, gosta de futebol e fala como pirata"></textarea></label><button id="vida-sim" class="forte" type="button">Guardar</button><button id="vida-nao" type="button">Cancelar</button></section></div>
+<div id="espaco-painel" class="janela alta" hidden><section role="dialog" aria-label="Meu espaço"><h2>Meu espaço</h2><div id="espaco-lista" class="rola"></div><button id="espaco-fechar" type="button">Fechar</button></section></div>
+<div id="caixa-painel" class="janela alta" hidden><section role="dialog" aria-label="Baú de jogos"><h2>Baú de jogos</h2><p>Escolha, mire o chão e ponha onde quiser.</p><div id="caixa-lista" class="rola"></div><button id="caixa-fechar" type="button">Fechar</button></section></div>
+<div id="gestos-painel" class="janela" hidden><section role="dialog" aria-label="Controles e gestos"><h2>Controles e gestos</h2><p id="gestos-diz" role="status"></p><div class="grade" id="gestos-ir"><button id="gestos-ir-lista" type="button">Lista</button><button id="gestos-ir-form" type="button">Formulário</button></div><div id="gestos-lista"></div><div class="grade" id="gestos-botoes"><button id="gestos-testar" type="button" aria-pressed="false">Testar</button><button id="gestos-padrao" type="button">Só andar</button><button id="gestos-tudo" type="button">Preencher tudo</button><button id="gestos-fechar" type="button">Fechar</button><button id="gestos-salvar" class="forte" type="button">Salvar</button></div></section></div>
+<!-- o mundo do modo JOGAR: Mundo.js põe aqui os botões do jogo (jogos/tela.js) -->
+<div id="mundo" hidden></div>
+<div id="mundo-carga" hidden><p>Abrindo os jogos…</p><i></i></div>
+<div id="ra-barra" hidden><button id="ra-por" class="forte" type="button">Pôr aqui</button><button id="ra-sobe" type="button">Subir</button><button id="ra-desce" type="button">Descer</button><button id="ra-fixar" type="button" aria-pressed="false">Fixar</button><button id="ra-real" type="button">Tamanho real</button><button id="ra-sair" type="button">Sair</button></div>
+<div id="novo-painel" class="janela" hidden><section role="dialog" aria-label="Começar um personagem novo"><h2>Começar um novo?</h2><p>O personagem de agora será apagado deste aparelho, com roupas, tinta, modelagem e movimentos. Isto não tem Desfazer. Se quiser guardar, exporte antes.</p><button id="novo-h" class="forte" type="button">Novo homem</button><button id="novo-m" class="forte" type="button">Nova mulher</button><button id="novo-nao" type="button">Cancelar</button></section></div>
+<p id="aviso" role="status" style="margin:0"></p>
+<div id="carga"><span id="carga-texto">Abrindo o personagem…</span></div>
+<script type="module">import "modelagem/inicio";</script>
+</body>
+</html>
