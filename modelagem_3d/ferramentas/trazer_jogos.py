@@ -15,13 +15,20 @@ um = '(' + '|'.join(sorted(map(re.escape, IDS), key=len, reverse=True)) + r')(?!
 # arquivo -> [(como está no abpvr, como fica aqui)]. Se o abpvr mudar e o trecho sumir, a cópia para e avisa
 TROCAS = {
     'nucleo/Jogo.js': [('new WebGLRenderer({ canvas: gid("tela"), antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: !!window.TESTE })', 'this.desenhista'),
-        ('r.xr.setReferenceSpaceType("local-floor");', ''), ('this.controles.ligar(r.domElement)', 'this.controles.ligar(gid("tela"))'), ('const tam = () => { if (r.xr.isPresenting) return;', 'const tam = () => { if (r.xr.isPresenting || !this.ativo) return;'),
+        ('r.xr.setReferenceSpaceType("local-floor");', ''), ('this.cenario = new Cenario(this)', 'this.cenario = new (this.Cenario || Cenario)(this)'), ('b.animar(dt, this.t); } catch (e) { this.quebrou(b, e); }', 'if (!b.dorme || b.ocupado) b.animar(dt, this.t); } catch (e) { this.quebrou(b, e); }'), ('JSON.stringify({ v: 3, guardados', 'JSON.stringify({ v: 3, castelo: 1, guardados'), ('d.blocos : []).slice(0, 40)', 'd.blocos : []).slice(0, 80)'), ('if (!b) return this.jogador.ir(new Vector3(0, 0, 1.5), 0);', 'if (!b) b = this.bau;'), ('this.controles.ligar(r.domElement)', 'this.controles.ligar(gid("tela"))'), ('const tam = () => { if (r.xr.isPresenting) return;', 'const tam = () => { if (r.xr.isPresenting || !this.ativo) return;'),
         ('xr.addEventListener("sessionstart", () => { if', 'xr.addEventListener("sessionstart", this.abriuVR = () => { if (!this.ativo) return; if'), ('xr.addEventListener("sessionend", () => { if', 'xr.addEventListener("sessionend", this.fechouVR = () => { if (!this.ativo || !this.emVR) return; if')],
+    # o castelo: o cenário é o daqui, bloco do outro lado da porta descansa, e cabem mais coisas no mapa
+    'nucleo/Amigos.js': [('title: "abpvr"', 'title: "Modelagem 3D"'), ('J.blocos.length > 34', 'J.blocos.length > 70')],
+    # a corrida é na pista em volta do castelo (Pista.js)
+    'blocos/corrida/Corrida.js': [('H = 9, R = 7.4, LARG = 2.75, L = 4 * H + 2 * PI * R, VOLTAS = 3, GRADE = -2.4, S0 = H * .55,', 'LARG = 2.85, VOLTAS = 2, GRADE = -2.6,'), ('import { fardo, palha }', 'import { L, ponto, acha, S0, CENOURAS, LAMA, CHEGA } from "modelagem/Pista"; import { fardo, palha }'), ('function cenoura()', 'export function cenoura()'),
+        ('static area = { x0: -H - R - 3.7, x1: H + R + 3.7, z0: -R - 3.7, z1: R + 4.6 }', 'static area = { x0: 30.2, x1: 31.6, z0: -4.4, z1: -1.4 }'), ('this.paraMundo(v.set(ponto(S0)[0] - 1.2, 0, R + LARG + 1.2), v)', 'v.set(CHEGA[0], 0, CHEGA[1])'), ('dificil: [1.03, 1] }[this.nivel][i]', 'dificil: [1.03, 1] }[this.nivel][i] + min(.05, this.vitorias * .006)')],
     'nucleo/Controles.js': [('document.pointerLockElement === tela', '!!tela && document.pointerLockElement === tela')],
-    'nucleo/Tela.js': [(': "abpvr"; if (tit', ': "Menu do jogo"; if (tit')], 'nucleo/Amigos.js': [('title: "abpvr"', 'title: "Modelagem 3D"')], 'nucleo/Rede.js': [('"realtime:abpvr-"', '"realtime:modelagem-"')],
+    'nucleo/Tela.js': [(': "abpvr"; if (tit', ': "Menu do jogo"; if (tit')], 'nucleo/Rede.js': [('"realtime:abpvr-"', '"realtime:modelagem-"')],
     'nucleo/Maos.js': [('h.junta.add(fab.createHandModel(h.junta, "mesh"))', 'h.junta.add(h.luva = fab.createHandModel(h.junta, "mesh"))')],
 }
 def muda(t, f):
+    if f == 'blocos/corrida/Corrida.js':  # saem as contas e as listas do oval
+        t = re.sub(r'const volta = s => .*?\n', 'const volta = s => ((s % L) + L) % L, curta = d => d - L * Math.round(d / L), relogio = t => Math.floor(t / 60) + ":" + (t % 60).toFixed(1).padStart(4, "0").replace(".", ",");\n', t, count=1); t = re.sub(r'/\* a pista em metros: reta.*?(?=const oval)', '', t, count=1, flags=re.S); t = re.sub(r'const oval = .*?\n', '', t, count=1); t = re.sub(r'const terra = .*?\n', '', t, count=1); t = re.sub(r'    async montar\(\) \{\n.*?\n    \}\n', '', t, count=1, flags=re.S)
     for a, b in TROCAS.get(f, []): assert t.count(a) == 1, f'{f}: o trecho mudou no abpvr: {a[:70]}'; t = t.replace(a, b)
     t = t.replace('"modelos/', '"jogos/modelos/')  # endereços contados da página
     t = t.replace('document.getElementById(i)', 'document.getElementById("j-" + i)').replace('document.body', 'document.getElementById("mundo")')
