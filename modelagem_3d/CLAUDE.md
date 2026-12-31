@@ -52,13 +52,3 @@ Pedido do dono (30/12/2026, 00:04): "copia apenas o necessário para executar o 
 - LOBBY, SALVAR E TOPO (pedido do dono, 31/12/2026, 11:56). Ele chama a tela dos dois personagens de "lobby". JOGAR só existe no lobby (e na câmera de RA); editando, no lugar dele fica SALVAR, que grava e volta. O topo (#topo: logo, faixa, DUO, som, moedas, cristais, configurações, amigos, perfil) é só para ver por enquanto: `data-falta` avisa "em breve"; ligou um, tire o data-falta. O JOGAR dourado e a tira azul copiam a imagem dele.
 - TOPO COM FUNÇÃO (pedido do dono, 31/12/2026, 12:46). Logo ABP MODELAGEM 3D (o projeto mudou de nome na tela; pasta e arquivos continuam modelagem_3d). No lugar do DUO, a caixa com o nome da pessoa (`modelagem_jogo_amigos`.nome: o mesmo que os amigos veem; a IA também recebe). Som = `Musica.js`, música nossa feita por `ferramentas/fazer_musica.py`, só no lobby e no editor. No lugar de engrenagem, amigos e perfil: Amigos, Tela e Entrar no VR, iguais aos do jogo. Moedas e cristais ainda são só para ver.
   O celular dele deitado, com as barras do navegador, tem uns 819 x 321: conferir sempre nesse tamanho.
-
-## O castelo: o mapa principal (31/12/2026)
-Pedido do dono: o mapa inteiro da Sala de Magia, com todos os minijogos já no lugar, baú vazio, espelho como editor de NPC e a parceira jogando junto. A Sala (`../VR`) só é lida. Telas, menus e botões não mudaram.
-- `castelo/` é FEITO por `ferramentas/trazer_castelo.py` (Chrome escondido): peças paradas, luzes, paredes e lugares. Não editar à mão. Os móveis dos jogos antigos e a professora ficam de fora.
-- `Castelo.js` desenha (um material só, luz das tochas numa grade 3D). `CasteloBloco.js` = paredes, porta e onde cabe um jogo. Só o salão OU a área de fora é desenhado; quem troca é `Mundo.conferirLado`, e os jogos do outro lado descansam (`b.dorme`).
-- `JogosCastelo.js`: PLANTA (lugar de cada jogo), corrida na pista grande (`Pista.js`), dica e voltar jogada no xadrez e na dama, baú que só mostra o que saiu do mapa, e a mudança do parque antigo (uma vez, chave `castelo` no que é guardado). Um jogo na mão encaixa no lugar dele quando chega perto.
-- `Espelho.js`: reflexo e editor de NPC (o ateliê, sem mudar o personagem da pessoa). `Coleta.js`: minério, cogumelos, ervas e pesca, com mochila.
-- `Parceira.js`: a personagem criada no lugar do computador e dos rivais; um item em JEITO por jogo. Com amigos na sala ela não entra.
-- Ainda não vieram da Sala: bichos dos acampamentos e o que a forja e o laboratório fazem (hoje são cenário).
-- `mapas/`: as duas imagens do mapa antigo, a pedido do dono.
