@@ -1,0 +1,30 @@
+/* =====================================================================
+   modelagem_3d — Teclas.js
+   O teclado do PC no jogo: cada ação tem um número com T (1T a 18T) e uma tecla, que a pessoa troca na tela "Teclado". Fica neste aparelho.
+     const t = new Teclas(mundo); t.tela() · t.nome("KeyE") = a tecla que hoje faz o que o E fazia, para escrever nos botões
+   O jogo continua ouvindo as teclas de sempre: aqui a tecla apertada é trocada pela antiga antes de chegar nele, então vale também dentro dos jogos. NÃO mudar a numeração; ação nova entra no fim. Esc, setas e números não mudam.
+   ===================================================================== */
+import { aoTocar } from "abpvr/Jogo";
+const CHAVE = "modelagem_jogo_teclas", FIXAS = /^(Escape|Arrow.*|Digit.*|F\d+|Meta.*|ContextMenu|Tab)$/;
+export const ACOES = [["Andar para a frente", "KeyW"], ["Andar para trás", "KeyS"], ["Andar para a esquerda", "KeyA"], ["Andar para a direita", "KeyD"], ["Correr", "ShiftLeft"], ["Pular", "Space"], ["Usar", "KeyE"], ["Segunda ação", "KeyG"], ["Trocar de arma", "KeyQ"], ["Recarregar, ou girar o que está na mão", "KeyR"], ["Guardar ou sacar a arma", "KeyX"], ["Largar a arma", "KeyT"], ["Opções do jogo", "KeyO"], ["Menu", "KeyM"], ["Tela cheia", "KeyF"], ["Esconder a ajuda", "KeyH"], ["Falar com o personagem", "KeyC"], ["Trazer o personagem para perto", "KeyB"]];
+const NOMES = { Space: "Espaço", ShiftLeft: "Shift", ShiftRight: "Shift direito", ControlLeft: "Ctrl", ControlRight: "Ctrl direito", AltLeft: "Alt", AltRight: "AltGr", Enter: "Enter", Backspace: "Apagar", CapsLock: "Caps", Semicolon: "Ç", Quote: "~", BracketLeft: "´", BracketRight: "[", Backslash: "]", Slash: ";", IntlRo: "/", IntlBackslash: "\\", Comma: ",", Period: ".", Minus: "-", Equal: "=", Backquote: "'" }, nomeDe = c => NOMES[c] || c.replace(/^Key/, "").replace(/^Numpad/, "Num ");
+export class Teclas {
+    constructor(m) {
+        this.m = m; this.v = ACOES.map(a => a[1]); this.pede = -1; try { const o = JSON.parse(localStorage.getItem(CHAVE)); if (Array.isArray(o)) o.slice(0, ACOES.length).forEach((c, i) => { if (typeof c === "string" && /^\w{0,20}$/.test(c) && !FIXAS.test(c)) this.v[i] = c; }); } catch (e) { /* fica o padrão */ } this.mapear(); this.baixas = new Map();
+        for (const n of ["keydown", "keyup"]) addEventListener(n, e => this.ouve(e), true); addEventListener("blur", () => this.baixas.clear());
+    }
+    mapear() { this.de = {}; for (const [, c] of ACOES) this.de[c] = ""; this.v.forEach((c, i) => { if (c) this.de[c] = ACOES[i][1]; }); }
+    nome(c) { const i = ACOES.findIndex(a => a[1] === c); return i < 0 ? nomeDe(c) : this.v[i] ? nomeDe(this.v[i]) : "–"; }
+    ouve(e) {
+        const M = this.m; if (e.minha || !M.ativo || M.emVR) return; const baixo = e.type === "keydown"; if (this.pede >= 0) { e.preventDefault(); e.stopImmediatePropagation(); if (baixo && !e.repeat) this.escolheu(e.code); return; } if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || baixo && (e.ctrlKey && !/^Control/.test(e.code) || e.metaKey)) return;
+        /* quem desce com um nome sobe com o mesmo nome */ let c = baixo ? this.de[e.code] : this.baixas.has(e.code) ? this.baixas.get(e.code) : this.de[e.code]; if (baixo) this.baixas.set(e.code, c); else this.baixas.delete(e.code); if (c === undefined) return; const fala = c === "KeyC", traz = c === "KeyB"; if (c === e.code && !fala && !traz) return; e.preventDefault(); e.stopImmediatePropagation(); if (!c) return; if (fala || traz) { if (baixo && !e.repeat && !M.painelAberto && !M.naEntrada && !M.partida) M.tenta(() => fala ? M.jogar.falar() : M.casa.chamar(1.4)); return; }
+        const n = new KeyboardEvent(e.type, { code: c, repeat: e.repeat, bubbles: true, cancelable: true }); n.minha = true; (e.target.isConnected ? e.target : document.body).dispatchEvent(n);
+    }
+    guardar() { this.mapear(); this.m.marca = ""; this.m.ajudaPc(); try { localStorage.setItem(CHAVE, JSON.stringify(this.v)); } catch (e) { this.diz("Vale até fechar a página: o navegador não deixou guardar."); } }
+    escolheu(c) { const i = this.pede; this.pede = -1; if (c === "Escape") { this.desenha(); return this.diz("Nada mudou."); } if (!c || FIXAS.test(c)) { this.desenha(); return this.diz("Esta tecla não pode ser trocada. Escolha outra."); } const j = this.v.indexOf(c); if (j >= 0 && j !== i) { /* uma tecla faz uma coisa só: as duas ações trocam de tecla */ this.v[j] = this.v[i]; this.diz(nomeDe(c) + " agora é " + ACOES[i][0].toLowerCase() + ". " + ACOES[j][0] + " ficou com " + (this.v[i] ? nomeDe(this.v[i]) : "nenhuma tecla") + "."); } else this.diz(ACOES[i][0] + ": " + nomeDe(c) + "."); this.v[i] = c; this.guardar(); this.desenha(); }
+    diz(t) { if (this.d) this.d.textContent = t; }
+    desenha() { (this.b || []).forEach((b, i) => { b.textContent = this.pede === i ? "Aperte a tecla…" : this.v[i] ? nomeDe(this.v[i]) : "–"; b.setAttribute("aria-pressed", this.pede === i); }); }
+    tela() {
+        this.m.painel({ nome: "Teclado", faz: c => { const el = (t, k, x, pai = c) => { const e = document.createElement(t); if (k) e.className = k; if (x) e.textContent = x; pai.append(e); return e; }; this.d = el("p", "nota", "Toque na tecla que quer trocar e aperte a nova no teclado."); this.d.setAttribute("role", "status"); this.b = ACOES.map(([t], i) => { const l = el("div", "tecla"); el("b", "", i + 1 + "T", l); el("span", "", t, l); const b = el("button", "", "", l); b.type = "button"; b.setAttribute("aria-label", "Trocar a tecla de: " + t); aoTocar(b, () => { this.pede = this.pede === i ? -1 : i; this.desenha(); b.blur(); }); return b; }); this.desenha(); el("p", "nota", "Fixas: mouse para olhar, botão esquerdo atira, botão direito mira, setas também andam, Esc sai."); const p = el("button", "opcao", "Voltar ao padrão"); p.type = "button"; aoTocar(p, () => { this.v = ACOES.map(a => a[1]); this.pede = -1; this.guardar(); this.desenha(); this.diz("Teclas de sempre."); }); } }); this.m.devolve = () => { this.pede = -1; };
+    }
+}
