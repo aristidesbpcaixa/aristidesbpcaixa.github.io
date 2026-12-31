@@ -13,7 +13,7 @@ export class Dupla {
     /* molde, parado = os do esqueleto; de() = o importado aberto; mostra(n) = abre um importado, ou null para o do criador; fecha() = fecha as janelas */
     constructor(o) {
         Object.assign(this, o); this.quem = "ia"; this.on = false; this.indo = null; const m = this.molde.clone(true); this.corpo2 = new Corpo(m, this.molde, this.parado.tracks, this.ed2 = new Edicao(false, GUARDA.eu)); this.palco.par.g.add(m); this.mixer = new AnimationMixer(m); this.fora = { hist: [], volta: [], antes: null, qual: null, tipo: null, de: null, o: null };
-        for (const k of ["eu", "ia"]) aoTocar(gid("editar-" + k), () => this.editar(k)); aoTocar(gid("voltar"), () => this.mostrar());
+        for (const k of ["eu", "ia"]) aoTocar(gid("editar-" + k), () => this.editar(k)); aoTocar(gid("voltar"), () => this.mostrar()); aoTocar(gid("salvar"), () => this.salvar()); /* o topo do lobby ainda é só para ver */ for (const b of document.querySelectorAll("[data-falta]")) aoTocar(b, () => this.aviso(b.dataset.falta + ": em breve."));
     }
     async abrir() { trazerDoAbpvr(); let o = conferir(ler(GUARDA.eu) || {}); if (!ler(GUARDA.eu) || !o) { const e = ler("modelagem_jogo_eu"); o = e && e.novo && e.novo.ligado && conferir(e.novo) || conferir(padraoNovo("h")); try { localStorage.setItem(GUARDA.eu, JSON.stringify(o)); } catch (e) { /* vale até fechar */ } } this.fora.o = o; await this.ed2.abrir(); await this.outro(); }
     async outro() { await this.corpo2.por(this.fora.o); this.corpo2.levantar(); this.mixer.stopAllAction(); const a = this.mixer.clipAction(this.parado); a.reset().play(); a.time = 1.1; }
@@ -26,6 +26,8 @@ export class Dupla {
     async editar(k) {
         if (this.ocupado) return; this.ocupado = true; const b = gid("editar-" + k); b.classList.add("abrindo"); try { await this.trocar(k); this.sozinho(); this.aviso(k === "eu" ? "Editando o seu personagem." : "Editando o companheiro (IA)."); } catch (e) { console.error("dupla:", e); this.aviso("Não deu para abrir: " + (e.message || e), true); } b.classList.remove("abrindo"); this.ocupado = false;
     }
+    /* o botão SALVAR: grava já (as mudanças também se guardam sozinhas) e volta para o lobby. Importado não cabe no aparelho sozinho: quem guarda é o Exportar */
+    async salvar() { const C = this.criador, de = this.de(); while (C.indo) await new Promise(r => setTimeout(r, 30)); await C.vestindo; C.salvar(); clearTimeout(edicao.tempo); await edicao.gravar(); this.mostrar(); if (!this.on) return; this.aviso(de ? de.titulo + " fica aqui só com a página aberta. Para guardar de vez, use Editar e Exportar." : this.quem === "eu" ? "Seu personagem foi salvo." : "Companheiro salvo."); }
     /* só o que está nas ferramentas, no meio. ja = sem o passeio (antes de jogar, foto) */
     sozinho(ja) { const P = this.palco; if (this.on) P.giroQuer -= .3; this.on = false; document.body.classList.remove("dupla"); document.body.dataset.quem = this.quem; P.juntar(false, ja); this.recolhe(false); this.redesenhar(); P.medir(); }
 

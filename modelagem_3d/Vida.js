@@ -30,7 +30,7 @@ export class Vida {
         } catch (e) { console.warn("vida:", e); this.parar(); this.aviso("Não deu para dar vida: " + (e.message || e), true); return false; }
     }
     parar(quieto) { if (!this.on) return; this.antes(); this.on = false; this.estado = ""; if (this.ia.ia) this.ia.ia.vida(null); this.mx.stopAllAction(); for (const c of this.clips.values()) this.mx.uncacheClip(c); this.clips.clear(); if (!quieto) { if (this.n) { this.n.acao = null; this.n.voltarATocar(); } else this.movimento.tocar(); } this.marca(); }
-    marca() { const b = gid("vida"), t = gid("tv-vida"); for (const x of [b, t]) if (x) { x.setAttribute("aria-pressed", this.on); x.textContent = this.on ? "PARAR" : "JOGAR"; } }
+    marca() { const b = gid("vida"), t = gid("tv-vida"); for (const x of [b, t]) if (x) { x.setAttribute("aria-pressed", this.on); (x.querySelector("b") || x).textContent = this.on ? "PARAR" : "JOGAR"; } }
     mudou(e) { if (!this.on || e === this.estado) return; this.estado = e; /* falando, o gesto que já começou vai até o fim */ if (e && e !== "falando") this.fim1(); this.posar(); }
 
     /* ---------------- movimentos ---------------- */
