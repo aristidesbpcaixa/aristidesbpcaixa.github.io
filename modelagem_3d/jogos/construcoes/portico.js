@@ -1,0 +1,7 @@
+/* abpvr — construcoes/portico.js: pórtico de entrada com letreiro. Lista: [z, texto da frente, texto de trás]. */
+import { SphereGeometry } from "three"; import { Quadro } from "abpvr/Modelar";
+const PI = Math.PI;
+export default ({ m, mad, pe, our, verm, creme, luz, raiz, obs }, l) => { for (const [ZA, frente, tras] of l) {
+        for (const s of [-1, 1]) { const x = s * 3.1; m.caixa(pe, x, .3, ZA, 1.1, .6, 1.1, .04).caixa(verm, x, 2.1, ZA, .72, 3, .72, .03).caixa(creme, x, 3.68, ZA, .92, .16, .92, .03).caixa(our, x, .64, ZA, .84, .07, .84, .02); for (const k of [-1, 1]) for (const e of [-1, 1]) m.caixa(creme, x + k * .37, 2.1, ZA + e * .2, .02, 2.6, .06, .006).caixa(creme, x + e * .2, 2.1, ZA + k * .37, .06, 2.6, .02, .006); m.torno(verm, [[.5, 3.76], [.42, 3.95], [.2, 4.5], [.05, 5.1], [0, 5.12]], x, 0, ZA, 8).peca(our, new SphereGeometry(.1, 18, 12), x, 5.18, ZA); obs(x, ZA, .56); }
+        m.caixa(mad, 0, 3.95, ZA, 5.6, 1.12, .22, .05); m.caixa(our, 0, 4.53, ZA, 5.7, .06, .28, .015).caixa(our, 0, 3.37, ZA, 5.7, .06, .28, .015); for (let i = 0; i < 19; i++) for (const y of [4.44, 3.46]) m.peca(luz, new SphereGeometry(.035, 7, 5), -2.6 + i * .289, y, ZA + .13); const nome = new Quadro(5.1, .72, { px: 1536, fundo: "#4a1712", tinta: "#f6dca0", brilho: .3 }); nome.escrever([frente]); nome.position.set(0, 3.95, ZA + .122); const verso = new Quadro(5.1, .72, { px: 1536, fundo: "#4a1712", tinta: "#f6dca0", brilho: .3 }); verso.escrever([tras]); verso.position.set(0, 3.95, ZA - .122); verso.rotation.y = PI; raiz.add(nome, verso);
+} };

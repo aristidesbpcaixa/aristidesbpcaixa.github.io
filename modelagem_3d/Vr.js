@@ -94,7 +94,7 @@ export class Vr {
     /* ---------------- gestos e botões ---------------- */
     gesto(id, on) { const c = GESTO[id]; if (c) this.evento(c, on, this.maos.find(h => h.on && h.lado === ((/^(palma|dorso|pulso)_/.test(id) ? /d$/ : /e$/).test(id) ? "left" : "right"))); }
     /* c = "5C" ou "5M" (Atalhos.js); h = a mão que fez */
-    evento(c, on, h) { const F = this.feitos; this.sujo = true; if (!on) { this.gestos.viu(c, false); const f = F[c]; delete F[c]; if (f) this.agir(f.n, false, f.h, c); return; } this.gestos.viu(c, true); const n = atalhos.acao(c); if (!n || F[c] || this.gestos.testando && !aperta(n)) return; F[c] = { n, h }; this.agir(n, true, h, c); }
+    evento(c, on, h) { if (this.palco.mundo) return; const F = this.feitos; this.sujo = true; if (!on) { this.gestos.viu(c, false); const f = F[c]; delete F[c]; if (f) this.agir(f.n, false, f.h, c); return; } this.gestos.viu(c, true); const n = atalhos.acao(c); if (!n || F[c] || this.gestos.testando && !aperta(n)) return; F[c] = { n, h }; this.agir(n, true, h, c); }
     /* tudo o que esta mão (ou todas) estava fazendo acaba */
     larga(h) { for (const c in this.feitos) if (!h || this.feitos[c].h === h) this.evento(c, false); for (const q of this.maos) if (!h || q === h) q.mira = false; }
     agir(n, on, h, c) {

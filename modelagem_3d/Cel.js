@@ -5,7 +5,7 @@
      cena, fixo (o chão), apoio, maos, espaco, caixa, andar.P.rumo, real, altura, fixado, oculos · vista() · agora(h) · ponta(h) · meu() · onde(x, z) · desloca() · levantar(m) · leva(x, z) · virar(g) · chamar(d) · trazer() · vibra()
    O personagem fica no zero da cena; quem muda de lugar é o apoio, com a câmera. Numa partida, quem manda na câmera é o jogo (J.jogador.olha).
    ===================================================================== */
-import { Group, Quaternion, Vector3 } from "three"; import { Espaco } from "modelagem/Espaco"; import { Caixa } from "modelagem/Caixa";
+import { Group, Quaternion, Vector3 } from "three"; import { Espaco } from "modelagem/Espaco"; import { Caixa } from "modelagem/Caixa"; import { ajustes } from "modelagem/Ajustes";
 const gid = i => document.getElementById(i), v = new Vector3(), w = new Vector3(), q = new Quaternion(), OLHOS = 1.6, { sin, cos, max, min, hypot, exp } = Math;
 export class Cel {
     constructor(palco, ra, vr, aviso) { Object.assign(this, { palco, ra, aviso, oculos: false, semPedestal: true, real: false, altura: 0, fixado: false, naMesa: false, maos: [], rumo: 0, sobe: 0, andar: { P: { rumo: 0, vista: new Vector3() } }, passo: [0, 0], teclas: new Set() }); this.dedo = { on: true, lado: "right", r: null }; this.fixo = new Group(); this.espaco = new Espaco(this, aviso); this.espaco.c = vr.espaco.c; this.espaco.montar(this.fixo); this.caixa = new Caixa(this, aviso, "jogo-faixa"); this.sala = new Group(); this.meuApoio = new Group(); this.sala.add(this.meuApoio); this.ligar(); }
@@ -39,7 +39,7 @@ export class Cel {
 
     /* ---------------- dedo, alavanca e teclas ---------------- */
     toque(t, e) {
-        if (t === "baixo") { if (this.g) return; const J = this.caixa.J; this.g = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), dono: J.partida && J.controles.dono }; if (this.g.dono) this.g.dono.baixo(e); return; } const g = this.g; if (!g || g.id !== e.pointerId) return; if (t === "move") { if (g.dono) return g.dono.move(e); if (this.real || this.jogo.luta.apagado) return; const k = 3.4 / min(innerWidth, innerHeight); this.rumo += (e.clientX - g.x) * k; this.sobe = max(-1.3, min(1.3, this.sobe + (e.clientY - g.y) * k * .8)); g.x = e.clientX; g.y = e.clientY; return; }
+        if (t === "baixo") { if (this.g) return; const J = this.caixa.J; this.g = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), dono: J.partida && J.controles.dono }; if (this.g.dono) this.g.dono.baixo(e); return; } const g = this.g; if (!g || g.id !== e.pointerId) return; if (t === "move") { if (g.dono) return g.dono.move(e); if (this.real || this.jogo.luta.apagado) return; const k = 3.4 / min(innerWidth, innerHeight); const s = ajustes.sens / 100 * k; /* o mesmo lado do kit; Ajustes.js inverte */ this.rumo -= (e.clientX - g.x) * s * (ajustes.invX ? -1 : 1); this.sobe = max(-1.3, min(1.3, this.sobe - (e.clientY - g.y) * s * .8 * (ajustes.invY ? -1 : 1))); g.x = e.clientX; g.y = e.clientY; return; }
         this.g = null; if (g.dono) return g.dono.cima(e); if (e.type === "pointerup" && performance.now() - g.t < 400 && hypot(e.clientX - g.x0, e.clientY - g.y0) < 12) { this.dedo.r = this.palco.raioMundo(e.clientX, e.clientY); this.jogo.toque(this.dedo); this.dedo.r = null; }
     }
     ligar() {

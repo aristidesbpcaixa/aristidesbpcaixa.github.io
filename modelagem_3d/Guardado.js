@@ -1,0 +1,3 @@
+/* modelagem_3d — Guardado.js: na primeira vez, copia para cá o que a pessoa já tinha no abpvr neste aparelho: mapa, recordes, NPCs, armas, criações, nome e sala. O do abpvr continua como está. Tem de rodar antes de abrir o jogo. */
+const CHAVES = ["parque", "armas", "amigos", "eu", "npcs", "criacoes", "graficos"];
+export function trazerDoAbpvr() { try { if (localStorage.getItem("modelagem_jogo_veio")) return; for (const k of CHAVES) { const v = localStorage.getItem("abpvr_" + k); if (v !== null && localStorage.getItem("modelagem_jogo_" + k) === null) localStorage.setItem("modelagem_jogo_" + k, v); } localStorage.setItem("modelagem_jogo_veio", "1"); } catch (e) { /* sem guardar: começa do zero */ } }

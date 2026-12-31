@@ -23,7 +23,7 @@ export class Palco {
         for (const n of ["pointerup", "pointercancel"]) t.addEventListener(n, e => { if (toma("cima", e)) { D.clear(); return; } if (!D.delete(e.pointerId)) return; if (usa) { n === "pointerup" ? usa.fim() : usa.cancela(); usa = null; } if (D.size === 2) longe = dist(); }); t.addEventListener("wheel", e => { e.preventDefault(); if (!this.toma) this.aproxima(Math.exp(e.deltaY * .0012)); }, { passive: false });
     }
     aproxima(k) { this.zoomQuer = MathUtils.clamp(this.zoomQuer * k, this.vista === "corpo" ? .25 : .55, 1.6); }
-    medir() { if (this.vr || this.ra) return; const W = innerWidth, A = innerHeight, q = this.painel.getBoundingClientRect(); this.r.setPixelRatio(Math.min(devicePixelRatio, 3) * this.nitidez); this.r.setSize(W, A, false); this.W = W; this.A = A; /* a barra do topo e o painel tapam a cena; recolhido, sobra a tela toda */ const b = document.getElementById("barra"), T = this.topo = b ? Math.max(0, b.getBoundingClientRect().bottom) : 0; this.livre = q.height < 5 ? [W, A - T] : q.top > A * .25 ? [W, q.top - T] : [Math.max(W * .3, q.left), A - T]; }
+    medir() { if (this.vr || this.ra || this.mundo) return; const W = innerWidth, A = innerHeight, q = this.painel.getBoundingClientRect(); this.r.setPixelRatio(Math.min(devicePixelRatio, 3) * this.nitidez); this.r.setSize(W, A, false); this.W = W; this.A = A; /* a barra do topo e o painel tapam a cena; recolhido, sobra a tela toda */ const b = document.getElementById("barra"), T = this.topo = b ? Math.max(0, b.getBoundingClientRect().bottom) : 0; this.livre = q.height < 5 ? [W, A - T] : q.top > A * .25 ? [W, q.top - T] : [Math.max(W * .3, q.left), A - T]; }
     /* o dedo está em cima do personagem? (conta o corpo como um cilindro) */
     toca(x, y) { const { o, d } = this.raioMundo(x, y), l = d.x * d.x + d.z * d.z, t = -(o.x * d.x + o.z * d.z) / Math.max(1e-6, l), e = this.lugar.scale.x * this.tamanho, h = o.y + d.y * t; return Math.hypot(o.x + d.x * t, o.z + d.z * t) < .4 * e && h > 0 && h < 2.15 * e; }
     /* com jogos em volta, a sombra cobre um pedaço maior do chão */
@@ -53,6 +53,7 @@ export class Palco {
     /* quantos pontos da tela tem um metro, na altura do personagem */
     escala() { if (this.vr) return this.vr.escala(); if (this.ra) return this.ra.escala(); return this.A / (2 * Math.tan(this.camera.fov * Math.PI / 360) * this.longe); }
     quadro(dt) {
+        if (this.mundo) return this.mundo.quadro(dt); /* no modo JOGAR quem desenha é o mundo (Mundo.js) */
         const K = 1 - Math.exp(-dt * 5); if (this.chaoQuer) { this.chao = MathUtils.lerp(this.chao || 1, this.chaoQuer, K); for (const m of this.pes) m.scale.set(this.chao, 1, this.chao); this.meio = (this.meio || [0, 0]).map((v, i) => MathUtils.lerp(v, this.meioQuer[i], K)); }
         const X = this.vr || this.ra || this.cel, e = X ? this.lugar.scale.x : 1; this.base.visible = !(X && X.semPedestal); this.base.scale.setScalar(e); this.lugar.position.y = this.base.visible ? ALTO * e : 0;
         if (X) { this.giro = MathUtils.lerp(this.giro, this.giroQuer, 1 - Math.exp(-dt * 9)); this.lugar.rotation.y = this.giro; if (X === this.cel) this.afina(dt); X.quadro(dt); this.r.render(this.cena, this.camera); return; }

@@ -43,4 +43,4 @@ SOFTWARE.
 ---------------------------------------------------------------------
 modelos/maos/*.glb — "generic-hand" do WebXR Input Profiles. MIT. Copyright (c) 2019 Amazon. https://github.com/immersive-web/webxr-input-profiles (mesmo texto da licença MIT acima)
 
-7) jogos/modelos/sons/ — sons de armas da "Free Firearm Sound Library", de Ben Jaszczak, licença CC0 1.0 (domínio público), pela cópia https://github.com/buddingmonkey/FreeFirearmsSFXLibrary. Cortados e misturados pelo projeto abpvr. As armas são código do abpvr.
+9) jogos/ — cópia do motor e dos jogos do projeto abpvr, do mesmo dono. As peças de terceiros dentro dela (corpos, roupas, mãos, zumbis, sons) têm as licenças em jogos/LICENCAS.txt.

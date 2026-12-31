@@ -1,0 +1,7 @@
+/* abpvr — construcoes/canteiro.js: canteiro redondo de pedra com flores. Lista: [x, z, raio]. */
+import { InstancedMesh, SphereGeometry, CylinderGeometry, MeshStandardMaterial, Matrix4, Color } from "three"; import { sorte } from "abpvr/Modelar";
+const { sin, cos } = Math;
+export default ({ m, pe, terra, folha, raiz, obs }, l) => {
+    const rr = sorte(41), fl = []; for (const [x, z, r] of l) { m.torno(pe, [[r, 0], [r + .04, .04], [r + .02, .34], [r + .07, .37], [r + .05, .43], [r - .09, .43], [r - .09, .34]], x, 0, z, 28).peca(terra, new CylinderGeometry(r - .08, r - .08, .06, 24), x, .35, z); for (let i = 0; i < 16; i++) { const a = rr() * 6.28, d = Math.sqrt(rr()) * (r - .22); m.peca(folha, new SphereGeometry(.15 + rr() * .09, 7, 5).scale(1, .8, 1), x + cos(a) * d, .42 + rr() * .08, z + sin(a) * d, 0, rr() * 6); } for (let i = 0; i < 30; i++) { const a = rr() * 6.28, d = Math.sqrt(rr()) * (r - .12); fl.push([x + cos(a) * d, .54 + rr() * .13 - d * .1, z + sin(a) * d]); } obs(x, z, r * .86); }
+        const M = new Matrix4(), C = new Color(), Fl = new InstancedMesh(new SphereGeometry(.05, 6, 3).scale(1, .55, 1), new MeshStandardMaterial({ roughness: .8 }), fl.length); fl.forEach((p, i) => { Fl.setMatrixAt(i, M.makeTranslation(...p)); Fl.setColorAt(i, C.set([0xc8452e, 0xe0b040, 0xd98aa0, 0xeae2d2, 0x7a5a9a][(i / 30 | 0) * 2 % 5]).offsetHSL(0, 0, (rr() - .5) * .1)); }); raiz.add(Fl);
+};

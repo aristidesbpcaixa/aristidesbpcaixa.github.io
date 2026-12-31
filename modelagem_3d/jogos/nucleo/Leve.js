@@ -6,7 +6,7 @@
    peças sem canto arredondado (Modelar.js), materiais simples (aliviarMateriais), 60 quadros por segundo e nitidez que baixa sozinha se travar (Jogo.js).
    ===================================================================== */
 import { MeshLambertMaterial, Mesh, PlaneGeometry, MeshBasicMaterial, CanvasTexture } from "three-base";
-const GUARDA = "abpvr_graficos"; let escolha = new URLSearchParams(location.search).get("graficos"); if (!escolha) try { escolha = localStorage.getItem(GUARDA); } catch (e) { }
+const GUARDA = "modelagem_jogo_graficos"; let escolha = new URLSearchParams(location.search).get("graficos"); if (!escolha) try { escolha = localStorage.getItem(GUARDA); } catch (e) { }
 export const LEVE = escolha === "leve" || escolha !== "bonito" && matchMedia("(pointer:coarse)").matches && !/OculusBrowser|Quest/i.test(navigator.userAgent);
 export function trocarGraficos() { try { localStorage.setItem(GUARDA, LEVE ? "bonito" : "leve"); } catch (e) { } const u = new URL(location.href); u.searchParams.delete("graficos"); location.replace(u); }
 

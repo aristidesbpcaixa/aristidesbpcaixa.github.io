@@ -1,0 +1,86 @@
+/* =====================================================================
+   modelagem_3d — Mundo.js
+   O mundo do modo JOGAR: o motor e todos os jogos do abpvr (pasta jogos/, copiada por ferramentas/trazer_jogos.py) com o personagem criado vivendo dentro. Celular, PC e óculos.
+     const m = new Mundo(catalogo, planta); await m.abrir(jogar, anda) monta uma vez só · m.entrar() · m.sair() · m.quadro(dt) a cada quadro, chamado por Palco.js (palco.mundo = m)
+   Herda de Jogo.js: o que é daqui fica aqui, e jogos/ nunca se edita. O desenhista (renderizador), a sessão de VR e as mãos são os mesmos do criador: entrar e sair não tira os óculos da pessoa.
+   MundoCasa.js = o personagem no mundo · MundoControles.js = os botões que a pessoa escolheu · Ajustes.js = câmera, botões e altura.
+   ===================================================================== */
+import { ACESFilmicToneMapping, PCFShadowMap, Vector3 } from "three"; import { aoTocar, Jogo } from "abpvr/Jogo"; import { carregarArmas } from "abpvr/armas"; import { carregarRoupas } from "abpvr/roupas"; import { blocoDoParque, carregarParques, Placas, planta } from "abpvr/Parque"; import { carregarCatalogo, EM_OBRAS } from "abpvr/catalogo"; import { aliviarMateriais, LEVE, mancha } from "abpvr/Leve"; import { visual } from "abpvr/Elenco"; import { TELA } from "abpvr/tela";
+import { ajustes, ouvintes, pagina } from "modelagem/Ajustes"; import { anfitriao, Casa } from "modelagem/MundoCasa"; import { MundoControles } from "modelagem/MundoControles"; import { deixar } from "modelagem/IaMundo"; import { Vr } from "modelagem/Vr";
+const gid = i => document.getElementById(i), v = new Vector3();
+export async function criarMundo(jogar, anda) {
+    const D = gid("mundo"); await new Promise(ok => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = new URL("jogos/estilo.css" + new URL(import.meta.url).search, import.meta.url).href; l.onload = l.onerror = ok; document.head.prepend(l); }); D.innerHTML = '<div id="j-tela"></div><div id="j-vidas"><div id="j-vida-eu"><span>Você</span><b></b></div><div id="j-vida-ele"><span></span><b></b></div></div><p id="j-fala" role="status" hidden></p>' + TELA;
+    await Promise.all([carregarArmas(), carregarRoupas()]); const [cat, parques] = await Promise.all([carregarCatalogo(), carregarParques()]), m = new Mundo(cat, planta(parques)); m.parques = parques; m.foraDoAr = EM_OBRAS; await m.abrir(jogar, anda); return m;
+}
+export class Mundo extends Jogo {
+    async abrir(jogar, anda) {
+        const P = this.palco = jogar.palco; this.jogar = jogar; this.desenhista = P.r; this.naEntrada = true; this.ativo = this.real = this.passa = false; this.guardar(); await this.montar(k => anda(k * .6)); const t = this.tam; this.tam = () => { t(); this.campo(); }; addEventListener("resize", () => this.campo());
+        const poe = async (nome, f, onde) => { try { await this.colocar(await f(), onde, false); } catch (e) { console.error(nome + ":", e); this.emObras(nome); } }; await poe("Baú", async () => (await import("abpvr/bau/Bau")).Bau, { x: 0, z: -3.2 }); await poe("Cabine", async () => (await import("abpvr/cabine/Cabine")).Cabine, { x: 0, z: 900 }); await poe("Ateliê", async () => (await import("abpvr/atelie/Atelie")).Atelie, { x: 0, z: 940 }); for (const p of this.parques) await poe(p.nome, () => blocoDoParque(p), { x: 0, z: 0 }); if (this.parques.some(p => p.construcoes.length)) await poe("Placas", () => Placas, { x: 0, z: 0 });
+        this.casa = new Casa(this); this.casa.jogar = jogar; await this.lerSalvo(k => anda(.6 + k * .35)); if (LEVE) { this.mancha = mancha(); this.jogador.corpo.add(this.mancha); aliviarMateriais(this.cena); } this.anfitriao = await this.colocar(anfitriao(jogar), { x: -1.2, z: -2 }, false); this.sombraDele = mancha(.8); this.casa.grupo.add(this.sombraDele); this.cena.add(this.casa.grupo); this.controle = new MundoControles(this);
+        const m = this; this.bauPorta = { raiz: { visible: true, removeFromParent() { } }, montar() { }, animar() { }, abrir(sim) { if (m.bau) if (sim) m.bau.abrir(false); else m.bau.aberto = false; } }; const A = this.arsenal; this.armaPorta = { A: null, visivel: false, tirar() { }, guardar() { }, animar() { }, aperta() { }, solta() { A.atira = false; }, recarregar() { A.recarregar(); } };
+        /* os óculos: a mesma sessão que mostra a sala de verdade, se o aparelho deixar */
+        this.entrarVR = async () => { try { this.som.acordar(); const op = { optionalFeatures: ["local-floor", "hand-tracking"] }; let s = null; if (await Vr.tem("immersive-ar")) try { s = await navigator.xr.requestSession("immersive-ar", op); } catch (e) { console.warn("ra:", e); } this.passa = !!s && s.environmentBlendMode !== "opaque"; if (!s) s = await navigator.xr.requestSession("immersive-vr", op); P.r.xr.setReferenceSpaceType("local-floor"); await P.r.xr.setSession(s); return ""; } catch (e) { return "Não deu para entrar no VR: " + (e.message || e); } };
+        for (const h of this.maos.lista) { const f = h.vibrar.bind(h); h.vibrar = (a, b) => { if (ajustes.vibrar) f(a, b); }; } const c = gid("j-bt-lista"); c.textContent = "Criador"; c.removeAttribute("href"); c.setAttribute("role", "button"); c.tabIndex = 0; aoTocar(c, () => jogar.parar()); ouvintes.push(() => this.ajeitar()); this.voltar_(); anda(1); if (window.TESTE) window.JOGO = this;
+        /* o ateliê empresta a IA daqui e devolve como estava */ deixar.devolve = Ia => { jogar.ia.preparar(Ia); if (jogar.vida.on) Ia.vida(jogar.vida.papel()); };
+    }
+
+    /* ---------------- entrar e sair ---------------- */
+    guardar() { const r = this.desenhista; this.antes = { exp: r.toneMappingExposure, tom: r.toneMapping, som: r.shadowMap.enabled }; }
+    voltar_() { const r = this.desenhista, a = this.antes; r.toneMappingExposure = a.exp; r.toneMapping = a.tom; r.shadowMap.enabled = a.som; r.xr.enabled = !!this.palco.vr; }
+    entrar() {
+        const P = this.palco, r = this.desenhista, L = P.lugar, V = P.vr, G = this.casa.grupo; this.guardar(); r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = this.cenario.exp; r.shadowMap.enabled = !LEVE; r.shadowMap.type = PCFShadowMap; r.xr.enabled = true;
+        this.era = { camera: P.camera, pai: L.parent, y: L.position.y, e: L.scale.x }; P.camera = this.camera; P.mundo = this; P.ferramenta = null; G.add(L); L.position.set(0, 0, 0); L.scale.setScalar(1); this.sombraDele.visible = LEVE; if (!LEVE) L.traverse(o => { if (o.isMesh) o.castShadow = true; });
+        this.ativo = true; this.naEntrada = false; this.marca = ""; gid("j-entrada").hidden = true; const D = gid("mundo"); D.classList.remove("entrada"); document.body.classList.add("no-mundo"); this.ajeitar(); this.casa.altura = 0; this.jogador.ir(new Vector3(0, 0, 1.6), 0); G.position.set(-.95, 0, -.75); { const a = this.anfitriao, o = a.obstaculos; a.obstaculos = []; this.barrar(G.position, .3); a.obstaculos = o; } this.casa.atualiza(); this.casa.encara(); P.giro = P.giroQuer; this.anfitriao.animar();
+        if (V) { this.passa = V.passa; this.veioDoVr = true; for (const h of V.maos) for (const o of [h.linha, h.luva, h.virtual, h.juntas]) o.visible = false; const rig = this.jogador.rig; this.maos.lista.forEach((h, i) => { rig.add(h.junta, h.punho, h.mira); h.luva.visible = true; h.fonte = V.maos[i].fonte || null; if (h.fonte) { if (h.fonte.handedness !== "none") h.lado = h.fonte.handedness; if (!h.fonte.hand) h.virtual.trocar(h.lado); } }); this.abriuVR(); this.jogador.ir(new Vector3(0, 0, 1.6), 0); this.verSala(V.real); }
+        else { this.veioDoVr = false; const rig = this.jogador.rig; for (const h of this.maos.lista) { rig.add(h.junta, h.punho, h.mira); h.luva.visible = true; } this.controles.usar(this.controles.toque ? "cel" : "pc"); this.tam(); if (Vr.oculos()) this.entrada(); else setTimeout(() => this.amigos.convite(), 300); }
+    }
+    sair() {
+        if (!this.ativo) return; const P = this.palco, r = this.desenhista, L = P.lugar, V = P.vr, E = this.era, s = r.xr.getSession(); if (this.partida) this.partida.sair(); this.largar(); this.painel(null); this.amigos.sair(); this.salvar(); this.controles.soltarMouse(); this.gatilhos(null); this.arsenal.atira = false; this.naEntrada = true; if (this.emVR) this.fechouVR(); this.verSala(false); this.espacoRef(true); this.ativo = false; gid("j-entrada").hidden = true;
+        document.body.classList.remove("no-mundo"); E.pai.add(L); L.position.y = E.y; L.scale.setScalar(E.e); P.camera = E.camera; P.mundo = null; this.voltar_(); r.xr.setFoveation(0);
+        for (const h of this.maos.lista) { h.fonte = h.real = null; h.leva = null; h.ativa = h.segura = h.gatilho = false; h.luva.visible = h.virtual.visible = h.linha.visible = h.bolinha.visible = false; } const VR = this.jogar.vr; if (VR.raiz) for (const h of VR.maos) { VR.apoio.add(h.o, h.mao, r.xr.getControllerGrip(h.i)); h.luva.visible = h.juntas.visible = true; } if (!V) { if (s && r.xr.isPresenting) s.end().catch(() => { }).then(() => setTimeout(() => P.medir(), 50)); else P.medir(); }
+    }
+    /* o que é igual ao kit, mais o que é daqui */
+    entrada() { if (this.ativo) super.entrada(); }
+    aviso(t) { super.aviso(t); }
+
+    /* ---------------- ajustes ---------------- */
+    campo() { if (!this.ativo || this.emVR) return; const c = this.camera; c.fov = this.fovBase = (c.aspect < 1 ? 66 : 55) + ajustes.fov; c.updateProjectionMatrix(); }
+    ajeitar() { const D = gid("mundo"); D.style.setProperty("--tam", ajustes.tam / 100); D.style.setProperty("--opac", ajustes.opac / 100); D.classList.toggle("canhoto", ajustes.canhoto); this.jogador.dist = ajustes.dist / 10; this.campo(); this.pedeAltura = true; }
+    /* altura no VR: o chão desce, e a vista e as mãos sobem juntas */
+    espacoRef(volta) { const xr = this.desenhista.xr; if (volta) { if (this.refBase) xr.setReferenceSpace(null); this.refBase = null; this.pedeAltura = true; return; } if (!this.pedeAltura || !xr.isPresenting) return; const b = this.refBase || xr.getReferenceSpace(); if (!b) return; this.pedeAltura = false; if (!ajustes.altura && !this.refBase) return; this.refBase = b; xr.setReferenceSpace(ajustes.altura ? b.getOffsetReferenceSpace(new XRRigidTransform({ x: 0, y: -ajustes.altura / 100, z: 0 })) : b); }
+    /* ver a sala de verdade no lugar do campo */
+    verSala(sim) { if (sim && !this.passa) return this.aviso("Este aparelho não mostra a sala. O Meta Quest 3 mostra."); sim = !!sim; if (sim === this.real) return; this.real = sim; const C = this.cenario; if (sim) this.nevoa = this.cena.fog; this.cena.fog = sim ? null : this.nevoa; C.raiz.visible = C.ceu.visible = !sim; this.desenhista.setClearColor(0, 0); this.aviso(sim ? "Sua sala. Cuidado com os móveis ao andar." : "Campo de jogos."); }
+
+    /* ---------------- a cada quadro ---------------- */
+    /* celular de 120 Hz no modo leve: um quadro sim, outro não */
+    pula(ms) { if (LEVE && !this.emVR && ms - (this.msA || 0) < 10.5) return true; const q = ms - (this.msA || 0); this.msA = ms; if (q > 0 && q < 500) this.medir(q); return false; }
+    quadro(dt) {
+        const P = this.palco, J = this.jogar, C = this.controles, g = C.girar, L = J.luta; P.giro += (P.giroQuer - P.giro) * (1 - Math.exp(-dt * 9)); P.lugar.rotation.y = P.giro; this.casa.atualiza(); if (J.on) J.animar(dt); if (!this.ativo) return; this.casa.atualiza();
+        if (!this.emVR) { const k = ajustes.sens / 100; g.x *= ajustes.invX ? -k : k; g.y *= ajustes.invY ? -k : k; } if (L.apagado !== !!this.caiu) { this.caiu = L.apagado; if (!this.partida) this.jogador.preso = L.apagado; this.marca = ""; } if (L.apagado) { g.set(0, 0); C.pular = false; this.arsenal.atira = false; }
+        if (this.emVR) { this.espacoRef(); this.controle.antes(); } if (this.soco > 0) { this.soco -= dt; if (this.soco <= 0 && this.jogador.pose === this.poseSoco) this.jogador.pose = null; } super.quadro(dt); this.controle.depois(dt);
+    }
+    /* o braço da pessoa no tapa (celular e PC) */
+    bate() { const j = this.jogador; if (this.emVR || j.pose) return; const a = this.casa.apoio.position; j.corpo.rotation.y = Math.atan2(-a.x, -a.z); this.soco = .3; this.poseSoco = this.poseSoco || (() => { const k = Math.sin(Math.PI * Math.min(1, this.soco / .3)); j.apontar("d", 0, j.frente(.25, -.2, 1), k); j.apontar("d", 1, j.frente(-.2, .1, 1), k); }); j.pose = this.poseSoco; }
+    voltar() { if (this.jogar.naMao && !this.painelAberto && !this.partida && !this.mao) return this.jogar.soltar(); super.voltar(); }
+
+    /* ---------------- telas ---------------- */
+    /* trocar de tela devolve o que foi emprestado para a anterior */
+    painel(m) { const d = this.devolve; this.devolve = null; if (d) d(); super.painel(m); /* o fim do toque que abriu esta tela não pode valer no que aparece embaixo do dedo */ if (m && this.controles.toque && !this.emVR) { const p = gid("j-painel"); p.inert = true; clearTimeout(this.tI); this.tI = setTimeout(() => { p.inert = false; }, 220); } }
+    /* uma janela do criador (controles, nome) dentro do painel do jogo: vale também na telinha dos óculos */
+    janela(id, nome, abre) { const J = gid(id); let pai = null, antes = null, olho = null; this.painel({ nome, faz: c => { pai = J.parentNode; antes = J.nextSibling; c.append(J); abre(); } }); olho = new MutationObserver(() => { if (J.hidden) this.painel(null); }); olho.observe(J, { attributes: true, attributeFilter: ["hidden"] }); this.devolve = () => { olho.disconnect(); J.hidden = true; pai.insertBefore(J, antes && antes.parentNode === pai ? antes : null); }; }
+    controlesTela() { const G = this.jogar.vr.gestos; this.janela("gestos-painel", "Controles", () => G.abrir()); }
+    nomeTela() { this.janela("vida-painel", "Nome e jeito", () => this.jogar.vida.pedir()); }
+    ajustesTela() { this.painel({ nome: "Configurações", faz: c => pagina(c, this.emVR) }); }
+    falarIA(tela = "chat") {
+        if (this.partida) return this.aviso("Saia do jogo primeiro, para falar com a IA."); this.largar(); const D = gid("mundo"), V = window.visualViewport; let l = null; this.painel({ nome: "IA", lateral: !this.emVR, faz: c => { l = document.createElement("div"); l.className = "lugar-ia"; l.textContent = "Abrindo a IA…"; c.append(l); } }); D.classList.add("com-ia"); const p = gid("j-painel"), teclado = () => { const s = !this.emVR && V.scale < 1.05 && innerHeight - V.height > 120; p.style.height = s ? V.height + "px" : ""; p.style.top = s ? V.offsetTop + "px" : ""; p.style.bottom = s ? "auto" : ""; D.classList.toggle("teclando", s); }; if (V) for (const e of ["resize", "scroll"]) V.addEventListener(e, teclado);
+        let ia = null, foi = false; this.devolve = () => { foi = true; D.classList.remove("com-ia", "teclando"); p.style.height = p.style.top = p.style.bottom = ""; if (V) for (const e of ["resize", "scroll"]) V.removeEventListener(e, teclado); if (ia) ia.guardar(); }; this.jogar.ia.carregar().then(async m => { if (foi) return; ia = m; l.textContent = ""; await m.abrir(l, tela); if (foi) m.guardar(); }).catch(e => { console.error("IA:", e); if (!foi) l.textContent = "A IA não abriu: " + (e.message || e) + ". O jogo continua funcionando."; });
+    }
+    /* o menu do kit, com o que é daqui no começo e no fim */
+    menu() {
+        super.menu(); const c = gid("j-painel-corpo"), J = this.jogar, n = J.nome, no = [], fim = [], bt = (l, t, d, f, fecha = true) => { const b = document.createElement("button"), s = document.createElement("small"); b.type = "button"; b.className = "opcao"; b.textContent = t; s.textContent = d; b.append(s); aoTocar(b, () => { if (fecha) this.painel(null); f(); }); l.push(b); };
+        if (!this.partida) { bt(no, "Falar com " + n, "Por voz, com a IA ligada", () => J.falar()); bt(no, "Trazer " + n + " para perto", "", () => this.casa.chamar(1.4)); } bt(no, "Configurações", this.emVR ? "Altura e vibração" : "Câmera invertida, sensibilidade, tamanho dos botões, canhoto", () => this.ajustesTela(), false); bt(no, "Controles e gestos", "O que cada botão e cada gesto de mão faz nos óculos", () => this.controlesTela(), false); if (this.emVR) bt(no, this.real ? "Voltar para o campo" : "Ver minha sala", "Realidade mista", () => this.verSala(!this.real));
+        if (!this.partida) { bt(fim, "Nome e jeito de " + n, "Como se apresenta e conversa", () => this.nomeTela(), false); if (!J.vida.fora()) { bt(fim, "Ficar igual a " + n, "O seu corpo no jogo fica como o que você criou. Os amigos veem assim", () => this.igual()); bt(fim, "Guardar " + n + " no baú", "Vira um NPC para pôr no mapa. Os amigos veem", () => this.virarNpc()); } } bt(fim, "Voltar ao criador", "Para de jogar e volta a modelar", () => J.parar()); c.prepend(...no); c.append(...fim); gid("j-painel").querySelector("section").scrollTop = 0;
+    }
+    igual() { const o = this.jogar.vida.criador.o; this.aparencia.mudar({ sexo: o.sexo, novo: visual(o) }).then(() => this.aviso("Pronto! Para vestir roupa, abra Meu personagem no menu.")).catch(e => { console.warn(e); this.aviso("Não deu para trocar o corpo."); }); }
+    virarNpc() { const n = this.elenco.somar(this.jogar.nome, this.jogar.vida.criador.o); if (!n) return; if (this.jogar.retrato) { n.foto = this.jogar.retrato; this.elenco.guardar(); this.elenco.avisarBau(n.id); } this.aviso(n.nome + " está no baú."); }
+}

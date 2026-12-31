@@ -13,7 +13,7 @@ export class TelaGestos {
         aoTocar(gid("gestos-testar"), () => { this.testando = !this.testando; gid("gestos-testar").setAttribute("aria-pressed", this.testando); this.diz(this.testando ? "Testando: aperte um botão ou faça um gesto, e o número dele aparece aqui." : ""); }); for (const [id, o, t] of [["gestos-padrao", SO_ANDAR, "Ficou só o andar, chamar a telinha e apertar."], ["gestos-tudo", COMPLETO, "Tudo preenchido com a sugestão."]]) aoTocar(gid(id), () => { this.encher(o); this.mudou = true; this.avisou = false; this.diz(t + " Toque em Salvar para valer."); });
         aoTocar(gid("gestos-salvar"), () => this.salvar()); aoTocar(gid("gestos-fechar"), () => { if (this.mudou && !this.avisou) { this.avisou = true; return this.diz("Você mudou e não salvou. Toque em Salvar, ou em Fechar de novo para perder a mudança."); } this.fechar(); });
     }
-    diz(t) { gid("gestos-diz").textContent = t || "Escreva o número com a letra: 5C é do controle, 5M é da mão. Campo vazio não faz nada."; }
+    diz(t) { gid("gestos-diz").textContent = t || "Escreva o número com a letra: 5C é do controle, 5M é da mão. Campo vazio: no jogo vale o de sempre; no criador, não faz nada."; }
     erro(t) { return /^\d+$/.test(t) ? "Falta a letra em " + t + ": " + t + "C é do controle, " + t + "M é da mão." : t + " não existe. Os controles vão de 1C a " + CONTROLES.length + "C e as mãos de 1M a " + GESTOS.length + "M."; }
     todos(f) { for (const n in this.campos) for (const q of this.campos[n]) f(q, +n); }
     /* um botão faz uma coisa só: escrito em outra ação, sai de onde estava */
