@@ -1,0 +1,11 @@
+Sala de Magia e demais arquivos desta pasta
+Copyright (c) 2026 aristidesbpcaixa. Todos os direitos reservados.
+
+Este código está à vista para o jogo funcionar no navegador, mas não é de uso
+livre. Sem autorização por escrito do titular, não é permitido copiar,
+modificar, distribuir, vender nem usar este código, no todo ou em parte, em
+outro produto ou serviço, com ou sem fins comerciais. Jogar pelo endereço
+oficial é permitido.
+
+Exceção: a pasta voz/ contém o sintetizador eSpeak-NG, de outros autores, sob a
+licença GPL-3.0 (arquivo voz/COPYING), que continua valendo para ela.

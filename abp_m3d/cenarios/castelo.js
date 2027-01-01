@@ -1,16 +1,17 @@
 /* =====================================================================
    abp_m3d — cenarios/castelo.js
-   O CASTELO VAZIO, com as medidas do castelo da Sala de Magia. Cada bloco tem 1 metro.
+   O CASTELO EM BLOCOS, com as medidas do castelo da Sala de Magia. Cada bloco tem 1 metro.
                         Sala de Magia          aqui, em blocos
      por fora            24 x 26 m              24 x 26
      por dentro          20 x 22 m              20 x 22
      altura do teto      5,7 m junto à parede   6 junto à parede (arredondado)
                          7,8 m no meio          8 no meio (arredondado)
      torres              2,75 m de raio         2,75 de raio
-     passagem            2,4 m de largura       3 de largura, 4 no meio do arco (arredondado), sem porta
+   Só as paredes, o piso e o teto. Os móveis e os jogos são dos módulos da pasta jogo/. A porta de madeira fica no lado leste.
    O meio do castelo é o ponto 0. Leste é x para mais; sul é z para mais.
+   Uso: ABP.castelo.construir()
    ===================================================================== */
-(function () {
+ABP.castelo = (function () {
     "use strict";
 
     /* metade da largura (x) e metade do comprimento (z) */
@@ -20,10 +21,7 @@
     const TORRE = { raio: 2.75, altura: 11, telhado: 16 };
     /* fileiras de pedra que atravessam as paredes e o teto, como as costelas do original */
     const COSTELAS = [-9, -6, -3, -1, 0, 2, 5, 8];
-    const JANELAS = { norteSul: [-7, -3, 2, 6], lesteOeste: [-8, -5, 3, 7] };
-    const PORTA = { de: -3, ate: -1 };
-    /* a pessoa começa no fundo do salão, virada para a passagem */
-    const CHEGADA = { lugar: [-7.5, 0, -1.5], giro: -Math.PI / 2 };
+    const JANELAS = { norteSul: [-7, -3, 2, 6], lesteOeste: [-9, -6, 3, 7] };
 
     /* o bloco vai de x até x + 1, então o meio dele é x + 0,5. Distância até o meio do castelo: */
     const longe = n => Math.abs(n + .5);
@@ -45,12 +43,9 @@
         }
     }
 
+    /* o piso. Do lado de fora, o chão é o campo da Sala de Magia (jogo/mod_41_fora.js) */
     function chao() {
-        const M = ABP.mundo;
-        caixa(-M.MEIO, M.MEIO - 1, -1, -1, -M.MEIO, M.MEIO - 1, (x, y, z) => {
-            const noCastelo = longe(x) < FORA.x && longe(z) < FORA.z;
-            M.por(x, y, z, noCastelo ? "abp:laje" : "abp:grama");
-        });
+        caixa(-FORA.x, FORA.x - 1, -1, -1, -FORA.z, FORA.z - 1, (x, y, z) => ABP.mundo.por(x, y, z, "abp:laje"));
     }
 
     function paredesETeto() {
@@ -123,20 +118,6 @@
         }
     }
 
-    /* abre o caminho no lado leste, com um arco de pedra em volta. Não tem porta */
-    function passagem() {
-        const meio = (PORTA.de + PORTA.ate) / 2;
-        caixa(DENTRO.x, FORA.x - 1, 0, 4, PORTA.de - 1, PORTA.ate + 1, (x, y, z) => {
-            const vao = z >= PORTA.de && z <= PORTA.ate && y < 3;
-            const pontaDoArco = z === meio && y === 3;
-            if (vao || pontaDoArco) {
-                ABP.mundo.tirar(x, y, z);
-            } else if (y < 4 || z >= PORTA.de && z <= PORTA.ate) {
-                ABP.mundo.por(x, y, z, "abp:pedra");
-            }
-        });
-    }
-
     function construir() {
         chao();
         paredesETeto();
@@ -147,14 +128,7 @@
             }
         }
         janelas();
-        passagem();
     }
 
-    ABP.cenarios.registrar({
-        id: "castelo",
-        nome: "Castelo vazio",
-        aberto: true,
-        construir,
-        chegadas: { inicio: CHEGADA }
-    });
+    return { construir, DENTRO, PAREDE };
 })();

@@ -8,9 +8,7 @@
      descricao  o que é
      aula       o que dá para aprender com ele
      brilho     0 = não brilha · 1 = brilha no escuro (opcional)
-     luz        de 1 a 15: clareia o que está em volta, e perde 1 a cada metro (opcional)
      passa      true = o corpo atravessa (opcional)
-     mexe       true = a pintura fica subindo (opcional)
      pinta      pinta(x, y, sorte) devolve a cor [vermelho, verde, azul] de cada um dos 16 x 16 pontinhos.
                 x = 0 à esquerda, y = 0 embaixo, sorte = número de 0 a 1 para variar a cor
    Uso: ABP.cadastro.registrar(ficha)   .numero("abp:grama")   .ficha(1)   .lista

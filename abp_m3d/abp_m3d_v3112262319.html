@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!-- abp_m3d: BLOCO ABERTO, PÁGINA DO JOGO. Chama os blocos (motor, blocos, cenarios) e os módulos copiados da Sala de Magia (jogo). Mudou um arquivo: troque o número depois de ?v= -->
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; frame-src 'self' https:; connect-src 'self' https://*.supabase.co wss://ungbosqmxycchpcehpbo.supabase.co https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://api.x.ai https://api.groq.com https://openrouter.ai https://api.cerebras.ai https://api.sambanova.ai https://api.mistral.ai https://api.deepseek.com https://archive.org https://commons.wikimedia.org https://api.github.com https://raw.githubusercontent.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<!-- Política de segurança (CSP): só scripts deste endereço; a IA só fala com os provedores listados.
+     https: em img, media e frame é para o Cinema (mod_15), que mostra endereços escolhidos pela pessoa -->
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b0a0f">
+<title>Bloco Aberto: Castelo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="jogo/icones/icone-192.png">
+<link rel="apple-touch-icon" href="jogo/icones/icone-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Bloco Aberto">
+<style>
+:root{color-scheme:dark;--ink:#efe6d2;--ouro:#c9a24a;--vinho:#4a0e1f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0a0f;color:var(--ink);font:16px/1.5 Georgia,"Times New Roman",serif}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
+/* abertura: cobre tudo até a sala estar pronta (JM.carga, no mod_01_nucleo.js) */
+#carrega{position:fixed;inset:0;z-index:9998;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;background:#0b0a0f;text-align:center;transition:opacity .45s}
+#carrega.fim{opacity:0;pointer-events:none}
+#carrega p{margin:0;font-size:22px;color:var(--ouro)}
+#carrega .trilho{width:min(320px,72vw);height:8px;border-radius:4px;background:#2a2028;overflow:hidden}
+#carrega .trilho i{display:block;width:100%;height:100%;border-radius:4px;background:linear-gradient(90deg,#a8641c,#f5c84c);transform:scaleX(.03);transform-origin:left;transition:transform .25s}
+#carrega.falhou .trilho{display:none}
+#carrega.falhou p{font-size:18px;color:var(--ink);max-width:44ch}
+/* o link aparece se der errado ou se passar de 25 s; não depende de nenhum script */
+#carrega a{color:#f0c86a;font-size:18px;padding:10px;visibility:hidden;animation:demora 0s 25s forwards}
+#carrega.falhou a{visibility:visible}
+@keyframes demora{to{visibility:visible}}
+body.carregando>:not(#carrega,#queda){visibility:hidden!important}
+p{margin:6px 0 0;max-width:60ch}
+.b{display:flex;gap:10px;flex-wrap:wrap}
+button{font:600 17px/1 Georgia,serif;min-height:52px;padding:0 24px;border:1px solid var(--ouro);border-radius:4px;background:var(--vinho);color:var(--ink);cursor:pointer}
+button:disabled{background:#26232b;border-color:#4a4550;color:#8d8794;cursor:default}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button.pr{background:var(--ouro);color:#1a1206}
+button.pr:disabled{background:#26232b;color:#8d8794}
+#queda{position:fixed;inset:0 0 auto;z-index:9999;padding:18px 20px;background:var(--vinho);border-bottom:2px solid var(--ouro);display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center}
+#queda[hidden]{display:none}
+#queda p{margin:0;font-size:18px}
+#liberar label{display:flex;gap:10px;align-items:center;min-height:40px;font-size:16px;cursor:pointer}
+#lib-mic{flex:none;width:28px;height:28px;margin:0;accent-color:var(--ouro);cursor:pointer}
+#lib-mic:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="jogo/tela.css?v=3112262319">
+<link rel="stylesheet" href="jogo/menu.css?v=3112262319">
+</head>
+<body class="carregando">
+<div id="carrega"><p id="carrega-t" role="status">Acendendo as velas…</p><div class="trilho" role="progressbar" aria-label="Carregando a sala" aria-valuemin="0" aria-valuemax="100"><i id="carrega-b"></i></div><a href="">Recarregar a página</a></div>
+<canvas id="c" aria-label="Salão de magia em 3D"></canvas>
+<!-- aviso de imagem parada (mod_01_nucleo.js) -->
+<section id="queda" role="alert" hidden><p id="queda-texto"></p><button id="queda-bt" type="button">Recarregar</button></section>
+<h1 class="so-leitor">Bloco Aberto: Castelo</h1>
+<!-- BOTÕES NA TELA (mod_24_celular.js e mod_28_painel.js) -->
+<div id="hud">
+  <button id="hud-mic" type="button" aria-label="Falar com a Flora" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3ZM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  <button id="hud-menu" type="button" aria-label="Abrir o menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+  <button id="bt-sair" type="button" aria-label="Sair deste jogo" hidden>Sair</button>
+  <button id="bt-usar" type="button" hidden></button>
+  <div id="alavanca" role="application" aria-label="Andar" data-dir="" hidden><i></i><b class="c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7-7 7 7"/></svg></b><b class="b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7-7 7 7"/></svg></b><b class="e"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7-7 7 7"/></svg></b><b class="d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7-7 7 7"/></svg></b></div>
+  <button id="bt-correr" type="button" aria-label="Correr" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg></button>
+  <button id="bt-pular" type="button" aria-label="Pular" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l7-8 7 8M5 20h14"/></svg></button>
+  <button id="bt-atacar" type="button" aria-label="Atacar" hidden><span>Atacar</span></button>
+  <button id="bt-defender" type="button" aria-label="Defender: segure" hidden><i id="ar-guarda"></i><span>Defender</span></button>
+  <button id="bt-trocar" type="button" hidden></button>
+  <button id="bt-agachar" type="button" aria-label="Agachar" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 8 7-8M5 20h14"/></svg></button>
+</div>
+<div id="arrumar" role="group" aria-label="Mudar os botões de lugar" hidden><p>Arraste cada botão para onde quiser.</p><div><button id="arr-padrao" type="button" class="bl">Padrão</button><button id="arr-desfaz" type="button" class="bl">Cancelar</button><button id="arr-pronto" type="button" class="bl" aria-pressed="true">Pronto</button></div></div>
+<!-- BOLICHE (mod_29_boliche.js) -->
+<div id="bol" hidden><table aria-label="Placar do boliche"><tbody id="bol-placar"></tbody></table><div><button id="bol-sair" type="button" class="bl">Sair</button><button id="bol-mais" type="button" class="bl" hidden></button></div></div>
+<!-- SINUCA (mod_32_sinuca.js) -->
+<div id="sin" hidden>
+  <div id="sin-topo"><div id="sin-placar"></div><div id="sin-bts"><button id="sin-sair" type="button" class="bl">Sair</button><button id="sin-vista" type="button" class="bl"></button><button id="sin-efeito" type="button" class="bl"></button><button id="sin-nivel" type="button" class="bl"></button><button id="sin-mais" type="button" class="bl" hidden></button></div></div>
+  <div id="sin-forca" role="slider" tabindex="0" aria-label="Força da tacada: puxe para baixo e solte" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i>Puxe</i></div>
+</div>
+<!-- BASQUETE (mod_33_basquete.js) -->
+<div id="ces" hidden>
+  <div id="ces-topo"><span id="ces-tempo"></span><b id="ces-meus" aria-label="Seus pontos">0</b><span id="ces-vale"></span></div>
+  <div id="ces-outros"></div>
+  <div id="ces-bts"><button id="ces-sair" type="button" class="bl">Sair</button><button id="ces-mais" type="button" class="bl" hidden></button></div>
+</div>
+<!-- RITMO NEON (mod_39_ritmo.js) -->
+<div id="rit" hidden>
+  <div id="rit-topo"><b id="rit-pontos" aria-label="Seus pontos">0</b><span id="rit-seg"></span></div>
+  <div id="rit-outros"></div>
+  <div id="rit-bts"><button id="rit-sair" type="button" class="bl">Sair</button><button id="rit-mais" type="button" class="bl" hidden></button><button id="rit-outra" type="button" class="bl" hidden>Outra música</button></div>
+  <p id="rit-nome"></p>
+  <p id="rit-julga" aria-hidden="true"></p>
+</div>
+<!-- CANTO DA APARÊNCIA (mod_40_espelho.js) -->
+<section id="apa" aria-label="Mudar a aparência" hidden>
+  <header><h2>Aparência</h2><button id="apa-sorte" type="button" class="bl">Sortear</button><button id="apa-pronto" type="button" class="bl" aria-pressed="true">Pronto</button></header>
+  <div id="apa-linhas"></div>
+</section>
+<!-- MIRA DAS ARMAS (mod_35_armas.js) -->
+<div id="mira" aria-hidden="true"></div>
+<!-- DESAFIO DA FLORA (mod_36_batalha.js) -->
+<div id="bat-dor" aria-hidden="true"></div>
+<div id="bat" hidden>
+  <div id="bat-topo"><b>Flora</b><div id="bat-dela" class="barra"><i></i></div><div id="bat-ferros"><div id="bat-a1" class="barra" hidden><i></i></div><div id="bat-a2" class="barra" hidden><i></i></div></div><div id="bat-minha"><div id="bat-eu" class="barra"><i></i></div><span id="bat-n" aria-label="Sua vida">100</span></div><div id="bat-amigos"></div></div>
+  <p id="bat-conta" role="status"></p>
+</div>
+<!-- CORRIDA DE CAVALOS (mod_45_corrida.js) -->
+<div id="cor" hidden><b id="cor-a"></b><span id="cor-b"></span><p id="cor-conta" role="status"></p></div>
+<!-- MENU DO JOGO (mod_27_menu.js) -->
+<section id="menu" class="titulo" data-pag="inicio" aria-label="Menu do jogo">
+  <div id="mn-inicio">
+    <header><h1 aria-hidden="true">Bloco Aberto</h1><p>Castelo</p></header>
+    <button id="mn-jogar" type="button" class="bl" aria-pressed="true">Jogar</button>
+    <button id="mn-mini" type="button" class="bl" hidden></button>
+    <button id="mn-sis" type="button" class="bl">Abrir a telinha (menu)</button>
+    <button id="menu-instalar" type="button" class="bl" hidden>Instalar o jogo</button>
+    <button id="mn-fim" type="button" class="bl">Sair do jogo</button>
+    <div id="mn-vr">
+      <div id="liberar" hidden>
+        <label><input id="lib-mic" type="checkbox" aria-describedby="lib-aviso"> Permito usar o microfone</label>
+        <p id="lib-aviso" role="status">Marque para ativar o botão do VR.</p>
+        <button id="lib-sem" type="button" class="bl" hidden>Entrar sem microfone</button>
+      </div>
+      <button id="vr" type="button" class="bl" style="margin-top:10px" disabled hidden>Entrar em VR</button>
+    </div>
+  </div>
+</section>
+<p id="msg" role="status"></p><span id="fps" aria-hidden="true"></span>
+
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!-- TELINHA (mod_11_tela.js): flutua no VR; fora dele abre pelo painel da parede (IA) e pelo menu (telas de jogo) -->
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<section id="tela" class="mini" aria-label="Telinha da sala">
+  <div id="tela-topo"><span id="tela-nome"></span><button type="button" class="so-vr rola" data-rolar="-1" aria-label="Rolar para cima">▲</button><button type="button" class="so-vr rola" data-rolar="1" aria-label="Rolar para baixo">▼</button><button id="tela-x" type="button" class="bl">Fechar</button></div>
+  <div id="tela-corpo">
+    <div id="tela-login" class="tela-pag">
+      <form id="f-login">
+        <h2 id="login-t">Entrar no jogo</h2>
+        <p id="login-info"></p>
+        <input id="senha" class="campo" type="password" autocomplete="current-password" placeholder="Senha" aria-label="Senha">
+        <input id="senha2" class="campo" type="password" autocomplete="new-password" placeholder="Repita a senha" aria-label="Repita a senha" hidden>
+        <p id="login-erro" role="status"></p>
+        <button id="login-ok" class="ok">Entrar</button>
+        <button id="login-pular" type="button">Entrar sem senha (só os jogos)</button>
+        <button id="login-esq" type="button" class="link" hidden>Esqueci a senha</button>
+      </form>
+    </div>
+    <!-- a primeira página, o personagem e as opções, iguais dentro e fora do VR -->
+    <div id="tela-inicio" class="tela-pag" hidden>
+      <h2>Bloco Aberto</h2>
+      <div id="ini-agora" class="acoes" hidden></div>
+      <div class="grade"><button type="button" data-aba="personagem">🧙 Personagem</button><button type="button" data-aba="armas">🎒 Inventário</button><button type="button" data-aba="desafio">⚔️ Desafio da Flora</button><button type="button" data-aba="arena">🪄 Duelo de feitiços</button><button type="button" data-lugar="sinuca">🎱 Sinuca</button><button type="button" data-lugar="boliche">🎳 Boliche</button><button type="button" data-lugar="basquete">🏀 Basquete</button><button type="button" data-lugar="corrida">🐎 Corrida</button><button type="button" data-lugar="forja">🔨 Forja</button><button type="button" data-lugar="laboratorio">🧪 Poções</button><button type="button" data-aba="ritmo">🎵 Ritmo Mágico</button><button type="button" data-aba="xadrez">♟️ Xadrez</button><button type="button" data-aba="dama">🔴 Dama</button><button type="button" data-aba="cinema">🎬 Cinema</button><button type="button" data-aba="aula">🎓 Aula</button><button type="button" data-aba="amigos">👥 Amigos</button><button type="button" data-aba="mapa">🗺️ Mapa</button><button type="button" data-aba="opcoes">🎮 Opções do jogo</button></div>
+      <p class="aj so-vr">Tudo se faz por aqui. No salão, cada jogo também tem um <b>botão vermelho</b> na mesa ou num bloco de pedra. Toque nele com o dedo, ou aponte e faça a pinça, para abrir o jogo aqui.</p>
+      <p class="aj so-vr"><b>Andar sem controle.</b> Feche a mão e toque o polegar na lateral do indicador: a mira aparece no chão. Mire e toque de novo para ir. Com a mira no chão, deslize o polegar para os lados para virar, ou para a frente e para trás para dar um passo. A cavalo é igual: o cavalo vai até o ponto, e o polegar para trás faz parar.</p>
+      <p class="aj so-vr"><b>Outros gestos.</b> Falar com a Flora: polegar no dedo mínimo, em qualquer mão. Abrir esta telinha: palma esquerda para o rosto e pinça.</p>
+      <p class="aj so-vr"><b>Com controle.</b> Alavanca esquerda anda, direita gira e teleporta. Gatilho pega e atira. A ou X troca de arma. B ou Y abre esta telinha.</p>
+    </div>
+    <div id="tela-personagem" class="tela-pag" hidden><div id="personagem-linhas" class="linhas"></div></div>
+    <div id="tela-opcoes" class="tela-pag" hidden><div id="opcoes-linhas" class="linhas"></div></div>
+    <div id="tela-aula" class="tela-pag" hidden>
+      <p id="prof-estado" role="status"></p>
+      <div id="nivel" aria-hidden="true"><i></i></div>
+      <div class="grade">
+        <button id="falar" type="button" class="ok">Falar</button>
+        <button id="aula" type="button">Primeira aula</button>
+        <button type="button" data-cenario="aula">Ir até a Flora</button>
+        <button id="parar" type="button">Parar</button>
+        <button id="limpar" type="button">Apagar quadro</button>
+      </div>
+      <p class="aj">Telinha no VR: com a palma da mão esquerda virada para você, junte o polegar e o indicador para abrir ou esconder a telinha. Ela abre a 1 metro, na sua frente, e fica parada no cenário. Se você se afastar, repita o gesto e ela volta para perto. Para mover, faça a pinça na alça dourada ou na moldura.</p>
+      <p class="aj">Falar no VR: encoste o polegar no dedo mínimo, em qualquer mão, para falar. Encoste de novo quando terminar.</p>
+      <p class="rot">Perguntas para começar</p>
+      <div id="sugestoes" class="sug"></div>
+    </div>
+    <div id="tela-xadrez" class="tela-pag" hidden>
+      <p id="xq-estado" role="status">Você joga com as brancas. A professora joga com as pretas.</p>
+      <div class="grade">
+        <button id="xq-ir" type="button" class="ok">▶ Jogar xadrez</button>
+        <button id="xq-dica" type="button">Dica</button>
+        <button id="xq-voltar" type="button">Voltar jogada</button>
+        <button id="xq-nova" type="button">Nova partida</button>
+      </div>
+      <p class="rot">Nível da professora</p>
+      <div class="niveis"><button type="button" data-nivel="facil">Fácil</button><button type="button" data-nivel="medio">Médio</button><button type="button" data-nivel="dificil">Difícil</button></div>
+      <p class="aj">Pegue a peça com a pinça dos dedos e solte na casa. De longe, aponte para a peça e arraste. As luzes verdes mostram onde ela pode ir.</p>
+    </div>
+    <div id="tela-dama" class="tela-pag" hidden>
+      <p id="da-estado" role="status">Você joga com as claras. A Flora joga com as vermelhas.</p>
+      <div class="grade">
+        <button id="da-ir" type="button" class="ok">▶ Jogar dama</button>
+        <button id="da-dica" type="button">Dica</button>
+        <button id="da-voltar" type="button">Voltar jogada</button>
+        <button id="da-nova" type="button">Nova partida</button>
+      </div>
+      <p class="rot">Nível da Flora</p>
+      <div class="niveis"><button type="button" data-da-nivel="facil">Fácil</button><button type="button" data-da-nivel="medio">Médio</button><button type="button" data-da-nivel="dificil">Difícil</button></div>
+      <p class="aj">Toque na peça e depois na casa, ou arraste. As luzes verdes mostram para onde ela pode ir; as azuis, as peças que precisam capturar.</p>
+      <p class="aj">Dama brasileira: capturar é obrigatório e vale a jogada que toma mais peças. A pedra captura também para trás. A dama anda quantas casas quiser.</p>
+    </div>
+    <div id="tela-amigos" class="tela-pag" hidden>
+      <h2>Jogar com amigos</h2>
+      <p id="am-estado" role="status"></p>
+      <div id="am-fora">
+        <label class="rot" for="am-nome">Seu apelido</label>
+        <input id="am-nome" class="campo" maxlength="20" autocomplete="off" placeholder="Como os amigos vão ver você">
+        <label class="rot" for="am-chave">Chave da minha sala</label>
+        <form id="f-chave"><input id="am-chave" class="campo" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Crie a sua, como CASTELO77"><button>Guardar</button></form>
+        <p class="aj">De 6 a 20 letras e números. É sempre a mesma: passe uma vez só para os amigos e troque aqui quando quiser. Sem escrever nada, o jogo sorteia uma.</p>
+        <button id="am-abrir" type="button" class="ok">🏰 Abrir a minha sala</button>
+        <p id="am-salas-t" class="rot" hidden>Salas dos meus amigos</p>
+        <div id="am-salas"></div>
+        <p class="rot">Entrar na sala de um amigo</p>
+        <form id="f-amigos"><input id="am-cod" class="campo" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Chave do amigo" aria-label="Chave da sala do amigo"><button class="ok">Entrar</button></form>
+        <p class="aj">Até 4 pessoas, no Quest ou no celular. A voz e os movimentos vão direto de um aparelho para o outro, por isso convide só quem você conhece: a ligação direta mostra o endereço de internet (IP) de um para o outro.</p>
+      </div>
+      <div id="am-dentro" hidden>
+        <p class="rot">Chave da sala</p>
+        <p id="am-codigo"></p>
+        <div class="grade">
+          <button id="am-copiar" type="button">📋 Copiar convite</button>
+          <button id="am-mic" type="button"></button>
+          <button id="am-trocar" type="button" hidden>🔑 Trocar a chave</button>
+          <button id="am-duelo" type="button" class="ok">⚔️ Desafiar a Flora</button>
+          <button id="am-magia" type="button" class="ok">🪄 Duelo de feitiços</button>
+          <button type="button" data-lugar="corrida" class="ok">🐎 Corrida</button>
+          <button id="am-xadrez" type="button" class="ok">♟️ Xadrez</button>
+          <button id="am-dama" type="button" class="ok">🔴 Dama</button>
+          <button id="am-sinuca" type="button" class="ok">🎱 Sinuca</button>
+        </div>
+        <p class="rot">Na sala</p>
+        <div id="am-gente"></div>
+        <button id="am-sair" type="button"></button>
+        <p class="aj">Cada um tem a própria professora e a própria telinha. Suas chaves, conversas e Fontes não são enviadas.</p>
+      </div>
+    </div>
+    <div id="tela-blocos" class="tela-pag" hidden>
+      <h2>Blocos</h2>
+      <p class="aj">O castelo é feito com estes blocos. Cada um tem 1 metro.</p>
+      <div id="blocos-linhas"></div>
+    </div>
+    <div id="tela-mapa" class="tela-pag" hidden>
+      <p id="mapa-aqui" role="status"></p>
+      <h2>Salão das Sombras</h2>
+      <div id="mapa" class="mapa">
+        <div><button type="button" data-cenario="boliche">🎳 Boliche</button><button type="button" data-cenario="aula">📗 Quadro verde</button><button type="button" data-cenario="armas">🗡️ Armas</button><button type="button" data-cenario="forja">⚒️ Forja</button><button type="button" data-cenario="laboratorio">⚗️ Laboratório</button></div>
+        <div><button type="button" data-cenario="cinema">🎬 Telão</button><button type="button" data-cenario="desafio">⚔️ Armaduras</button><button type="button" data-cenario="jogos">♟️ Xadrez</button><button type="button" data-cenario="dama">🔴 Dama</button><button type="button" data-cenario="ritmo">🎵 Ritmo Mágico</button></div>
+        <div><button type="button" data-cenario="basquete">🏀 Basquete</button><button type="button" data-cenario="sinuca">🎱 Sinuca</button><button type="button" data-cenario="circulo">🚪 Porta do castelo</button><button type="button" data-cenario="bau">🧰 Baú de itens</button><button type="button" data-cenario="espelho">🪞 Espelho</button></div>
+      </div>
+      <h2>Área externa</h2>
+      <div class="mapa">
+        <div><button type="button" data-cenario="goblins">👺 Goblins</button><button type="button" data-cenario="bosque">🍄 Bosque</button><button type="button" data-cenario="esqueletos">💀 Esqueletos</button></div>
+        <div><button type="button" data-cenario="mina">⛏️ Mina</button><button type="button" data-cenario="fonte">⛲ Fonte</button><button type="button" data-cenario="portao">🏰 Portão</button><button type="button" data-cenario="duelo">🔯 Duelo</button><button type="button" data-cenario="lago">🎣 Lago</button></div>
+        <div><button type="button" data-cenario="lobos">🐺 Lobos</button><button type="button" data-cenario="estabulo">🐎 Estábulo</button><button type="button" data-cenario="corrida">🏁 Corrida</button><button type="button" data-cenario="golem">🗿 Golem</button></div>
+      </div>
+      <p class="aj">Os botões seguem a planta: o norte fica em cima. Tocar aqui é só um atalho, também dá para chegar andando.</p>
+      <button type="button" data-restaurar="aqui">↺ Voltar esta sala ao original</button>
+    </div>
+    <div id="tela-arena" class="tela-pag" hidden>
+      <h2>Duelo de feitiços</h2>
+      <p id="ar-estado" role="status"></p>
+      <div class="grade">
+        <button id="ar-duelo" type="button" class="ok">⚔️ Começar o duelo</button>
+        <button id="ar-treino" type="button">🎯 Treinar feitiços</button>
+        <button id="ar-parar" type="button">⏹ Parar</button>
+        <button id="ar-zerar" type="button">Recomeçar do nível 1</button>
+      </div>
+      <p class="rot">Nível da professora</p>
+      <div class="niveis"><button type="button" data-ar-nivel="1">1. Aprendiz</button><button type="button" data-ar-nivel="2">2. Feiticeira</button><button type="button" data-ar-nivel="3">3. Grã-mestra</button></div>
+      <p class="rot">Feitiços</p>
+      <div id="ar-feiticos"></div>
+      <p class="aj">No Quest, junte o polegar e o indicador, desenhe no ar na frente do rosto e solte; com o controle, segure o gatilho. No celular, desenhe com o dedo na tela. O feitiço vai para onde você olha.</p>
+      <p class="aj">Ela também desenha antes de atacar: quando vir o traço, faça o círculo do Escudo ou saia da frente.</p>
+    </div>
+    <div id="tela-desafio" class="tela-pag" hidden>
+      <h2>Desafio da Flora</h2>
+      <p id="de-estado" role="status"></p>
+      <div class="grade"><button id="de-ir" type="button" class="ok">Desafiar a Flora</button><button id="de-armas" type="button">Escolher armas</button></div>
+      <button id="de-sair" type="button" hidden>Sair da luta</button>
+      <p class="rot">Nível</p>
+      <div class="niveis"><button type="button" data-de-nivel="1">1. Aprendiz</button><button type="button" data-de-nivel="2">2. Feiticeira</button><button type="button" data-de-nivel="3">3. Grã-mestra</button></div>
+      <p class="aj">A Flora vira bruxa, luta com uma foice, lança Faísca, Fogo e Gelo e dá vida às duas armaduras. Quem vence ganha uma arma mágica. Quanto maior o nível, mais encantamentos ela pode ter.</p>
+      <p class="aj">Quando a foice sobe ou a armadura levanta o braço, saia de perto. O desenho que brilha na frente dela mostra o feitiço que vem.</p>
+      <p class="aj">Com amigos na sala, todos podem entrar na mesma luta, e cada um ganha a sua arma. Quem cai volta depois de 12 segundos, se alguém ficar de pé.</p>
+      <p class="aj so-vr">No VR: golpeie de verdade com a espada; com a lâmina atravessada na frente do corpo, você se defende. A arma laser atira com a pinça ou o gatilho: segure para continuar atirando. Para trocar o cartucho, leve a outra mão até a arma e faça a pinça ou aperte o gatilho.</p>
+    </div>
+    <div id="tela-armas" class="tela-pag" hidden>
+      <h2>Armas</h2>
+      <p id="arm-mao" role="status"></p>
+      <div id="arm-acoes" class="acoes" hidden></div>
+      <button id="arm-desafio" type="button" class="ok">Desafiar a Flora</button>
+      <p class="rot">Armas mágicas</p>
+      <div id="arm-bau" class="armas"></div>
+      <p class="aj so-fora">Com a arma laser na mão, o botão do cartucho troca o tiro. Com a espada, o mesmo botão defende.</p>
+      <p class="rot">Armas comuns</p>
+      <div id="arm-parede" class="armas"></div>
+      <p class="rot">Mochila (coleta da área externa)</p>
+      <div id="arm-mochila"></div>
+    </div>
+    <!-- boliche, sinuca e basquete (mod_37) -->
+    <div id="tela-lugar" class="tela-pag" hidden>
+      <div id="lug-acoes" class="acoes"></div>
+      <p id="lug-recorde"></p>
+      <div id="lug-oficina" hidden></div>
+      <div id="lug-sinuca" hidden><p class="rot">Nível da Flora</p><div class="niveis"><button type="button" data-si-nivel="facil">Fácil</button><button type="button" data-si-nivel="medio">Médio</button><button type="button" data-si-nivel="dificil">Difícil</button></div></div>
+      <p class="aj" id="lug-sobre"></p>
+    </div>
+    <div id="tela-ritmo" class="tela-pag" hidden>
+      <h2>Ritmo Mágico</h2>
+      <p id="ri-recorde"></p>
+      <div class="grade"><button id="ri-jogar" type="button" class="ok">▶ Jogar</button><button id="ri-sair" type="button" hidden>Sair do ritmo</button></div>
+      <p class="rot">Nível</p>
+      <div class="niveis"><button type="button" data-ri-nivel="facil">Fácil</button><button type="button" data-ri-nivel="medio">Médio</button><button type="button" data-ri-nivel="dificil">Difícil</button></div>
+      <p class="rot">Música</p>
+      <div id="ri-lista"></div>
+      <p class="rot">As suas músicas (escolha antes de entrar no VR)</p>
+      <label class="bt-arq">🎧 Pôr uma música do aparelho<input id="ri-arquivo" type="file" multiple accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac"></label>
+      <p id="ri-estado" role="status"></p>
+      <p class="aj so-fora">Toque na coluna quando o cristal chegar ao anel. No teclado: D, F, J e K.</p>
+      <p class="aj so-vr">Azul é da mão esquerda e rosa é da direita. Corte com golpes de verdade. Deixe espaço livre em volta.</p>
+      <p class="aj">Com amigos na sala, todos podem entrar na mesma música do jogo, cada um no seu nível. As suas músicas ficam só neste aparelho.</p>
+      <p class="rot" id="ri-atraso"></p>
+      <div class="niveis"><button id="ri-menos" type="button">Som adiantado (-)</button><button id="ri-mais" type="button">Som atrasado (+)</button></div>
+      <p class="aj">Se o som chega depois da imagem, como em fone sem fio, aumente o ajuste.</p>
+    </div>
+    <div id="tela-cinema" class="tela-pag" hidden>
+      <p id="cine-estado" role="status"></p>
+      <div id="cine-login"><p class="aj">Entre com a sua senha para ver os filmes guardados e guardar outros.</p><button id="cine-entrar" type="button" class="ok">🔓 Entrar com a senha</button></div>
+      <div class="fila"><button type="button" data-cenario="cinema">🪑 Ir até o telão</button></div>
+      <div id="cine-grupo" class="fila" hidden>
+        <button id="cine-junto" type="button" title="Trocar entre passar para todos e ver sozinho"></button>
+        <button id="cine-rever" type="button" class="ok" hidden></button>
+      </div>
+      <div id="cine-extra" class="fila" hidden>
+        <button id="cine-perto" type="button" class="so-vr">🪑 Ir para perto da tela</button>
+        <button id="cine-guardar" type="button" hidden>💾 Guardar nas Fontes</button>
+      </div>
+      <form id="f-cine"><input id="cine-busca" class="campo" autocomplete="off" placeholder="Procure um filme ou cole um endereço" aria-label="Procure um filme ou cole um endereço"><button class="ok">Ir</button></form>
+      <div id="cine-achados" class="lista"></div>
+      <p class="rot">Das suas Fontes</p>
+      <div id="cine-fontes" class="lista"></div>
+      <p class="rot">Do aparelho (escolha antes de entrar no VR)</p>
+      <div class="fila"><label class="bt-arq">📂 Abrir arquivo<input id="cine-arquivo" type="file" accept="video/*,image/*,audio/*,.mkv"></label><button id="cine-aba" type="button" hidden>🖥️ Mostrar outra aba</button></div>
+      <p class="rot">Sites (abrem fora do VR)</p>
+      <div id="cine-sites" class="fila"></div>
+    </div>
+    <div id="tela-projetos" class="tela-pag" hidden>
+      <div class="partes"><button type="button" data-proj="mods" class="on">🧩 Mods</button><button type="button" data-proj="repo">📦 Repositório</button><button type="button" data-proj="jogos">🎮 Meus jogos</button></div>
+      <p id="proj-estado" role="status"></p>
+      <div id="proj-p-mods">
+        <div class="fila"><button id="proj-criar" type="button" class="ok">✨ Criar mod com a IA</button><button id="proj-exemplo" type="button">🫧 Testar o exemplo</button></div>
+        <p class="rot">Ligados agora</p>
+        <div id="proj-vivos"></div>
+        <div class="fila"><button id="proj-parar" type="button">⏹ Parar todos</button></div>
+        <p class="rot">Guardados</p>
+        <div id="proj-mods"></div>
+        <p class="rot">Da pasta Download (escolha antes de entrar no VR)</p>
+        <div class="fila"><label class="bt-arq">📂 Carregar arquivos<input id="proj-arquivo" type="file" multiple accept=".js,.txt,.md,.css,.html,.json,text/*"></label></div>
+      </div>
+      <div id="proj-p-repo" hidden>
+        <div id="proj-navega">
+          <div class="fila"><select id="proj-repo" class="campo" title="Escolha o repositório" aria-label="Repositório"></select><button id="proj-dono" type="button">👤 aristidesbpcaixa</button></div>
+          <div class="fila" style="margin-top:8px"><button id="proj-mudancas" type="button">🕘 Últimas mudanças</button><button id="proj-recarregar" type="button">↻ Recarregar</button></div>
+          <p id="proj-caminho"></p>
+          <div id="proj-lista" class="lista"></div>
+        </div>
+        <div id="proj-arq" hidden>
+          <div class="fila"><button id="proj-arq-volta" type="button">⬅️ Voltar</button><button id="proj-arq-mod" type="button" class="ok" hidden>▶ Testar mod</button><button id="proj-arq-pede" type="button">🎓 Perguntar à IA</button><button id="proj-arq-guarda" type="button">💾 Guardar nas Fontes</button></div>
+          <p id="proj-arq-nome"></p>
+          <textarea id="proj-texto" class="campo" readonly spellcheck="false" aria-label="Conteúdo do arquivo"></textarea>
+        </div>
+      </div>
+      <div id="proj-p-jogos" hidden><p class="aj">O Quest mostra um jogo em VR por vez: ao abrir outro, o Bloco Aberto fecha.</p><div id="proj-jogos" class="lista"></div></div>
+    </div>
+    <div id="tela-backup" class="tela-pag" hidden>
+      <h2>Backup neste aparelho</h2>
+      <p class="aj">Salva o banco do jogo num arquivo, sem Supabase e sem internet. O arquivo é cifrado: só abre com a senha do jogo.</p>
+      <div class="fila">
+        <label class="marca"><input id="bkp-chaves" type="checkbox"> Levar também as conexões de IA (com as chaves)</label>
+        <button id="bkp-salvar" type="button" class="ok">💾 Salvar backup</button>
+        <label class="bt-arq">📂 Restaurar de um arquivo<input id="bkp-arquivo" type="file" accept=".json,application/json"></label>
+      </div>
+      <p id="bkp-estado" role="status"></p>
+      <p class="aj">Vai no arquivo: Fontes, mods personalizados, configurações, personagem, partidas de xadrez e dama e o texto da conversa. Não vão: vídeos, músicas e fotos.</p>
+      <p class="aj">Restaurar soma: nada do que já está no jogo é apagado. Escolha o arquivo antes de entrar no VR.</p>
+    </div>
+    <div id="tela-config" class="tela-pag" hidden><div id="palco"></div></div>
+  </div>
+  <div id="tela-alerta" role="status" hidden></div>
+  <!-- controle do cinema: fica fixo, em qualquer tela, enquanto o cinema está aberto (mod_15_cinema.js) -->
+  <div id="cine-controles" role="group" aria-label="Controle do cinema" hidden>
+    <div id="cine-linha"><span id="cine-titulo"></span><input id="cine-ponto" type="range" min="0" max="1000" value="0" aria-label="Ponto do vídeo"><span id="cine-tempo"></span></div>
+    <div class="teclas"><button id="cine-ant" type="button" aria-label="Anterior">⏮</button><button id="cine-antes" type="button" aria-label="Voltar 10 segundos">⏪<small>10 s</small></button><button id="cine-tocar" type="button" class="ok" aria-label="Tocar">▶️</button><button id="cine-depois" type="button" aria-label="Avançar 30 segundos">⏩<small>30 s</small></button><button id="cine-prox" type="button" aria-label="Próximo">⏭</button><button id="cine-menos" type="button" aria-label="Diminuir o volume">🔉</button><span id="cine-vol"></span><button id="cine-mais" type="button" aria-label="Aumentar o volume">🔊</button><button id="cine-fechar" type="button" aria-label="Fechar o cinema">⏹</button></div>
+  </div>
+  <!-- Barra inferior: o mod_03_agente.js põe aqui os botões Config, Chat e Fontes, antes do botão ☰ -->
+  <header id="tela-barra">
+    <button type="button" data-clique="alternarMenu" aria-label="Menu">☰</button>
+  </header>
+  <div id="tela-menu-fundo" data-clique="alternarMenu" hidden></div>
+  <aside id="tela-menu" hidden>
+    <button type="button" data-aba="inicio">🏠 Início</button>
+    <button type="button" data-aba="personagem">🧙 Personagem</button>
+    <button type="button" data-aba="armas">🎒 Inventário e armas</button>
+    <button type="button" data-aba="blocos">🧱 Blocos</button>
+    <p>JOGOS</p>
+    <button type="button" data-aba="desafio">⚔️ Desafio da Flora</button>
+    <button type="button" data-aba="arena">🪄 Duelo de feitiços</button>
+    <button type="button" data-lugar="sinuca">🎱 Sinuca</button>
+    <button type="button" data-lugar="boliche">🎳 Boliche</button>
+    <button type="button" data-lugar="basquete">🏀 Basquete</button><button type="button" data-lugar="corrida">🐎 Corrida</button><button type="button" data-lugar="forja">🔨 Forja</button><button type="button" data-lugar="laboratorio">🧪 Poções</button>
+    <button type="button" data-aba="ritmo">🎵 Ritmo Mágico</button>
+    <button type="button" data-aba="xadrez">♟️ Xadrez</button>
+    <button type="button" data-aba="dama">🔴 Dama</button>
+    <p>SALÃO</p>
+    <button type="button" data-aba="cinema">🎬 Cinema</button>
+    <button type="button" data-aba="aula">🎓 Aula com a Flora</button>
+    <button id="menu-falar" type="button">🎤 Falar com a Flora</button>
+    <button type="button" data-aba="amigos">👥 Jogar com amigos</button>
+    <button type="button" data-aba="mapa">🗺️ Mapa</button>
+    <p>PERSONALIZADOS</p>
+    <div id="menu-mods"></div>
+    <button type="button" data-aba="projetos">🧩 Meus projetos</button>
+    <p>AGENTE DE IA</p>
+    <button type="button" data-aba="chat">💬 Chat</button>
+    <button type="button" data-aba="config">⚙️ Config</button>
+    <button type="button" data-aba="fontes">📚 Fontes</button>
+    <p>SEUS DADOS</p>
+    <button type="button" data-aba="backup">💾 Backup neste aparelho</button>
+    <p>JOGO</p>
+    <button type="button" data-aba="opcoes">🎮 Opções do jogo</button>
+    <button id="tela-lugar-padrao" type="button" class="cinza so-vr">📍 Telinha no lugar de sempre</button>
+    <button id="tela-esconder" type="button" class="cinza so-vr">🙈 Esconder telinha</button>
+    <button id="menu-vr" type="button" class="cinza so-fora">🥽 Entrar em VR</button>
+    <button id="menu-titulo" type="button" class="cinza so-fora">⏏️ Voltar à tela inicial</button>
+    <button id="tela-sair" type="button" class="cinza">🔒 Bloquear agora</button>
+    <button id="tela-sair-vr" type="button" class="cinza so-vr">🚪 Sair do VR</button>
+  </aside>
+  <div id="tela-teclado" hidden></div>
+  <div id="tela-modal" hidden><div>
+    <p id="modal-texto"></p>
+    <input id="modal-campo" class="campo" autocomplete="off" aria-label="Resposta">
+    <div id="modal-lista"></div>
+    <div class="bt"><button type="button" class="so-vr" data-rolar="-1" aria-label="Rolar para cima">▲</button><button type="button" class="so-vr" data-rolar="1" aria-label="Rolar para baixo">▼</button><button id="modal-nao" type="button">Cancelar</button><button id="modal-ok" type="button" class="ok">OK</button></div>
+  </div></div>
+</section>
+<!-- Cinema fora do VR: site ou YouTube por cima da página (mod_15_cinema.js) -->
+<section id="cine-site" aria-label="Site aberto no cinema" hidden>
+  <div><strong id="cine-nome"></strong><a id="cine-fora" target="_blank" rel="noopener">Abrir em outra aba</a><button id="cine-site-x" type="button">Fechar</button></div>
+  <iframe id="cine-quadro" title="Site" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</section>
+
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!-- MÓDULOS (cada um é independente; o último inicia tudo) -->
+<!--🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥-->
+<!-- BLOCOS: o motor, um arquivo para cada bloco e o castelo feito com eles -->
+<script src="motor/mod_01_contas.js?v=3112262319"></script>
+<script src="motor/mod_02_cadastro.js?v=3112262319"></script>
+<script src="motor/mod_03_mundo.js?v=3112262319"></script>
+<script src="motor/mod_04_malha.js?v=3112262319"></script>
+<script src="blocos/laje.js?v=3112262319"></script>
+<script src="blocos/tijolo_claro.js?v=3112262319"></script>
+<script src="blocos/tijolo_escuro.js?v=3112262319"></script>
+<script src="blocos/pedra.js?v=3112262319"></script>
+<script src="blocos/abobada.js?v=3112262319"></script>
+<script src="blocos/telha.js?v=3112262319"></script>
+<script src="blocos/janela.js?v=3112262319"></script>
+<script src="cenarios/castelo.js?v=3112262319"></script>
+<!-- JOGO: os módulos que vieram da Sala de Magia. O mod_47 liga os blocos a eles -->
+<script src="jogo/mod_01_nucleo.js?v=3112262319"></script>
+<script src="jogo/mod_26_opcoes.js?v=3112262319"></script>
+<script src="jogo/mod_10_banco.js?v=3112262319"></script>
+<script src="jogo/mod_14_voz.js?v=3112262319"></script>
+<script src="jogo/mod_03_agente.js?v=3112262319"></script>
+<script src="jogo/mod_02_sala.js?v=3112262319"></script>
+<script src="jogo/mod_22_castelo.js?v=3112262319"></script>
+<script src="jogo/mod_47_blocos.js?v=3112262319"></script>
+<script src="jogo/mod_23_salao.js?v=3112262319"></script>
+<script src="jogo/mod_03_cena.js?v=3112262319"></script>
+<script src="jogo/mod_04_professora.js?v=3112262319"></script>
+<script src="jogo/mod_05_quadro.js?v=3112262319"></script>
+<script src="jogo/mod_06_ia.js?v=3112262319"></script>
+<script src="jogo/mod_07_aula.js?v=3112262319"></script>
+<script src="jogo/mod_08_maos.js?v=3112262319"></script>
+<script src="jogo/mod_11_tela.js?v=3112262319"></script>
+<script src="jogo/mod_12_xadrez_regras.js?v=3112262319"></script>
+<script src="jogo/mod_13_xadrez_mesa.js?v=3112262319"></script>
+<script src="jogo/mod_30_dama_regras.js?v=3112262319"></script>
+<script src="jogo/mod_31_dama_mesa.js?v=3112262319"></script>
+<script src="jogo/mod_15_cinema.js?v=3112262319"></script>
+<script src="jogo/mod_16_mods.js?v=3112262319"></script>
+<script src="jogo/mod_17_projetos.js?v=3112262319"></script>
+<script src="jogo/mod_41_fora.js?v=3112262319"></script>
+<script src="jogo/mod_42_coleta.js?v=3112262319"></script>
+<script src="jogo/mod_43_cavalo.js?v=3112262319"></script>
+<script src="jogo/mod_19_arena.js?v=3112262319"></script>
+<script src="jogo/mod_18_cenarios.js?v=3112262319"></script>
+<script src="jogo/mod_29_boliche.js?v=3112262319"></script>
+<script src="jogo/mod_32_sinuca.js?v=3112262319"></script>
+<script src="jogo/mod_33_basquete.js?v=3112262319"></script>
+<script src="jogo/mod_34_placares.js?v=3112262319"></script>
+<script src="jogo/mod_35_armas.js?v=3112262319"></script>
+<script src="jogo/mod_36_batalha.js?v=3112262319"></script>
+<script src="jogo/mod_20_rede.js?v=3112262319"></script>
+<script src="jogo/mod_21_amigos.js?v=3112262319"></script>
+<script src="jogo/mod_25_teleporte.js?v=3112262319"></script>
+<script src="jogo/mod_24_celular.js?v=3112262319"></script>
+<script src="jogo/mod_38_letreiros.js?v=3112262319"></script>
+<script src="jogo/mod_39_ritmo.js?v=3112262319"></script>
+<script src="jogo/mod_44_acampamentos.js?v=3112262319"></script>
+<script src="jogo/mod_45_corrida.js?v=3112262319"></script>
+<script src="jogo/mod_46_oficinas.js?v=3112262319"></script>
+<script src="jogo/mod_40_espelho.js?v=3112262319"></script>
+<script src="jogo/mod_28_painel.js?v=3112262319"></script>
+<script src="jogo/mod_27_menu.js?v=3112262319"></script>
+<script src="jogo/mod_37_vr.js?v=3112262319"></script>
+<script src="jogo/mod_09_inicio.js?v=3112262319"></script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<!-- salamagia — CAIXA ISOLADA DOS MODS (usada pelo mod_16_mods.js).
+     Só funciona dentro de um iframe com sandbox="allow-scripts" (origem "null"): sem banco, sem senha, sem chaves de IA e sem internet.
+     O mod roda num Worker, fora da linha do jogo: se travar, o jogo continua e o mod_16 o desliga. -->
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; base-uri 'none'; form-action 'none'">
+<title>Mod isolado</title>
+</head>
+<body>
+<script id="lib" type="text/plain">
+/* O que o mod enxerga: o objeto "sala". Tudo vira mensagem; quem desenha é o jogo. */
+const sala = (() => {
+    "use strict";
+    const envia = self.postMessage.bind(self), obj = new Map(), quadros = [], tempos = []; let n = 0, t = 0, novos = [], fora = [], fazer = [];
+    const v3 = (p, d) => Array.isArray(p) || p && p.length === 3 ? [+p[0] || 0, +p[1] || 0, +p[2] || 0] : d.slice();
+    const jogador = { pos: [0, 1.6, 2], olhar: [0, 0, -1], maoEsquerda: null, maoDireita: null };
+    class Objeto {
+        constructor(tipo, o) {
+            o = Object.assign({}, o); this.id = ++n; this.tipo = tipo; this.pos = v3(o.pos, [0, 1.2, 1]); this.giro = v3(o.giro, [0, 0, 0]); this.escala = o.escala === undefined ? 1 : +o.escala; this.visivel = o.visivel !== false; this.cor = o.cor || "#c9a24a"; this.texto = o.texto === undefined ? "" : String(o.texto); this.brilho = +o.brilho || 0;
+            this._o = JSON.parse(JSON.stringify(o)); this._toque = []; this._solta = []; this._ult = ""; this._pele = ""; this.segurado = false; obj.set(this.id, this); novos.push(this);
+        }
+        aoTocar(f) { this._toque.push(f); this._o.tocavel = true; if (!novos.includes(this)) fazer.push(["tocavel", this.id]); return this; }
+        aoSoltar(f) { this._solta.push(f); return this; }
+        remover() { if (obj.delete(this.id)) { const i = novos.indexOf(this); if (i >= 0) novos.splice(i, 1); else fora.push(this.id); } }
+        distancia(p) { p = p && p.pos || p; return Math.hypot(this.pos[0] - p[0], this.pos[1] - p[1], this.pos[2] - p[2]); }
+    }
+    const estado = o => [o.pos.map(Number), o.giro.map(Number), Number(o.escala), o.visivel ? 1 : 0], pele = o => [String(o.cor), Number(o.brilho) || 0, String(o.texto)];
+    function manda() {
+        const nv = novos.map(o => { const e = estado(o), k = pele(o); o._ult = JSON.stringify(e); o._pele = JSON.stringify(k); return [o.id, o.tipo, o._o, e, k]; }), mu = [], pe = [];
+        for (const o of obj.values()) { const e = estado(o), s = JSON.stringify(e), k = pele(o), z = JSON.stringify(k); if (s !== o._ult) { o._ult = s; mu.push([o.id, e]); } if (z !== o._pele) { o._pele = z; pe.push([o.id, k]); } }
+        envia({ novos: nv, mudou: mu, pele: pe, fora, fazer }); novos = []; fora = []; fazer = [];
+    }
+    self.onmessage = ({ data: d }) => {
+        if (d.j) Object.assign(jogador, d.j);
+        const o = d.id && obj.get(d.id); if (o && d.p) o.pos = d.p.slice();
+        if (o && d.ev === "toca") { o.segurado = !!d.pega; for (const f of o._toque) f(o); }
+        if (o && d.ev === "solta") { o.segurado = false; for (const f of o._solta) f(o); }
+        if (d.q !== undefined) { t += d.q; for (const x of tempos.slice()) if (t >= x.em) { if (x.cada) x.em = t + x.cada; else tempos.splice(tempos.indexOf(x), 1); x.f(); } for (const f of quadros) f(d.q, t); }
+        manda();
+    };
+    const cria = tipo => o => new Objeto(tipo, o);
+    const api = {
+        caixa: cria("caixa"), esfera: cria("esfera"), cilindro: cria("cilindro"), cone: cria("cone"), anel: cria("anel"), texto: cria("texto"), jogador,
+        quadro(f) { quadros.push(f); }, depois(s, f) { const x = { em: t + +s, f }; tempos.push(x); return x; }, repetir(s, f) { const x = { em: t + +s, cada: Math.max(.02, +s), f }; tempos.push(x); return x; }, cancelar(x) { const i = tempos.indexOf(x); if (i >= 0) tempos.splice(i, 1); },
+        falar(s) { fazer.push(["falar", String(s)]); }, escrever(a, b) { fazer.push(["escrever", String(a), String(b === undefined ? "" : b)]); }, aviso(s) { fazer.push(["aviso", String(s)]); }, som(f, d) { fazer.push(["som", +f || 440, +d || .15]); },
+        sorteio(a, b) { return a + Math.random() * (b - a); }, get tempo() { return t; }, get objetos() { return [...obj.values()]; }, limpar() { for (const o of [...obj.values()]) o.remover(); }
+    };
+    setTimeout(manda, 0); return Object.freeze(api);
+})();
+</script>
+<script>
+if (self.origin === "null" && parent !== self) {
+    let w = null;
+    addEventListener("message", ev => {
+        if (ev.source !== parent || !ev.data) return;
+        if (typeof ev.data.codigo === "string" && !w) {
+            const lib = document.getElementById("lib").textContent, linhas = lib.split("\n").length;
+            w = new Worker(URL.createObjectURL(new Blob([lib, "\n", ev.data.codigo, "\n"], { type: "text/javascript" })));
+            w.onmessage = m => parent.postMessage({ mod: m.data }, "*");
+            w.onerror = e => { e.preventDefault(); parent.postMessage({ erro: String(e.message || "erro no mod"), linha: Math.max(0, (e.lineno || 0) - linhas) }, "*"); };
+        } else if (w && ev.data.para) w.postMessage(ev.data.para);
+    });
+    parent.postMessage({ pronto: true }, "*");
+}
+</script>
+</body>
+</html>

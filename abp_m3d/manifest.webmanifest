@@ -1,0 +1,20 @@
+{
+  "id": "/abp_m3d/bloco_aberto",
+  "name": "Bloco Aberto",
+  "short_name": "Bloco Aberto",
+  "description": "Um castelo em blocos para explorar e aprender no Meta Quest e no celular: professora com IA, xadrez, cinema e duelo de feitiços com amigos.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "/abp_m3d/index.html",
+  "scope": "/abp_m3d/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0a0f",
+  "theme_color": "#0b0a0f",
+  "categories": ["games", "education"],
+  "icons": [
+    { "src": "jogo/icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "jogo/icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "jogo/icones/icone-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
