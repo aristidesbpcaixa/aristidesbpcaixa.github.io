@@ -80,7 +80,6 @@ ABP.menu = (function () {
         if (!menu.titulo) {
             menu.titulo = true;
             menu.abrir();
-            ABP.cenarios.ir("lobby");
             return;
         }
         /* volta para a lista de projetos */

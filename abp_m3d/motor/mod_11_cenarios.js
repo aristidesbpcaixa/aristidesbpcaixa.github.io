@@ -7,7 +7,7 @@
      id, nome     "castelo", "Castelo"
      aberto       true = tem céu e campo em volta · false = sala fechada, iluminada só por lâmpadas
      construir()  põe os blocos no mapa vazio
-     chegadas     onde a pessoa aparece: { inicio: { lugar, giro }, lobby: { lugar, giro } }, conforme de onde ela veio
+     chegadas     onde a pessoa aparece: { inicio: { lugar, giro }, outro: { lugar, giro } }, conforme de onde ela veio
    Uso: ABP.cenarios.registrar(ficha)   .ir("castelo")   .portal(…)   .quadro(tempo)   .agora   .claro
    ===================================================================== */
 ABP.cenarios = (function () {

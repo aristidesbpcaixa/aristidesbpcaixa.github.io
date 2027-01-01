@@ -2,7 +2,7 @@
 ABP.cadastro.registrar({
     id: "abp:laje",
     nome: "Laje",
-    descricao: "O piso.",
+    descricao: "O piso do castelo.",
     aula: "A linha escura na beirada separa uma laje da outra. Sem ela, o chão viraria uma mancha só.",
     pinta(x, y, sorte) {
         const beirada = x === 0 || y === 0;

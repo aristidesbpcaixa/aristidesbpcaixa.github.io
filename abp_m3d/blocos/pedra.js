@@ -2,8 +2,8 @@
 ABP.cadastro.registrar({
     id: "abp:pedra",
     nome: "Pedra",
-    descricao: "O rodapé da sala.",
-    aula: "Um bloco liso com a borda marcada. Embaixo da parede, mostra ao olho onde o chão termina.",
+    descricao: "Base, cantos e arcos do castelo.",
+    aula: "Um bloco liso com a borda marcada. Em volta da passagem, avisa ao olho: aqui dá para entrar.",
     pinta(x, y, sorte) {
         const borda = x === 0 || y === 0 || x === 15 || y === 15;
         const claro = borda ? 104 : 134 + sorte * 14;
