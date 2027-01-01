@@ -5,7 +5,7 @@
    - Arquivos com ?v= : a cópia guardada, porque o endereço muda quando o arquivo muda.
    - Não guarda: conversas, vídeos nem nada de outro endereço. Só apaga caches que começam com "blocoaberto-".
    ===================================================================== */
-const VERSAO = "3112262319", CACHE = "blocoaberto-" + VERSAO, PAGINA = "abp_m3d_v" + VERSAO + ".html";
+const VERSAO = "0101270009", CACHE = "blocoaberto-" + VERSAO, PAGINA = "abp_m3d_v" + VERSAO + ".html";
 /* os arquivos do jogo são lidos da própria página, para não haver duas listas */
 async function arquivos(html) { return [...html.matchAll(/(?:src|href)="((?:jogo\/|motor\/|blocos\/|cenarios\/|manifest)[^"]*)"/g)].map(m => m[1]); }
 self.addEventListener("install", e => {

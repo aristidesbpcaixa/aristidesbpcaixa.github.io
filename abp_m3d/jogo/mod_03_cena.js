@@ -15,9 +15,11 @@
     /* BLOCO 1: SHADERS                               */
     /* 🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 */
     const VS = `#version 300 es
-layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 c;layout(location=3)in vec4 m;layout(location=4)in vec2 u;
-uniform mat4 uM,uVP;out vec3 vW,vN,vL,vC,vK;out vec2 vU;flat out vec4 vM;
-void main(){vec4 w=uM*vec4(p,1.);vW=w.xyz;vN=mat3(uM)*n;vL=p;vK=n;vC=c;vM=m;vU=u;gl_Position=uVP*w;}`;
+layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 c;layout(location=3)in vec4 m;layout(location=4)in vec2 u;layout(location=5)in vec4 j;layout(location=6)in vec4 w;
+uniform mat4 uM,uVP;uniform highp sampler2D uOs;uniform float uTo; /* ossos dos modelos .glb (mod_48): uTo = 1 quando a malha tem */
+mat4 osso(float i){int y=int(i+.5);return mat4(texelFetch(uOs,ivec2(0,y),0),texelFetch(uOs,ivec2(1,y),0),texelFetch(uOs,ivec2(2,y),0),texelFetch(uOs,ivec2(3,y),0));}
+out vec3 vW,vN,vL,vC,vK;out vec2 vU;flat out vec4 vM;
+void main(){mat4 m4=uM;if(uTo>.5)m4=uM*(osso(j.x)*w.x+osso(j.y)*w.y+osso(j.z)*w.z+osso(j.w)*w.w);vec4 g=m4*vec4(p,1.);vW=g.xyz;vN=mat3(m4)*n;vL=p;vK=n;vC=c;vM=m;vU=u;gl_Position=uVP*g;}`;
     const FS = `#version 300 es
 precision highp float;
 in vec3 vW,vN,vL,vC,vK;in vec2 vU;flat in vec4 vM;out vec4 o;
@@ -64,6 +66,7 @@ void main(){
   C*=1.-.94*smoothstep(-.005,.005,vU.y-(.68+.3*h2));R=.65;
  }else if(t==24){vec3 a=texture(uX,vU).rgb;C=a*a*(.62+.5*n1.r)*(.72+.56*n2.r);R=1.;
  }else if(t==26){vec3 a=texture(uX,vU).rgb;C*=a*a;R=.92; /* blocos do Bloco Aberto: a pintura vem do mod_47_blocos.js */
+ }else if(t==27){vec4 a=texture(uX,vU);if(a.a<.5)discard;C*=a.rgb*a.rgb;if(!gl_FrontFacing)N=-N; /* modelos .glb */
  }else if(t==16){ float w=texture(uN,vL.xz*.8+uT*.03).r*texture(uN,vL.zx*1.1-uT*.024).r;C*=.5+2.2*w;R=.12;E*=.4+2.4*w;
  }else if(t==18){ /* cúpula de estrelas: pintura mágica no teto */
   vec2 s=vec2(atan(vL.x,vL.y-1.5)*7.,vL.z*1.15);vec2 g=floor(s*3.);float h=hs(g);vec2 f=fract(s*3.)-.5-(vec2(hs(g+3.),hs(g+7.))-.5)*.6;
@@ -151,6 +154,14 @@ void main(){
     function usarTex(x, brilho) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, x ? x.tex : tN); gl.activeTexture(gl.TEXTURE0); gl.uniform1f(main.u.uBr, brilho); }
     /* V = [x, y, largura, altura] da imagem. Desenha a sala atual e as que aparecem pelas portas (mod_22), cada uma recortada na abertura e com as próprias luzes.
        Objeto sem  cen  (professora, telinha, mãos) está nas medidas da sala atual; com cen, nas da sala dele. */
+    /* desenha uma malha. As dos modelos .glb podem ter ossos e ser vistas dos dois lados */
+    function malha(m) {
+        if (m.dupla) gl.disable(gl.CULL_FACE);
+        if (m.ossos) { gl.uniform1f(main.u.uTo, 1); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, m.ossos); gl.activeTexture(gl.TEXTURE0); }
+        gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
+        if (m.ossos) gl.uniform1f(main.u.uTo, 0);
+        if (m.dupla) gl.enable(gl.CULL_FACE);
+    }
     function desenhaCena(VP, eye, V) {
         const u = main.u, vis = JM.castelo.visiveis(VP, eye); JM.desenhadas = vis.length; gl.enable(gl.SCISSOR_TEST);
         for (const s of vis) {
@@ -161,7 +172,7 @@ void main(){
                 if (it.oculto || (it.cen ? !it.cen.includes(s.id) : !aqui)) continue;
                 gl.uniformMatrix4fv(u.uM, false, it.M); gl.uniform3fv(u.uHi, it.hi ? [.9 * it.hi, .55 * it.hi, .04 * it.hi] : [0, 0, 0]);
                 if (it.tex) usarTex(it.tex, it.brilho || 0);
-                gl.bindVertexArray(it.mesh.vao); gl.drawElements(gl.TRIANGLES, it.mesh.n, gl.UNSIGNED_INT, 0);
+                malha(it.mesh);
                 if (it.tex) usarTex(JM.quadroTex, JM.ajustes.brilhoQuadro);
             }
             /* mãos, mira e arco (mod_08): [malha, matriz, brilho]; visitas: mãos dos amigos (mod_21), com a sala no fim */
@@ -182,7 +193,7 @@ void main(){
         gl.bindFramebuffer(gl.FRAMEBUFFER, R.f); if (R.w !== w || R.h !== h) { R.w = w; R.h = h; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, R.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, R.t, 0); gl.bindRenderbuffer(gl.RENDERBUFFER, R.d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, R.d); }
         usarTex(JM.quadroTex, JM.ajustes.brilhoQuadro); const z = E.z, Q = mm(VP, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 2 * z, 1]), pl = [0, 0, -.2, .2 * z]; for (let j = 0; j < 4; j++) Q[4 * j + 2] = pl[j] - Q[4 * j + 3];
         const u = main.u, S = JM.castelo.SALAS.salao; gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.frontFace(gl.CW); gl.uniformMatrix4fv(u.uVP, false, Q); gl.uniform3fv(u.uE, [eye[0], eye[1], 2 * z - eye[2]]); gl.uniform2f(u.uBox, S.W, S.D); usarDia("salao"); usarLuzes(tempo, "salao");
-        for (const [m, Mx, tex] of E.lista()) { gl.uniformMatrix4fv(u.uM, false, Mx); gl.uniform3fv(u.uHi, [0, 0, 0]); if (tex) usarTex(tex, 0); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); if (tex) usarTex(JM.quadroTex, JM.ajustes.brilhoQuadro); }
+        for (const [m, Mx, tex] of E.lista()) { gl.uniformMatrix4fv(u.uM, false, Mx); gl.uniform3fv(u.uHi, [0, 0, 0]); if (tex) usarTex(tex, 0); malha(m); if (tex) usarTex(JM.quadroTex, JM.ajustes.brilhoQuadro); }
         gl.frontFace(gl.CCW); feito[k] = true;
     }
     /* antes de desenhar a vista k: a imagem dela vai para o vidro */
@@ -195,7 +206,7 @@ void main(){
         gl.useProgram(main.P);
         const luz = JM.opcoes.brilho / 100; gl.uniform3fv(main.u.uAmb, amb.map(v => v * luz)); gl.uniform1f(main.u.uT, t); gl.uniform1f(main.u.uBr, JM.ajustes.brilhoQuadro); gl.uniform1f(main.u.uFa, JM.fade == null ? 1 : JM.fade);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tN); gl.uniform1i(main.u.uN, 0);
-        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, JM.quadroTex ? JM.quadroTex.tex : tN); gl.uniform1i(main.u.uX, 1);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, JM.quadroTex ? JM.quadroTex.tex : tN); gl.uniform1i(main.u.uX, 1); gl.uniform1i(main.u.uOs, 2);
         gl.activeTexture(gl.TEXTURE0);
         gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.clearColor(.01, .008, .012, 1);
     }
@@ -229,13 +240,25 @@ void main(){
         const m = JM.menu && JM.menu.vista(t); if (m && m.p) return m; const n = m && m.visao || (cam.fixa || JM.batalha && JM.batalha.lutando || JM.arena && JM.arena.lutando || JM.campo && JM.campo.lutando || JM.armas && JM.armas.mirando ? 1 : JM.opcoes.visao), q = camQ(), desvio = m && m.desvio; if (n === 1) return { p: cam.p, q, desvio };
         const g = n === 3 ? qMul(qAxis(M.Y, cam.yaw + PI), qAxis(M.X, -cam.pit)) : q, tras = qRot(g, [0, 0, 1]), S = JM.castelo.SALAS[JM.cenario], ini = add(cam.p, [0, n === 3 ? 0 : .15, 0]); let d = 0; const ate = JM.sela ? 4 : 2.3; for (; d < ate; d += .1) { const x = add(ini, mul(tras, d + .1)); if (abs(x[0]) > S.W - .3 || abs(x[2]) > S.D - .3 || x[1] < .2 || x[1] > S.H1 || S.cheio && S.cheio(x[0], x[2])) break; } return { p: add(ini, mul(tras, d)), q: g, fora: d > .5, desvio };
     }
+    /* NITIDEZ: veio do modelagem_3d. Se o aparelho não dá conta (menos de 30 quadros por segundo), a imagem baixa um degrau; com folga, tenta voltar.
+       Na qualidade "alta" não mexe: foi escolha da pessoa. */
+    const nit = { k: 1, t: 0, n: 0, lentos: 0, bons: 0, voltou: false };
+    function ajustarNitidez(dt) {
+        if (JM.opcoes.qualidade === "alta") { nit.k = 1; return; } if (document.hidden) return;
+        nit.t += dt; nit.n++; if (dt > .034) nit.lentos++; if (nit.t < 2 || nit.n < 12) return;
+        const ruim = nit.lentos > nit.n * .55, bom = nit.lentos < nit.n * .07; nit.t = nit.n = nit.lentos = 0;
+        if (ruim && nit.k > .55) { if (nit.subiu) nit.voltou = true; nit.k = max(.5, nit.k * .85); nit.bons = 0; }
+        else if (bom && nit.k < 1 && !nit.voltou && ++nit.bons > 5) { nit.bons = 0; nit.subiu = true; nit.k = min(1, nit.k / .85); }
+    }
+    Object.defineProperty(JM, "nitidez", { get: () => nit.k });
     function telaQuadro(dt, t) {
+        ajustarNitidez(dt);
         JM.castelo.cruzar(cam.p); const pausa = JM.menu && JM.menu.aberto, f = qRot(qAxis(M.Y, cam.yaw), [0, 0, -1]), r = [-f[2], 0, f[0]], J = JM.direcional, a = (tec.KeyW || tec.ArrowUp ? 1 : 0) - (tec.KeyS || tec.ArrowDown ? 1 : 0) + J.y, b = (tec.KeyD || tec.ArrowRight ? 1 : 0) - (tec.KeyA || tec.ArrowLeft ? 1 : 0) + J.x, l = hypot(a, b); let andou = 0;
         if (JM.cavalos && JM.cavalos.montado) JM.cavalos.naTela(dt, pausa ? 0 : a, pausa ? 0 : b);
         else if (l > .05 && !pausa && !JM.preso) { const d = mul(add(mul(f, a), mul(r, b)), dt * 2.4 * (JM.cenario === "fora" ? 1.5 : 1) * (JM.ritmo || 1) * (cam.agachado ? .5 : cam.correndo ? 1.9 : 1) / max(1, l)), [x, z] = JM.castelo.andar(cam.p, d[0], d[2]); cam.p = [cam.p[0] + x, cam.p[1], cam.p[2] + z]; andou = hypot(d[0], d[2]); }
         corpo(dt, andou); const v = JM.vista = olhar(t);
         preparaQuadro(dt, t);
-        const dpr = min(devicePixelRatio || 1, { baixa: 1, media: 1.75, alta: 3 }[JM.opcoes.qualidade]), w = cv.clientWidth * dpr | 0, h = cv.clientHeight * dpr | 0; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+        const inteira = min(devicePixelRatio || 1, { baixa: 1, media: 1.75, alta: 3 }[JM.opcoes.qualidade]), dpr = max(min(inteira, .75), inteira * nit.k), w = cv.clientWidth * dpr | 0, h = cv.clientHeight * dpr | 0; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
         const fov = abertura();
         const P = persp(fov, w / h, .03, 220); if (v.desvio) { P[8] = -v.desvio[0]; P[9] = -v.desvio[1]; } const VP = mm(P, viewOf(v.p, v.q)); refletir(VP, v.p, [w, h], 0);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); vidro(0, [0, 0, w, h]); desenhaCena(VP, v.p, [0, 0, w, h]);

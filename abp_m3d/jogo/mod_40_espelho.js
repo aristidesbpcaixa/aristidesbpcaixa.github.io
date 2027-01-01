@@ -18,6 +18,7 @@
     const cantos = []; for (const i of [-1, 1]) for (const y of [E.y0, E.y0 + E.h]) cantos.push([E.x + i * E.w / 2, y, E.z]);
     /* o corpo de quem joga, que fora do espelho não aparece */
     function euMesmo(dt) {
+        const meu = JM.modelos && JM.modelos.eu; if (meu) return JM.emVR ? meu.concat((JM.extras || []).map(e => [e[0], e[1]])) : meu;   /* modelo .glb escolhido em Meus modelos (mod_50) */
         const l = [], q = JM.emVR ? JM.cabeca.q : qMul(qAxis(Y, JM.cam.yaw), qAxis(X, JM.cam.pit)), p = eu(), y = JM.emVR ? 0 : JM.cam.y; if (JM.emVR) { const f = JM.cabeca.fh; let d = Math.atan2(-f[0], -f[2]) - giro; d -= 2 * PI * Math.round(d / (2 * PI)); giro += d * (1 - Math.exp(-dt * 5)); } else giro = JM.cam.yaw;
         const c = JM.menu.corpo, tras = qRot(qAxis(Y, giro), [0, 0, .04]), alto = max(.45, p[1] - y - .13), Mc = trs([p[0] + tras[0], y, p[2] + tras[2]], qAxis(Y, giro), [1, alto / 1.4, 1]); if (!c.length) return l; l.push([c[0].mesh, trs(add(p, qRot(q, [0, 0, .06])), q)], [c[1].mesh, Mc]); const maos = JM.emVR && JM.maos && JM.maos.size; if (!maos) l.push([c[2].mesh, Mc]);
         if (JM.emVR) for (const e of JM.extras || []) l.push([e[0], e[1]]);

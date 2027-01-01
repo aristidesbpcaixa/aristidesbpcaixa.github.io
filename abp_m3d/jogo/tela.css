@@ -347,3 +347,7 @@
 
 /* página Blocos (mod_47_blocos.js) */
 #blocos-linhas{display:grid;gap:12px;margin-top:10px}.bloco-carta{display:grid;grid-template-columns:72px 1fr;gap:14px;padding:12px;border-radius:10px;background:#0003}.bloco-carta canvas{width:72px;height:72px;image-rendering:pixelated;border-radius:4px}.bloco-carta h3,.bloco-carta p{margin:0 0 4px}.bloco-carta code{opacity:.7;font-size:14px}
+
+/* página Meus modelos (mod_50_modelos.js) */
+#modelos-linhas{display:grid;gap:10px}.mod-carta{display:grid;gap:8px;padding:12px;border-radius:10px;background:#0003}.mod-carta h3,.mod-carta p{margin:0;overflow-wrap:anywhere}.mod-carta textarea{width:100%;min-height:150px;font:16px/1.4 system-ui,sans-serif;resize:vertical}.mod-carta summary{min-height:44px;display:flex;align-items:center;cursor:pointer}.mod-grade{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mod-grade button{min-height:48px}
+#modelos-linhas .fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#modelos-linhas .fila button,#modelos-linhas .bt-arq{flex:1 1 auto;min-height:48px;display:flex;align-items:center;justify-content:center}
