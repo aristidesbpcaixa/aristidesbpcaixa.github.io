@@ -722,7 +722,7 @@ function montarInicio() {
 function ligarBotoes() {
   gid('tela-x').onclick = fechar; gid('f-login').onsubmit = enviarLogin; gid('login-esq').onclick = () => esqueci().catch(e => { gid('login-erro').textContent = e.message; }); gid('login-pular').onclick = () => { semSenha = true; const d = depois; depois = null; aba(d && LIVRES.has(d) ? d : 'inicio'); };
   tela.addEventListener('click', e => {
-    const b = e.target.closest('[data-aba],[data-faz],[data-rolar],[data-clique]'); if (!b) return; if (b.dataset.aba) aba(b.dataset.aba); else if (b.dataset.faz) { menu(false); FAZER[b.dataset.faz](); } else if (b.dataset.clique === 'alternarMenu') menu(gid('tela-menu').hidden);
+    const b = e.target.closest('[data-barra],[data-aba],[data-faz],[data-rolar],[data-clique]'); if (!b) return; if (b.dataset.barra) aba(b.dataset.barra); else if (b.dataset.aba) aba(b.dataset.aba); else if (b.dataset.faz) { menu(false); FAZER[b.dataset.faz](); } else if (b.dataset.clique === 'alternarMenu') menu(gid('tela-menu').hidden);
     else if (b.dataset.rolar) { const c = ['modal-lista', 'tela-menu', 'ia-chat-mensagens'].map(gid).concat([...tela.querySelectorAll('.tela-pag')]).find(x => x && x.offsetParent && rolavel(x)); if (c) { c.scrollTop += b.dataset.rolar * 260; mudou(); } }
   });
   /* no VR, escolher arquivo não abre, e o teclado do sistema não pode tapar o nosso */

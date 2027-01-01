@@ -319,6 +319,7 @@ letra, procure Georgia.
 /* páginas de outros mods: Modelos e impressora */
 #tela .tela-pag.extra{font-weight:400;font-size:17px}
 #tela .tela-pag.extra,#tela .tela-pag.extra .pagina{display:flex;flex-direction:column;gap:10px}
+#tela .tela-pag.extra>*,#tela .tela-pag.extra .pagina>*{flex-shrink:0}
 #tela .tela-pag.extra h3{margin:10px 0 0;font-size:20px;color:#f5d27a}
 #tela .tela-pag.extra p{margin:0;overflow-wrap:anywhere}
 #tela .tela-pag.extra .fila{display:flex;flex-wrap:wrap;gap:8px}#tela .tela-pag.extra .fila>button{flex:1 1 auto}

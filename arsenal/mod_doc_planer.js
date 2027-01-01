@@ -73,7 +73,7 @@ const ASSUNTO = /document|plano|planej|etapa|estrutur|arquitet|c[oó]digo|progra
 
 /* 🟩 as 8 etapas: nome, o que fazer, arquivos de referência da pasta VR, como saber que deu certo */
 const ETAPAS = [
-  ['Telinha, único menu', 'Tirar a tela inicial (Celular, PC, VR): o jogo descobre o aparelho sozinho e abre no galpão, com a telinha no Início. No Início: botões grandes Jogar e Entrar em VR, e caixinhas já marcadas de microfone, câmera e sensores de movimento. Ao tocar em Jogar, pedir ao aparelho só o que estiver marcado; se a pessoa negar, o jogo abre mesmo assim. Passar o painel da impressora (impPainel) para dentro da telinha. Tirar o baú: os modelos salvos viram uma lista na telinha, com Imprimir e Apagar, sem perder o que já foi guardado.', 'arsenal/mod_painel.js, arsenal/mod_impressora3d.js, arsenal/mod_drive.js e a seção do menu no arsenal_v*.html', 'Não existe mais nenhum menu fora da telinha, e os modelos antigos continuam na lista.'],
+  ['Telinha, único menu', 'A tela inicial (Celular, PC, VR) fica como está: o autor gosta dela. Nela, pôr caixinhas já marcadas de microfone, câmera e sensores de movimento. Ao escolher como jogar, pedir ao aparelho só o que estiver marcado; se a pessoa negar, o jogo abre mesmo assim. Passar o painel da impressora (impPainel) para dentro da telinha. Tirar o baú: os modelos salvos viram uma lista na telinha, com Imprimir e Apagar, sem perder o que já foi guardado.', 'arsenal/mod_painel.js, arsenal/mod_impressora3d.js, arsenal/mod_drive.js e a seção do menu no arsenal_v*.html', 'Dentro do jogo não existe nenhum menu fora da telinha, e os modelos antigos continuam na lista.'],
   ['Flora androide', 'Trocar o robô Ajudante pela Flora, com visual de androide. Ela faz tudo o que o robô fazia (montar objetos, imprimir, explicar código, escrever mods) e também é a professora. Pôr o quadro verde no galpão e trazer as aulas.', 'VR/mod_04_professora.js, VR/mod_05_quadro.js, VR/mod_07_aula.js, arsenal/mod_ajudante.js, arsenal/mod_papel.js, arsenal/receitas_ajudante.md', 'Tocar na Flora abre a telinha no chat, e ela escreve no quadro.'],
   ['Imprimir para jogar', 'Aumentar o galpão. Criar a página Jogos na telinha. Ao escolher um jogo, a impressora imprime, o jogo fica montado, a pessoa joga e pode Descartar. Só um jogo impresso por vez. Começar com xadrez e dama.', 'VR/mod_12_xadrez_regras.js, VR/mod_13_xadrez_mesa.js, VR/mod_30_dama_regras.js, VR/mod_31_dama_mesa.js', 'Imprimir o xadrez, jogar contra a Flora, descartar e imprimir a dama no mesmo lugar.'],
   ['Outros jogos', 'Trazer, um por um, sinuca, boliche, basquete, Ritmo, cinema e espelho. Cada um é um mod e é impresso.', 'VR/mod_32_sinuca.js, VR/mod_29_boliche.js, VR/mod_33_basquete.js, VR/mod_39_ritmo.js, VR/mod_15_cinema.js, VR/mod_40_espelho.js', 'Cada jogo imprime, funciona no celular e no VR, e some ao descartar.'],
@@ -110,8 +110,8 @@ Já funciona hoje: sala de ferramentas, galpão, impressora 3D, telinha com senh
 - Objetivo: uma criança aprender a criar jogos jogando, usando só um celular e a ajuda da IA.
 
 ## 3. Decisões do autor
-- A telinha é o único menu.
-- A tela inicial sai. O jogo abre no galpão.
+- A tela inicial (Celular, PC, VR) fica.
+- Dentro do jogo, a telinha é o único menu.
 - O baú sai. Tudo o que foi salvo fica numa lista na telinha.
 - A Flora é uma androide, não uma maga. Ela entra no lugar do robô.
 - Ela não invoca: imprime ajudantes, usando qualquer modelo salvo.
@@ -168,7 +168,7 @@ ATENÇÃO: os motores são diferentes. Na Sala de Magia tudo passa por window.JM
 5. Na página Documentação, toque em Copiar no pedido da etapa e cole na conversa.
 6. A IA vai dizer o que entendeu e pedir arquivos. Abra cada um no GitHub, toque em Copiar e cole, ou baixe e anexe.
 7. Leia o que ela entendeu. Só então responda "sim".
-8. Peça uma parte pequena por vez. Exemplo: na etapa 1, primeiro só os botões Jogar e Entrar em VR.
+8. Peça uma parte pequena por vez. Exemplo: na etapa 1, primeiro só as caixinhas de permissão.
 9. Receba o arquivo inteiro e publique (parte 7).
 10. Teste. Deu erro? Conte o que aconteceu, mande um print e peça a correção.
 11. Funcionou? Peça para ela atualizar o texto DOC do mod_doc_planer.js, com [x] na etapa pronta.
