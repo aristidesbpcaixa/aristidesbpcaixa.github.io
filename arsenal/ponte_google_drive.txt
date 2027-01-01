@@ -27,7 +27,7 @@ Use o computador, os óculos, ou o celular com
    Executar como: Eu.
    Quem pode acessar: Qualquer pessoa.
 6. Copie o link que termina com /exec.
-7. No jogo: Ajudante, Ajustes, Google Drive.
+7. No jogo: telinha, Config, Google Drive.
    Cole o link e toque em Salvar link.
    Faça isto em cada aparelho.
 

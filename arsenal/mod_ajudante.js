@@ -10,8 +10,9 @@ explica o código e escreve mods.
 
 🕹️ COMO USAR
 1. Toque no robô ou no botão Ajudante.
-2. Em Ajustes, escolha uma IA e cole a chave.
-3. Toque em Testar e salvar.
+2. Em Config, escolha o provedor e cole a
+   chave.
+3. Toque em Criar conexão.
 4. Peça: "faça uma cadeira".
 
 📖 COMO ELE APRENDE
@@ -388,10 +389,14 @@ const ACOES = {
     if (q) ls.forEach((l, i) => { if (limpo(l).includes(q)) o.push(i); }); else o = [num(a.linha, 1, 1, ls.length) - 1]; if (!o.length) return { ok: true, arquivo: nome, achou: 0 };
     const vistas = new Set(); let t = ''; for (const i of o.slice(0, 8)) for (let k = max(0, i - 2); k < min(ls.length, i + (q ? 8 : 60)); k++) if (!vistas.has(k) && t.length < 7000) { vistas.add(k); t += corta(ls[k], k) + '\n'; } return { ok: true, arquivo: nome, linhas: ls.length, achou: q ? o.length : undefined, texto: t };
   },
+  async ler_fonte(a) {
+    const l = arquivos.filter(f => f.ligada !== false), n = limpo(a.nome), f = l.find(x => limpo(x.nome) === n) || (n && l.find(x => limpo(x.nome).includes(n))); if (!f) return { ok: !n, erro: n ? 'não achei essa Fonte' : undefined, fontes: l.map(x => x.nome) };
+    const ls = f.texto.split('\n'), q = limpo(a.procurar), ini = q ? ls.map((x, i) => limpo(x).includes(q) ? i : -1).filter(i => i >= 0).slice(0, 8) : [num(a.linha, 1, 1, 1e6) - 1]; let t = ''; const v = new Set(); for (const i of ini) for (let k = max(0, i - 2); k < min(ls.length, i + (q ? 12 : 120)); k++) if (!v.has(k) && t.length < 9000) { v.add(k); t += (k + 1) + ': ' + ls[k].slice(0, 700) + '\n'; } return { ok: true, fonte: f.nome, linhas: ls.length, texto: t };
+  },
   async criar_arquivo(a) {
     let n = String(a.nome || '').toLowerCase().replace(/[^a-z0-9_.-]/g, '_').replace(/^\.+/, '').slice(0, 60); if (!/\.(js|html|css|json|md|txt)$/.test(n)) throw Error('o nome deve terminar em .js, .html, .css, .json, .md ou .txt'); const t = String(a.texto ?? ''); if (!t.trim()) throw Error('falta o texto do arquivo');
     if (!/^(mod|obj)_/.test(n)) n = n.replace(/(_v\d{10})?(\.\w+)$/, '_v' + carimbo() + '$2'); let erro; if (n.endsWith('.js')) try { new Function(t); } catch (e) { erro = e.message; }
-    await guardarArquivo(n, t); return { ok: !erro, arquivo: n, erro_no_codigo: erro, aviso: 'O arquivo está em Ajustes, para baixar. Ele não foi ligado no jogo e não foi testado.' };
+    await guardarArquivo(n, t); return { ok: !erro, arquivo: n, erro_no_codigo: erro, aviso: 'O arquivo está em Fontes, para baixar. Ele não foi ligado no jogo e não foi testado.' };
   }
 };
 /* 🟥 faz uma ação e devolve o resultado para a IA */
@@ -420,13 +425,13 @@ async function perguntar(c, sistema, msgs, audio) {
 }
 /* 🟨 tenta a IA escolhida. Se ela falhar, tenta as outras que estão guardadas */
 async function perguntarComReserva(sistema, msgs) {
-  let erro; const fila = [conexoes[ativa], ...conexoes.filter((_, i) => i !== ativa)].filter(Boolean);
+  let erro; const fila = [conexoes[ativa], ...conexoes.filter((c, i) => A.ajudante.troca && i !== ativa && !c.pausada)].filter(Boolean);
   for (const c of fila) try { const t = (await perguntar(c, sistema, msgs)).replace(/<think>[\s\S]*?<\/think>/g, '').trim(); if (t) return t; erro = Error(IAS[c.prov][0] + ' respondeu vazio.'); } catch (e) { if (e.name === 'AbortError') throw e; console.warn(c.prov, e.message); erro = erro || Error(IAS[c.prov][0] + ': ' + (e instanceof TypeError ? 'sem conexão.' : e.message)); }
   throw erro;
 }
 /* 🟥 conta para a IA como o jogo está agora */
 function situacao() {
-  const e = A.impressora?.estado(); return '\n\n# AGORA\nData e hora: ' + new Date().toLocaleString('pt-BR') + '\nLugar: ' + M.ondeEstou + '\nAparelho: ' + (M.noVR ? 'óculos VR' : { cel: 'celular', pc: 'PC' }[M.aparelho] || 'menu inicial') + (e ? '\nImpressora: ' + (e.fase === 'parada' ? 'parada' : 'trabalhando') + ', modelo escolhido: ' + (e.escolhido?.nome || 'nenhum') + '\nNo baú: ' + (A.impressora.itens.map(i => i.m.nome).join(', ') || 'vazio') : '\nImpressora: desligada') + '\nGoogle Drive: ' + (A.drive?.ligado ? 'ligado' : 'desligado');
+  const e = A.impressora?.estado(); return '\n\n# AGORA\nData e hora: ' + new Date().toLocaleString('pt-BR') + '\nLugar: ' + M.ondeEstou + '\nAparelho: ' + (M.noVR ? 'óculos VR' : { cel: 'celular', pc: 'PC' }[M.aparelho] || 'menu inicial') + (e ? '\nImpressora: ' + (e.fase === 'parada' ? 'parada' : 'trabalhando') + ', modelo escolhido: ' + (e.escolhido?.nome || 'nenhum') + '\nNo baú: ' + (A.impressora.itens.map(i => i.m.nome).join(', ') || 'vazio') : '\nImpressora: desligada') + '\nGoogle Drive: ' + (A.drive?.ligado ? 'ligado' : 'desligado') + (A.contextoExtra || []).map(f => f()).join('');
 }
 /* 🟥 separa a resposta em fala e ações */
 function separar(t) {
@@ -437,7 +442,7 @@ function separar(t) {
 }
 /* 🟨 o pedido inteiro: pergunta, faz as ações, conta o resultado e pergunta de novo */
 async function enviar(texto) {
-  texto = String(texto || '').trim(); if (!texto || pensando) return; if (!conexoes.length) { S.abrir('ajustes'); return S.recado('Primeiro ligue uma inteligência artificial: escolha uma, cole a chave e salve.'); }
+  texto = String(texto || '').trim(); if (!texto || pensando) return; if (!conexoes.length) { S.abrir(A.paginaConfig || 'ajustes'); return S.recado('Primeiro ligue uma inteligência artificial: escolha uma, cole a chave e salve.'); }
   conversa.push({ de: 'eu', texto }); pensando = new AbortController(); desenharChat(); let ultima = '';
   try {
     for (let p = 0; p < PASSOS; p++) {
@@ -480,7 +485,7 @@ async function microfone() {
 }
 
 /* ============ 7. PÁGINA DO CHAT ============ */
-const NOMES = { criar_objeto: 'Montando o objeto', imprimir: 'Ligando a impressora', pular: 'Terminando a impressão', listar_modelos: 'Olhando os modelos', usar_modelo: 'Pegando o modelo', ir: 'Passando pela porta', bau: 'Mexendo no baú', arrumar: 'Arrumando tudo', luz: 'Trocando a luz', ler_codigo: 'Lendo o código', criar_arquivo: 'Escrevendo um arquivo' };
+const NOMES = { criar_objeto: 'Montando o objeto', imprimir: 'Ligando a impressora', pular: 'Terminando a impressão', listar_modelos: 'Olhando os modelos', usar_modelo: 'Pegando o modelo', ir: 'Passando pela porta', bau: 'Mexendo no baú', arrumar: 'Arrumando tudo', luz: 'Trocando a luz', ler_codigo: 'Lendo o código', criar_arquivo: 'Escrevendo um arquivo', ler_fonte: 'Lendo as Fontes' };
 /* 🟩 monta a página do chat */
 function montarChat(p) {
   p.style.height = '100%'; chatEl = el('div', { className: 'ajuChat' }); campoEl = el('textarea', { placeholder: 'Peça um objeto ou faça uma pergunta', rows: 2 }); campoEl.setAttribute('aria-label', 'Mensagem para o ajudante');
@@ -490,7 +495,7 @@ function montarChat(p) {
 /* 🟩 desenha as mensagens */
 function desenharChat() {
   if (!chatEl) return; bEnviar.textContent = pensando ? 'Parar' : 'Enviar'; const l = [];
-  if (!conversa.length) { l.push(el('p', { textContent: conexoes.length ? 'Oi! Eu monto objetos, imprimo, explico o código e escrevo mods. O que vamos fazer?' : 'Oi! Para eu funcionar, ligue uma inteligência artificial na página Ajustes.' })); if (conexoes.length) l.push(el('div', { className: 'fila' }, ['Faça uma cadeira', 'Faça um robô gigante', 'Me explique como a porta abre'].map(t => botao(t, () => enviar(t))))); else l.push(botao('Ir para Ajustes', () => S.abrir('ajustes'), 'sim')); }
+  if (!conversa.length) { l.push(el('p', { textContent: conexoes.length ? 'Oi! Eu monto objetos, imprimo, explico o código e escrevo mods. O que vamos fazer?' : 'Oi! Para eu funcionar, ligue uma inteligência artificial em Config.' })); if (conexoes.length) l.push(el('div', { className: 'fila' }, ['Faça uma cadeira', 'Faça um robô gigante', 'Me explique como a porta abre'].map(t => botao(t, () => enviar(t))))); else l.push(botao('Ir para Config', () => S.abrir(A.paginaConfig || 'ajustes'), 'sim')); }
   for (const m of conversa) {
     if (m.de === 'eu') l.push(el('p', { className: 'eu', textContent: m.texto })); else if (m.de === 'aviso') l.push(el('p', { className: 'aviso', textContent: m.texto }));
     else if (m.de === 'ia') { if (m.fala) l.push(falaEl(m.fala)); for (const a of m.feitos || []) if (NOMES[a]) l.push(el('p', { className: 'feito', textContent: NOMES[a] })); } else for (const e of m.erros || []) l.push(el('p', { className: 'feito', textContent: 'Não deu certo: ' + e }));
@@ -533,7 +538,7 @@ function mostrarConexoes() {
   listaCon.replaceChildren(...conexoes.map((c, i) => el('div', { className: 'item' }, [el('b', { textContent: IAS[c.prov][0] + ': ' + c.modelo }), botao(i === ativa ? 'Em uso' : 'Usar', () => { ativa = i; gravarConexoes(); mostrarConexoes(); }, i === ativa ? 'sim' : ''), botao('Tirar', () => { conexoes.splice(i, 1); ativa = max(0, ativa > i ? ativa - 1 : min(ativa, conexoes.length - 1)); gravarConexoes(); mostrarConexoes(); desenharChat(); })])));
 }
 /* 🟨 guarda um arquivo feito pelo ajudante, sem nunca ligar no jogo */
-async function guardarArquivo(nome, texto) { let n = nome, k = 2; while (arquivos.some(a => a.nome === n && a.texto !== texto)) n = nome.replace(/(\.\w+)$/, '_' + k++ + '$1'); if (!arquivos.some(a => a.nome === n)) arquivos.unshift({ nome: n, texto }); arquivos = arquivos.slice(0, 60); await S.guardar('arquivos', arquivos).catch(() => { }); mostrarArquivos(); }
+async function guardarArquivo(nome, texto) { let n = nome, k = 2; while (arquivos.some(a => a.nome === n && a.texto !== texto)) n = nome.replace(/(\.\w+)$/, '_' + k++ + '$1'); if (!arquivos.some(a => a.nome === n)) arquivos.unshift({ nome: n, texto }); await S.guardar('arquivos', arquivos).catch(() => { }); mostrarArquivos(); A.aoMudarFontes?.(); }
 /* 🟩 mostra os arquivos, com botão de baixar */
 function mostrarArquivos() {
   if (!listaArq) return; listaArq.replaceChildren(...(arquivos.length ? arquivos.map(a => el('div', { className: 'item' }, [el('b', { textContent: a.nome }), ...(/^obj_.*json$/.test(a.nome) ? [botao('Usar', async () => { const r = await fazer({ acao: 'criar_objeto', ...JSON.parse(a.texto) }); S.recado(r.ok ? 'O objeto está na impressora.' : r.erro); })] : []), botao('Baixar', () => { if (M.noVR) return S.recado('Para baixar, saia do VR.'); const u = URL.createObjectURL(new Blob([a.texto], { type: 'text/plain' })); el('a', { href: u, download: a.nome }).click(); setTimeout(() => URL.revokeObjectURL(u), 3000); })])) : [el('p', { textContent: 'O que o ajudante escrever aparece aqui, para você baixar.' })]));
@@ -583,6 +588,7 @@ const fixos = () => M.aparelho || M.noVR ? [['ars_robo', sub(robo, [.17, .18, .1
 let ultimo = 0;
 /* 🟨 tocar no robô abre ou fecha a telinha */
 function usar(n) { if (n !== 'ars_robo' || performance.now() - ultimo < 350) return; ultimo = performance.now(); if (S.aberta) S.fechar(); else S.abrir('chat'); }
-A.ajudante = { enviar, fazer, separar, montarReceita, paraIA, dizer, acoes: Object.keys(ACOES), conectar: (c, a = 0) => { conexoes = c; ativa = a; mostrarConexoes(); desenharChat(); }, estado: () => ({ conversa, conexoes: conexoes.length, pensando: !!pensando, receitas: receitas.length, arquivos, robo }) };
+A.ajudante = { IAS, NAO_TEXTO, perguntar, pedir, cabeca, troca: true, get conexoes() { return conexoes; }, get ativa() { return ativa; }, get falar() { return falar; }, set falar(v) { falar = !!v; S.guardar('falar', falar); if (!falar) window.speechSynthesis?.cancel(); }, get arquivos() { return arquivos; }, guardarArquivos: l => { arquivos = l; mostrarArquivos(); return S.guardar('arquivos', l); }, escrever: t => { campoEl.value = t; campoEl.focus(); S.mudou(); }, limparConversa: () => { if (pensando) return; conversa = []; salvarConversa(); desenharChat(); },
+  enviar, fazer, separar, montarReceita, paraIA, dizer, acoes: Object.keys(ACOES), conectar: (c, a = 0) => { conexoes = c; ativa = a; mostrarConexoes(); desenharChat(); }, estado: () => ({ conversa, conexoes: conexoes.length, pensando: !!pensando, receitas: receitas.length, arquivos, robo }) };
 A.ligarMod({ nome: 'Ajudante', criar, quadro: moverRobo, pecas, fixos, usar });
 })();

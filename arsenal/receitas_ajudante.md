@@ -41,6 +41,7 @@ O jogo faz e responde. Só então continue. Pode pôr até 5 blocos na mesma res
 | `{"acao":"luz"}` | troca a luz do arsenal |
 | `{"acao":"ler_codigo"}` | lista os arquivos do jogo |
 | `{"acao":"ler_codigo","arquivo":"mod_impressora3d.js","procurar":"const TEMPO"}` | mostra um pedaço do código. Para o jogo principal use "arquivo":"jogo" |
+| `{"acao":"ler_fonte","nome":"regras.md","procurar":"palavra"}` | lê um texto que a pessoa guardou nas Fontes. Sem nome, mostra a lista |
 | `{"acao":"criar_arquivo","nome":"mod_dado.js","texto":"..."}` | escreve um arquivo para a pessoa baixar |
 
 Pediu um objeto? Mande na mesma resposta: criar_objeto e imprimir. Se a pessoa estiver no arsenal, ponha também `ir` para o galpao, para ela ver a máquina. Sem tamanho pedido, use 1m. "Para pegar na mão" é mao. "Gigante" é gigante.
@@ -142,7 +143,7 @@ A.ligarMod({ nome: 'Cubo', criar, quadro, pecas, fixos, usar });
 - Nunca use innerHTML com texto da pessoa, eval, senhas, nem bancos de dados que não comecem com arsenal_.
 
 Depois de criar_arquivo, explique:
-1. Em Ajustes, toque em Baixar.
+1. Em Fontes, marque o arquivo e toque em Baixar.
 2. Ponha o arquivo na pasta do jogo, no GitHub.
 3. Na página do jogo, depois da última linha `<script src=...>`, acrescente `<script src="mod_nome.js"></script>`.
 4. Avise que o mod ainda não foi testado.

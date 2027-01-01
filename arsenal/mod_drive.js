@@ -11,7 +11,7 @@ impressora, sem sair do VR.
 🔌 COMO LIGAR
 O passo a passo está no arquivo
 ponte_google_drive.txt. Depois cole o link em
-Ajustes.
+Config.
 
 ⚠️ CUIDADOS
 > O link é como uma chave. Não publique.
@@ -211,7 +211,7 @@ function mostrarModelo() {
 function mostrarFase() { const f = impressora().estado().fase; bImprimir.disabled = f !== 'parada'; bPular.hidden = f !== 'imprime' && f !== 'desce'; bVoltar.hidden = M.noVR || document.getElementById('vr').disabled; }
 /* 🟩 mostra os modelos do Drive e os itens do baú */
 function desenharLista() {
-  if (!listaCaixa) return; estadoEl.textContent = link ? estado : 'Ainda não está ligado. Cole o link da ponte na página Ajustes.'; estadoEl.hidden = !estadoEl.textContent;
+  if (!listaCaixa) return; estadoEl.textContent = link ? estado : 'Ainda não está ligado. Cole o link da ponte em Config.'; estadoEl.hidden = !estadoEl.textContent;
   listaCaixa.replaceChildren(...arquivos.map(a => el('div', { className: 'item' }, [el('b', { textContent: a.nome }), el('span', { textContent: (a.tamanho / 1048576).toFixed(1).replace('.', ',') + ' MB' }), Object.assign(botao(baixando === a.id ? 'Baixando' : 'Usar', () => usarDoDrive(a).catch(e => S.recado(e.amigavel || !(e instanceof TypeError) ? e.message : 'Não consegui ler este arquivo.'))), { disabled: !!baixando })])));
   const its = impressora().itens; itensCaixa.replaceChildren(...(its.length ? its.map(i => el('div', { className: 'item' }, [el('b', { textContent: i.m.nome }), botao('Usar', () => { if (ocupada()) return S.recado('Espere a impressão terminar.'); impressora().escolher(i.m, i.pintura); mostrarModelo(); S.recado('Modelo escolhido: ' + i.m.nome); })])) : [el('p', { textContent: 'O baú está vazio.' })]));
 }
