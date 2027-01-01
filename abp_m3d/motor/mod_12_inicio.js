@@ -20,7 +20,7 @@ ABP.inicio = (function () {
         ABP.jogador.inclina = 0;
     };
 
-    /* na tela inicial a câmera fica num canto do lobby e balança bem devagar, olhando para o portal */
+    /* na tela inicial a câmera fica num canto do lobby e balança bem devagar */
     function passeio(tempo) {
         if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
             volta += tempo * .2;

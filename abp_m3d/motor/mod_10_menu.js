@@ -188,7 +188,6 @@ ABP.menu = (function () {
 
     function paginaComo(pai) {
         const partes = [
-            ["Portais", "Ande para dentro da luz azul. A placa em cima diz para onde ela leva."],
             ["No celular", "Alavanca para andar. Arraste a tela para olhar. Os botões correm e pulam."],
             ["No PC", "W A S D ou setas para andar. Mouse para olhar. Espaço pula, Shift corre, Esc abre o menu."],
             ["No VR com controles", "Alavanca esquerda anda, direita gira. Mire no chão e aperte o gatilho para ir até lá."],

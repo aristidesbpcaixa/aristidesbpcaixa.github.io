@@ -1,8 +1,8 @@
 /* =====================================================================
    abp_m3d — cenarios/lobby.js
-   O LOBBY: a sala pequena onde todo mundo começa. Cada portal leva a outro cenário.
+   O LOBBY: a sala pequena onde todo mundo começa. Hoje está vazia.
      por dentro 10 x 10 m · altura 5 m · parede de 1 m
-   Portal novo: some uma linha em portais(), dizendo o lugar, o lado, o destino e o texto da placa.
+   O portal e o castelo estão guardados na pasta reserva/. O LEIA-ME.md explica como trazer de volta.
    ===================================================================== */
 (function () {
     "use strict";
@@ -31,22 +31,13 @@
         }
     }
 
-    function portais() {
-        ABP.cenarios.portal({ lugar: [-1, -METADE], lado: "sul", para: "castelo", texto: "Castelo" });
-    }
-
     ABP.cenarios.registrar({
         id: "lobby",
         nome: "Lobby",
         aberto: false,
-        construir() {
-            sala();
-            portais();
-        },
+        construir: sala,
         chegadas: {
-            inicio: { lugar: [0, 0, 1.5], giro: 0 },
-            /* quem volta do castelo sai do portal, de costas para ele */
-            castelo: { lugar: [0, 0, -3], giro: Math.PI }
+            inicio: { lugar: [0, 0, 1.5], giro: 0 }
         }
     });
 })();
