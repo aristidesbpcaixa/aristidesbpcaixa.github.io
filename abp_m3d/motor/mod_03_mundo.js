@@ -2,7 +2,7 @@
    abp_m3d — motor/mod_03_mundo.js
    O MAPA. O mundo é uma grade: cada quadradinho tem 1 metro e guarda um número (o bloco que está ali, ou 0 = vazio).
    O chão fica na altura y = -1, para a pessoa pisar em y = 0.
-   Uso: ABP.mundo.por(x, y, z, "abp:grama")   .tirar(x, y, z)   .ler(x, y, z)   .solido(x, y, z)   .iluminar()   .luz(x, y, z)
+   Uso: ABP.mundo.por(x, y, z, "abp:grama")   .tirar(x, y, z)   .ler(x, y, z)   .solido(x, y, z)   .barra(x, y, z)   .limpar()   .iluminar(aberto)   .luz(x, y, z)
    ===================================================================== */
 ABP.mundo = (function () {
     "use strict";
@@ -46,23 +46,42 @@ ABP.mundo = (function () {
         return ler(x, y, z) !== 0;
     }
 
+    /* o corpo bate aqui? Quase todo bloco barra a pessoa; o portal, não */
+    function barra(x, y, z) {
+        const n = ler(x, y, z);
+        return n !== 0 && !ABP.cadastro.ficha(n).passa;
+    }
+
+    function limpar() {
+        blocos.fill(0);
+        luzes.fill(0);
+    }
+
     /* fora do mapa é sempre dia */
     function luz(x, y, z) {
         return dentro(x, y, z) ? luzes[endereco(x, y, z)] : CLARO;
     }
 
-    /* A LUZ DO DIA
-       1. Cai reto do céu até bater num bloco, com força 15.
-       2. Depois se espalha para os vizinhos vazios e perde 1 de força a cada metro.
-       É por isso que o castelo fica claro perto da porta e escuro no fundo. */
-    function iluminar() {
+    /* A LUZ
+       1. Em lugar aberto, cai reto do céu até bater num bloco, com força 15.
+       2. Os blocos que têm luz própria, como a lâmpada, também entram na conta.
+       3. Tudo isso se espalha para os vizinhos vazios e perde 1 de força a cada metro.
+       É por isso que o castelo fica claro perto da passagem e escuro no fundo. */
+    function iluminar(aberto) {
         luzes.fill(0);
         const fila = [];
         for (let x = -MEIO; x < MEIO; x++) {
             for (let z = -MEIO; z < MEIO; z++) {
-                for (let y = BAIXO + ALTO - 1; y >= BAIXO && !solido(x, y, z); y--) {
+                for (let y = BAIXO + ALTO - 1; aberto && y >= BAIXO && !solido(x, y, z); y--) {
                     luzes[endereco(x, y, z)] = CLARO;
                     fila.push([x, y, z]);
+                }
+                for (let y = BAIXO; y < BAIXO + ALTO; y++) {
+                    const n = ler(x, y, z);
+                    if (n && ABP.cadastro.ficha(n).luz) {
+                        luzes[endereco(x, y, z)] = ABP.cadastro.ficha(n).luz;
+                        fila.push([x, y, z]);
+                    }
                 }
             }
         }
@@ -85,5 +104,5 @@ ABP.mundo = (function () {
         }
     }
 
-    return { por, tirar, ler, solido, luz, iluminar, MEIO, BAIXO, ALTO, CLARO };
+    return { por, tirar, ler, solido, barra, limpar, luz, iluminar, MEIO, BAIXO, ALTO, CLARO };
 })();

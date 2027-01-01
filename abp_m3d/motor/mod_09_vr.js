@@ -13,6 +13,8 @@ ABP.vr = (function () {
     const MAO = [.85, .68, .52];
     const vr = { sessao: null };
     let gl, chao, antes = 0, girou = false;
+    /* onde a cabeça está no quarto de verdade e para onde ela olha */
+    let cabeca = null;
 
     vr.tem = async function () {
         try {
@@ -30,18 +32,36 @@ ABP.vr = (function () {
         chao = await sessao.requestReferenceSpace("local-floor");
         vr.sessao = sessao;
         antes = 0;
+        cabeca = null;
         sessao.addEventListener("select", e => irPara(e));
         sessao.addEventListener("end", () => {
+            ABP.jogador.giro += vr.rumo();
             vr.sessao = null;
+            cabeca = null;
             ABP.menu.saiuDoVr();
         });
         sessao.requestAnimationFrame(quadro);
     };
 
-    /* do quarto da pessoa para o castelo: gira e leva para onde o jogador está */
+    /* para onde a cabeça está virada dentro do quarto. Fora do VR é sempre 0 */
+    vr.rumo = () => cabeca ? cabeca.rumo : 0;
+
+    function lerCabeca(pose) {
+        const { position: p, orientation: o } = pose.transform;
+        const rumo = Math.atan2(2 * (o.w * o.y + o.x * o.z), 1 - 2 * (o.x * o.x + o.y * o.y));
+        if (cabeca) {
+            const giro = ABP.contas.giroY(ABP.jogador.giro);
+            const [dx, , dz] = ABP.contas.mover(giro, [p.x - cabeca.x, 0, p.z - cabeca.z]);
+            ABP.jogador.empurrar(dx, dz);
+        }
+        cabeca = { x: p.x, z: p.z, rumo };
+    }
+
+    /* do quarto de verdade para o jogo: a cabeça fica sempre em cima dos pés do jogador */
     function quarto() {
         const C = ABP.contas;
-        return C.multiplicar(C.posicao(...ABP.jogador.lugar), C.giroY(ABP.jogador.giro));
+        const J = ABP.jogador;
+        return C.multiplicar(C.posicao(...J.lugar), C.multiplicar(C.giroY(J.giro), C.posicao(-cabeca.x, 0, -cabeca.z)));
     }
 
     /* segue o raio da mão até bater num bloco e devolve o lugar em cima dele, se couber uma pessoa */
@@ -55,7 +75,9 @@ ABP.vr = (function () {
         for (let longe = .3; longe < 14; longe += passo) {
             const [x, y, z] = ABP.contas.mover(m, [0, 0, -longe]).map(Math.floor);
             if (ABP.mundo.solido(x, y, z)) {
-                const lugar = [x + .5, y + 1, z + .5];
+                /* mirou no portal: o lugar é dentro dele */
+                const noPortal = !ABP.mundo.barra(x, y, z);
+                const lugar = [x + .5, noPortal ? 0 : y + 1, z + .5];
                 const dentro = Math.max(Math.abs(x), Math.abs(z)) < ABP.mundo.MEIO - 1;
                 return dentro && ABP.jogador.cabe(lugar) ? lugar : null;
             }
@@ -64,30 +86,14 @@ ABP.vr = (function () {
     }
 
     function irPara(e) {
-        const lugar = mira(e.inputSource, e.frame);
-        if (!lugar) {
-            return;
+        const lugar = cabeca && !ABP.cenarios.trocando() && mira(e.inputSource, e.frame);
+        if (lugar) {
+            ABP.jogador.ir(lugar);
         }
-        /* a pessoa pode não estar no meio do quarto: desconta isso para ela chegar exatamente onde mirou */
-        const cabeca = e.frame.getViewerPose(chao);
-        const p = cabeca ? cabeca.transform.position : { x: 0, z: 0 };
-        const [dx, , dz] = ABP.contas.mover(ABP.contas.giroY(ABP.jogador.giro), [p.x, 0, p.z]);
-        ABP.jogador.ir([lugar[0] - dx, lugar[1], lugar[2] - dz]);
     }
 
-    /* gira em volta da cabeça, e não do meio do quarto */
-    function girar(angulo, p) {
-        const C = ABP.contas;
-        const J = ABP.jogador;
-        const a = C.mover(C.giroY(J.giro), [p.x, 0, p.z]);
-        const b = C.mover(C.giroY(J.giro + angulo), [p.x, 0, p.z]);
-        J.ir([J.lugar[0] + a[0] - b[0], J.lugar[1], J.lugar[2] + a[2] - b[2]], J.giro + angulo);
-    }
-
-    function alavancas(tempo, cabeca) {
-        const t = cabeca.transform;
-        const o = t.orientation;
-        const rumo = ABP.jogador.giro + Math.atan2(2 * (o.w * o.y + o.x * o.z), 1 - 2 * (o.x * o.x + o.y * o.y));
+    function alavancas(tempo) {
+        const rumo = ABP.jogador.giro + cabeca.rumo;
         let lado = 0;
         let frente = 0;
         for (const fonte of vr.sessao.inputSources) {
@@ -100,7 +106,7 @@ ABP.vr = (function () {
                 frente = Math.abs(eixos[3]) > .15 ? -eixos[3] : 0;
             } else if (Math.abs(eixos[2]) > .7) {
                 if (!girou) {
-                    girar(-Math.sign(eixos[2]) * GIRO, t.position);
+                    ABP.jogador.giro -= Math.sign(eixos[2]) * GIRO;
                 }
                 girou = true;
             } else if (Math.abs(eixos[2]) < .3) {
@@ -134,19 +140,24 @@ ABP.vr = (function () {
         sessao.requestAnimationFrame(quadro);
         const tempo = antes ? Math.min(.05, (agora - antes) / 1000) : 0;
         antes = agora;
-        const cabeca = foto.getViewerPose(chao);
-        if (!cabeca) {
+        const pose = foto.getViewerPose(chao);
+        if (!pose) {
             return;
         }
-        alavancas(tempo, cabeca);
+        lerCabeca(pose);
+        if (!ABP.cenarios.trocando()) {
+            alavancas(tempo);
+        }
+        ABP.cenarios.quadro(tempo);
         const C = ABP.contas;
         const J = ABP.jogador;
-        const volta = C.multiplicar(C.giroY(-J.giro), C.posicao(-J.lugar[0], -J.lugar[1], -J.lugar[2]));
+        /* o caminho contrário do quarto(): do jogo para o quarto de verdade */
+        const volta = C.multiplicar(C.posicao(cabeca.x, 0, cabeca.z), C.multiplicar(C.giroY(-J.giro), C.posicao(-J.lugar[0], -J.lugar[1], -J.lugar[2])));
         const lista = pecas(foto);
         const camada = sessao.renderState.baseLayer;
         gl.bindFramebuffer(gl.FRAMEBUFFER, camada.framebuffer);
         ABP.desenho.limpar();
-        for (const olho of cabeca.views) {
+        for (const olho of pose.views) {
             const r = camada.getViewport(olho);
             gl.viewport(r.x, r.y, r.width, r.height);
             const p = olho.transform.position;

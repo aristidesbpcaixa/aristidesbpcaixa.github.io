@@ -1,6 +1,6 @@
 /* =====================================================================
-   abp_m3d — motor/mod_11_inicio.js
-   LIGA TUDO, nesta ordem: pinta os blocos, constrói o castelo, espalha a luz, monta o desenho e começa a repetir.
+   abp_m3d — motor/mod_12_inicio.js
+   LIGA TUDO, nesta ordem: pinta os blocos, abre o lobby, prepara os botões e começa a repetir.
    Um jogo é uma repetição: ler os controles, mexer, desenhar. Umas 60 vezes por segundo.
    ===================================================================== */
 ABP.inicio = (function () {
@@ -12,21 +12,21 @@ ABP.inicio = (function () {
     let tela;
     let antes = 0;
     let media = 60;
-    let volta = .62;
+    let volta = .5;
 
     inicio.nascer = function () {
-        const { lugar, giro } = ABP.castelo.NASCER;
+        const { lugar, giro } = ABP.cenarios.agora.chegadas.inicio;
         ABP.jogador.ir(lugar, giro);
         ABP.jogador.inclina = 0;
     };
 
-    /* na tela inicial a câmera dá uma volta bem devagar por fora do castelo */
+    /* na tela inicial a câmera fica num canto do lobby e balança bem devagar, olhando para o portal */
     function passeio(tempo) {
         if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            volta += tempo * .03;
+            volta += tempo * .2;
         }
-        const longe = innerWidth < innerHeight ? 58 : 40;
-        return { lugar: [Math.cos(volta) * longe, 13, Math.sin(volta) * longe], giro: Math.PI / 2 - volta, inclina: -.17 };
+        const lado = Math.sin(volta);
+        return { lugar: [lado * 2, 1.9, 4], giro: lado * .24, inclina: .03 };
     }
 
     function tamanho() {
@@ -51,9 +51,10 @@ ABP.inicio = (function () {
         const C = ABP.contas;
         const J = ABP.jogador;
         const gl = inicio.gl;
-        if (ABP.menu.jogando()) {
+        if (ABP.menu.jogando() && !ABP.cenarios.trocando()) {
             ABP.controles.quadro(tempo);
         }
+        ABP.cenarios.quadro(tempo);
         const [w, h] = tamanho();
         const olho = ABP.menu.titulo ? passeio(tempo) : { lugar: J.olho(), giro: J.giro, inclina: J.inclina };
         /* com o celular em pé, abre mais o olho para não parecer um canudo */
@@ -68,10 +69,7 @@ ABP.inicio = (function () {
     function ligar() {
         tela = gid("tela");
         inicio.gl = ABP.desenho.preparar(tela);
-        ABP.castelo.construir();
-        ABP.mundo.iluminar();
-        ABP.desenho.mandarMundo();
-        inicio.nascer();
+        ABP.cenarios.abrir("lobby");
         ABP.controles.preparar(tela);
         ABP.menu.preparar();
         gid("carga").hidden = true;

@@ -1,5 +1,5 @@
 /* =====================================================================
-   abp_m3d — construcoes/castelo.js
+   abp_m3d — cenarios/castelo.js
    O CASTELO VAZIO, com as medidas do castelo da Sala de Magia. Cada bloco tem 1 metro.
                         Sala de Magia          aqui, em blocos
      por fora            24 x 26 m              24 x 26
@@ -9,9 +9,8 @@
      torres              2,75 m de raio         2,75 de raio
      passagem            2,4 m de largura       3 de largura, 4 no meio do arco (arredondado), sem porta
    O meio do castelo é o ponto 0. Leste é x para mais; sul é z para mais.
-   Uso: ABP.castelo.construir()
    ===================================================================== */
-ABP.castelo = (function () {
+(function () {
     "use strict";
 
     /* metade da largura (x) e metade do comprimento (z) */
@@ -23,8 +22,8 @@ ABP.castelo = (function () {
     const COSTELAS = [-9, -6, -3, -1, 0, 2, 5, 8];
     const JANELAS = { norteSul: [-7, -3, 2, 6], lesteOeste: [-8, -5, 3, 7] };
     const PORTA = { de: -3, ate: -1 };
-    /* onde a pessoa começa: no fundo do salão, virada para a passagem */
-    const NASCER = { lugar: [-7, 0, -1.5], giro: -Math.PI / 2 };
+    /* a pessoa sai do portal, no fundo do salão, virada para a passagem */
+    const CHEGADA = { lugar: [-7.5, 0, -1], giro: -Math.PI / 2 };
 
     /* o bloco vai de x até x + 1, então o meio dele é x + 0,5. Distância até o meio do castelo: */
     const longe = n => Math.abs(n + .5);
@@ -149,7 +148,15 @@ ABP.castelo = (function () {
         }
         janelas();
         passagem();
+        /* o caminho de volta, dentro da parede do oeste */
+        ABP.cenarios.portal({ lugar: [-DENTRO.x - 1, -2], lado: "leste", para: "lobby", texto: "Lobby" });
     }
 
-    return { construir, NASCER };
+    ABP.cenarios.registrar({
+        id: "castelo",
+        nome: "Castelo vazio",
+        aberto: true,
+        construir,
+        chegadas: { inicio: CHEGADA }
+    });
 })();

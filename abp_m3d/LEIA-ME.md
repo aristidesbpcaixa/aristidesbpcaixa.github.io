@@ -7,7 +7,7 @@ Jogo em blocos para ensinar o aluno a programar. HTML, CSS e JavaScript puros, s
 - `menu.css`: a cara do menu e dos botões.
 - `motor/`: o que todos usam, um assunto por arquivo, na ordem do número.
 - `blocos/`: um arquivo para cada bloco, com ficha, pintura e uma linha de aula.
-- `construcoes/`: o que é feito com os blocos. Hoje, só o castelo.
+- `cenarios/`: os lugares do jogo, um arquivo para cada: `lobby.js` (onde todo mundo começa) e `castelo.js`. Só um é montado de cada vez.
 
 ## Regras
 1. Um bloco é a menor coisa do jogo que tem nome próprio e que a pessoa pode colocar, usar, tirar e abrir para ver como funciona.
@@ -21,6 +21,9 @@ Jogo em blocos para ensinar o aluno a programar. HTML, CSS e JavaScript puros, s
 
 ## Bloco novo
 Crie `blocos/nome.js` copiando um que já existe e some uma linha em BLOCOS, na página.
+
+## Cenário novo
+Crie `cenarios/nome.js` copiando o `lobby.js`, some uma linha em CENÁRIOS na página e um portal para ele em `cenarios/lobby.js`.
 
 ## De onde veio
 - As medidas do castelo e o desenho dos botões do menu vêm da Sala de Magia, do mesmo autor.

@@ -4,7 +4,8 @@
    lado de bloco que aparece em dois triângulos.
    O SEGREDO PARA NÃO PESAR: o lado que encosta em outro bloco ninguém vê, então não é desenhado.
    Cada canto leva 7 números: x, y, z, u, v (o lugar na pintura), qual pintura, e quanta luz.
-   Uso: ABP.malha.montar() devolve { cantos, ordem }
+   Em sala fechada, o lado que dá para o escuro total é o lado de fora: também ninguém vê, também não é desenhado.
+   Uso: ABP.malha.montar(aberto) devolve { cantos, ordem }
    ===================================================================== */
 ABP.malha = (function () {
     "use strict";
@@ -47,7 +48,7 @@ ABP.malha = (function () {
         return soma / 4 / M.CLARO;
     }
 
-    function montar() {
+    function montar(aberto) {
         const M = ABP.mundo;
         const cantos = [];
         const ordem = [];
@@ -56,25 +57,31 @@ ABP.malha = (function () {
                 for (let x = -M.MEIO; x < M.MEIO; x++) {
                     const n = M.ler(x, y, z);
                     if (n) {
-                        bloco(cantos, ordem, x, y, z, n);
+                        bloco(cantos, ordem, x, y, z, n, aberto);
                     }
                 }
             }
         }
-        planicie(cantos, ordem);
+        if (aberto) {
+            planicie(cantos, ordem);
+        }
         return { cantos: new Float32Array(cantos), ordem: new Uint32Array(ordem) };
     }
 
-    function bloco(cantos, ordem, x, y, z, n) {
+    function bloco(cantos, ordem, x, y, z, n, aberto) {
         const M = ABP.mundo;
-        const brilho = ABP.cadastro.ficha(n).brilho || 0;
+        const ficha = ABP.cadastro.ficha(n);
+        const brilho = ficha.brilho || 0;
+        /* recado para o pintor: luz acima de 10 quer dizer "esta pintura se mexe" */
+        const mexe = ficha.mexe ? 10 : 0;
         /* cada bloco sai um pouquinho mais claro ou mais escuro, para a parede não ficar toda igual */
         const tom = .93 + .14 * ABP.contas.sorteio(x, y, z);
         for (const lado of LADOS) {
             const [fx, fy, fz] = lado.frente;
             const noChaoDoMapa = y + fy < M.BAIXO;
             const naBeirada = y === M.BAIXO && fy === 0 && (Math.abs(x + .5 + fx) > M.MEIO || Math.abs(z + .5 + fz) > M.MEIO);
-            if (noChaoDoMapa || naBeirada || M.solido(x + fx, y + fy, z + fz)) {
+            const ninguemVe = !aberto && M.luz(x + fx, y + fy, z + fz) === 0;
+            if (noChaoDoMapa || naBeirada || ninguemVe || M.solido(x + fx, y + fy, z + fz)) {
                 continue;
             }
             const primeiro = cantos.length / 7;
@@ -86,7 +93,7 @@ ABP.malha = (function () {
                     x + Math.max(0, fx) + lado.u[0] * i + lado.v[0] * j,
                     y + Math.max(0, fy) + lado.u[1] * i + lado.v[1] * j,
                     z + Math.max(0, fz) + lado.u[2] * i + lado.v[2] * j,
-                    i, j, n, luz[luz.length - 1]
+                    i, j, n, luz[luz.length - 1] + mexe
                 );
             }
             /* corta o quadrado pela diagonal mais clara: a sombra da quina fica sem degrau */

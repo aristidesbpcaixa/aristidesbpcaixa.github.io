@@ -53,6 +53,14 @@ ABP.menu = (function () {
         menu.abrir();
     };
 
+    /* o nome do lugar aparece embaixo do título e, no jogo, num aviso curto */
+    menu.lugar = function (nome) {
+        gid("mn-lugar").textContent = nome;
+        if (onde === "jogando") {
+            menu.recado(nome);
+        }
+    };
+
     menu.jogando = () => onde === "jogando";
 
     function jogar() {
@@ -72,6 +80,7 @@ ABP.menu = (function () {
         if (!menu.titulo) {
             menu.titulo = true;
             menu.abrir();
+            ABP.cenarios.ir("lobby");
             return;
         }
         /* volta para a lista de projetos */
@@ -125,7 +134,7 @@ ABP.menu = (function () {
     }
 
     function paginaBlocos(pai) {
-        criar("p", "", "O castelo inteiro é feito com estes blocos. Cada um tem 1 metro.", pai);
+        criar("p", "", "O jogo inteiro é feito com estes blocos. Cada um tem 1 metro.", pai);
         ABP.cadastro.lista.forEach((ficha, n) => {
             if (!ficha) {
                 return;
@@ -179,6 +188,7 @@ ABP.menu = (function () {
 
     function paginaComo(pai) {
         const partes = [
+            ["Portais", "Ande para dentro da luz azul. A placa em cima diz para onde ela leva."],
             ["No celular", "Alavanca para andar. Arraste a tela para olhar. Os botões correm e pulam."],
             ["No PC", "W A S D ou setas para andar. Mouse para olhar. Espaço pula, Shift corre, Esc abre o menu."],
             ["No VR com controles", "Alavanca esquerda anda, direita gira. Mire no chão e aperte o gatilho para ir até lá."],

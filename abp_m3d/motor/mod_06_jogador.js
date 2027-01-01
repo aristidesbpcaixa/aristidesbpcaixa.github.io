@@ -21,7 +21,7 @@ ABP.jogador = (function () {
         for (let a = Math.floor(x - LARGO); a <= Math.floor(x + LARGO); a++) {
             for (let b = Math.floor(y); b <= Math.floor(y + ALTURA); b++) {
                 for (let c = Math.floor(z - LARGO); c <= Math.floor(z + LARGO); c++) {
-                    if (ABP.mundo.solido(a, b, c)) {
+                    if (ABP.mundo.barra(a, b, c)) {
                         return true;
                     }
                 }
@@ -62,6 +62,16 @@ ABP.jogador = (function () {
             eu.queda = 0;
         } else {
             eu.noChao = false;
+        }
+    };
+
+    /* no VR, a pessoa anda de verdade pelo quarto: o corpo do jogo vai junto */
+    eu.empurrar = function (dx, dz) {
+        /* em pedaços pequenos: um salto grande de uma vez passaria por cima da parede */
+        const vezes = Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / .2);
+        for (let i = 0; i < vezes; i++) {
+            mexer(0, dx / vezes);
+            mexer(2, dz / vezes);
         }
     };
 
