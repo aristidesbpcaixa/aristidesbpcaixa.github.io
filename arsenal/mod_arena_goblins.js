@@ -16,7 +16,9 @@ com pistolas a laser.
 > VR: uma pistola em cada mão. Aponte e aperte
   o gatilho, ou faça a pinça.
 > Na telinha você escolhe quantos goblins
-  saem, quantos atiram e se tem chefe.
+  saem, quantos atiram, se tem chefe e a vida
+  de cada um.
+> De longe, o chefe joga pedras.
 > Abrir a telinha pausa a luta.
 > A cada 10 tiros, a pistola recarrega.
 > Cada onda vencida devolve um pouco de vida.
@@ -132,13 +134,22 @@ function gastar
 function recarregar
    [Serve para]: conta o tempo da recarga
 
-🟥 25. mao
+🟨 25. jogarPedra
+function jogarPedra
+   [Serve para]: o chefe joga a pedra em você
+
+🟥 26. moverPedras
+function moverPedras
+   [Serve para]: move as pedras e vê se
+   acertaram você
+
+🟥 27. mao
 function mao
    [Serve para]: no VR, cuida da pistola de
    cada mão
 
 ==============================================
-São 25 funções explicadas.
+São 27 funções explicadas.
 ==============================================
 */
 (() => {
@@ -148,15 +159,19 @@ const M = A.motor, { T, X, Y, Z, add, sub, mul, len, norm, dot, clamp, qAxis, qM
 const { PI, sin, cos, min, max, abs, hypot, random } = Math, gid = i => document.getElementById(i);
 
 /* ============ 1. AJUSTES ============ */
-const VIDA = 100;            // a sua vida
-const CURA = 25;             // vida que volta a cada onda vencida
+/* vida: valor de fábrica, mínimo e máximo de cada campo da telinha.
+   Nos goblins, a vida é o número de tiros para derrubar */
+const VIDAS = { vida: [100, 10, 9999], soldado: [2, 1, 500], chefao: [16, 1, 5000] };
+const CURA = .25;            // parte da vida que volta a cada onda vencida
 const TEMPO = 9;             // segundos para imprimir a arena
 const TIRO = { forca: 1, pausa: .3, rapidez: 70 };   // força, segundos entre tiros e metros por segundo
+/* a pedra do chefe: dano, raio do estrago, de que distância ele joga (m) e segundos entre pedras */
+const PEDRA = { dano: 22, raio: 1.3, perto: 7, longe: 36, espera: 4.5 };
 const PENTE = 10, RECARGA = 2.5;   // tiros até recarregar e segundos da recarga
 const FLECHA = { rapidez: 9, dano: 8, longe: 12 };   // metros por segundo, dano e de que distância atiram
-/* as 3 ondas: parte do total, quantos juntos, vida, velocidade (m/s) e dano da clava */
-const ONDAS = [{ parte: .25, juntos: 3, vida: 2, anda: 1.6, dano: 8 }, { parte: .35, juntos: 5, vida: 2, anda: 1.9, dano: 10 }, { parte: .4, juntos: 7, vida: 3, anda: 2.1, dano: 12 }];
-const CHEFE = { vida: 16, anda: 1.35, dano: 22, tam: 1.6 }, JUNTOS = 8;   // mais de 8 ao mesmo tempo pesa no Quest
+/* as 3 ondas: parte do total, quantos juntos, velocidade (m/s) e dano da clava */
+const ONDAS = [{ parte: .25, juntos: 3, anda: 1.6, dano: 8 }, { parte: .35, juntos: 5, anda: 1.9, dano: 10 }, { parte: .4, juntos: 7, anda: 2.1, dano: 12 }];
+const CHEFE = { anda: 1.35, dano: 22, tam: 1.6 }, JUNTOS = 8;   // mais de 8 ao mesmo tempo pesa no Quest
 const TOTAL = { min: 5, max: 60, passo: 5 }, ATIRAM = [[0, 'Nenhum'], [.25, 'Poucos'], [.5, 'Metade'], [1, 'Todos']];
 /* a arena: meia largura, começo e fim. Portões: lugar e para onde olham */
 const XA = 14.2, ZA = -5.1, ZB = 48, MEIO = (ZA + ZB) / 2, FUNDURA = ZB - ZA, CHAO = .09, COMECO = [0, -3.9];
@@ -168,13 +183,13 @@ const COBERTURA = [[-5, 3, 'caixas'], [5, 3, 'caixas'], [0, 9, 'caixas'], [-10, 
 
 /* ============ 2. ESTADO ============ */
 /* fase: nada, indo (até o galpão), imprimindo, pronta, contando, luta */
-let fase = 'nada', t = 0, vida = VIDA, pontos = 0, onda = 0, faltam = 0, chefeVem = false, espera = 0, goblins = [], tiros = [], lista = [], armas = [], resultado = '', recarga = 0, apertando = false, olho = [0, 1.6, 0], frente = [0, 0, 1], sombraT = 0, dor = 0, abrirEm = 0, textoAntes = '';
+let fase = 'nada', t = 0, vida = VIDAS.vida[0], pontos = 0, onda = 0, faltam = 0, chefeVem = false, espera = 0, goblins = [], tiros = [], lista = [], armas = [], resultado = '', recarga = 0, apertando = false, olho = [0, 1.6, 0], frente = [0, 0, 1], sombraT = 0, dor = 0, abrirEm = 0, textoAntes = '';
 /* escolhas da telinha: total de goblins, chefe e quantos atiram */
-const cfg = { total: 20, chefe: true, atiram: .25 }; let recordes = {}, flechas = [], faltamAtirar = 0;
-try { const c = JSON.parse(localStorage.getItem('arsenal_goblins_escolha')) || {}; if (c.total >= TOTAL.min && c.total <= TOTAL.max && c.total % TOTAL.passo === 0) cfg.total = c.total; if (typeof c.chefe === 'boolean') cfg.chefe = c.chefe; if (ATIRAM.some(a => a[0] === c.atiram)) cfg.atiram = c.atiram; recordes = JSON.parse(localStorage.getItem('arsenal_goblins_recordes')) || {}; } catch { }
-const qual = () => cfg.total + (cfg.chefe ? 'c' : '') + 'a' + cfg.atiram, recordeAgora = () => +recordes[qual()] || 0, guardar = () => { try { localStorage.setItem('arsenal_goblins_escolha', JSON.stringify(cfg)); localStorage.setItem('arsenal_goblins_recordes', JSON.stringify(recordes)); } catch { } };
+const cfg = { total: 20, chefe: true, atiram: .25, vida: VIDAS.vida[0], soldado: VIDAS.soldado[0], chefao: VIDAS.chefao[0] }; let recordes = {}, flechas = [], pedras = [], faltamAtirar = 0;
+try { const c = JSON.parse(localStorage.getItem('arsenal_goblins_escolha')) || {}; if (c.total >= TOTAL.min && c.total <= TOTAL.max && c.total % TOTAL.passo === 0) cfg.total = c.total; if (typeof c.chefe === 'boolean') cfg.chefe = c.chefe; if (ATIRAM.some(a => a[0] === c.atiram)) cfg.atiram = c.atiram; for (const k in VIDAS) if (Number.isInteger(c[k]) && c[k] >= VIDAS[k][1] && c[k] <= VIDAS[k][2]) cfg[k] = c[k]; recordes = JSON.parse(localStorage.getItem('arsenal_goblins_recordes')) || {}; } catch { }
+const qual = () => cfg.total + (cfg.chefe ? 'c' : '') + 'a' + cfg.atiram + (Object.keys(VIDAS).some(k => cfg[k] !== VIDAS[k][0]) ? 'v' + cfg.vida + '_' + cfg.soldado + '_' + cfg.chefao : ''), recordeAgora = () => +recordes[qual()] || 0, guardar = () => { try { localStorage.setItem('arsenal_goblins_escolha', JSON.stringify(cfg)); localStorage.setItem('arsenal_goblins_recordes', JSON.stringify(recordes)); } catch { } };
 const quantos = i => { const a = Math.round(cfg.total * ONDAS[0].parte), b = Math.round(cfg.total * ONDAS[1].parte); return [a, b, cfg.total - a - b][i]; }, restam = () => faltam + (chefeVem ? 1 : 0) + goblins.filter(g => !g.morto).length;
-let mArena, mCorpo, mPerna, mBraco, mClava, mPistola, mRaio, mBico, mBarra, mFundo, mBala, mFlecha, mArco, mCapuz, mPonte, cx, hud, hVida, hTexto, bAtirar, mira, borda;
+let mArena, mCorpo, mPerna, mBraco, mClava, mPistola, mRaio, mBico, mBarra, mFundo, mPedra, mSombra, mBala, mFlecha, mArco, mCapuz, mPonte, cx, hud, hVida, hTexto, bAtirar, mira, borda;
 Object.defineProperty(A, 'emLuta', { get: () => fase === 'luta' || fase === 'contando' });
 const lutando = () => fase === 'luta' || fase === 'contando', noJogo = () => M.noVR || !!M.aparelho;
 const qDe = () => qMul(qAxis(Y, M.cam.yaw), qAxis(X, M.cam.pit));
@@ -244,7 +259,7 @@ function imprimir() {
   fase = 'indo'; t = 0; resultado = ''; A.jogoMontado = 'Arena dos goblins'; S.fechar(); if (M.ondeEstou !== 'galpao') window.sala.passarPorta();
 }
 /* 🟨 tira a arena do galpão */
-function descartar() { fase = 'nada'; goblins = []; flechas = []; tiros = []; armas = []; lista = []; resultado = ''; delete A.jogoMontado; const c = LUGARES.galpao.cheio; for (let i = c.length - 1; i >= 0; i--) if (c[i].goblins) c.splice(i, 1); M.mexeu(); M.som(240, .06); pagina(); }
+function descartar() { fase = 'nada'; goblins = []; flechas = []; pedras = []; tiros = []; armas = []; lista = []; resultado = ''; delete A.jogoMontado; const c = LUGARES.galpao.cheio; for (let i = c.length - 1; i >= 0; i--) if (c[i].goblins) c.splice(i, 1); M.mexeu(); M.som(240, .06); pagina(); }
 
 /* ============ 5. A LUTA ============ */
 /* 🟥 leva você para o começo da arena */
@@ -256,23 +271,33 @@ function porNoLugar() {
 function comecar() {
   if (fase !== 'pronta') return; if (!noJogo()) return S.recado('Entre no jogo primeiro: feche a telinha e escolha Celular, PC ou VR.'); if (M.ondeEstou !== 'galpao') return S.recado('A arena está no galpão. Vá até lá para jogar.');
   if (M.prev.obj) M.casa(M.prev.obj); for (const h of window.sala.maos.values()) if (h.obj) M.soltar(h);
-  S.fechar(); vida = VIDA; pontos = 0; onda = 0; goblins = []; flechas = []; tiros = []; resultado = ''; recarga = 0; apertando = false; abrirEm = 0; pente = nova(); for (const h of window.sala.maos.values()) h.gobPente = nova(); prepararOnda(); porNoLugar(); M.dica(M.noVR ? 'Aponte e aperte o gatilho, ou faça a pinça, para atirar.' : 'Mire com o meio da tela e segure Atirar.');
+  S.fechar(); vida = cfg.vida; pontos = 0; onda = 0; goblins = []; flechas = []; pedras = []; tiros = []; resultado = ''; recarga = 0; apertando = false; abrirEm = 0; pente = nova(); for (const h of window.sala.maos.values()) h.gobPente = nova(); prepararOnda(); porNoLugar(); M.dica(M.noVR ? 'Aponte e aperte o gatilho, ou faça a pinça, para atirar.' : 'Mire com o meio da tela e segure Atirar.');
 }
 function prepararOnda() { fase = 'contando'; t = 3.5; faltam = quantos(onda); faltamAtirar = Math.round(faltam * cfg.atiram); chefeVem = cfg.chefe && onda === ONDAS.length - 1; espera = 0; M.som(440, .07); }
 /* 🟨 termina a luta */
 function acabar(venceu) {
-  fase = 'pronta'; apertando = false; armas = []; goblins = goblins.filter(g => g.morto); tiros = []; flechas = []; const novo = pontos > recordeAgora(); if (novo) { recordes[qual()] = pontos; guardar(); }
+  fase = 'pronta'; apertando = false; armas = []; goblins = goblins.filter(g => g.morto); tiros = []; flechas = []; pedras = []; const novo = pontos > recordeAgora(); if (novo) { recordes[qual()] = pontos; guardar(); }
   resultado = (venceu ? '🏆 Você venceu os goblins!' : '💀 Os goblins venceram desta vez.') + ' Pontos: ' + pontos + '.' + (novo ? ' Novo recorde!' : ''); M.som(venceu ? 660 : 160, .09); abrirEm = 1.6;
 }
 /* 🟨 faz um goblin sair do portão */
 function nascer(chefe) {
   const o = ONDAS[onda], d = chefe ? CHEFE : o, perto = PORTOES.filter(p => { const q = hypot(p[0] - olho[0], p[1] - olho[2]); return q > 9 && q < 30; }), [x, z, g] = (perto.length ? perto : PORTOES)[random() * (perto.length || PORTOES.length) | 0], arco = !chefe && faltamAtirar > 0 && random() < faltamAtirar / (faltam + 1); if (arco) faltamAtirar--;
-  goblins.push({ p: [x * .985, CHAO, min(z, ZB - .25)], g, sg: g, vida: d.vida, cheia: d.vida, anda: d.anda * (.9 + random() * .2), dano: d.dano, tam: d.tam || .95 + random() * .12, chefe, arco, passo: random() * 6, bate: 0, pausa: .4, recuo: 0, lado: random() < .5 ? 1 : -1, morto: 0, sai: .9 }); M.som(190, .05);
+  goblins.push({ p: [x * .985, CHAO, min(z, ZB - .25)], g, sg: g, vida: chefe ? cfg.chefao : cfg.soldado, cheia: chefe ? cfg.chefao : cfg.soldado, esperaPedra: 1.5, anda: d.anda * (.9 + random() * .2), dano: d.dano, tam: d.tam || .95 + random() * .12, chefe, arco, passo: random() * 6, bate: 0, pausa: .4, recuo: 0, lado: random() < .5 ? 1 : -1, morto: 0, sai: .9 }); M.som(190, .05);
 }
 /* 🟥 a que distância uma linha bate numa caixa, tronco ou barril */
 function naCaixa(o, d, perto) { for (const c of COBERTURA) { let a = 0, b = perto; const lo = [c[0] - c[2], 0, c[1] - c[3]], hi = [c[0] + c[2], c[4], c[1] + c[3]]; for (let i = 0; i < 3; i++) { const v = abs(d[i]) < 1e-6 ? 1e-6 : d[i], p = (lo[i] - o[i]) / v, q = (hi[i] - o[i]) / v; a = max(a, min(p, q)); b = min(b, max(p, q)); } if (a <= b && a > 0) perto = a; } return perto; }
 /* 🟨 solta a flecha na direção do seu peito */
 function soltarFlecha(g, eu) { const p = [g.p[0] + sin(g.g) * .35, g.p[1] + .74 * g.tam, g.p[2] + cos(g.g) * .35], d = norm(sub([eu[0], eu[1] - .35, eu[2]], p)); flechas.push({ p, d, t: 0 }); M.som(420, .05); }
+/* 🟨 o chefe joga a pedra para onde você está: quem corre escapa */
+function jogarPedra(g, eu) { const p = [g.p[0] + sin(g.g) * .5, g.p[1] + 1.75 * g.tam, g.p[2] + cos(g.g) * .5], fim = [eu[0], CHAO + .2, eu[2]], voo = clamp(hypot(fim[0] - p[0], fim[2] - p[2]) / 14, .9, 2.2), q = mul(sub(fim, p), 1 / voo); pedras.push({ p, v: [q[0], q[1] + 4.9 * voo, q[2]], fim, t: 0, caiu: 0 }); M.som(130, .08); }
+/* 🟥 move as pedras: batem nas caixas, ou caem e machucam quem estiver perto */
+function moverPedras(dt, eu) {
+  for (const k of pedras) {
+    k.t += dt; if (k.caiu) { k.caiu += dt; continue; } k.v[1] -= 9.8 * dt; const passo = mul(k.v, dt), n = len(passo) || .001, bateu = naCaixa(k.p, mul(passo, 1 / n), n + .25) < n + .25; k.p = add(k.p, passo); const chao = k.p[1] < CHAO + .25 && k.v[1] < 0, corpo = hypot(k.p[0] - eu[0], k.p[2] - eu[2]) < .6 && k.p[1] > eu[1] - 1.7 && k.p[1] < eu[1] + .35;
+    if (!bateu && !chao && !corpo) continue; k.caiu = .001; M.clank(.9, 0); M.som(90, .09); if (corpo || chao && hypot(k.p[0] - eu[0], k.p[2] - eu[2]) < PEDRA.raio && !((A.movimento?.alto || 0) > .4)) levarDano(PEDRA.dano);
+  }
+  pedras = pedras.filter(k => k.caiu < .9);
+}
 /* 🟥 move as flechas e vê se acertaram você */
 function moverFlechas(dt, eu) {
   for (const f of flechas) { const n = FLECHA.rapidez * dt; f.t += dt; if (naCaixa(f.p, f.d, n) < n || f.p[1] < CHAO || f.t > 4) { f.fim = 1; continue; } for (let k = 1; k <= 4; k++) { const q = add(f.p, mul(f.d, n * k / 4)); if (hypot(q[0] - eu[0], q[2] - eu[2]) < .26 && q[1] > eu[1] - .95 && q[1] < eu[1] + .14) { f.fim = 1; levarDano(FLECHA.dano); break; } } f.p = add(f.p, mul(f.d, n)); }
@@ -280,10 +305,10 @@ function moverFlechas(dt, eu) {
 }
 /* 🟥 move um goblin até você, desviando das caixas */
 function andar(g, dt, eu) {
-  const dx = eu[0] - g.p[0], dz = eu[2] - g.p[2], d = hypot(dx, dz) || 1, longe = .75 + .3 * g.tam; g.d = d; const de = [g.p[0], g.p[1] + .74 * g.tam, g.p[2]], ate = [eu[0], eu[1] - .35, eu[2]], l = len(sub(ate, de)), mirando = g.arco && !g.sai && d < FLECHA.longe && naCaixa(de, mul(sub(ate, de), 1 / l), l) >= l; g.recuo = max(0, g.recuo - dt * 4); let quer = Math.atan2(dx, dz);
+  const dx = eu[0] - g.p[0], dz = eu[2] - g.p[2], d = hypot(dx, dz) || 1, longe = .75 + .3 * g.tam; g.d = d; const de = [g.p[0], g.p[1] + .74 * g.tam, g.p[2]], ate = [eu[0], eu[1] - .35, eu[2]], l = len(sub(ate, de)), mirando = g.arco && !g.sai && d < FLECHA.longe && naCaixa(de, mul(sub(ate, de), 1 / l), l) >= l; g.esperaPedra = max(0, g.esperaPedra - dt); const arremessa = g.chefe && !g.sai && !g.esperaPedra && d > PEDRA.perto && d < PEDRA.longe; g.recuo = max(0, g.recuo - dt * 4); let quer = Math.atan2(dx, dz);
   g.sai = max(0, g.sai - dt); g.mexe = 0;
-  if (g.bate > 0) { const antes = g.bate; g.bate -= dt; if (antes > .25 && g.bate <= .25) { if (g.arco) soltarFlecha(g, eu); else if (d < longe + .35 && !((A.movimento?.alto || 0) > .4)) levarDano(g.dano); else M.som(300, .02); } if (g.bate <= 0) g.pausa = g.arco ? 1.5 + random() * 1.2 : .7 + random() * .5; }
-  else { g.pausa = max(0, g.pausa - dt); if (mirando || d < longe) { if (!g.pausa) { g.bate = g.arco ? 1.2 : .9; M.som(150, .04); } } else {
+  if (g.bate > 0) { const antes = g.bate; g.bate -= dt; if (antes > .25 && g.bate <= .25) { if (g.pedra) jogarPedra(g, eu); else if (g.arco) soltarFlecha(g, eu); else if (d < longe + .35 && !((A.movimento?.alto || 0) > .4)) levarDano(g.dano); else M.som(300, .02); } if (g.bate <= 0) g.pedra = false; if (g.bate <= 0) g.pausa = g.arco ? 1.5 + random() * 1.2 : .7 + random() * .5; }
+  else { g.pausa = max(0, g.pausa - dt); if (arremessa) { g.pedra = true; g.bate = 1.5; g.esperaPedra = PEDRA.espera + 1.5; M.som(110, .07); } else if (mirando || d < longe) { if (!g.pausa) { g.bate = g.arco ? 1.2 : .9; M.som(150, .04); } } else {
     let vx = dx / d, vz = dz / d; if (g.sai) { vx = sin(g.sg); vz = cos(g.sg); } else for (const o of goblins) if (o !== g && !o.morto) { const a = g.p[0] - o.p[0], b = g.p[2] - o.p[2], q = hypot(a, b) || .01; if (q < .8) { vx += a / q * (.8 - q) * 2; vz += b / q * (.8 - q) * 2; } }
     const caixa = COBERTURA.find(c => abs(g.p[0] + vx * .25 - c[0]) < c[2] + .3 && abs(g.p[2] + vz * .25 - c[1]) < c[3] + .3); if (caixa) { const k = vx; vx = -vz * g.lado; vz = k * g.lado;  }
     const v = hypot(vx, vz) || 1, n = g.anda * dt; g.p[0] += vx / v * n; g.p[2] += vz / v * n; g.mexe = 1; g.passo += g.anda * dt * 6 / g.tam; if (caixa || g.sai) quer = Math.atan2(vx, vz);
@@ -310,8 +335,8 @@ function atirar(boca, o, d, folga) {
 /* 🟩 mostra vida, onda e pontos */
 function placar() {
   const txt = fase === 'contando' ? 'Onda ' + (onda + 1) + ' em ' + Math.ceil(t) : 'Onda ' + (onda + 1) + ' de ' + ONDAS.length + ' · faltam ' + restam() + ' · ' + pontos + ' pts', chave = lutando() ? vida + txt : 'parado' + qual() + recordeAgora(); if (chave === textoAntes) return; textoAntes = chave;
-  hVida.style.width = vida / VIDA * 100 + '%'; hVida.style.background = vida > 35 ? '#4f9a4a' : '#c2452f'; hTexto.textContent = '❤ ' + vida + '   ' + txt;
-  { const c = folha.getContext('2d'), w = folha.width, h = folha.height, escreve = (x, y, f, cor, larg) => { c.font = f; c.fillStyle = cor; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(x, w / 2, y, larg); }; c.fillStyle = '#1b1d14'; c.fillRect(0, 0, w, h); if (!lutando()) { escreve('ARENA DOS GOBLINS', h * .36, '58px ' + M.ST, '#f0c869', w - 40); escreve(cfg.total + ' goblins · recorde: ' + recordeAgora(), h * .74, '700 40px ' + M.SC, '#f2f0e6', w - 40); } else { escreve(txt, h * .32, '700 50px ' + M.SC, '#f2f0e6', w - 40); c.fillStyle = '#3a3d30'; c.fillRect(30, h * .6, w - 60, 40); c.fillStyle = vida > 35 ? '#4f9a4a' : '#c2452f'; c.fillRect(30, h * .6, (w - 60) * vida / VIDA, 40); escreve('VIDA ' + vida, h * .6 + 22, '700 34px ' + M.SC, '#fff', w - 80); } folhaNova = true; }
+  hVida.style.width = vida / cfg.vida * 100 + '%'; hVida.style.background = vida > cfg.vida * .35 ? '#4f9a4a' : '#c2452f'; hTexto.textContent = '❤ ' + vida + '   ' + txt;
+  { const c = folha.getContext('2d'), w = folha.width, h = folha.height, escreve = (x, y, f, cor, larg) => { c.font = f; c.fillStyle = cor; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(x, w / 2, y, larg); }; c.fillStyle = '#1b1d14'; c.fillRect(0, 0, w, h); if (!lutando()) { escreve('ARENA DOS GOBLINS', h * .36, '58px ' + M.ST, '#f0c869', w - 40); escreve(cfg.total + ' goblins · recorde: ' + recordeAgora(), h * .74, '700 40px ' + M.SC, '#f2f0e6', w - 40); } else { escreve(txt, h * .32, '700 50px ' + M.SC, '#f2f0e6', w - 40); c.fillStyle = '#3a3d30'; c.fillRect(30, h * .6, w - 60, 40); c.fillStyle = vida > cfg.vida * .35 ? '#4f9a4a' : '#c2452f'; c.fillRect(30, h * .6, (w - 60) * vida / cfg.vida, 40); escreve('VIDA ' + vida, h * .6 + 22, '700 34px ' + M.SC, '#fff', w - 80); } folhaNova = true; }
 }
 /* 🟩 desenha a página na telinha, conforme o momento */
 function pagina() {
@@ -320,11 +345,17 @@ function pagina() {
   if (fase === 'nada' || fase === 'pronta') {
     const muda = f => () => { f(); guardar(); resultado = ''; pagina(); placar(); }, linha = l2 => { const d = el('div', { className: 'fila' }, l2); d.style.alignItems = 'center'; l.push(d); }, sim = (b, s, nome) => { b.setAttribute('aria-pressed', s); if (nome) b.setAttribute('aria-label', nome); if (s) b.classList.add('sim'); return b; };
     const n = el('b', { textContent: cfg.total + ' goblins' }); n.style.cssText = 'flex:2 1 110px;text-align:center;font-size:20px'; const me = botao('−', muda(() => { cfg.total = max(TOTAL.min, cfg.total - TOTAL.passo); })), ma = botao('+', muda(() => { cfg.total = min(TOTAL.max, cfg.total + TOTAL.passo); })); me.disabled = cfg.total <= TOTAL.min; ma.disabled = cfg.total >= TOTAL.max; me.setAttribute('aria-label', 'Menos goblins'); ma.setAttribute('aria-label', 'Mais goblins');
-    l.push(p('Quantos goblins', 'rot')); linha([me, n, ma]); l.push(p('Quantos atiram flechas', 'rot')); linha(ATIRAM.map(([k, nome]) => sim(botao(nome, muda(() => { cfg.atiram = k; })), cfg.atiram === k))); l.push(p('Chefe na última onda', 'rot')); linha([sim(botao('Com chefe', muda(() => { cfg.chefe = true; })), cfg.chefe), sim(botao('Sem chefe', muda(() => { cfg.chefe = false; })), !cfg.chefe)]);
+    l.push(p('Quantos goblins', 'rot')); linha([me, n, ma]); l.push(p('Quantos atiram flechas', 'rot')); linha(ATIRAM.map(([k, nome]) => sim(botao(nome, muda(() => { cfg.atiram = k; })), cfg.atiram === k))); l.push(p('Vida', 'rot'), p('Nos goblins, a vida é quantos tiros eles aguentam. Toque no número para mudar.'));
+    for (const [k, nome] of [['vida', 'Vida do usuário'], ['soldado', 'Vida dos soldados'], ['chefao', 'Vida do chefão']]) {
+      const [, menor, maior] = VIDAS[k], i = el('input', { type: 'text', inputMode: 'numeric', autocomplete: 'off', maxLength: 4, value: cfg[k], id: 'gob-' + k }), r = el('label', { textContent: nome, htmlFor: i.id }), grava = () => { const n = parseInt(i.value.replace(/\D/g, ''), 10); if (!Number.isFinite(n)) return; cfg[k] = clamp(n, menor, maior); guardar(); if (fase === 'pronta') placar(); };
+      i.style.cssText = 'flex:0 0 110px;width:110px;text-align:center;font-weight:700;font-size:20px'; r.style.flex = '1'; i.addEventListener('input', grava); i.addEventListener('change', () => { grava(); i.value = cfg[k]; }); linha([r, i]); l[l.length - 1].style.flexWrap = 'nowrap';
+    }
+    um('Voltar às vidas de fábrica', muda(() => { for (const k in VIDAS) cfg[k] = VIDAS[k][0]; }));
+    l.push(p('Chefe na última onda', 'rot')); linha([sim(botao('Com chefe', muda(() => { cfg.chefe = true; })), cfg.chefe), sim(botao('Sem chefe', muda(() => { cfg.chefe = false; })), !cfg.chefe)]);
   }
   if (fase === 'nada') um('🖨️ Imprimir e jogar', imprimir, 'ok'); if (fase === 'imprimindo') um('⏩ Pular a impressão', () => { t = TEMPO; S.fechar(); }, 'ok'); if (fase === 'pronta') um(resultado ? '🔁 Jogar de novo' : '▶ Jogar', comecar, 'ok');
-  if (lutando()) { um('▶ Continuar', () => S.fechar(), 'ok'); um('⏹ Parar a luta', () => { resultado = 'Você parou a luta. Pontos: ' + pontos + '.'; fase = 'pronta'; goblins = []; flechas = []; tiros = []; armas = []; apertando = false; pagina(); }); } if (fase === 'pronta') um('🗑️ Descartar a arena', descartar);
-  l.push(p('Recorde com estas escolhas: ' + recordeAgora() + ' pontos'), p('Como jogar', 'rot'), p('São 3 ondas, com até ' + JUNTOS + ' goblins ao mesmo tempo. O goblin de clava vale 10 pontos, o arqueiro, 15, e o chefe, 50. Quem passa de onda recupera ' + CURA + ' de vida.'), p('Os arqueiros usam capuz vermelho. Desvie da flecha ou fique atrás das caixas: por cima delas você ainda consegue atirar.'), p('Celular: o meio da tela é a mira. Segure Atirar. PC: segure F.'), p('VR: uma pistola em cada mão. Aponte e aperte o gatilho, ou faça a pinça. Em cima da pistola, o risco verde mostra a sua vida, e o azul, a munição.'), p('A pistola tem ' + PENTE + ' tiros. Depois do último, ela recarrega sozinha em ' + String(RECARGA).replace('.', ',') + ' segundos. No VR, cada pistola tem a própria munição.'), p('Quando o goblin levanta a clava, dê um passo para trás ou pule. Pular na hora certa também escapa da flecha.')); cx.replaceChildren(...l);
+  if (lutando()) { um('▶ Continuar', () => S.fechar(), 'ok'); um('⏹ Parar a luta', () => { resultado = 'Você parou a luta. Pontos: ' + pontos + '.'; fase = 'pronta'; goblins = []; flechas = []; pedras = []; tiros = []; armas = []; apertando = false; pagina(); }); } if (fase === 'pronta') um('🗑️ Descartar a arena', descartar);
+  l.push(p('Recorde com estas escolhas: ' + recordeAgora() + ' pontos'), p('Como jogar', 'rot'), p('São 3 ondas, com até ' + JUNTOS + ' goblins ao mesmo tempo. O goblin de clava vale 10 pontos, o arqueiro, 15, e o chefe, 50. Quem passa de onda recupera ' + CURA * 100 + '% da vida.'), p('Os arqueiros usam capuz vermelho. Desvie da flecha ou fique atrás das caixas: por cima delas você ainda consegue atirar.'), p('De longe, o chefe joga uma pedra grande. O círculo no chão mostra onde ela vai cair: saia dali.'), p('Celular: o meio da tela é a mira. Segure Atirar. PC: segure F.'), p('VR: uma pistola em cada mão. Aponte e aperte o gatilho, ou faça a pinça. Em cima da pistola, o risco verde mostra a sua vida, e o azul, a munição.'), p('A pistola tem ' + PENTE + ' tiros. Depois do último, ela recarrega sozinha em ' + String(RECARGA).replace('.', ',') + ' segundos. No VR, cada pistola tem a própria munição.'), p('Quando o goblin levanta a clava, dê um passo para trás ou pule. Pular na hora certa também escapa da flecha.')); cx.replaceChildren(...l);
 }
 
 /* ============ 7. LIGAR NO JOGO ============ */
@@ -345,6 +376,8 @@ function criar() {
   mBraco = M.mesh(b => b.mat(0x66853a, .75).cyl([0, 0, 0], [0, -.18, .03], .048, .04, 10).cyl([0, -.18, .03], [0, -.33, .1], .04, .034, 10).ball([0, -.35, .11], .047, 9));
   mClava = M.mesh(b => { b.mat(0x6a4526, .85).lathe([0, -.35, .02], Z, [[0, .018], [.3, .026], [.42, .06], [.56, .066], [.6, .03]], 12); b.mat(0x8d9296, .4, .9, T.metal); for (let i = 0; i < 6; i++) { const a = i * PI / 3; b.cyl([cos(a) * .055, -.35 + sin(a) * .055, .48], [cos(a) * .1, -.35 + sin(a) * .1, .48], .012, .001, 6); } });
   mRaio = M.mesh(b => b.mat(0x58a9dd, .5, 0, 0, .55).cyl([0, 0, 0], [0, 0, 1], .011, .011, 8)); mBico = M.mesh(b => { b.mat(0x55595c, .4, .8, T.metal).cyl([0, .12, 0], [0, 1, 0], .03, .03, 10); b.mat(0xc9a24a, .35, .8).cyl([0, 0, 0], [0, .12, 0], .012, .05, 12); });
+  mPedra = M.mesh(b => { b.mat(0x85807a, .95, 0, T.espuma); for (const [x, y, z, r] of [[0, 0, 0, .34], [.13, .1, .05, .25], [-.14, -.06, .09, .25], [.02, -.12, -.14, .25], [-.06, .15, -.1, .22]]) b.ball([x, y, z], r, 9); });
+  mSombra = M.mesh(b => b.at([0, 0, 0], qAxis(X, -PI / 2), b => b.mat(0x7a2a20, .9).ring([0, 0, 0], PEDRA.raio - .1, PEDRA.raio, .01, 36)));
   mBala = M.mesh(b => b.mat(0x3f8fc4, .6, 0, 0, .3).box(.5, 0, 0, 1, .006, .002, .0005));
   mFlecha = M.mesh(b => { b.mat(0x8a6238, .8).cyl([0, 0, -.5], [0, 0, 0], .011, .011, 7); b.mat(0x9aa0a4, .35, .9).cyl([0, 0, 0], [0, 0, .09], .028, .001, 8); b.mat(0xb3362a, .8); for (let i = 0; i < 3; i++) b.at([0, 0, -.44], qAxis(Z, i * PI * 2 / 3), b => b.box(0, .03, 0, .004, .05, .11, .001)); });
   mArco = M.mesh(b => { b.mat(0x6a4526, .7).tube(Array.from({ length: 13 }, (_, i) => { const a = i / 6 - 1; return [0, -.43 + .14 * a * a, .11 + a * .4]; }), .015, 7); b.mat(0xd8d2bd, .8).cyl([0, -.29, -.29], [0, -.29, .51], .004, .004, 5); });
@@ -371,14 +404,14 @@ function quadro(dt) {
   if (fase === 'indo') { t += dt; if (aqui && t > .4) { A.impressora?.limparMesa?.(); fase = 'imprimindo'; t = 0; M.dica('Imprimindo a arena dos goblins…'); } else if (t > 6) descartar(); }
   else if (fase === 'imprimindo' && aqui) { const antes = t; t += dt; if ((antes * 3 | 0) !== (t * 3 | 0)) M.som(260 + t * 20, .012); M.mexeu(); if (t >= TEMPO) { fase = 'pronta'; for (const c of [...COBERTURA.map(c => [c[0], c[1], c[2] + .28, c[3] + .28]), [0, ZB, XA + .2, .4], [-XA, MEIO, .4, FUNDURA / 2], [XA, MEIO, .4, FUNDURA / 2]]) LUGARES.galpao.cheio.push({ x: c[0], z: c[1], mx: c[2], mz: c[3], goblins: 1 }); M.som(620, .08); placar(); pagina(); comecar(); } }
   else if (abrirEm > 0) { abrirEm -= dt; if (abrirEm <= 0 && fase === 'pronta') S.abrir('goblins'); }
-  else if (lutando() && !aqui) { fase = 'pronta'; goblins = []; flechas = []; tiros = []; armas = []; resultado = 'Você saiu do galpão e a luta parou.'; }
+  else if (lutando() && !aqui) { fase = 'pronta'; goblins = []; flechas = []; pedras = []; tiros = []; armas = []; resultado = 'Você saiu do galpão e a luta parou.'; }
   const pausa = S.aberta || !noJogo();
   if (!pausa && aqui) {
     if (fase === 'contando') { t -= dt; if (t <= 0) { fase = 'luta'; M.som(520, .08); } }
     if (fase === 'luta') {
       const o = ONDAS[onda], vivos = goblins.filter(g => !g.morto); espera -= dt; if (espera <= 0 && vivos.length < min(JUNTOS, o.juntos + (cfg.total / 20 | 0) - 1)) { if (faltam > 0) { faltam--; nascer(false); espera = .9; } else if (chefeVem) { chefeVem = false; nascer(true); } }
-      for (const g of vivos) { if (fase !== 'luta') break; andar(g, dt, olho); } if (fase === 'luta') moverFlechas(dt, olho);
-      if (fase === 'luta' && !faltam && !chefeVem && !goblins.some(g => !g.morto)) { if (onda + 1 < ONDAS.length) { flechas = []; onda++; vida = min(VIDA, vida + CURA); prepararOnda(); } else acabar(true); }
+      for (const g of vivos) { if (fase !== 'luta') break; andar(g, dt, olho); } if (fase === 'luta') moverFlechas(dt, olho); if (fase === 'luta') moverPedras(dt, olho);
+      if (fase === 'luta' && !faltam && !chefeVem && !goblins.some(g => !g.morto)) { if (onda + 1 < ONDAS.length) { flechas = []; pedras = []; onda++; vida = min(cfg.vida, vida + Math.ceil(cfg.vida * CURA)); prepararOnda(); } else acabar(true); }
     }
     for (const g of goblins) if (g.morto) g.morto += dt; goblins = goblins.filter(g => g.morto < 1.6); for (const s of tiros) s.t += dt; tiros = tiros.filter(s => s.t * TIRO.rapidez < s.l + .6);
     if (tela) { recarregar(pente, dt); const q = qDe(), m = trs(M.cam.p, q), d = norm(sub(mp(m, [0, 0, -1]), M.cam.p)), arma = mm(m, trs([.13, -.17, -.52 + recarga * .06], qAxis(X, abaixa(pente)))); armas = [[arma, pente]]; const bt = pente.r > 0 ? 'Recarga…' : 'Atirar ' + pente.n; if (bAtirar.textContent !== bt) bAtirar.textContent = bt; if (apertando && !recarga && !pente.r && lutando()) { recarga = TIRO.pausa; gastar(pente); atirar(mp(arma, [0, .058, -.24]), M.cam.p, d, .035); } }
@@ -395,14 +428,18 @@ function juntarPecas() {
   l.push([mArena, I]);
   for (const g of goblins) {
     const cai = g.morto ? min(1, g.morto / .45) : 0, some = g.morto ? clamp((1.6 - g.morto) / .5, .01, 1) : 1, e = g.tam * some, bal = g.mexe && !g.morto ? sin(g.passo) : 0, corpo = mm(trs([g.p[0], g.p[1] + abs(bal) * .025 + cai * .12 * g.tam, g.p[2]], qMul(qAxis(Y, g.g), qAxis(X, -cai * cai * PI / 2 - g.recuo * .22)), [e, e, e]), I); l.push([mCorpo, corpo]);
-    if (g.arco) l.push([mCapuz, corpo]); for (const s of [-1, 1]) l.push([mPerna, mm(corpo, trs([s * .085, .4, 0], qAxis(X, -s * bal * .55)))]); const esq = mm(corpo, trs([.2, .69, 0], qAxis(X, g.arco ? (g.bate > 0 ? -1.75 : -.9) : bal * .5 - .2))); l.push([mBraco, esq]); if (g.arco) l.push([mArco, esq]);
-    const b = g.arco ? (g.bate > .25 ? -1.5 : -.5) : g.bate > 0 ? (g.bate > .35 ? -2.5 * min(1, (.9 - g.bate) / .35) : -2.5 + 2.3 * min(1, (.35 - g.bate) / .14)) : -.35 - bal * .35, br = mm(corpo, trs([-.2, .69, 0], qAxis(X, b))); l.push([mBraco, br]); if (!g.arco) l.push([mClava, mm(br, trs([0, 0, .1]))]);
+    if (g.arco) l.push([mCapuz, corpo]); for (const s of [-1, 1]) l.push([mPerna, mm(corpo, trs([s * .085, .4, 0], qAxis(X, -s * bal * .55)))]); const esq = mm(corpo, trs([.2, .69, 0], qAxis(X, g.pedra ? (g.bate > .25 ? -2.9 : -1.2) : g.arco ? (g.bate > 0 ? -1.75 : -.9) : bal * .5 - .2))); l.push([mBraco, esq]); if (g.arco) l.push([mArco, esq]);
+    if (g.pedra && g.bate > .25) l.push([mPedra, mm(corpo, trs([0, 1.5 + .12 * min(1, (1.5 - g.bate) * 2), .06], [0, 0, 0, 1], [.62, .62, .62]))]); const b = g.pedra ? (g.bate > .25 ? -2.9 : -1.2) : g.arco ? (g.bate > .25 ? -1.5 : -.5) : g.bate > 0 ? (g.bate > .35 ? -2.5 * min(1, (.9 - g.bate) / .35) : -2.5 + 2.3 * min(1, (.35 - g.bate) / .14)) : -.35 - bal * .35, br = mm(corpo, trs([-.2, .69, 0], qAxis(X, b))); l.push([mBraco, br]); if (!g.arco && !g.pedra) l.push([mClava, mm(br, trs([0, 0, .1]))]);
     if (!g.morto && g.vida < g.cheia) { const p = [g.p[0], g.p[1] + 1.32 * g.tam, g.p[2]], a = Math.atan2(olho[0] - p[0], olho[2] - p[2]), q = qAxis(Y, a), m = trs(p, q); l.push([mFundo, mm(m, trs([0, 0, -.004], [0, 0, 0, 1], [15, 5, 1]))], [mBarra, mm(m, trs([-.24, 0, 0], [0, 0, 0, 1], [.48 * g.vida / g.cheia, 5, 1]))]); }
+  }
+  for (const k of pedras) {
+    if (!k.caiu) { l.push([mSombra, trs([k.fim[0], CHAO + .012, k.fim[2]])], [mPedra, trs(k.p, qMul(qAxis(X, k.t * 4), qAxis(Z, k.t * 2)))]); continue; }
+    const c = k.caiu, e = .34 * clamp((.9 - c) / .3, .01, 1); for (let i = 0; i < 6; i++) { const a = i * PI / 3 + .4; l.push([mPedra, trs([k.p[0] + cos(a) * c * 1.7, max(CHAO + .07, k.p[1] + 2.4 * c - 4.9 * c * c), k.p[2] + sin(a) * c * 1.7], qAxis(X, c * 7 + i), [e, e, e])]); }
   }
   for (const f of flechas) l.push([mFlecha, trs(f.p, qMul(qAxis(Y, Math.atan2(f.d[0], f.d[2])), qAxis(X, -Math.asin(clamp(f.d[1], -1, 1)))))]);
   for (const s of tiros) { const d = norm(sub(s.b, s.a)), a = clamp(s.t * TIRO.rapidez - .6, 0, s.l), b = clamp(s.t * TIRO.rapidez, 0, s.l); if (b - a > .02) l.push([mRaio, trs(add(s.a, mul(d, a)), qMul(qAxis(Y, Math.atan2(d[0], d[2])), qAxis(X, -Math.asin(clamp(d[1], -1, 1)))), [1, 1, b - a])]); }
   /* nas costas da pistola: verde é a vida; azul, a munição (enche durante a recarga) */
-  for (const [a, c] of armas) { l.push([mPistola, a]); const risco = (malha, z, k) => l.push([mFundo, mm(a, trs([0, .0845, z], qAxis(X, -PI / 2)))], [malha, mm(a, trs([-.015, .0855, z], qAxis(X, -PI / 2), [.03 * clamp(k, .01, 1), 1, 1]))]); if (M.noVR) risco(mBarra, .012, vida / VIDA); risco(mBala, -.004, c.r > 0 ? 1 - c.r / RECARGA : c.n / PENTE); }
+  for (const [a, c] of armas) { l.push([mPistola, a]); const risco = (malha, z, k) => l.push([mFundo, mm(a, trs([0, .0845, z], qAxis(X, -PI / 2)))], [malha, mm(a, trs([-.015, .0855, z], qAxis(X, -PI / 2), [.03 * clamp(k, .01, 1), 1, 1]))]); if (M.noVR) risco(mBarra, .012, vida / cfg.vida); risco(mBala, -.004, c.r > 0 ? 1 - c.r / RECARGA : c.n / PENTE); }
 }
 /* 🟥 no VR, a pistola de cada mão */
 function mao(h) {
@@ -418,5 +455,5 @@ S.pagina({ id: 'goblins', nome: 'Arena dos goblins', ordem: 3, montar(c) { cx = 
 { const b = () => { const e = el('button', { type: 'button', textContent: '👺 Arena dos goblins' }); e.dataset.aba = 'goblins'; return e; }; gid('tela-inicio')?.querySelector('.grade')?.prepend(b()); const m = gid('tela-menu')?.querySelector('[data-aba=modelos]'); if (m) m.after(el('p', { textContent: 'JOGOS' }), b()); }
 A.ligarMod({ nome: 'Arena dos goblins', criar, quadro, pecas: () => M.ondeEstou === 'galpao' ? lista : [], mao, desvia, desenho(VP, e) { if (M.noVR) { olho = [...e]; frente = norm([VP[3], 0, VP[11]]); } desenharPlacar(VP); } });
 /* para testes no console do navegador */
-A.goblins = { passo: quadro, mao, imprimir, comecar, descartar, pular() { t = TEMPO; }, estado: () => ({ fase, vida, pontos, onda, faltam, goblins, tiros, flechas, pente, cfg, recorde: recordeAgora() }) };
+A.goblins = { passo: quadro, mao, imprimir, comecar, descartar, pular() { t = TEMPO; }, estado: () => ({ fase, vida, pontos, onda, faltam, goblins, tiros, flechas, pedras, pente, cfg, recorde: recordeAgora() }) };
 })();
