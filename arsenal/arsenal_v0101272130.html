@@ -1,0 +1,3161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<!-- PROMPT PARA A IA:
+==============================================
+🤖 PROMPT: LEIA ANTES DE MEXER NO CÓDIGO
+==============================================
+
+Você é uma IA e vai ajudar neste jogo. Leia
+tudo isto antes de responder. Depois leia o
+PLANO DO PROJETO, logo abaixo: ele diz o que
+já foi feito e onde paramos.
+
+🎯 O OBJETIVO DO JOGO
+Uma criança deve aprender a criar jogos
+jogando. Ela joga, fica curiosa, abre o
+código, muda uma coisa e vê o que aconteceu.
+
+💡 POR QUE ELE EXISTE
+> Faz parte de um projeto de mestrado.
+> A ideia a mostrar: com ajuda da IA, dá para
+  criar um jogo completo só com um celular,
+  sem PC caro, sem programa especial (IDE) e
+  sem framework.
+> Muitas crianças não têm PC. O tempo de tela
+  delas pode virar tempo de criar.
+
+📍 ONDE O JOGO ESTÁ HOJE
+> Tem dois lugares: o Arsenal e um galpão. A
+  porta leva de um ao outro.
+> O galpão é uma impressora 3D gigante. Ela
+  fica no arquivo mod_impressora3d.js.
+> O Ajudante é um robô com IA. Ele fica em
+  mod_ajudante.js e aprende com
+  receitas_ajudante.md.
+> A telinha (mod_painel.js) é o menu do jogo:
+  chat, Config, Fontes, modelos, projetos,
+  opções e backup. Funciona também no VR.
+> As conexões de IA e as Fontes ficam atrás de
+  uma senha, só no aparelho.
+> O baú fica no canto do galpão e guarda o que
+  foi impresso.
+> O Arsenal é uma sala 3D com ferramentas para
+  pegar, usar, arremessar e guardar.
+> Na mesa há um celular que dá para pegar e
+  ligar. Por enquanto, a tela dele só mostra o
+  sinal de sem bateria.
+> Feito para celular, PC e óculos VR.
+> Ele AINDA NÃO ensina a criar jogos. Isso é o
+  objetivo, não está pronto.
+
+🛠️ COMO O AUTOR TRABALHA
+> Trabalha sem PC: usa o celular e um editor
+  de texto simples. Testa o VR nos óculos.
+> Guarda e publica o jogo no GitHub.
+> Procura as funções pela busca de texto.
+
+==============================================
+🟥 REGRAS PARA A IA 🟥
+==============================================
+
+1. CONFIRME ANTES
+   Diga o que você entendeu e espere o "sim"
+   do autor. Só depois altere.
+
+2. FAÇA SÓ O QUE FOI PEDIDO
+   Não mude mais nada sem permissão. Se achar
+   um erro ou tiver uma ideia, avise e
+   pergunte.
+
+3. NA DÚVIDA, PERGUNTE
+   Não adivinhe.
+
+4. AVISE SOBRE SKILLS
+   Se uma skill puder ajudar, diga o nome e
+   para que serve antes de usar.
+
+5. ATUALIZE O MAPA E O PLANO JUNTO
+   Mudou o código? Arrume o mapa e marque o
+   checklist do plano na mesma entrega. Função
+   nova entra, função apagada sai, e a
+   contagem e os números (nº) são corrigidos.
+
+6. NOME IGUAL AO DO CÓDIGO
+   No índice, copie o começo da função
+   exatamente como está no código, sozinho em
+   uma linha.
+   Certo:  const exemplo=(a,b)=>
+   Errado: exemplo(a,b)
+
+7. ESCREVA PARA UMA CRIANÇA LER
+   Frases curtas e palavras simples. Explique
+   as palavras difíceis. Separe bem as partes,
+   com cores e emojis.
+
+8. CAIBA NA TELA DO CELULAR
+   No mapa, use no máximo 46 letras por linha.
+   É o tamanho desta linha:
+==============================================
+
+9. SEM FRAMEWORK
+   Só HTML, CSS e JavaScript puros. Nada para
+   instalar.
+   Coisa nova é um arquivo novo: mod_nome.js,
+   na mesma pasta. Neste arquivo entra só a
+   linha que liga o mod.
+   Não mude o código atual para caber um mod.
+   Use a TOMADA DOS MODS, seção 16.
+
+   FOCO SÓ NESTE JOGO
+   Não copie nem cite outros jogos ou
+   sistemas. A pasta é só do Arsenal.
+
+10. SALVE COM DATA E HORA NO NOME
+   Cada entrega é um arquivo novo. Nunca
+   troque o antigo.
+   Os mods têm nome fixo. A versão deles vai
+   depois do ?v= na linha que os liga.
+   Modelo: nome_vDDMMAAHHMM.tipo
+   DD = dia     MM = mês    AA = ano
+   HH = hora    MM = minuto
+   Exemplo: arsenal_v0101270844.html
+   Quer dizer: 01/01/27, às 08:44.
+   O maior número nem sempre é o mais novo:
+   olhe primeiro o ano, depois o mês e o dia.
+
+11. NÃO EXPONHA PESSOAS
+   O arquivo pode ficar público. Não escreva
+   nomes, idades ou dados de ninguém.
+
+12. NÃO MUDE O VISUAL
+   O desenho da sala e o motor ficam como
+   estão. Dá para acrescentar partes novas,
+   com o "sim" do autor.
+
+13. TESTE E DIGA A VERDADE
+   Conte o que testou e o que não testou.
+-->
+
+<!-- PLANO DO PROJETO:
+==============================================
+📋 PLANO DO PROJETO E CHECKLIST
+==============================================
+
+Este é o documento do projeto. Qualquer pessoa
+ou IA pode continuar o trabalho só lendo aqui.
+
+[x] = pronto     [ ] = falta fazer
+
+==============================================
+📍 ONDE PARAMOS
+==============================================
+
+Pronto nesta versão: telinha nova, com senha,
+chat completo, voz, anexos, ranking, Fontes,
+opções do jogo e backup.
+
+O plano novo tem 8 etapas e vale mais que os
+textos antigos daqui. Ele está no arquivo
+mod_doc_planer.js e na telinha, em
+Documentação. A próxima é a etapa 1.
+Confirme com ele antes de cada passo.
+
+==============================================
+🎯 O QUE VAMOS CONSTRUIR
+==============================================
+
+Um construtor de jogos dentro do próprio jogo.
+A criança monta objetos, lugares e
+personagens, e aprende programação em missões.
+
+São três partes:
+
+1. CONSTRUTOR
+   Montar com peças, esculpir e importar
+   modelos prontos.
+
+2. PROFESSOR
+   Um personagem com inteligência artificial.
+   Ensina com jogos e missões.
+
+3. TELINHA
+   O menu que controla tudo: Config, Chat,
+   Fontes, modelos e opções. Abre direto, sem
+   precisar entrar na sala.
+
+POR QUE FAZER ASSIM
+> Sem PC caro, sem IDE e sem programa de
+  terceiros que pode acabar um dia.
+> Código próprio, explicado em português, que
+  o autor consegue entender e defender.
+
+==============================================
+🧩 COMO VAI FUNCIONAR: OS MODS
+==============================================
+
+Um mod é um arquivo completo: objetos, regras
+e aparência juntos. Ele só depende do motor e
+da IA. Um mod nunca depende de outro.
+
+O código atual fica neste arquivo, como está.
+Cada coisa nova é um mod_nome.js na mesma
+pasta.
+
+Como ligar um mod:
+1. Crie o arquivo mod_nome.js.
+2. Nele, chame ARSENAL.ligarMod.
+3. No fim desta página, ponha a linha <script
+   src="mod_nome.js">.
+
+JÁ EXISTE:
+   mod_impressora3d.js = a máquina
+   mod_painel.js = a telinha e o menu ☰
+   mod_cofre.js = senha, dados e backup
+   mod_voz.js = voz que lê as respostas
+   mod_opcoes.js = opções do jogo
+   mod_03_agente.js = Config, Chat e Fontes
+   mod_papel.js = quem a IA é e o que ela faz
+   mod_projetos.js = Meus projetos
+   mod_drive.js = modelos do Google Drive
+   mod_ajudante.js = o robô e as ações dele
+   mod_doc_planer.js = documentação e plano
+   mod_arena_goblins.js = jogo de luta
+
+Também na pasta:
+   painel.css = visual da telinha
+   voz = pasta com a voz em português
+   sandbox_ia.html = testa código isolado
+   receitas_ajudante.md = ensina a IA
+   ponte_google_drive.txt = código para colar
+   na conta do Google
+
+A telinha é um mod de base: os outros aparecem
+nela. mod_telinha.js e mod_menu.js são da
+telinha antiga. Ficam na pasta só para as
+versões antigas continuarem abrindo.
+
+Exemplo: o mod da sinuca tem a mesa, as bolas,
+o placar e as regras. Ao pedir "coloca uma
+sinuca", o jogo abre o arquivo e monta tudo.
+
+==============================================
+✅ CHECKLIST DAS ETAPAS
+==============================================
+
+ETAPA 0: A BASE
+[x] sala 3D com motor próprio
+[x] ferramentas de pegar, usar e guardar
+[x] menu para celular, PC e VR
+[x] tambor aberto e mesa com celular
+[x] mapa do código e regras para a IA
+
+ETAPA 1: O GALPÃO
+[x] porta do Arsenal leva ao galpão
+[x] porta do galpão leva de volta
+[x] o que está na mão vai junto
+[x] baú que abre e fecha
+[x] este plano, dentro do arquivo
+[x] baú no canto do galpão
+[x] guardar no baú os itens criados
+
+ETAPA 2: MODS E IMPRESSORA 3D
+O quê: cada coisa nova em um arquivo separado.
+Como: a TOMADA DOS MODS (seção 16) liga os
+arquivos no jogo.
+Por quê: criar sem bagunçar o código atual.
+[x] pasta só do Arsenal
+[x] tomada dos mods
+[x] impressora 3D que ocupa o galpão
+[x] enviar arquivos STL, OBJ e GLB
+[x] imprimir em camadas, de 20 cm até o
+    tamanho gigante
+[x] miniatura no baú, guardada no aparelho
+[ ] testar no celular e nos óculos de verdade
+[ ] letras guardadas no projeto (hoje vêm do
+    Google)
+
+ETAPA 3: A TELINHA
+O quê: o menu do sistema.
+Como: um mod próprio, com menu lateral.
+Por quê: criar sem ter que jogar.
+[x] telinha própria, igual no celular, PC e VR
+[x] teclado e toque dentro do VR
+[x] página Modelos: Drive, baú, tamanho e cor
+[x] botão da telinha na primeira tela
+[x] barra Config, Chat, Fontes e menu ☰
+[x] Config em cartões, com várias conexões
+[x] Meus projetos: mods, repositório e jogos,
+    com filtro
+[ ] o celular da mesa abre a mesma telinha
+[x] banco próprio do Arsenal
+[x] senha para abrir a IA e as Fontes
+[x] opções do jogo: controles, câmera e vídeo
+[x] backup em arquivo, neste aparelho
+[ ] backup na nuvem
+[ ] menu lateral com o Construtor 3D
+
+ETAPA 4: O AGENTE
+O quê: a IA dentro da telinha.
+Como: um mod próprio, com Config, Chat e
+Fontes.
+Por quê: ajudar e ensinar quem está criando.
+[x] conectar com a IA (8 opções)
+[x] chat dentro do jogo, com voz
+[x] robô que voa perto de você
+[x] a IA monta objetos, imprime e lê o código
+[x] o jogo funciona mesmo sem IA
+[ ] testar com chave de verdade
+[x] página Fontes, com instrução fixa
+[x] ranking das conexões e troca automática
+[x] personagem da IA, à sua escolha
+[x] anexos: foto, arquivo e áudio
+[x] voz que funciona no Quest
+[x] salvar e baixar a conversa
+[ ] testar a voz nos óculos de verdade
+
+ETAPA 5: MONTAR COM PEÇAS
+O quê: fazer objetos do jeito do Arsenal.
+Como: receitas com caixa, cilindro, torno,
+tubo, anel, recorte e bola. Receita é uma
+lista de peças, não é código.
+Por quê: é simples para a criança e a IA
+também consegue escrever.
+[ ] refazer o martelo por receita, igual ao de
+    hoje (é a prova de que funciona)
+[x] receitas com 7 formas, escritas pela IA
+[ ] criar objeto novo tocando nos botões
+[ ] guardar como obj_nome.js e no baú
+
+ETAPA 6: CENÁRIOS
+O quê: montar salas.
+Como: escolher tamanho, paredes, luz e pôr os
+objetos no lugar.
+Por quê: cada criança faz o seu mundo.
+[ ] mover, girar e apagar móveis
+[ ] salvar e abrir cenários
+
+ETAPA 7: ESCULPIR (é um minijogo)
+O quê: modelar com o dedo, como argila.
+Como: uma bola feita de muitos pontinhos. O
+dedo puxa, empurra, alisa e pinta.
+Por quê: aprender modelagem brincando.
+[ ] fase 1: maçã
+[ ] fase 2: caneca
+[ ] fase 3: cabeça
+
+ETAPA 8: ESQUELETO E MOVIMENTO
+O quê: dar vida ao personagem.
+Como: marcar as juntas e criar poses. O jogo
+completa o caminho entre uma pose e outra.
+Por quê: serve para o personagem esculpido e
+para o importado.
+[ ] motor: malha que dobra com ossos
+[ ] marcar as juntas
+[ ] criar poses e movimentos
+
+ETAPA 9: PROFESSOR E MISSÕES
+O quê: aulas disfarçadas de jogo.
+Como: o personagem entra num computador, lê um
+código com defeito e conserta.
+Por quê: é a parte principal do mestrado.
+[x] personagem: o robô Ajudante
+[ ] aulas em forma de missão
+[ ] missão 1: consertar o código
+[ ] máquinas que ajudam a ver o código
+
+ETAPA 10: JOGOS PRONTOS
+[ ] mod_sinuca.js, pedido pelo chat
+[ ] mod_boliche.js e mod_dama.js
+
+ETAPA 11: .glb COMPLETO
+O quê: trazer personagens realistas com
+pintura e movimento. A impressora já lê a
+forma e a cor.
+Como: ler o arquivo, a pintura e os ossos.
+Por quê: deixar o mundo mais realista.
+[ ] motor: pintura com foto
+[ ] abrir, editar e guardar .glb
+
+ETAPA 12: CRIAR MODS COM A IA
+[x] pedir e baixar o arquivo do mod
+[ ] conferir e testar dentro do jogo
+[ ] rodar isolado, por segurança
+
+==============================================
+🤝 O QUE JÁ FOI DECIDIDO
+==============================================
+
+> O Arsenal é a base. O visual e o motor
+  atuais não mudam.
+> Nada de bloco tipo Minecraft.
+> Nada de three.js.
+> Foco só no Arsenal. Outros jogos e sistemas
+  não entram aqui.
+> Coisa nova é mod em arquivo separado, na
+  mesma pasta.
+> A aba Personagem da telinha vira o
+  Construtor 3D: personagens, objetos e
+  cenários.
+> O personagem será esculpido ou importado.
+
+==============================================
+❓ FALTA DECIDIR (pergunte ao autor)
+==============================================
+
+[ ] O celular da mesa também abre a telinha?
+[ ] Usar obj_ no nome de todos os objetos?
+
+==============================================
+⚠️ CUIDADOS IMPORTANTES
+==============================================
+
+1. BANCO COM NOME PRÓPRIO
+   Tudo que for guardado no aparelho usa um
+   nome que começa com arsenal_. Nunca leia
+   nem apague outro banco.
+
+2. MOD FEITO PELA IA
+   Nunca rode direto. Prefira receita. Se for
+   código, rode isolado.
+
+3. CHAVE DE IA
+   Nunca escreva chave ou senha no arquivo. A
+   chave da IA e o link do Drive ficam
+   guardados só no aparelho.
+
+4. TESTE PELO SITE
+   O jogo agora tem mais de um arquivo. Abra
+   pelo endereço https, com todos na mesma
+   pasta.
+
+5. PESO
+   Muitos objetos ou modelos grandes travam o
+   celular. Teste nele.
+
+6. PESQUISA COM CRIANÇAS
+   Antes de testar com alunos, veja com a
+   orientação se precisa do comitê de ética.
+
+==============================================
+🧪 COMO TESTAR CADA ENTREGA
+==============================================
+
+[ ] celular em pé e deitado
+[ ] PC com mouse e teclado
+[ ] VR com controle e com as mãos
+[ ] pegar, usar, arremessar e guardar
+[ ] ir ao galpão e voltar
+[ ] abrir e fechar o baú
+[ ] enviar um arquivo e imprimir
+[ ] fechar o jogo, abrir e ver o baú
+[ ] telinha no celular e no VR
+[ ] pedir um objeto ao Ajudante
+[ ] usar um modelo do Drive
+
+==============================================
+🗂️ HISTÓRICO DAS VERSÕES
+==============================================
+
+v2312262045  primeira sala, para VR
+v2312262143  gestos das mãos e teleporte
+v0101270706  controles de celular
+v0101270736  tudo junto: celular, PC e VR
+v0101270844  primeiro mapa do código
+v0101270943  prompt e regras para a IA
+v0101271009  tambor aberto, mesa e celular
+v0101271242  porta, galpão, baú e este plano
+v0101271316  impressora 3D e tomada dos mods
+v0101271411  telinha, Google Drive e Ajudante
+v0101271456  menu na primeira tela, Config,
+Fontes e Meus projetos
+v0101271827  telinha nova: senha, chat completo,
+voz, anexos, opções e backup
+v0101271949  documentação e plano na
+telinha, também ensinados à IA
+v0101272014  conserto da barra de baixo e
+da lista de modelos
+v0101272118  arena dos goblins, com vida e
+pistolas a laser
+v0101272130  galpão 6 vezes maior, escolha
+dos goblins e goblins que atiram
+-->
+
+<!-- ÍNDICE DAS FUNCTIONS JS:
+==============================================
+🗺️ MAPA DO CÓDIGO: ARSENAL DE FERRAMENTAS
+
+Este texto é só um comentário: não muda nada
+na sala (mantenha ele como referência).
+
+🔎 COMO ACHAR UMA FUNÇÃO
+   1. Copie a linha que vem embaixo do número,
+      no índice.
+   2. Cole na busca do editor.
+   3. O primeiro resultado é este mapa. O
+      próximo é o código.
+
+   PARTE 1: como o código funciona
+   PARTE 2: quero mudar... vou para...
+   PARTE 3: índice com as 204 funções
+   PARTE 4: ordem de estudo e como replicar
+
+AS CORES
+🟩 [MUDE] segura para alterar
+🟨 [CUIDADO] afeta outras partes
+🟥 [BASE] é usada em tudo; melhor não mexer
+
+
+🟪🟪 PARTE 1: COMO O CÓDIGO FUNCIONA 🟪🟪
+1.1 O ARQUIVO TEM 3 PEDAÇOS:
+
+🎨 <style>:
+   Aparência do menu e dos botões.
+
+📺 <body>:
+   Textos e botões que aparecem na tela.
+
+⚙️ <script>:
+   A sala 3D e todo o funcionamento.
+
+==============================================
+1.2 AO ABRIR A PÁGINA:
+
+   1. drawAtlas (nº 44) escreve as placas em
+      uma imagem.
+   2. noiseTex (nº 73) cria as manchas e
+      riscos.
+   3. criar (nº 88) monta a sala, as
+      ferramentas e as gavetas.
+   4. checar (nº 161) descobre o aparelho e
+      libera as opções do menu.
+   5. ligaTela (nº 126) começa a desenhar.
+
+==============================================
+1.3 DEPOIS, MUITAS VEZES POR SEGUNDO:
+
+📱 Celular e PC:
+   tela (nº 138) chama desenhaTela (nº 137).
+
+🥽 VR:
+   quadroVR (nº 125) chama maosVR (nº 122) e
+   mover (nº 118).
+
+🔁 Nos dois casos, em seguida:
+   atravessar (nº 183) cuida da porta e do
+   baú.
+   chamaMods (nº 198) deixa os mods
+   trabalharem.
+   fisica (nº 103) move tudo.
+   usos (nº 102) liga a furadeira.
+   prepara (nº 108) ajusta a luz.
+   cena (nº 112) desenha.
+
+==============================================
+1.4 A VIDA DE UMA FERRAMENTA (campo st):
+
+   home  = está no lugar
+   held  = está na mão
+   livre = está caindo ou voando
+   dorme = parou no chão ou na bancada
+   volta = está voltando para o lugar
+
+==============================================
+1.5 NOMES CURTOS QUE SE REPETEM:
+
+   o   = objeto (ferramenta)
+   h   = mão ou controle
+   p   = posição [x,y,z]
+   q   = giro
+   v   = velocidade
+   w   = velocidade do giro
+   dt  = tempo desde o último quadro
+   cab = cabeça do jogador
+   b   = construtor de peças (classe B)
+   lugar = onde você está: 'arsenal' ou
+   'galpao'
+   cen = em que lugar o objeto está
+   lar = de que lugar o objeto é
+   mods = lista de mods ligados
+
+   x = lado   y = altura   z = profundidade
+   As medidas são em metros.
+
+==============================================
+1.6 PALAVRAS DIFÍCEIS:
+
+   Função: um conjunto de ordens com nome.
+   Você chama o nome e ela faz o trabalho.
+   Quadro: uma imagem do jogo. Muitas por
+   segundo parecem movimento.
+   Seta (vetor): três números que mostram uma
+   direção ou um lugar.
+   Giro (quatérnio): quatro números que dizem
+   para que lado algo virou.
+   Matriz: tabela de números que guarda
+   posição, giro e tamanho juntos.
+   Textura: imagem colada em um objeto 3D.
+   Atlas: uma imagem só, com várias placas.
+   Shader: programa que roda na placa de vídeo
+   e pinta cada ponto da tela.
+
+
+🟪🟪 PARTE 2: QUERO MUDAR... VOU PARA... 🟪🟪
+2.1 TEXTOS E CORES:
+
+📝 Placas da sala
+   drawAtlas (nº 44) e placasGalpao (nº 45)
+📝 Textos do menu e da ajuda
+   no <body>: id="menu" e id="ajuda"
+🎨 Cores dos botões
+   no <style>: linha :root (o amarelo é y)
+🎨 Cor de uma ferramenta
+   função dela em mk (seção 4)
+
+==============================================
+2.2 FERRAMENTAS E SALA:
+
+📍 Posição no painel
+   tabela PEGS
+📍 Espaço entre as ferramentas longas
+   rz (nº 91)
+🪑 Móveis
+   moveis (nº 79)
+🛢️ Lugar e tamanho do tambor azul
+   tabela BALDE
+📱 Celular da mesa
+   o desenho: celular e bateria, em mk
+   o lugar: em criar, procure 'Celular'
+💡 Cor e força das luzes do Arsenal
+   tabela MODOS
+🏭 Tamanho, luz e limites do galpão
+   tabela LUGARES, parte galpao
+🧰 Lugar e tamanho do baú
+   tabela BAU
+🖨️ Impressora 3D
+   arquivo mod_impressora3d.js
+🤖 Robô e inteligência artificial
+   arquivo mod_ajudante.js
+📖 O que a IA sabe e como ela fala
+   arquivo receitas_ajudante.md
+📱 Telinha e menu ☰
+   arquivo mod_painel.js
+🎨 Cores da telinha
+   arquivo painel.css
+💬 Chat, Config e Fontes
+   arquivo mod_03_agente.js
+🎮 Opções do jogo
+   arquivo mod_opcoes.js
+🧩 Meus projetos
+   arquivo mod_projetos.js
+🔌 Ligar ou desligar um mod
+   no fim da página: linha <script src=...>
+🚪 Tempo da passagem pela porta
+   atravessar (nº 183)
+
+==============================================
+2.3 MOVIMENTO:
+
+🏃 Velocidade no celular e PC
+   desenhaTela (nº 137), número 1.9
+🏃 Velocidade no VR
+   maosVR (nº 122), número 1.8
+✋ Sensibilidade dos gestos
+   tabela G (antes de gestos)
+💪 Força do arremesso
+   arremessar (nº 141), número 5
+🍎 Gravidade
+   fisica (nº 103), número 9.8
+🤏 Distância para pegar de perto
+   perto (nº 101), número .1 (10 cm)
+
+==============================================
+2.4 CRIAR UMA FERRAMENTA NOVA NO PAINEL:
+
+   1. Em mk, copie uma parecida (ex.: martelo)
+      e troque o nome.
+   2. Em TOOLS_PEG, ponha o nome no fim da
+      lista.
+   3. Em PEGS, ponha uma linha NO FIM: nome,
+      x, altura do gancho, altura da placa,
+      altura da mão. No meio não pode, porque
+      o Nível é achado pela posição 12 da
+      lista.
+   4. Em criar, chame f com: 'Nome', mk.nome e
+      a linha de pega
+      [[começo],[fim],grossura].
+
+   O nome precisa ser igual nos passos 2, 3 e
+   4.
+
+
+🟪🟪 PARTE 3: ÍNDICE DAS FUNÇÕES 🟪🟪
+
+==============================================
+🟦🟦 SEÇÃO 1: MATEMÁTICA 🟦🟦
+(contas de posição e giro no espaço 3D)
+
+🟥 [BASE] usada em tudo; melhor não mexer 🟥
+
+1. add
+const add=(a,b)=>
+   [Serve para]: juntar dois pontos.
+   [Como funciona]: soma x com x, y com y e z
+   com z.
+
+2. sub
+sub=(a,b)=>
+   [Serve para]: saber o caminho de um ponto
+   até outro.
+   [Como funciona]: faz a menos b em cada
+   lado: x, y e z.
+
+3. mul
+mul=(a,s)=>
+   [Serve para]: esticar ou encolher uma seta.
+   [Como funciona]: multiplica x, y e z pelo
+   mesmo número.
+
+4. dot
+dot=(a,b)=>
+   [Serve para]: saber se duas setas apontam
+   para o mesmo lado.
+   [Como funciona]: dá número alto se apontam
+   juntas, zero se formam um canto e negativo
+   se são opostas.
+
+5. cross
+cross=(a,b)=>
+   [Serve para]: achar a seta que fica em pé
+   sobre outras duas.
+   [Como funciona]: é como o poste em cima do
+   chão: o chão são as duas setas, o poste é a
+   resposta.
+
+6. len
+len=a=>
+   [Serve para]: medir o tamanho de uma seta,
+   em metros.
+   [Como funciona]: junta os três lados em uma
+   só medida.
+
+7. norm
+norm=a=>
+   [Serve para]: deixar uma seta com tamanho
+   1.
+   [Como funciona]: divide a seta pelo próprio
+   tamanho; ela continua apontando para o
+   mesmo lado.
+
+8. mix3
+mix3=(a,b,t)=>
+   [Serve para]: achar um ponto no caminho
+   entre dois.
+   [Como funciona]: t=0 é o começo, t=1 é o
+   fim e t=0.5 é o meio.
+
+9. clamp
+clamp=(x,a,b)=>
+   [Serve para]: não deixar um número passar
+   do limite.
+   [Como funciona]: se for menor que a, vira
+   a; se for maior que b, vira b.
+
+10. qAxis
+const qAxis=(ax,t)=>
+   [Serve para]: criar um giro.
+   [Como funciona]: recebe em volta de qual
+   eixo girar e quanto girar. PI é meia volta.
+
+11. qMul
+qMul=(a,b)=>
+   [Serve para]: juntar dois giros em um só.
+   [Como funciona]: faz um giro depois do
+   outro; a ordem importa.
+
+12. qNorm
+qNorm=q=>
+   [Serve para]: consertar um giro depois de
+   muitas contas.
+   [Como funciona]: deixa os 4 números do giro
+   no tamanho certo.
+
+13. qInv
+qInv=q=>
+   [Serve para]: desfazer um giro.
+   [Como funciona]: cria o giro ao contrário.
+
+14. qRot
+qRot=(q,v)=>
+   [Serve para]: girar um ponto.
+   [Como funciona]: aplica o giro q no ponto
+   v.
+
+15. qLerp
+qLerp=(a,b,t)=>
+   [Serve para]: ir aos poucos de um giro para
+   outro.
+   [Como funciona]: t vai de 0 (começo) a 1
+   (fim), pelo caminho mais curto.
+
+16. qFromTo
+qFromTo=(a,b)=>
+   [Serve para]: achar o giro que vira uma
+   seta para outro lado.
+   [Como funciona]: compara a seta a com a
+   seta b.
+
+17. trs
+const trs=(p,q=Q0,s=[1,1,1])=>
+   [Serve para]: dizer onde um objeto está,
+   para que lado virou e o tamanho.
+   [Como funciona]: guarda tudo junto em uma
+   tabela de 16 números (matriz).
+
+18. mm
+mm=(a,b)=>
+   [Serve para]: juntar duas tabelas de
+   posição em uma.
+   [Como funciona]: multiplica as duas
+   matrizes.
+
+19. mp
+mp=(m,p)=>
+   [Serve para]: levar um ponto do objeto para
+   o lugar dele na sala.
+   [Como funciona]: usa a matriz do objeto,
+   com a posição.
+
+20. md
+md=(m,p)=>
+   [Serve para]: levar uma seta do objeto para
+   a sala.
+   [Como funciona]: usa a matriz do objeto,
+   mas só o giro.
+
+21. viewOf
+viewOf=(p,q)=>
+   [Serve para]: montar o que a câmera vê.
+   [Como funciona]: em vez de mover a câmera,
+   move o mundo ao contrário.
+
+22. persp
+persp=(f,a,n,r)=>
+   [Serve para]: fazer o que está longe
+   parecer pequeno.
+   [Como funciona]: usa a abertura da câmera e
+   o formato da tela.
+
+
+==============================================
+🟦🟦 SEÇÃO 2: CONSTRUTOR DE GEOMETRIA 🟦🟦
+(as peças de montar (caixa, cilindro,
+tubo...))
+
+🟨 [CUIDADO] afeta outras partes 🟨
+
+23. lin
+const lin=h=>
+   [Serve para]: preparar uma cor para a conta
+   de luz.
+   [Como funciona]: separa o vermelho, o verde
+   e o azul e ajusta o brilho.
+
+24. mat (peça da classe B)
+mat(hex,rough=.5,metal=0,tex=0,em=0)
+   [Serve para]: escolher o material das
+   próximas peças.
+   [Como funciona]: guarda cor, aspereza,
+   metal, textura e brilho próprio.
+
+25. at (peça da classe B)
+at(p,q,f)
+   [Serve para]: desenhar um grupo de peças em
+   outro lugar ou ângulo.
+   [Como funciona]: muda a matriz, chama a
+   função f e depois volta ao que era.
+
+26. box (peça da classe B)
+box(x,y,z,w,h,d,b=.004)
+   [Serve para]: desenhar uma caixa com cantos
+   chanfrados.
+   [Como funciona]: recebe o centro (x,y,z), o
+   tamanho (w,h,d) e o chanfro b.
+
+27. cyl (peça da classe B)
+cyl(a,b,r0,r1=r0,sg=20,caps=3)
+   [Serve para]: desenhar um cilindro ou cone.
+   [Como funciona]: vai do ponto a até o b,
+   com raio r0 no começo e r1 no fim.
+
+28. lathe (peça da classe B)
+lathe(a,dir,pr,sg=20,boca=2)
+   [Serve para]: desenhar peças torneadas,
+   como cabos e garrafas.
+   [Como funciona]: empilha cilindros seguindo
+   uma lista de [distância, raio].
+
+29. tube (peça da classe B)
+tube(ps,r,sg=10)
+   [Serve para]: desenhar canos e cabos
+   curvos.
+   [Como funciona]: passa um círculo por uma
+   lista de pontos.
+
+30. ring (peça da classe B)
+ring(c,ri,ro,t,sg=24)
+   [Serve para]: desenhar um anel achatado.
+   [Como funciona]: recebe o raio de dentro, o
+   de fora e a espessura.
+
+31. ext (peça da classe B)
+ext(pts,t,z=0)
+   [Serve para]: dar espessura a um desenho
+   plano, como uma lâmina.
+   [Como funciona]: faz as bordas e fecha a
+   frente e o fundo com triângulos.
+
+32. ball (peça da classe B)
+ball(c,r,sg=12)
+   [Serve para]: desenhar uma bola.
+   [Como funciona]: monta faixas de cima até
+   embaixo.
+
+33. copo (peça da classe B)
+copo(c,r,h,sg=32)
+   [Serve para]: desenhar o lado de dentro de
+   um balde.
+   [Como funciona]: faz a parede virada para o
+   centro e o fundo virado para cima.
+
+34. label (peça da classe B)
+label(key,c,rt,up,w)
+   [Serve para]: colar uma placa com texto.
+   [Como funciona]: pega o texto pronto do
+   atlas (seção 3) e põe num retângulo.
+
+
+🟥 [BASE] usada em tudo; melhor não mexer 🟥
+
+35. constructor (peça da classe B)
+constructor()
+   [Serve para]: começar uma construção vazia.
+   [Como funciona]: cria as listas de pontos e
+   de triângulos.
+
+36. vx (peça da classe B)
+vx(p,n,u=0,w=0)
+   [Serve para]: guardar um ponto do modelo.
+   [Como funciona]: anota posição, cor e
+   material daquele ponto.
+
+37. tri (peça da classe B)
+tri(a,b,c)
+   [Serve para]: guardar um triângulo.
+   [Como funciona]: todo modelo 3D é feito de
+   triângulos; aqui ele anota os três cantos.
+
+38. poly (peça da classe B)
+poly(ps,n,uv)
+   [Serve para]: desenhar uma face plana.
+   [Como funciona]: confere o lado da frente e
+   divide a face em triângulos.
+
+39. P (dentro de box)
+const P=(s,full)=>
+   [Serve para]: achar cada canto da caixa.
+   [Como funciona]: parte do centro e desconta
+   o chanfro.
+
+40. rr (dentro de tube)
+const rr=i=>
+   [Serve para]: saber o raio em cada ponto do
+   tubo.
+   [Como funciona]: aceita um raio único ou
+   uma lista de raios.
+
+41. p (dentro de ring)
+p=(r,g,z)=>
+   [Serve para]: achar um ponto do anel.
+   [Como funciona]: usa raio, ângulo e
+   profundidade.
+
+42. cr (dentro de ext)
+const cr=(a,b,c)=>
+   [Serve para]: saber para que lado uma ponta
+   dobra.
+   [Como funciona]: faz uma conta com três
+   pontos seguidos.
+
+43. f (dentro de ball)
+const f=k=>
+   [Serve para]: achar a altura e o raio de
+   cada faixa da bola.
+   [Como funciona]: usa seno e cosseno.
+
+
+==============================================
+🟦🟦 SEÇÃO 3: TEXTOS (atlas) 🟦🟦
+(uma imagem única com todas as placas)
+
+🟩 [MUDE] segura para alterar 🟩
+
+44. drawAtlas
+function drawAtlas()
+   [Serve para]: escrever todas as placas:
+   nomes, DEPÓSITO 07, avisos e guias.
+   [Como funciona]: chama cell para cada
+   placa. Troque aqui os textos entre aspas.
+
+45. placasGalpao
+function placasGalpao()
+   [Serve para]: escrever as placas da porta,
+   do galpão e do baú.
+   [Como funciona]: chama cell para cada
+   placa. Troque aqui os textos entre aspas.
+
+
+🟨 [CUIDADO] afeta outras partes 🟨
+
+46. tx
+tx=(s,x,y,font,col,al='center',mw=9999)=>
+   [Serve para]: escrever um texto na imagem.
+   [Como funciona]: recebe texto, posição,
+   fonte, cor, alinhamento e largura máxima.
+
+47. cell
+const cell=(k,w,h,f)=>
+   [Serve para]: reservar um espaço na imagem
+   para uma placa.
+   [Como funciona]: acha o próximo lugar
+   livre, guarda a posição em ATL e desenha.
+
+
+==============================================
+🟦🟦 SEÇÃO 4: FERRAMENTAS 🟦🟦
+(o desenho de cada ferramenta (objeto mk))
+
+🟩 [MUDE] segura para alterar 🟩
+
+48. martelo (fica em mk)
+martelo(b)
+   [Serve para]: desenhar o martelo.
+   [Como funciona]: cabo torneado, punho
+   vermelho, cabeça e duas unhas.
+
+49. borracha (fica em mk)
+borracha(b)
+   [Serve para]: desenhar a marreta de
+   borracha.
+   [Como funciona]: cabo de madeira e um
+   cilindro preto.
+
+50. fenda (fica em mk)
+fenda:(cor,L,ph)=>
+   [Serve para]: desenhar as chaves de fenda e
+   a Phillips.
+   [Como funciona]: recebe cor, comprimento e
+   ph (1 = ponta Phillips).
+
+51. combinada (fica em mk)
+combinada:(L,s)=>
+   [Serve para]: desenhar as chaves 10, 13, 17
+   e 19.
+   [Como funciona]: recebe o comprimento L e a
+   medida s da boca.
+
+52. inglesa (fica em mk)
+inglesa(b)
+   [Serve para]: desenhar a chave inglesa.
+   [Como funciona]: recorta o perfil e soma a
+   mandíbula e o cabo azul.
+
+53. alicate (fica em mk)
+alicate:(cor,corte)=>
+   [Serve para]: desenhar os dois alicates.
+   [Como funciona]: recebe a cor; com corte=1
+   faz o bico de corte.
+
+54. nivel (fica em mk)
+nivel(b)
+   [Serve para]: desenhar o nível.
+   [Como funciona]: barra amarela com três
+   bolhas verdes que brilham.
+
+55. serrote (fica em mk)
+serrote(b)
+   [Serve para]: desenhar o serrote.
+   [Como funciona]: cria os dentes em
+   repetição e soma o cabo de madeira.
+
+56. trena (fica em mk)
+trena(b)
+   [Serve para]: desenhar a trena.
+   [Como funciona]: caixas amarela e preta e a
+   ponta da fita.
+
+57. lanterna (fica em mk)
+lanterna(b)
+   [Serve para]: desenhar a lanterna.
+   [Como funciona]: corpo torneado, botão e
+   lente.
+
+58. furadeira (fica em mk)
+furadeira(b)
+   [Serve para]: desenhar o corpo da
+   furadeira.
+   [Como funciona]: caixas para motor, cabo,
+   bateria e gatilho.
+
+59. mandril (fica em mk)
+mandril(b)
+   [Serve para]: desenhar a parte da furadeira
+   que gira.
+   [Como funciona]: ponta torneada, broca e
+   duas espirais.
+
+60. celular (fica em mk)
+celular(b)
+   [Serve para]: desenhar o celular que fica
+   na mesa.
+   [Como funciona]: corpo, tela apagada, botão
+   do lado e duas câmeras atrás.
+
+61. bateria (fica em mk)
+bateria(b)
+   [Serve para]: desenhar o sinal de sem
+   bateria na tela.
+   [Como funciona]: contorno branco de uma
+   pilha com um risco vermelho. Só aparece com
+   o celular ligado.
+
+62. marreta (fica em mk)
+marreta(b)
+   [Serve para]: desenhar a marreta grande.
+   [Como funciona]: cabo longo e cabeça de 8
+   lados com faixa amarela.
+
+63. machado (fica em mk)
+machado(b)
+   [Serve para]: desenhar o machado.
+   [Como funciona]: cabo curvo, cabeça
+   vermelha e fio de aço.
+
+64. pecabra (fica em mk)
+pecabra(b)
+   [Serve para]: desenhar o pé de cabra.
+   [Como funciona]: um tubo azul curvo com as
+   pontas de aço.
+
+65. picareta (fica em mk)
+picareta(b)
+   [Serve para]: desenhar a picareta.
+   [Como funciona]: cabo, uma ponta fina e uma
+   lâmina larga.
+
+66. vergalhao (fica em mk)
+vergalhao(b)
+   [Serve para]: desenhar o corta-vergalhão.
+   [Como funciona]: dois braços espelhados e
+   as lâminas.
+
+67. grifo (fica em mk)
+grifo(b)
+   [Serve para]: desenhar a chave grifo.
+   [Como funciona]: cabo vermelho, mandíbulas
+   e rosca.
+
+68. pa (fica em mk)
+pa(b)
+   [Serve para]: desenhar a pá.
+   [Como funciona]: cabo com alça e a lâmina
+   recortada.
+
+
+🟨 [CUIDADO] afeta outras partes 🟨
+
+69. lado
+const lado=(b,f)=>
+   [Serve para]: desenhar de perfil, no plano,
+   e virar para a posição certa.
+   [Como funciona]: gira 90 graus tudo o que a
+   função f desenhar.
+
+70. arc
+const arc=(cx,cy,r,a,b,n=10)=>
+   [Serve para]: criar os pontos de um arco.
+   [Como funciona]: recebe centro, raio,
+   ângulo inicial e ângulo final.
+
+
+==============================================
+🟦🟦 SEÇÃO 5: GL 🟦🟦
+(a conversa com a placa de vídeo)
+
+🟥 [BASE] usada em tudo; melhor não mexer 🟥
+
+71. prog
+const prog=(v,f)=>
+   [Serve para]: preparar um programa da placa
+   de vídeo (shader).
+   [Como funciona]: monta as duas partes do
+   programa e avisa se houver erro.
+
+72. mesh
+const mesh=f=>
+   [Serve para]: enviar um modelo pronto para
+   a placa de vídeo.
+   [Como funciona]: executa o desenho f e
+   grava pontos e triângulos.
+
+73. noiseTex
+const noiseTex=()=>
+   [Serve para]: criar manchas e riscos para
+   nada parecer liso demais.
+   [Como funciona]: sorteia números e mistura
+   em vários tamanhos.
+
+74. aniso
+const aniso=()=>
+   [Serve para]: deixar o chão e as paredes
+   nítidos de longe.
+   [Como funciona]: liga uma melhoria da placa
+   de vídeo, se o aparelho tiver.
+
+75. rnd (dentro de noiseTex)
+const rnd=()=>
+   [Serve para]: sortear números sempre
+   iguais.
+   [Como funciona]: usa uma semente fixa,
+   então a sala não muda a cada abertura.
+
+76. lat (dentro de noiseTex)
+const lat=n=>
+   [Serve para]: criar uma grade de números
+   sorteados.
+   [Como funciona]: faz uma lista de n por n.
+
+77. smp (dentro de noiseTex)
+const smp=(n,g,x,y)=>
+   [Serve para]: ler os números sorteados sem
+   dar saltos.
+   [Como funciona]: mistura os quatro vizinhos
+   mais próximos.
+
+78. G (dentro de smp)
+const G=(a,b)=>
+   [Serve para]: pegar um número da grade
+   sorteada.
+   [Como funciona]: quando chega na borda,
+   volta ao começo, e a mancha não mostra
+   emenda.
+
+
+==============================================
+🟦🟦 SEÇÃO 6: SALA 🟦🟦
+(paredes, móveis e o que bloqueia a queda das
+ferramentas)
+
+🟩 [MUDE] segura para alterar 🟩
+
+79. moveis
+function moveis(b)
+   [Serve para]: montar tudo o que fica
+   parado: bancada, painel, prateleira,
+   tambor, mesa do celular e batente da porta.
+   [Como funciona]: cada bloco tem um
+   comentário com o nome do móvel.
+
+80. folhaPorta
+function folhaPorta(b)
+   [Serve para]: desenhar a parte da porta que
+   abre.
+   [Como funciona]: chapa de metal, três
+   reforços e a maçaneta.
+
+
+🟨 [CUIDADO] afeta outras partes 🟨
+
+81. casca
+function casca(b)
+   [Serve para]: montar chão, paredes, teto,
+   faixa amarela e o título.
+   [Como funciona]: desenha retângulos
+   grandes. Os cantos da sala ficam na tabela
+   LUGARES.
+
+82. col
+const col=(x,y,z,w,h,d)=>
+   [Serve para]: marcar uma área sólida, para
+   a ferramenta não atravessar.
+   [Como funciona]: guarda uma caixa invisível
+   na lista caixas.
+
+83. cx (dentro de moveis)
+const cx=(...a)=>
+   [Serve para]: desenhar uma caixa que já é
+   sólida.
+   [Como funciona]: chama box e col com as
+   mesmas medidas.
+
+84. caixote (dentro de moveis)
+caixote=(x,y,z,w,h,d,k,rt,n,cor=0x4f5a33)=>
+   [Serve para]: desenhar os caixotes com
+   etiqueta LOTE.
+   [Como funciona]: faz a caixa, as cintas, o
+   texto e as travas.
+
+85. cr (dentro de moveis)
+const cr=(z,y,h,d,k,c)=>
+   [Serve para]: pôr um caixote na estante da
+   direita.
+   [Como funciona]: chama caixote e col.
+
+86. q (dentro de casca)
+const q=(ps,n)=>
+   [Serve para]: desenhar um retângulo da
+   casca.
+   [Como funciona]: é um atalho para poly.
+
+87. fx (dentro de casca)
+const fx=(x,z,w,d)=>
+   [Serve para]: desenhar a faixa amarela e
+   preta do chão.
+   [Como funciona]: recebe posição, largura e
+   profundidade.
+
+
+==============================================
+🟦🟦 SEÇÃO 7: OBJETOS QUE SE MEXEM 🟦🟦
+(ferramentas e gavetas que dá para pegar)
+
+🟨 [CUIDADO] afeta outras partes 🟨
+
+88. criar
+function criar()
+   [Serve para]: criar a sala, as ferramentas,
+   as gavetas e as mãos.
+   [Como funciona]: chama novo para cada
+   objeto. É aqui que uma ferramenta nova
+   entra.
+
+89. novo
+const novo=(nome,f,p,q,cap,o={})=>
+   [Serve para]: registrar um objeto que dá
+   para pegar.
+   [Como funciona]: guarda modelo, lugar de
+   descanso, linha de pega e estado, e põe na
+   lista obs.
+
+90. f (dentro de criar)
+f=(n,b,cap,o)=>
+   [Serve para]: pôr uma ferramenta no painel
+   perfurado.
+   [Como funciona]: lê a posição na tabela
+   PEGS e chama novo.
+
+91. rz
+const rz=i=>
+   [Serve para]: calcular o lugar de cada
+   ferramenta longa na parede esquerda.
+   [Como funciona]: separa uma da outra por 40
+   cm.
+
+
+==============================================
+🟦🟦 SEÇÃO 8: SOM 🟦🟦
+(sons criados na hora, sem arquivo de áudio)
+
+🟩 [MUDE] segura para alterar 🟩
+
+92. clank
+const clank=(v,met=1)=>
+   [Serve para]: tocar a batida de metal ou a
+   pancada surda.
+   [Como funciona]: recebe a força v; met=0
+   faz o som surdo.
+
+
+🟨 [CUIDADO] afeta outras partes 🟨
+
+93. audio
+const audio=()=>
+   [Serve para]: ligar o som.
+   [Como funciona]: cria o motor da furadeira
+   e o zumbido das lâmpadas. Só funciona
+   depois de um toque ou clique.
+
+
+==============================================
+🟦🟦 SEÇÃO 9: INTERAÇÃO 🟦🟦
+(pegar, soltar, mirar e a física)
+
+🟩 [MUDE] segura para alterar 🟩
+
+94. luz
+const luz=()=>
+   [Serve para]: trocar o modo das luzes.
+   [Como funciona]: passa para o próximo dos 3
+   modos da tabela MODOS e toca um clique.
+
+95. usar
+const usar=(o)=>
+   [Serve para]: ligar e desligar a lanterna e
+   o celular.
+   [Como funciona]: troca de ligado para
+   desligado e toca um som. A furadeira
+   funciona em usos.
+
+96. arrumar
+const arrumar=()=>
+   [Serve para]: devolver tudo ao lugar.
+   [Como funciona]: fecha as gavetas e chama
+   casa para cada ferramenta fora do lugar.
+
+
+🟨 [CUIDADO] afeta outras partes 🟨
+
+97. pegar
+const pegar=(o,h)=>
+   [Serve para]: colocar uma ferramenta na
+   mão.
+   [Como funciona]: marca como "held", guarda
+   quem segura e toca um som.
+
+98. soltar
+const soltar=h=>
+   [Serve para]: largar o que está na mão.
+   [Como funciona]: perto do lugar e devagar,
+   guarda; senão, cai com a velocidade da mão.
+
+99. casa
+const casa=o=>
+   [Serve para]: mandar uma ferramenta voltar
+   ao lugar.
+   [Como funciona]: marca como "volta" e tira
+   da mão; fisica faz o movimento.
+
+100. mira
+const mira=(p,d,far=4)=>
+   [Serve para]: descobrir para qual objeto
+   você aponta de longe.
+   [Como funciona]: mede a distância de cada
+   objeto até a linha da mira e fica com o
+   mais próximo.
+
+101. perto
+const perto=p=>
+   [Serve para]: descobrir qual objeto está ao
+   alcance da mão.
+   [Como funciona]: procura o mais próximo até
+   10 cm.
+
+102. usos
+function usos(dt)
+   [Serve para]: fazer a furadeira girar e a
+   lanterna acender na mão.
+   [Como funciona]: lê o gatilho, acelera o
+   mandril aos poucos e ajusta o som do motor.
+
+103. fisica
+function fisica(dt)
+   [Serve para]: mover tudo: na mão, voltando,
+   caindo ou em gaveta.
+   [Como funciona]: olha o estado (st) do
+   objeto; se está solto, aplica gravidade,
+   batida e atrito.
+
+104. cairNoBalde
+const cairNoBalde=(o,c,c0,dt)=>
+   [Serve para]: deixar o tambor azul
+   funcionar como balde.
+   [Como funciona]: ferramenta curta cai
+   dentro; comprida fica apoiada na borda. As
+   medidas ficam na tabela BALDE.
+
+
+🟥 [BASE] usada em tudo; melhor não mexer 🟥
+
+105. wpt
+const wpt=(o,l)=>
+   [Serve para]: achar na sala um ponto da
+   ferramenta.
+   [Como funciona]: soma a posição e o giro
+   dela.
+
+106. capD
+const capD=(o,p)=>
+   [Serve para]: medir a distância da mão até
+   a ferramenta.
+   [Como funciona]: usa a linha de pega, do
+   cabo até a cabeça.
+
+107. ex (dentro de fisica)
+const ex=i=>
+   [Serve para]: saber quanto espaço a
+   ferramenta ocupa em um eixo.
+   [Como funciona]: usa o comprimento e a
+   inclinação dela.
+
+
+==============================================
+🟦🟦 SEÇÃO 10: DESENHO 🟦🟦
+(põe a imagem na tela a cada quadro)
+
+🟨 [CUIDADO] afeta outras partes 🟨
+
+108. prepara
+function prepara(dt,t)
+   [Serve para]: preparar luzes, sombra e
+   texturas do quadro.
+   [Como funciona]: passa suavemente de um
+   modo de luz para outro e envia tudo à placa
+   de vídeo.
+
+
+🟥 [BASE] usada em tudo; melhor não mexer 🟥
+
+109. corp
+const corp=o=>
+   [Serve para]: montar a matriz de uma
+   ferramenta.
+   [Como funciona]: usa a posição e o giro
+   dela.
+
+110. passaSombra
+function passaSombra()
+   [Serve para]: calcular as sombras.
+   [Como funciona]: desenha a sala vista da
+   luz; só refaz se algo mexeu. No celular,
+   faz em quadros alternados.
+
+111. d (dentro de passaSombra)
+const d=(m,M)=>
+   [Serve para]: desenhar um modelo no mapa de
+   sombras.
+   [Como funciona]: envia a matriz e os
+   triângulos.
+
+112. cena
+function cena(VP,eye)
+   [Serve para]: desenhar a sala inteira para
+   um olho.
+   [Como funciona]: desenha ferramentas,
+   botão, mãos, móveis e paredes.
+
+113. d (dentro de cena)
+const d=(m,M,hi=0)=>
+   [Serve para]: desenhar um modelo na imagem
+   final.
+   [Como funciona]: envia a matriz; hi acende
+   o destaque amarelo.
+
+
+==============================================
+🟦🟦 SEÇÃO 11: VR 🟦🟦
+(óculos, mãos, controles e locomoção)
+
+🟩 [MUDE] segura para alterar 🟩
+
+114. som
+const som=(f,g)=>
+   [Serve para]: tocar o bipe de teleporte,
+   giro e passo.
+   [Como funciona]: recebe o tom f e o volume
+   g.
+
+115. passo
+const passo=(d,cab)=>
+   [Serve para]: dar um passo para frente ou
+   para trás.
+   [Como funciona]: calcula o destino dentro
+   da sala; mover faz o deslize.
+
+
+🟨 [CUIDADO] afeta outras partes 🟨
+
+116. teleportar
+const teleportar=(a)=>
+   [Serve para]: começar um teleporte.
+   [Como funciona]: guarda o destino e toca o
+   som; mover faz a viagem.
+
+117. girarRig
+const girarRig=(da,cab)=>
+   [Serve para]: girar você no lugar.
+   [Como funciona]: gira a sala em volta da
+   sua cabeça, sem tirar você do ponto.
+
+118. mover
+function mover(dt,cab)
+   [Serve para]: executar o passo e o
+   teleporte a cada quadro.
+   [Como funciona]: desliza no passo; no
+   teleporte, escurece, muda de lugar e
+   clareia.
+
+119. arco
+function arco(p0,d,cab)
+   [Serve para]: desenhar a curva do teleporte
+   e achar o destino.
+   [Como funciona]: simula um arremesso da mão
+   até o chão e põe o alvo lá.
+
+120. dentro
+const dentro=(x,z)=>
+   [Serve para]: não deixar o teleporte sair
+   da sala.
+   [Como funciona]: prende o destino nos
+   limites da tabela LUGARES e desvia do baú.
+
+121. gestos
+function gestos(fr,s,h,dt,cab,W,WQ)
+   [Serve para]: ler os gestos da mão: punho,
+   toque e deslize do polegar.
+   [Como funciona]: mede a distância entre as
+   juntas. A sensibilidade fica na tabela G.
+
+122. maosVR
+function maosVR(fr,dt,cab)
+   [Serve para]: ler mãos e controles a cada
+   quadro.
+   [Como funciona]: atualiza posição, mira,
+   botões, alavancas e o desenho das mãos.
+
+123. acao
+const acao=h=>
+   [Serve para]: decidir o que o aperto faz.
+   [Como funciona]: se aponta para o botão, a
+   porta ou o baú, usa; se aponta para um
+   objeto, pega.
+
+124. entrar
+async function entrar()
+   [Serve para]: abrir o modo VR.
+   [Como funciona]: pede a sessão ao navegador
+   e liga os eventos de apertar e soltar; se
+   falhar, avisa no menu.
+
+
+🟥 [BASE] usada em tudo; melhor não mexer 🟥
+
+125. quadroVR
+function quadroVR(t,fr)
+   [Serve para]: fazer cada quadro do VR.
+   [Como funciona]: lê a cabeça, atualiza tudo
+   e desenha uma imagem por olho.
+
+126. ligaTela
+const ligaTela=()=>
+   [Serve para]: ligar o desenho fora do VR,
+   sem duplicar.
+   [Como funciona]: cancela o anterior antes
+   de começar outro.
+
+127. entrada
+const entrada=s=>
+   [Serve para]: guardar os dados de cada mão
+   ou controle.
+   [Como funciona]: cria a ficha na primeira
+   vez e reaproveita depois.
+
+128. pulso (dentro de entrada)
+pulso:(f,ms)=>
+   [Serve para]: fazer o controle vibrar.
+   [Como funciona]: recebe a força e a duração
+   em milissegundos.
+
+129. semSalto
+const semSalto=()=>
+   [Serve para]: evitar que a ferramenta voe
+   depois de um teleporte ou giro.
+   [Como funciona]: limpa o histórico de
+   movimento e solta gavetas.
+
+130. J (dentro de gestos)
+const J=n=>
+   [Serve para]: ler uma junta da mão.
+   [Como funciona]: devolve posição, giro e
+   grossura do dedo.
+
+131. sd (dentro de gestos)
+const sd=(p,a,b)=>
+   [Serve para]: medir a distância do polegar
+   até o indicador.
+   [Como funciona]: acha o ponto mais próximo
+   do dedo.
+
+132. W (dentro de maosVR)
+W=p=>
+   [Serve para]: passar uma posição dos óculos
+   para a sala.
+   [Como funciona]: soma o lugar e o giro do
+   jogador.
+
+133. WQ (dentro de maosVR)
+WQ=q=>
+   [Serve para]: passar um giro dos óculos
+   para a sala.
+   [Como funciona]: junta com o giro do
+   jogador.
+
+134. b (dentro de maosVR)
+b=i=>
+   [Serve para]: ler quanto um botão está
+   apertado.
+   [Como funciona]: devolve de 0 a 1.
+
+135. e (dentro de maosVR)
+const e=(i,f)=>
+   [Serve para]: fazer um botão agir uma vez
+   por aperto.
+   [Como funciona]: compara com o quadro
+   anterior.
+
+136. rigM
+const rigM=()=>
+   [Serve para]: montar a matriz do jogador.
+   [Como funciona]: usa a posição e o giro
+   dele. Hoje nada no código chama esta
+   função.
+
+
+==============================================
+🟦🟦 SEÇÃO 12: PRÉVIA NA TELA 🟦🟦
+(câmera do celular e do PC)
+
+🟨 [CUIDADO] afeta outras partes 🟨
+
+137. desenhaTela
+function desenhaTela(dt,t)
+   [Serve para]: fazer cada quadro no celular
+   e no PC.
+   [Como funciona]: move a câmera, segura a
+   ferramenta na frente dela e desenha.
+
+
+🟥 [BASE] usada em tudo; melhor não mexer 🟥
+
+138. tela
+function tela(t)
+   [Serve para]: repetir o desenho sem parar.
+   [Como funciona]: pede o próximo quadro ao
+   navegador e chama desenhaTela; para durante
+   o VR.
+
+139. camQ
+const camQ=()=>
+   [Serve para]: saber para onde a câmera
+   olha.
+   [Como funciona]: junta o giro lateral e a
+   inclinação.
+
+140. raio
+const raio=(x,y)=>
+   [Serve para]: transformar um toque ou
+   clique em direção na sala.
+   [Como funciona]: usa a posição na tela e a
+   abertura da câmera.
+
+
+==============================================
+🟦🟦 SEÇÃO 13: PLATAFORMAS 🟦🟦
+(menu, celular e PC)
+
+🟩 [MUDE] segura para alterar 🟩
+
+141. arremessar
+function arremessar()
+   [Serve para]: jogar a ferramenta para
+   frente.
+   [Como funciona]: dá velocidade na direção
+   do olhar e chama soltar.
+
+142. guardar
+const guardar=()=>
+   [Serve para]: guardar a ferramenta que está
+   na mão.
+   [Como funciona]: chama casa e solta o
+   gatilho.
+
+143. dica
+const dica=s=>
+   [Serve para]: mostrar o aviso no alto da
+   tela.
+   [Como funciona]: escreve o texto e some
+   depois de 6 segundos.
+
+144. prev.pulso
+prev.pulso=(f,ms)=>
+   [Serve para]: fazer o celular vibrar.
+   [Como funciona]: recebe a duração em
+   milissegundos; só age no modo celular.
+
+
+🟨 [CUIDADO] afeta outras partes 🟨
+
+145. escolher
+function escolher(p)
+   [Serve para]: entrar no modo celular ou PC.
+   [Como funciona]: recebe 'cel' ou 'pc',
+   esconde o menu e mostra os controles
+   certos.
+
+146. abrirMenu
+function abrirMenu()
+   [Serve para]: voltar ao menu inicial.
+   [Como funciona]: para o movimento, esconde
+   os controles e mostra o menu.
+
+147. tocar
+function tocar(x,y)
+   [Serve para]: decidir o que um toque curto
+   faz.
+   [Como funciona]: usa o botão, a porta ou o
+   baú, abre a gaveta, pega a ferramenta ou
+   anda até o ponto do chão.
+
+148. naMao
+const naMao=o=>
+   [Serve para]: mostrar o nome e os botões da
+   ferramenta na mão.
+   [Como funciona]: só mexe na tela quando a
+   ferramenta muda.
+
+149. ritmo
+function ritmo(t)
+   [Serve para]: ajustar a resolução em
+   aparelho lento.
+   [Como funciona]: abaixo de 40 quadros por
+   segundo testa uma imagem menor e só mantém
+   se ajudar.
+
+150. joySolta
+const joySolta=()=>
+   [Serve para]: soltar o joystick.
+   [Como funciona]: zera o movimento e volta o
+   desenho ao canto.
+
+151. zera
+const zera=()=>
+   [Serve para]: parar todos os comandos.
+   [Como funciona]: limpa toques, teclas,
+   joystick e gatilho.
+
+152. fimToque
+const fimToque=(e,ok)=>
+   [Serve para]: tratar o dedo que saiu da
+   tela.
+   [Como funciona]: se foi rápido e sem
+   arrastar, chama tocar.
+
+153. $('cFull').onclick
+$('cFull').onclick=()=>
+   [Serve para]: botão Tela cheia.
+   [Como funciona]: entra ou sai da tela
+   cheia.
+
+154. $('oCel').onclick
+$('oCel').onclick=()=>
+   [Serve para]: opção Celular do menu.
+   [Como funciona]: chama escolher('cel').
+
+155. $('oPc').onclick
+$('oPc').onclick=()=>
+   [Serve para]: opção PC do menu.
+   [Como funciona]: chama escolher('pc').
+
+156. $('cTudo').onclick
+$('cTudo').onclick=()=>
+   [Serve para]: botão Arrumar.
+   [Como funciona]: liga o som e chama
+   arrumar.
+
+157. $('cAjuda').onclick
+$('cAjuda').onclick=()=>
+   [Serve para]: botão Ajuda.
+   [Como funciona]: para os comandos e mostra
+   a ajuda.
+
+158. $('aVolta').onclick
+$('aVolta').onclick=()=>
+   [Serve para]: botão Voltar à sala.
+   [Como funciona]: esconde a ajuda.
+
+
+🟥 [BASE] usada em tudo; melhor não mexer 🟥
+
+159. $
+const $=i=>
+   [Serve para]: achar um elemento da página
+   pelo id.
+   [Como funciona]: é um atalho para
+   document.getElementById.
+
+160. telaAtual
+telaAtual=()=>
+   [Serve para]: saber se está em tela cheia.
+   [Como funciona]: pergunta ao navegador, com
+   o nome antigo de reserva.
+
+
+==============================================
+🟦🟦 SEÇÃO 14: INÍCIO 🟦🟦
+(liga tudo quando a página abre)
+
+🟨 [CUIDADO] afeta outras partes 🟨
+
+161. checar
+async function checar()
+   [Serve para]: descobrir o aparelho e
+   liberar o VR.
+   [Como funciona]: pergunta ao navegador se
+   há óculos e destaca no menu a opção
+   indicada.
+
+
+🟥 [BASE] usada em tudo; melhor não mexer 🟥
+
+162. pausar (fica em window.sala)
+pausar:v=>
+   [Serve para]: pausar e continuar o desenho,
+   para testes.
+   [Como funciona]: use sala.pausar(true) no
+   console do navegador.
+
+163. lugar (fica em window.sala)
+get lugar()
+   [Serve para]: consultar onde você está,
+   para testes.
+   [Como funciona]: sala.lugar mostra
+   'arsenal' ou 'galpao'.
+
+164. fade (fica em window.sala)
+get fade()
+   [Serve para]: consultar o escurecer da
+   tela, para testes.
+   [Como funciona]: sala.fade vai de 0, tela
+   preta, a 1, normal.
+
+165. bau (fica em window.sala)
+get bau()
+   [Serve para]: consultar a tampa do baú,
+   para testes.
+   [Como funciona]: sala.bau mostra o ângulo;
+   0 é fechado.
+
+166. plat (fica em window.sala)
+get plat()
+   [Serve para]: consultar o modo atual, para
+   testes.
+   [Como funciona]: sala.plat mostra 'cel',
+   'pc' ou null no menu.
+
+167. esc (fica em window.sala)
+get esc()
+   [Serve para]: consultar a resolução atual,
+   para testes.
+   [Como funciona]: sala.esc mostra de 0.5 a
+   1.
+
+168. modo (fica em window.sala)
+get modo()
+   [Serve para]: consultar o modo das luzes,
+   para testes.
+   [Como funciona]: sala.modo mostra 0, 1 ou
+   2.
+
+169. ay (fica em window.sala)
+get ay()
+   [Serve para]: consultar o espaço usado na
+   imagem de textos, para testes.
+   [Como funciona]: sala.ay não pode passar de
+   2048.
+
+
+==============================================
+🟦🟦 SEÇÃO 15: GALPÃO, PORTA E BAÚ 🟦🟦
+(o segundo lugar do jogo e como chegar nele)
+
+🟩 [MUDE] segura para alterar 🟩
+
+170. lugarBau
+const lugarBau=()=>
+   [Serve para]: dizer onde o baú fica e para
+   que lado ele olha.
+   [Como funciona]: usa a tabela BAU. O giro
+   PI vira o baú de costas para a parede.
+
+171. moveisGalpao
+function moveisGalpao(b)
+   [Serve para]: montar colunas, vigas,
+   luminárias e o batente da porta de volta.
+   [Como funciona]: cada bloco tem um
+   comentário com o nome da peça.
+
+172. corpoBau
+function corpoBau(b)
+   [Serve para]: desenhar o baú, sem a tampa.
+   [Como funciona]: tábuas, cintas de ferro,
+   fechadura, alças e a placa de dentro.
+
+173. tampaBau
+function tampaBau(b)
+   [Serve para]: desenhar a tampa do baú.
+   [Como funciona]: meio círculo de madeira
+   com ferro. O ponto zero é a dobradiça, para
+   ela girar certo.
+
+174. meia (dentro de tampaBau)
+meia=(R,a,c)=>
+   [Serve para]: fazer meio círculo para a
+   tampa.
+   [Como funciona]: usa arc com o raio pedido.
+
+175. aro (dentro de tampaBau)
+const aro=(R,r)=>
+   [Serve para]: fazer a casca curva da tampa.
+   [Como funciona]: junta um meio círculo de
+   fora com um de dentro.
+
+176. abrirBau
+function abrirBau()
+   [Serve para]: abrir e fechar o baú.
+   [Como funciona]: troca bauAberto e mostra o
+   aviso. É aqui que vão entrar os itens
+   criados.
+
+
+🟨 [CUIDADO] afeta outras partes 🟨
+
+177. cascaGalpao
+function cascaGalpao(b)
+   [Serve para]: montar chão, paredes e teto
+   do galpão.
+   [Como funciona]: desenha retângulos
+   grandes. Os cantos ficam na tabela LUGARES.
+
+178. face (dentro de cascaGalpao)
+const face=(ps,n)=>
+   [Serve para]: desenhar um retângulo do
+   galpão.
+   [Como funciona]: é um atalho para poly.
+
+179. faixaBau (dentro de cascaGalpao)
+const faixaBau=(x,z,w,d)=>
+   [Serve para]: desenhar a faixa amarela e
+   preta em volta do baú.
+   [Como funciona]: recebe posição, largura e
+   profundidade.
+
+180. solido (dentro de moveisGalpao)
+const solido=(x,z,w,d)=>
+   [Serve para]: marcar uma coluna como
+   sólida.
+   [Como funciona]: guarda uma caixa invisível
+   na lista caixasG.
+
+181. criarGalpao
+function criarGalpao()
+   [Serve para]: criar as malhas da porta, do
+   baú e do galpão.
+   [Como funciona]: é chamada uma vez, por
+   criar.
+
+182. passarPorta
+function passarPorta()
+   [Serve para]: começar a passagem pela
+   porta.
+   [Como funciona]: toca o som e liga troca;
+   atravessar faz o resto.
+
+183. atravessar
+function atravessar(dt,cab)
+   [Serve para]: abrir a porta, escurecer,
+   trocar de lugar e clarear.
+   [Como funciona]: conta o tempo a cada
+   quadro. Também move a tampa do baú aos
+   poucos.
+
+184. mudarLugar
+function mudarLugar(n,cab)
+   [Serve para]: levar você e o que está na
+   sua mão para o outro lugar.
+   [Como funciona]: troca lugar e põe a câmera
+   ou os óculos na chegada.
+
+185. usarFixo
+const usarFixo=n=>
+   [Serve para]: usar o que não dá para pegar:
+   botão, porta ou baú.
+   [Como funciona]: chama luz, passarPorta ou
+   abrirBau pelo nome.
+
+186. FIXOS
+const FIXOS=()=>
+   [Serve para]: listar a porta e o baú do
+   lugar atual.
+   [Como funciona]: devolve o nome e os cantos
+   de cada um.
+
+187. miraFixo
+function miraFixo(p,d,far)
+   [Serve para]: saber se você aponta para a
+   porta ou o baú.
+   [Como funciona]: vê se a linha da mira
+   entra na caixa de cada um e guarda a
+   distância.
+
+188. pertoFixo
+const pertoFixo=p=>
+   [Serve para]: saber se a mão encosta na
+   porta ou no baú.
+   [Como funciona]: compara a mão com os
+   cantos, com 8 cm de folga.
+
+189. tocarMacaneta
+function tocarMacaneta(h,p)
+   [Serve para]: abrir a porta encostando na
+   maçaneta, no VR.
+   [Como funciona]: mede a distância da mão;
+   vale uma vez por toque.
+
+190. desviar
+const desviar=(x,z)=>
+   [Serve para]: não deixar você andar por
+   dentro do baú ou de outra coisa grande.
+   [Como funciona]: se o ponto cai em uma área
+   cheia, empurra para o lado livre mais
+   perto. Os mods também são consultados.
+
+191. pisar
+const pisar=(x,z)=>
+   [Serve para]: achar o lugar mais perto onde
+   dá para pisar.
+   [Como funciona]: usa os limites de LUGARES
+   e desvia do baú.
+
+192. noChao
+const noChao=g=>
+   [Serve para]: saber se o toque caiu no chão
+   livre.
+   [Como funciona]: compara com os limites de
+   LUGARES.
+
+
+🟥 [BASE] usada em tudo; melhor não mexer 🟥
+
+193. malhasDoLugar
+const malhasDoLugar=()=>
+   [Serve para]: escolher o que desenhar:
+   Arsenal ou galpão.
+   [Como funciona]: devolve os móveis e as
+   paredes do lugar atual.
+
+194. pecasDoLugar
+const pecasDoLugar=()=>
+   [Serve para]: listar a porta, o baú e a
+   tampa na posição certa.
+   [Como funciona]: devolve malha, posição e
+   nome de cada peça.
+
+195. viraPorta
+const viraPorta=a=>
+   [Serve para]: girar a porta em volta da
+   dobradiça.
+   [Como funciona]: recebe o ângulo em
+   radianos.
+
+196. fixo
+const fixo=o=>
+   [Serve para]: saber se o alvo é botão,
+   porta ou baú.
+   [Como funciona]: esses têm só um nome; as
+   ferramentas são objetos.
+
+
+==============================================
+🟦🟦 SEÇÃO 16: TOMADA DOS MODS 🟦🟦
+(onde os arquivos mod_nome.js se ligam no
+jogo)
+
+🟨 [CUIDADO] afeta outras partes 🟨
+
+197. trocarTexto
+const trocarTexto=(nome,desenha)=>
+   [Serve para]: escrever de novo uma
+   plaquinha com o jogo aberto.
+   [Como funciona]: pinta no atlas e manda só
+   aquele pedaço para a placa de vídeo.
+
+
+🟥 [BASE] usada em tudo; melhor não mexer 🟥
+
+198. chamaMods
+const chamaMods=(parte,...dados)=>
+   [Serve para]: chamar a mesma parte em todos
+   os mods.
+   [Como funciona]: junta as respostas. Se um
+   mod der erro, desliga só ele e o jogo
+   continua.
+
+199. ligarMod
+const ligarMod=m=>
+   [Serve para]: ligar um mod no jogo.
+   [Como funciona]: o mod chama
+   ARSENAL.ligarMod e entra na lista mods.
+
+200. ondeEstou
+get ondeEstou()
+   [Serve para]: contar aos mods em que lugar
+   você está.
+   [Como funciona]: devolve 'arsenal' ou
+   'galpao'.
+
+201. aparelho
+get aparelho()
+   [Serve para]: contar aos mods o modo atual.
+   [Como funciona]: devolve 'cel', 'pc' ou
+   null no menu.
+
+202. noVR
+get noVR()
+   [Serve para]: contar aos mods se você está
+   de óculos.
+   [Como funciona]: devolve true no VR.
+
+203. bauAng
+get bauAng()
+   [Serve para]: contar aos mods quanto a
+   tampa do baú está aberta.
+   [Como funciona]: 0 é fechado.
+
+204. mexeu
+mexeu:()=>
+   [Serve para]: um mod avisa que algo se
+   moveu.
+   [Como funciona]: faz a sombra ser desenhada
+   de novo.
+
+==============================================
+⬜ EVENTOS ⬜
+(trechos sem nome, que esperam algo acontecer)
+
+Seção 11
+   Apertar e soltar no VR, e sair do VR.
+Seção 12
+   Mouse, teclado, botão Usar e opção VR do
+   menu.
+Seção 13
+   Dedos na tela, mudança de tamanho, troca de
+   aba e falha da placa de vídeo (recarrega a
+   página).
+Seção 14
+   Óculos conectados ou desconectados.
+
+
+🟪🟪 PARTE 4: ESTUDAR E REPLICAR 🟪🟪
+4.1 DO MAIS FÁCIL AO MAIS DIFÍCIL:
+
+   1. Seção 3: troque um texto de placa e veja
+      o resultado.
+   2. Seção 4: mude uma cor ou medida do
+      martelo.
+   3. Seção 6: mude um móvel de lugar.
+   4. Seções 7 e 8: veja como nascem os
+      objetos e os sons.
+   5. Seção 9: siga uma ferramenta por pegar,
+      fisica, soltar e casa.
+   6. Seções 12, 13, 14 e 15: menu, celular,
+      PC, porta e galpão.
+   7. Seção 11: VR, mãos e teleporte.
+   8. Seções 1, 2, 5 e 10: matemática e
+      desenho 3D.
+
+   Mude uma coisa por vez, teste e guarde a
+   versão que funcionou.
+
+==============================================
+4.2 PARA CRIAR OUTRA SALA:
+
+🟥 Mantenha igual
+   seções 1, 2, 5, 8 e 10
+🟩 Troque o conteúdo
+   seções 3, 4, 6, 7 e 15
+🟨 Ajuste o que usar
+   seções 9, 11, 12, 13 e 14
+
+⚠️ Cuidado 1
+   A função prepara procura a lanterna. Se
+   tirar a lanterna, ajuste prepara também, ou
+   a sala não abre.
+⚠️ Cuidado 2
+   Se mudar o tamanho de um lugar, mude os
+   números dele em LUGARES e também no desenho
+   das paredes: casca ou cascaGalpao.
+⚠️ Cuidado 3
+   O galpão já é um exemplo de lugar novo.
+   Copie a seção 15 para aprender a fazer
+   outro.
+
+==============================================
+FIM DO MAPA
+-->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Arsenal de ferramentas</title>
+<meta name="claude:search" content="Sala de realidade virtual em WebXR para óculos como o Meta Quest: um depósito de aço e concreto, com porta para um galpão com baú, bancada, painel perfurado, armeiro de ferramentas longas, gavetas que abrem, furadeira e lanterna que funcionam. A pessoa pega, usa, arremessa e guarda as ferramentas, e se move por teleporte com gestos das mãos. Multiplataforma: o menu inicial oferece celular (joystick e toque), PC (mouse e teclado) e VR.">
+<style>
+:root{color-scheme:dark;--ink:#f2f0e6;--y:#f5c518;--ol:#2c3124}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#15170f;color:var(--ink);font:16px/1.5 "Saira Condensed","Roboto Condensed","Arial Narrow",sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
+h1{margin:0;font:400 clamp(32px,6vw,52px)/1.02 "Saira Stencil One","Arial Black",Impact,sans-serif}
+p{margin:0;max-width:56ch}
+button{font-family:inherit;font-size:18px;font-weight:600;line-height:1.1;min-height:48px;padding:0 14px;border:0;border-radius:4px;background:#3d4432;color:var(--ink);cursor:pointer}
+button:active:not(:disabled){filter:brightness(1.25)}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+/* menu inicial e ajuda */
+.painel{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;gap:14px;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:linear-gradient(#10120b33,#10120bcc 45%,#10120bf5)}
+.painel>:first-child{margin-top:auto}
+.painel p{font-size:18px;line-height:1.35}
+#ops{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:960px}
+#ops button{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:104px;padding:14px 16px;text-align:left}
+#ops b{font-size:26px;line-height:1.05}
+#ops span{font-size:17px;font-weight:500;line-height:1.25}
+#ops em{display:none;font-style:normal;font-size:16px;font-weight:700}
+#ops .rec{background:var(--y);color:#17180f}#ops .rec em{display:block}
+#ops button:disabled{background:#2a2d24;color:#b9b8ab;cursor:default}
+#msg:empty{display:none}
+#ajuda{background:#10120be6;align-items:flex-start}#ajuda>:last-child{margin-bottom:auto}
+#ajuda h2{margin-bottom:0;font:400 34px/1.05 "Saira Stencil One","Arial Black",Impact,sans-serif}
+#ajuda dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:18px;line-height:1.3}
+#ajuda dt{font-weight:700;color:var(--y)}#ajuda dd{margin:0}
+#aVolta{background:var(--y);color:#17180f;font-size:21px;min-height:56px;padding:0 28px}
+/* controles na tela */
+#hud button{touch-action:none}
+.topo,.mao{position:fixed;display:flex;gap:8px;right:calc(12px + env(safe-area-inset-right))}
+.topo{top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));justify-content:flex-end;flex-wrap:wrap;pointer-events:none}
+.topo button{background:#3d4432e0;font-size:17px;padding:0 12px;pointer-events:auto}
+.mao{bottom:calc(20px + env(safe-area-inset-bottom));flex-direction:column;align-items:stretch;width:132px}
+.mao b{font-size:18px;line-height:1.15;text-align:center;text-shadow:0 1px 3px #000,0 0 8px #000}
+.mao button{padding:0 8px}
+.mao #use{min-height:76px;font-size:24px;background:var(--y);color:#17180f}
+#dica{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:calc(100% - 40px);padding:10px 16px;border-radius:4px;background:#10120bd9;text-align:center;font-size:18px;line-height:1.3;pointer-events:none}
+#joy{position:fixed;width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;border:3px solid #f2f0e666;background:#10120b55;pointer-events:none}
+#joy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:#f2f0e6a0}
+#joy.on{border-color:var(--y)}#joy.on i{background:var(--y)}
+@media(max-width:620px) and (orientation:portrait){#ops{grid-template-columns:1fr}#ops button{min-height:72px;padding:11px 16px}}
+@media(max-width:430px){.topo{gap:6px;justify-content:space-between;flex-wrap:nowrap}.topo button{font-size:16px;padding:0 9px;white-space:nowrap}}
+@media(max-height:480px) and (orientation:landscape){.painel{gap:10px}h1,#ajuda h2{font-size:30px}#ajuda dl{grid-template-columns:auto 1fr auto 1fr;font-size:17px}.mao #use{min-height:58px}#dica{top:calc(68px + env(safe-area-inset-top))}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Prévia 3D da sala"></canvas>
+<div id="hud" hidden>
+  <div id="joy"><i></i></div>
+  <div class="topo"><button id="cMenu">Menu</button><button id="cAjuda">Ajuda</button><button id="cFull">Tela cheia</button><button id="cTudo">Arrumar</button></div>
+  <p id="dica" role="status" hidden></p>
+  <div class="mao" id="cMao" hidden><b id="cNome"></b><button id="use" hidden>Usar</button><button id="cJogar">Arremessar</button><button id="cGuardar">Guardar</button></div>
+</div>
+<div id="ajuda" class="painel" hidden>
+  <h2>Como jogar</h2>
+  <dl id="aCel"><dt>Andar</dt><dd>joystick à esquerda, ou toque no chão</dd><dt>Olhar</dt><dd>deslize o dedo na tela</dd><dt>Pegar</dt><dd>toque na ferramenta</dd><dt>Abrir</dt><dd>toque na gaveta</dd><dt>Luzes</dt><dd>toque no botão vermelho da parede</dd><dt>Porta</dt><dd>toque para ir ao galpão e voltar</dd><dt>Baú</dt><dd>fica no galpão; toque para abrir</dd><dt>Usar</dt><dd>segure para furar; toque para a lanterna e o celular</dd></dl>
+  <dl id="aPc"><dt>Andar</dt><dd>W A S D, setas, ou clique no chão</dd><dt>Olhar</dt><dd>arraste com o mouse</dd><dt>Pegar</dt><dd>clique na ferramenta</dd><dt>Abrir</dt><dd>clique na gaveta</dd><dt>Luzes</dt><dd>clique no botão vermelho da parede</dd><dt>Porta</dt><dd>clique para ir ao galpão e voltar</dd><dt>Baú</dt><dd>fica no galpão; clique para abrir</dd><dt>F</dt><dd>usar furadeira, lanterna ou celular</dd><dt>Q</dt><dd>arremessar</dd><dt>R</dt><dd>guardar a ferramenta</dd><dt>T</dt><dd>arrumar tudo</dd><dt>M</dt><dd>voltar ao menu</dd></dl>
+  <button id="aVolta">Voltar à sala</button>
+</div>
+<div id="menu" class="painel">
+  <h1>Arsenal de ferramentas</h1>
+  <p>Escolha como você quer jogar.</p>
+  <div id="ops">
+    <button id="oCel" disabled><b>Celular</b><span>Joystick e toque na tela</span><em>Indicado para este aparelho</em></button>
+    <button id="oPc" disabled><b>PC</b><span>Mouse e teclado</span><em>Indicado para este aparelho</em></button>
+    <button id="vr" disabled><b id="vrT">VR</b><span id="vrD">Verificando os óculos…</span><em>Indicado para este aparelho</em></button>
+  </div>
+  <p id="msg" role="status">Carregando a sala…</p>
+</div>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700&family=Saira+Stencil+One&display=swap">
+<script>
+{
+'use strict';
+/* 🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦
+   SEÇÃO 1: MATEMÁTICA
+   contas de posição e giro no espaço 3D
+🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦 */
+/* ============ 1. MATEMÁTICA ============ */
+const {sin,cos,PI,hypot,min,max,abs,sqrt,random}=Math;
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],
+ mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+ cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+ len=a=>hypot(a[0],a[1],a[2]),norm=a=>mul(a,1/(len(a)||1)),mix3=(a,b,t)=>add(a,mul(sub(b,a),t)),
+ clamp=(x,a,b)=>max(a,min(b,x));
+const qAxis=(ax,t)=>{const s=sin(t/2);return[ax[0]*s,ax[1]*s,ax[2]*s,cos(t/2)]},
+ qMul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]],
+ qNorm=q=>{const l=hypot(...q);return q.map(x=>x/l)},qInv=q=>[-q[0],-q[1],-q[2],q[3]],
+ qRot=(q,v)=>{const u=[q[0],q[1],q[2]],t=mul(cross(u,v),2);return add(add(v,mul(t,q[3])),cross(u,t))},
+ qLerp=(a,b,t)=>{const s=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]<0?-1:1;return qNorm(a.map((x,i)=>x+(b[i]*s-x)*t))},
+ qFromTo=(a,b)=>{const d=dot(a,b);if(d<-.9999)return qAxis(abs(a[0])<.9?norm(cross(a,[1,0,0])):[0,0,1],PI);const c=cross(a,b);return qNorm([...c,1+d])};
+const X=[1,0,0],Y=[0,1,0],Z=[0,0,1],Q0=[0,0,0,1];
+const trs=(p,q=Q0,s=[1,1,1])=>{const a=mul(qRot(q,X),s[0]),b=mul(qRot(q,Y),s[1]),c=mul(qRot(q,Z),s[2]);return new Float32Array([...a,0,...b,0,...c,0,...p,1])},
+ mm=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o},
+ mp=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]],
+ md=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2],m[1]*p[0]+m[5]*p[1]+m[9]*p[2],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]],
+ viewOf=(p,q)=>{const i=qInv(q);return trs(qRot(i,mul(p,-1)),i)},
+ persp=(f,a,n,r)=>{const t=1/Math.tan(f/2);return new Float32Array([t/a,0,0,0,0,t,0,0,0,0,(r+n)/(n-r),-1,0,0,2*r*n/(n-r),0])};
+
+/* 🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦
+   SEÇÃO 2: CONSTRUTOR DE GEOMETRIA
+   as peças de montar (caixa, cilindro, tubo...)
+🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦 */
+/* ============ 2. CONSTRUTOR DE GEOMETRIA ============ */
+const lin=h=>[16,8,0].map(s=>Math.pow((h>>s&255)/255,2.2));
+/* texturas do shader: */
+const T={liso:0,piso:1,parede:2,madeira:3,perfurado:4,tela:5,zebra:6,texto:7,espuma:8,metal:9,lampada:10};
+class B{
+ constructor(){this.v=[];this.i=[];this.n=0;this.M=trs([0,0,0]);this.c=[1,1,1];this.m=[.5,0,0,0]}
+ mat(hex,rough=.5,metal=0,tex=0,em=0){this.c=lin(hex);this.m=[rough,metal,tex,em];return this}
+ at(p,q,f){const o=this.M;this.M=mm(o,trs(p,q));f(this);this.M=o;return this}
+ vx(p,n,u=0,w=0){this.v.push(...mp(this.M,p),...norm(md(this.M,n)),...this.c,...this.m,u,w);return this.n++}
+ tri(a,b,c){this.i.push(a,b,c)}
+ poly(ps,n,uv){const c=cross(sub(ps[1],ps[0]),sub(ps[2],ps[0]));if(dot(c,n)<0){ps=[...ps].reverse();uv=uv&&[...uv].reverse()}
+  const k=ps.map((p,i)=>this.vx(p,n,uv?uv[i][0]:0,uv?uv[i][1]:0));for(let i=2;i<k.length;i++)this.tri(k[0],k[i-1],k[i])}
+ box(x,y,z,w,h,d,b=.004){const H=[w/2,h/2,d/2];b=min(b,...H.map(q=>q*.9));const C=[x,y,z],S=[-1,1];
+  const P=(s,full)=>C.map((c,a)=>c+s[a]*(H[a]-(a===full?0:b)));
+  for(let a=0;a<3;a++)for(const s of S){const u=(a+1)%3,w2=(a+2)%3,n=[0,0,0];n[a]=s;
+   this.poly([[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>{const q=[0,0,0];q[a]=s;q[u]=i;q[w2]=j;return P(q,a)}),n);
+   for(const t of S){const n2=[0,0,0];n2[a]=s;n2[u]=t;this.poly([[-1,a],[1,a],[1,u],[-1,u]].map(([j,f])=>{const q=[0,0,0];q[a]=s;q[u]=t;q[w2]=j;return P(q,f)}),norm(n2))}}
+  for(const i of S)for(const j of S)for(const k of S)this.poly([0,1,2].map(f=>P([i,j,k],f)),norm([i,j,k]));return this}
+ cyl(a,b,r0,r1=r0,sg=20,caps=3){const d=sub(b,a),L=len(d),w=norm(d),u=norm(cross(w,abs(w[1])<.9?Y:X)),v=cross(w,u),sl=(r0-r1)/L,R=[[],[]],e=[[],[]];
+  for(let i=0;i<=sg;i++){const t=i/sg*2*PI,o=add(mul(u,cos(t)),mul(v,sin(t))),n=norm(add(o,mul(w,sl)));
+   e[0].push(add(a,mul(o,r0)));e[1].push(add(b,mul(o,r1)));R[0].push(this.vx(e[0][i],n));R[1].push(this.vx(e[1][i],n))}
+  for(let i=0;i<sg;i++){this.tri(R[0][i],R[0][i+1],R[1][i+1]);this.tri(R[0][i],R[1][i+1],R[1][i])}
+  if(caps&1&&r0>1e-4)this.poly(e[0].slice(1),mul(w,-1));if(caps&2&&r1>1e-4)this.poly(e[1].slice(1),w);return this}
+ lathe(a,dir,pr,sg=20,boca=2){for(let i=1;i<pr.length;i++)this.cyl(add(a,mul(dir,pr[i-1][0])),add(a,mul(dir,pr[i][0])),pr[i-1][1],pr[i][1],sg,(i===1?1:0)|(i===pr.length-1?boca:0));return this}
+ tube(ps,r,sg=10){const rr=i=>Array.isArray(r)?r[i]:r;let u=null,pv=null;const Rg=ps.map((p,i)=>{const d=norm(sub(ps[min(i+1,ps.length-1)],ps[max(i-1,0)]));
+   u=u?norm(sub(u,mul(d,dot(u,d)))):norm(cross(d,abs(d[1])<.9?Y:X));const v=cross(d,u),k=[],e=[];
+   for(let j=0;j<=sg;j++){const t=j/sg*2*PI,o=add(mul(u,cos(t)),mul(v,sin(t)));e.push(add(p,mul(o,rr(i))));k.push(this.vx(e[j],o))}
+   if(pv)for(let j=0;j<sg;j++){this.tri(pv[j],pv[j+1],k[j+1]);this.tri(pv[j],k[j+1],k[j])}pv=k;return[e,d]});
+  this.poly(Rg[0][0].slice(1),mul(Rg[0][1],-1));const l=Rg[Rg.length-1];this.poly(l[0].slice(1),l[1]);return this}
+ ring(c,ri,ro,t,sg=24){for(let i=0;i<sg;i++){const a=i/sg*2*PI,b=(i+1)/sg*2*PI,p=(r,g,z)=>[c[0]+r*cos(g),c[1]+r*sin(g),c[2]+z],h=t/2,m=(a+b)/2,o=[cos(m),sin(m),0];
+   this.poly([p(ro,a,h),p(ro,b,h),p(ro,b,-h),p(ro,a,-h)],o);this.poly([p(ri,a,h),p(ri,b,h),p(ri,b,-h),p(ri,a,-h)],mul(o,-1));
+   for(const s of[1,-1])this.poly([p(ri,a,h*s),p(ro,a,h*s),p(ro,b,h*s),p(ri,b,h*s)],[0,0,s])}return this}
+ /* extrusão de polígono simples no plano XY */
+ ext(pts,t,z=0){let A=0;pts.forEach((p,i)=>{const q=pts[(i+1)%pts.length];A+=p[0]*q[1]-q[0]*p[1]});if(A<0)pts=[...pts].reverse();const h=t/2;
+  pts.forEach((p,i)=>{const q=pts[(i+1)%pts.length];this.poly([[...p,z+h],[...q,z+h],[...q,z-h],[...p,z-h]],norm([q[1]-p[1],p[0]-q[0],0]))});
+  const cr=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),I=pts.map((_,i)=>i);let g=0;
+  while(I.length>2&&g++<900)for(let k=0;k<I.length;k++){const a=I[(k+I.length-1)%I.length],b=I[k],c=I[(k+1)%I.length],[p,q,r]=[pts[a],pts[b],pts[c]];
+   if(cr(p,q,r)<=1e-12){if(abs(cr(p,q,r))<=1e-12){I.splice(k,1);break}continue}
+   if(I.some(j=>j!==a&&j!==b&&j!==c&&cr(p,q,pts[j])>=0&&cr(q,r,pts[j])>=0&&cr(r,p,pts[j])>=0))continue;
+   for(const s of[1,-1])this.poly([p,q,r].map(o=>[...o,z+h*s]),[0,0,s]);I.splice(k,1);break}return this}
+ ball(c,r,sg=12){for(let i=0;i<sg/2;i++){const f=k=>[cos(k/(sg/2)*PI),sin(k/(sg/2)*PI)],[y0,r0]=f(i),[y1,r1]=f(i+1);let p=null;
+   for(let j=0;j<=sg;j++){const t=j/sg*2*PI,a=[cos(t)*r0,y0,sin(t)*r0],b=[cos(t)*r1,y1,sin(t)*r1],k=[this.vx(add(c,mul(a,r)),a),this.vx(add(c,mul(b,r)),b)];if(p){this.tri(p[0],k[0],k[1]);this.tri(p[0],k[1],p[1])}p=k}}return this}
+ /* lado de dentro de um balde: parede virada para o centro e fundo virado para cima */
+ copo(c,r,h,sg=32){const k=[],f=[];for(let i=0;i<=sg;i++){const t=i/sg*2*PI,o=[cos(t),0,sin(t)],n=mul(o,-1),p=add(c,mul(o,r));k.push([this.vx(p,n),this.vx(add(p,[0,h,0]),n)]);if(i)f.push(p)}
+  for(let i=0;i<sg;i++){const[a,b]=k[i],[d,e]=k[i+1];this.tri(a,d,e);this.tri(a,e,b)}this.poly(f,Y);return this}
+ /* placa com texto do atlas: centro, direção direita, direção cima */
+ label(key,c,rt,up,w){const a=ATL[key],h=w*a.h/a.w,n=cross(rt,up),R=mul(rt,w/2),U=mul(up,h/2),s=ATS;this.m=[.6,0,T.texto,0];
+  this.poly([sub(sub(c,R),U),sub(add(c,R),U),add(add(c,R),U),add(sub(c,R),U)],n,[[a.x/s,(a.y+a.h)/s],[(a.x+a.w)/s,(a.y+a.h)/s],[(a.x+a.w)/s,a.y/s],[a.x/s,a.y/s]]);return this}
+}
+
+/* 🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦
+   SEÇÃO 3: TEXTOS (atlas)
+   uma imagem única com todas as placas
+🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦 */
+/* ============ 3. TEXTOS (atlas) ============ */
+const ATS=2048,ATL={};
+const acv=Object.assign(document.createElement('canvas'),{width:ATS,height:ATS}),ax=acv.getContext('2d');
+const ST='"Saira Stencil One","Arial Black",Impact,sans-serif',SC='"Saira Condensed","Roboto Condensed","Arial Narrow",sans-serif';
+let ay=4,axx=4,ah=0;
+const cell=(k,w,h,f)=>{if(axx+w+4>ATS){axx=4;ay+=ah+8;ah=0}ATL[k]={x:axx,y:ay,w,h};ax.save();ax.translate(axx,ay);ax.beginPath();ax.rect(0,0,w,h);ax.clip();ax.textBaseline='middle';f(w,h);ax.restore();axx+=w+8;ah=max(ah,h)};
+const tx=(s,x,y,font,col,al='center',mw=9999)=>{ax.font=font;ax.fillStyle=col;ax.textAlign=al;ax.fillText(s,x,y,mw)};
+const TOOLS_PEG=['Martelo','Marreta de borracha','Chave inglesa','Chave 19','Chave 17','Chave 13','Chave 10','Alicate universal','Alicate de corte','Fenda 1/4','Fenda 3/16','Phillips 2','Nível','Serrote'];
+const TOOLS_RACK=['Marreta','Machado','Pé de cabra','Picareta','Corta-vergalhão','Chave grifo','Pá'];
+/* placas da porta, do galpão e do baú */
+function placasGalpao(){
+ cell('arsenal',480,150,(w,h)=>{ax.fillStyle='#0d7a43';ax.fillRect(0,0,w,h);tx('ARSENAL',w/2,h/2+6,'92px '+ST,'#fff','center',w-30)});
+ cell('galpao',560,150,(w,h)=>{ax.fillStyle='#272b1e';ax.fillRect(0,0,w,h);ax.strokeStyle='#f5c518';ax.lineWidth=6;ax.strokeRect(9,9,w-18,h-18);tx('GALPÃO',w/2,h/2+6,'104px '+ST,'#f5c518','center',w-50)});
+ cell('bau',760,150,(w,h)=>{ax.fillStyle='#e9e6d8';ax.fillRect(0,0,w,h);tx('BAÚ DE CRIAÇÕES',w/2,48,'56px '+ST,'#17180f','center',w-40);tx('Aqui vão ficar os itens que você criar',w/2,108,'700 42px '+SC,'#17180f','center',w-40)});
+}
+function drawAtlas(){
+ [...TOOLS_PEG,...TOOLS_RACK].forEach((n,i)=>cell(n,330,64,(w,h)=>{ax.fillStyle='#e9e6d8';ax.fillRect(0,0,w,h);ax.fillStyle='#f5c518';ax.fillRect(0,0,58,h);
+  tx(String(i+1).padStart(2,'0'),29,h/2+3,'700 38px '+SC,'#17180f');tx(n,70,h/2+3,'700 38px '+SC,'#17180f','left',w-78)}));
+ cell('titulo',1500,230,(w,h)=>{ax.fillStyle='#272b1e';ax.fillRect(0,0,w,h);ax.strokeStyle='#f5c518';ax.lineWidth=8;ax.strokeRect(14,14,w-28,h-28);tx('DEPÓSITO 07',w/2,h/2+10,'170px '+ST,'#f5c518','center',w-120)});
+ cell('perigo',480,190,(w,h)=>{ax.fillStyle='#f5c518';ax.fillRect(0,0,w,h);ax.strokeStyle='#17180f';ax.lineWidth=10;ax.strokeRect(12,12,w-24,h-24);tx('ATENÇÃO',w/2,72,'74px '+ST,'#17180f','center',w-60);tx('Use óculos de proteção',w/2,138,'700 40px '+SC,'#17180f','center',w-50)});
+ [['c1','LOTE 12','PARAFUSOS M8'],['c2','LOTE 04','BROCAS AÇO'],['c3','LOTE 31','DISCOS 7 POL'],['c4','LOTE 19','REBITES']].forEach(([k,a,b])=>cell(k,480,170,(w,h)=>{tx(a,w/2,58,'86px '+ST,'#e8dfae','center',w-10);tx(b,w/2,130,'700 50px '+SC,'#e8dfae','center',w-10)}));
+ cell('luz',300,80,(w,h)=>{ax.fillStyle='#e9e6d8';ax.fillRect(0,0,w,h);tx('LUZES',w/2,h/2+4,'56px '+ST,'#17180f')});
+ cell('saida',480,150,(w,h)=>{ax.fillStyle='#0d7a43';ax.fillRect(0,0,w,h);tx('SAÍDA',w/2,h/2+6,'110px '+ST,'#fff')});
+ axx=ATS;cell('guia2',900,900,(w,h)=>{ax.fillStyle='#e9e6d8';ax.fillRect(0,0,w,h);ax.fillStyle='#17180f';ax.fillRect(0,0,w,130);tx('ANDAR COM AS MÃOS',40,70,'72px '+ST,'#f5c518','left',w-80);
+  [['1','Feche o punho, polegar levantado'],['2','Toque o polegar no indicador: liga'],['3','Aponte o punho para o chão'],['4','Toque de novo: teleporta'],['5','Polegar para o lado: gira'],['6','Polegar para frente ou trás: um passo'],['7','Abra a mão: desliga']].forEach(([a,b],i)=>{const y=195+i*102;tx(a,40,y,'64px '+ST,'#a87f00','left');tx(b,115,y,'700 50px '+SC,'#17180f','left',w-150);ax.fillStyle='#17180f33';ax.fillRect(40,y+48,w-80,3)})});
+ cell('guia',900,900,(w,h)=>{ax.fillStyle='#e9e6d8';ax.fillRect(0,0,w,h);ax.fillStyle='#17180f';ax.fillRect(0,0,w,130);tx('COMO USAR',40,70,'78px '+ST,'#f5c518','left');
+  [['Pegar','botão lateral, ou pinça com a mão'],['De longe','aponte até acender e pegue'],['Usar','gatilho; com a mão, feche os dedos'],['Guardar','solte perto do lugar'],['Arrumar tudo','botão B ou Y'],['Andar','alavanca esquerda'],['Girar','alavanca direita (frente: teleporte)']].forEach(([a,b],i)=>{const y=195+i*102;tx(a,40,y,'700 52px '+SC,'#17180f','left',270);tx(b,330,y,'500 46px '+SC,'#17180f','left',w-365);ax.fillStyle='#17180f33';ax.fillRect(40,y+48,w-80,3)})});
+ placasGalpao();
+}
+
+/* 🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦
+   SEÇÃO 4: FERRAMENTAS
+   o desenho de cada ferramenta (objeto mk)
+🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦 */
+/* ============ 4. FERRAMENTAS ============
+   Origem = ponto de empunhadura. Ferramentas retas: +Y é a cabeça, -Z é a frente.
+   Eixo X é o mais fino. "mira": o cano aponta para -Z. */
+const AÇO=[0xb9bcc0,.32,1,T.metal],ESC=[0x3a3d40,.45,.9,T.metal],MAD=[0xb98148,.55,0,T.madeira],BOR=[0x1b1c1b,.85,0,0];
+const lado=(b,f)=>b.at([0,0,0],qAxis(Y,PI/2),f);           // desenha no plano XY e vira para YZ
+const arc=(cx,cy,r,a,b,n=10)=>Array.from({length:n+1},(_,i)=>{const t=a+(b-a)*i/n;return[cx+r*cos(t),cy+r*sin(t)]});
+const mk={
+ martelo(b){b.mat(...MAD).lathe([0,-.13,0],Y,[[0,.013],[.005,.016],[.1,.015],[.2,.0115],[.35,.012]]);
+  b.mat(0xb3261e,.6).lathe([0,-.13,0],Y,[[-.004,.012],[0,.0185],[.12,.0175],[.125,.0155]]);
+  b.mat(...AÇO).box(0,.215,0,.026,.034,.036,.005).cyl([0,.215,-.016],[0,.215,-.05],.0105,.0105).lathe([0,.215,-.045],[0,0,-1],[[0,.011],[.006,.0165],[.022,.0165],[.025,.0145]]);
+  for(const s of[-1,1])b.tube([[s*.006,.218,.012],[s*.008,.222,.035],[s*.011,.215,.06],[s*.014,.196,.082]],[.0105,.009,.0065,.003],8)},
+ borracha(b){b.mat(...MAD).lathe([0,-.13,0],Y,[[0,.014],[.005,.0165],[.12,.015],[.34,.0125]]);b.mat(...BOR).lathe([0,.21,-.055],Z,[[0,.027],[.006,.032],[.104,.032],[.11,.027]],24)},
+ fenda:(cor,L,ph)=>b=>{b.mat(cor,.35).lathe([0,-.055,0],Y,[[0,.009],[.006,.0145],[.03,.0165],[.07,.0155],[.088,.0105],[.1,.0125],[.106,.01]],8);b.mat(...BOR).lathe([0,-.02,0],Y,[[0,.0168],[.03,.0166]],8);
+  b.mat(...AÇO).cyl([0,.05,0],[0,.05+L,0],.0036);if(ph)b.cyl([0,.05+L,0],[0,.062+L,0],.0036,.0008,8);else b.box(0,.054+L,0,.0016,.016,.008,.0005)},
+ combinada:(L,s)=>b=>lado(b,b=>{b.mat(...AÇO);const w=s*.55,e=L*.6,r=s*1.15,a=1.9;b.ext([[-w*.45,-L*.4],[w*.45,-L*.4],[w*.5,e],[-w*.5,e]],.0065);b.ring([0,-L*.4-s*.8,0],s*.62,s*1.02,.009,24);
+   const t=PI/2+.26,h=.46;b.ext([...arc(0,e+r*.6,r,t+h,t+2*PI-h,20),...[-1,1].map(k=>{const d=[cos(t),sin(t)],n=[-d[1],d[0]];return[d[0]*-r*.12+n[0]*r*.44*k,e+r*.6-d[1]*r*.12+n[1]*r*.44*k]})],.0085)}),
+ inglesa(b){lado(b,b=>{b.mat(...AÇO).ext([[-.010,-.1],[.010,-.1],[.0125,.09],[.03,.115],[.031,.15],[.012,.152],[.011,.125],[-.012,.125],[-.012,.17],[-.032,.165],[-.031,.12],[-.013,.09]],.0125);
+  b.ring([0,-.108,0],.0055,.0125,.011);b.mat(...ESC).box(.021,.138,0,.017,.03,.0135,.002).cyl([.004,.106,0],[.026,.106,0],.0068,.0068,12);b.mat(0x2b5da8,.6).box(0,-.03,0,.017,.11,.0135,.003)})},
+ alicate:(cor,corte)=>b=>lado(b,b=>{for(const s of[-1,1]){b.mat(cor,.5).tube([[s*.004,.052,0],[s*.017,.032,0],[s*.024,0,0],[s*.023,-.04,0],[s*.017,-.085,0]],[.0075,.0085,.009,.009,.0075],10);
+   b.mat(...AÇO).ext(corte?[[s*.001,.055],[s*.016,.06],[s*.017,.08],[s*.004,.105],[s*.0008,.105]]:[[s*.001,.055],[s*.015,.06],[s*.0135,.09],[s*.0075,.122],[s*.0012,.122]],.011)}
+  b.mat(...ESC).cyl([0,.062,-.009],[0,.062,.009],.0105)}),
+ nivel(b){b.mat(0xf2b90f,.4).box(0,0,0,.022,.56,.05,.003);b.mat(...ESC).box(0,.28,0,.024,.012,.052).box(0,-.28,0,.024,.012,.052);b.mat(0xb7f23a,.15,0,0,.55);for(const y of[-.2,0,.2])b.box(0,y,0,.0235,y?.02:.05,y?.036:.02,.003);b.mat(0x17180f,.5);for(const y of[-.012,.012])b.box(0,y,0,.0242,.0015,.02,.0003)},
+ serrote(b){lado(b,b=>{const te=[];for(let i=0;i<=46;i++){const t=i/46,y=.06+.42*t;te.push([.052-.004*t,y]);if(i<46)te.push([.057-.004*t,y+.0045])}
+   b.mat(...AÇO).ext([[-.055,.055],...te,[.0,.48]],.0016);
+   b.mat(...MAD).ext([[-.06,.085],[.045,.075],[.05,.04],[.034,.028],[.036,-.045],[.052,-.07],[.03,-.082],[-.045,-.075],[-.062,-.05],[-.05,-.02],[-.066,.03]],.022);
+   b.mat(...BOR).box(-.008,-.018,0,.03,.075,.0225,.008);b.mat(0xd8a640,.3,1).cyl([-.03,.065,-.0125],[-.03,.065,.0125],.006).cyl([.025,.06,-.0125],[.025,.06,.0125],.006)})},
+ trena(b){b.mat(0xf2b90f,.4).box(0,0,0,.034,.066,.07,.01);b.mat(...BOR).box(0,-.004,.004,.037,.046,.048,.008);b.mat(0xe9e6d8,.5).box(0,-.028,-.042,.02,.002,.03,.0005);b.mat(...ESC).box(0,-.031,-.057,.022,.012,.002,.0005)},
+ lanterna(b){b.mat(...ESC).lathe([0,0,.085],[0,0,-1],[[0,.014],[.004,.0165],[.13,.0165],[.145,.025],[.185,.026],[.187,.024]],24);b.mat(0xf5c518,.5).cyl([0,0,-.03],[0,0,-.037],.0172);b.mat(0xf5c518,.6).box(0,.0165,-.012,.009,.005,.016,.002);b.mat(0xffffff,.1,0,0,.35).cyl([0,0,-.1],[0,0,-.103],.022)},
+ furadeira(b){b.mat(0xe0a50c,.42).box(0,.075,-.02,.056,.062,.15,.014).box(0,.02,.018,.036,.1,.045,.012);b.mat(...BOR).box(0,.012,.03,.039,.09,.03,.011).box(0,.075,.05,.05,.052,.03,.012);
+  b.mat(0x1f2120,.6).box(0,-.062,.004,.062,.05,.098,.009);b.mat(0xe0a50c,.42).box(0,-.044,.004,.0635,.007,.1,.002);b.mat(0xb3261e,.45).box(0,.035,-.012,.014,.026,.012,.004);
+  b.mat(0x1f2120,.5).cyl([0,.077,-.09],[0,.077,-.115],.024,.022);b.mat(0xe9e6d8,.5).box(0,.09,-.02,.0575,.006,.09,.001)},
+ /* celular: tela em +Z, topo em +Y */
+ celular(b){b.mat(0x2a2e33,.35,.6).box(0,0,0,.078,.158,.0085,.003);b.mat(0x050607,.12).box(0,0,.0042,.071,.15,.0012,.0004);b.mat(0x3a3d40,.45,.9).box(.0395,.025,0,.0012,.022,.004,.0004);b.mat(0x15181b,.3).box(.018,.056,-.0046,.026,.03,.002,.0008);for(const y of[.049,.063])b.mat(0x07090c,.1).cyl([.018,y,-.005],[.018,y,-.0064],.0055,.0055,14)},
+ /* tela ligada: sinal de sem bateria */
+ bateria(b){b.mat(0x0a0d12,.3,0,0,.15).box(0,0,.0049,.069,.147,.0006,.0002);b.mat(0xf2f0e6,.5,0,0,.55);for(const y of[-.012,.012])b.box(0,y,.0054,.048,.0025,.0006,.0002);for(const x of[-.0228,.0228])b.box(x,0,.0054,.0025,.0265,.0006,.0002);b.box(.0262,0,.0054,.0034,.011,.0006,.0002);b.mat(0xff2a1a,.5,0,0,.8).box(-.0172,0,.0054,.005,.0185,.0006,.0002)},
+ mandril(b){b.mat(...ESC).lathe([0,0,0],[0,0,-1],[[0,.017],[.004,.02],[.026,.019],[.045,.009]],16);b.mat(0xe9e6d8,.4).box(.019,0,-.014,.003,.004,.02,.0005);b.mat(...AÇO).cyl([0,0,-.04],[0,0,-.115],.0035,.0035,8).cyl([0,0,-.115],[0,0,-.122],.0035,.0003,8);
+  for(let k=0;k<2;k++)b.tube(Array.from({length:25},(_,i)=>{const t=i/24*5*PI+k*PI;return[.0032*cos(t),.0032*sin(t),-.05-i/24*.063]}),.0014,5)},
+ /* longas */
+ marreta(b){b.mat(...MAD).lathe([0,-.42,0],Y,[[0,.016],[.01,.0195],[.3,.0165],[.86,.017]]);b.mat(...BOR).lathe([0,-.4,0],Y,[[0,.021],[.2,.02]]);b.mat(...ESC).lathe([0,.42,-.085],Z,[[0,.03],[.01,.037],[.16,.037],[.17,.03]],8);b.mat(0xf5c518,.5).lathe([0,.42,-.03],Z,[[0,.0378],[.06,.0378]],8)},
+ machado(b){b.mat(...MAD).tube([[0,-.4,-.02],[0,-.36,-.006],[0,-.2,0],[0,.1,.006],[0,.44,0]],[.021,.018,.0165,.0165,.0165],12);lado(b,b=>{b.mat(0xb3261e,.45).ext([[-.04,.36],[.03,.365],[.09,.335],[.09,.45],[.03,.42],[-.04,.425]],.03);b.mat(...AÇO).ext([[.09,.335],[.125,.31],[.137,.39],[.125,.475],[.09,.45]],.012)})},
+ pecabra(b){b.mat(0x2b5da8,.4,.3).tube([[0,-.42,-.03],[0,-.39,-.008],[0,-.35,0],[0,0,0],[0,.36,0],[0,.41,-.012],[0,.435,-.045],[0,.42,-.08],[0,.385,-.1]],[.008,.011,.0115,.0115,.0115,.0115,.0115,.0105,.005],6);b.mat(...AÇO).box(0,-.43,-.034,.026,.05,.006,.002);for(const s of[-1,1])b.box(s*.008,.372,-.106,.009,.04,.006,.002)},
+ picareta(b){b.mat(...MAD).lathe([0,-.42,0],Y,[[0,.019],[.3,.016],[.82,.02]]);b.mat(...ESC).box(0,.4,0,.05,.055,.06,.008).tube([[0,.405,0],[0,.4,-.1],[0,.375,-.2],[0,.33,-.29]],[.02,.017,.012,.002],8).tube([[0,.405,0],[0,.4,.1],[0,.38,.18]],[.02,.016,.012],8);b.mat(...AÇO).box(0,.36,.215,.055,.02,.07,.003)},
+ vergalhao(b){lado(b,b=>{for(const s of[-1,1]){b.mat(0xb3261e,.45).tube([[s*.012,.24,0],[s*.045,.16,0],[s*.05,0,0],[s*.045,-.3,0]],.0125,10);b.mat(...BOR).tube([[s*.0475,-.18,0],[s*.045,-.38,0]],.0165,10);b.mat(...ESC).ext([[s*.001,.25],[s*.035,.235],[s*.04,.3],[s*.026,.36],[s*.001,.4]],.022)}b.mat(...AÇO).cyl([0,.28,-.017],[0,.28,.017],.014).box(0,.25,0,.07,.022,.026,.004)})},
+ grifo(b){lado(b,b=>{b.mat(0xb3261e,.45).ext([[-.012,-.32],[.014,-.32],[.018,.2],[.034,.25],[-.02,.25],[-.018,.2]],.026);b.ring([0,-.33,0],.008,.019,.024);b.mat(...AÇO).box(.03,.262,0,.055,.026,.028,.003).ext([[-.03,.2],[-.012,.2],[-.012,.31],[.052,.315],[.056,.345],[-.01,.36],[-.034,.335]],.024);b.mat(...ESC).cyl([-.02,.222,-.02],[-.02,.222,.02],.018,.018,16)})},
+ pa(b){b.mat(...MAD).cyl([0,-.36,0],[0,.24,0],.0165);b.mat(...ESC).box(0,-.39,0,.024,.02,.1,.006).tube([[0,-.36,0],[0,-.385,-.04]],.008,8).tube([[0,-.36,0],[0,-.385,.04]],.008,8);b.mat(0x4d5a35,.5,.4).cyl([0,.2,0],[0,.3,0],.021,.014);lado(b,b=>b.ext([[-.085,.28],[.085,.28],[.09,.42],[.06,.5],[0,.545],[-.06,.5],[-.09,.42]],.006))}
+};
+
+/* 🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦
+   SEÇÃO 5: GL
+   a conversa com a placa de vídeo
+🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦 */
+/* ============ 5. GL ============ */
+const cv=document.getElementById('c'),gl=cv.getContext('webgl2',{antialias:true,xrCompatible:true,alpha:false,powerPreference:'high-performance'});
+const msg=document.getElementById('msg'),bVR=document.getElementById('vr'),bUse=document.getElementById('use'),vrT=document.getElementById('vrT');
+if(!gl){document.getElementById('ops').hidden=true;msg.textContent='Este navegador não oferece WebGL 2. Abra no navegador do Quest ou em um Chrome atualizado.';throw Error('sem webgl2')}
+const VS=`#version 300 es
+layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 c;layout(location=3)in vec4 m;layout(location=4)in vec2 u;
+uniform mat4 uM,uVP,uSM;out vec3 vW,vN,vL,vC,vK;out vec4 vS;out vec2 vU;flat out vec4 vM;
+void main(){vec4 w=uM*vec4(p,1.);vW=w.xyz;vN=mat3(uM)*n;vL=p;vK=n;vC=c;vM=m;vU=u;vS=uSM*w;gl_Position=uVP*w;}`;
+const FS=`#version 300 es
+precision highp float;precision highp sampler2DShadow;
+in vec3 vW,vN,vL,vC,vK;in vec4 vS;in vec2 vU;flat in vec4 vM;out vec4 o;
+uniform vec3 uE,uA[4],uB[4],uI[4],uFP,uFD,uAmb,uHi;uniform float uFI,uFa;uniform vec3 uL0,uL1;uniform sampler2D uT,uX;uniform sampler2DShadow uS;
+const float PI=3.14159;
+float ggx(float nh,float r){float a=r*r;a*=a;float d=nh*nh*(a-1.)+1.;return a/(PI*d*d);}
+float hole(vec2 g,float r){float d=length(fract(g)-.5),w=length(fwidth(g));return (1.-smoothstep(r-w,r+w,d))*clamp(1.4-w*1.6,.12,1.);}
+void main(){
+ vec3 N=normalize(vN),V=normalize(uE-vW),C=vC,k=abs(vK);float R=vM.x,Me=vM.y,E=vM.w;int t=int(vM.z+.5);
+ vec2 q=k.y>.6?vL.xz:(k.x>.6?vL.zy:vL.xy);
+ vec4 n1=texture(uT,q*.45),n2=texture(uT,q*2.3+.37);float ao=1.;
+ if(t==0){R+= (n2.r-.5)*.14;C*=.94+.12*n2.r;}
+ else if(t==1){float s=min(abs(fract(q.x/1.5+.5)-.5)*1.5,abs(fract(q.y/1.25+.5)-.5)*1.25);float j=smoothstep(.002,.007,s);C*=(.62+.62*n1.r)*(.86+.28*n2.r)*mix(.35,1.,j);float w=smoothstep(.52,.68,n1.r);R=mix(.72,.3,w)+.1*n2.g;}
+ else if(t==2){float y=vW.y;float lo=1.-smoothstep(1.196,1.2,y);vec3 pa=vec3(.093,.112,.062)*(.8+.4*n1.r);vec3 cc=C*(.68+.55*n1.r)*(.88+.24*n2.r);float ln=smoothstep(1.2,1.204,y)*(1.-smoothstep(1.236,1.24,y));float ch=smoothstep(.8,.83,texture(uT,q*1.3+.1).r)*lo;C=mix(cc,pa,lo*(1.-ch*.8));C=mix(C,vec3(.85,.52,.02)*(.8+.3*n2.r),ln);float s=abs(fract(q.x/1.2+.5)-.5)*1.2;C*=mix(1.,smoothstep(.001,.006,s)*.6+.4,1.-lo);R=mix(.8,.42,lo);}
+ else if(t==3){bool y=k.y>.6;vec2 g=vL.y>.5?vec2(vL.x,vL.z):vec2(vL.y,vL.x+vL.z);float pl=vL.y>.5?floor(vL.z/.125):0.;float gr=texture(uT,vec2(g.x*.35+pl*.37,g.y*5.)).b,g3=texture(uT,vec2(g.x*.9+pl*.13,g.y*16.)).r;C*=(.55+.55*gr)*(.78+.42*g3)*(.86+.24*fract(pl*.618));if(vL.y>.5&&y){float s=abs(fract(vL.z/.125)-.5);C*=mix(1.,.3,smoothstep(.485,.496,s));C*=.75+.4*n1.r;}R=.5+.25*(1.-gr);}
+ else if(t==4){float h=hole(vL.xy/.04,.13);C*=.9+.2*n2.r;C=mix(C,vec3(.004),h);Me*=1.-h;R=mix(R+.12*(n1.r-.5),1.,h);}
+ else if(t==5){vec2 g=vec2(vL.z+vL.y,vL.z-vL.y)/.07;vec2 a=abs(fract(g)-.5),w=fwidth(g);float d=min(a.x/ max(.055,w.x*.8),a.y/max(.055,w.y*.8));if(d>1.)discard;}
+ else if(t==6){float s=fract((vL.x+vL.y+vL.z)/.16);float w=fwidth((vL.x+vL.y+vL.z)/.16);float a=smoothstep(.5-w,.5+w,s);C=mix(vec3(.02),C,a)*(.75+.4*n2.r);C*=mix(1.,.45,smoothstep(.6,.66,n1.r));}
+ else if(t==7){vec4 a=texture(uX,vU);C=mix(C,a.rgb*a.rgb,a.a);C*=.88+.2*n2.r;}
+ else if(t==8){C*=.6+.7*texture(uT,q*9.).g;}
+ else if(t==9){float br=texture(uT,vec2(q.y*.8,q.x*14.)).b;R=clamp(R+(br-.5)*.22+(n2.r-.5)*.12,.12,1.);C*=.82+.3*br;}
+ vec3 F0=mix(vec3(.04),C,Me),D=C*(1.-Me),L=vec3(0.);float nv=max(dot(N,V),.03);vec3 Rf=reflect(-V,N);R=clamp(R,.16,1.);
+ vec3 fr=F0+(max(vec3(1.-R),F0)-F0)*pow(1.-nv,5.);
+ vec3 sp=vS.xyz*.5+.5;float bi=.0016,sh=0.;const float e=1./2048.;
+ sh+=texture(uS,vec3(sp.xy+vec2(-.75,-.35)*e*1.6,sp.z-bi));sh+=texture(uS,vec3(sp.xy+vec2(.35,-.75)*e*1.6,sp.z-bi));sh+=texture(uS,vec3(sp.xy+vec2(.75,.35)*e*1.6,sp.z-bi));sh+=texture(uS,vec3(sp.xy+vec2(-.35,.75)*e*1.6,sp.z-bi));sh*=.25;
+ for(int i=0;i<4;i++){vec3 a=uA[i]-vW,b=uB[i]-vW,ab=b-a;float l2=dot(ab,ab);
+  float s=clamp(-dot(a,ab)/l2,0.,1.);vec3 l=a+ab*s;float d2=dot(l,l);vec3 ln=l/sqrt(d2);float nl=max(dot(N,ln)*.88+.12,0.)*step(-.12,dot(N,ln));
+  float at=1./(d2+.12);float shd=i<2?mix(.16,1.,sh):(i==2?mix(.3,1.,sh):1.);vec3 I=uI[i]*at*shd;L+=D*I*nl/PI;
+  float rl=dot(Rf,ab);float ts=clamp((dot(Rf,a)*rl-dot(a,ab))/max(l2-rl*rl,1e-4),0.,1.);vec3 l3=a+ab*ts;float dd=length(l3);l3/=dd;float n3=max(dot(N,l3),0.);
+  if(n3>0.){vec3 H=normalize(l3+V);float r2=clamp(R+.03/dd,0.,1.);L+=fr*min(ggx(max(dot(N,H),0.),r2)*R*R/(r2*r2),40.)*n3*.25/max(nv*.7+.3,.1)*uI[i]*shd/(dd*dd+.12);}}
+ if(uFI>0.){vec3 l=uFP-vW;float d=length(l);l/=d;float c=dot(-l,uFD),sp2=smoothstep(.88,.97,c)*.8+smoothstep(.965,.99,c)*1.4;float nl=max(dot(N,l),0.);vec3 H=normalize(l+V);L+=(D/PI+fr*min(ggx(max(dot(N,H),0.),R),20.)*.25)*nl*sp2*uFI/(d*d+.25);}
+ /* ambiente e reflexo aproximado da sala */
+ vec3 ed=min(min(vW-uL0,uL1-vW),vec3(1.));ao=(.55+.45*smoothstep(0.,.45,ed.x+k.x*9.*step(.5,abs(N.x))))*(.5+.5*smoothstep(0.,.4,ed.y+9.*step(.5,abs(N.y))))*(.55+.45*smoothstep(0.,.45,ed.z+9.*step(.5,abs(N.z))));
+ float ub=1.;if(uL1.x<4.){if(vW.y<.86&&abs(vW.x)<1.95)ub=mix(.3,1.,smoothstep(-1.85,-1.45,vW.z));if(vW.x>2.35)ub=min(ub,.75);}ao*=ub;
+ vec3 up=mix(vec3(.55,.5,.42),vec3(1.1),N.y*.5+.5),rv=mix(vec3(.3,.27,.22),vec3(1.5),smoothstep(-.4,.9,Rf.y));
+ L+=uAmb*ao*(D*up+fr*rv*1.5);
+ L+=C*E*3.2;L+=uHi*(.18+pow(1.-nv,2.)*1.1);
+ if(t==10)L=C*E*(uI[0]*.12+uAmb*2.);
+ L*=.74*uFa;L=(L*(2.51*L+.03))/(L*(2.43*L+.59)+.14);o=vec4(pow(clamp(L,0.,1.),vec3(1./2.2))+(n2.g-.5)/200.,1.);}`;
+const SV=`#version 300 es
+layout(location=0)in vec3 p;uniform mat4 uM,uSM;out float y;void main(){vec4 w=uM*vec4(p,1.);y=w.y;gl_Position=uSM*w;}`,SF=`#version 300 es
+precision mediump float;in float y;uniform float uAlt;void main(){if(y>uAlt)discard;}`;
+const prog=(v,f)=>{const P=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(P,h)}gl.linkProgram(P);
+ const u={};for(let i=0,n=gl.getProgramParameter(P,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(P,i).name;u[a.replace('[0]','')]=gl.getUniformLocation(P,a)}return{P,u}};
+const main=prog(VS,FS),shp=prog(SV,SF);
+const mesh=f=>{const b=new B();f(b);const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(b.v),gl.STATIC_DRAW);
+ let o=0;[3,3,3,4,2].forEach((s,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,60,o);o+=s*4});gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(b.i),gl.STATIC_DRAW);gl.bindVertexArray(null);return{vao,n:b.i.length}};
+/* ruído */
+const noiseTex=()=>{const S=256,d=new Uint8Array(S*S*4);let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ const lat=n=>Float32Array.from({length:n*n},rnd),oc=[8,16,32,64,128].map(n=>[n,lat(n)]),br=lat(256);
+ const smp=(n,g,x,y)=>{const fx=x*n,fy=y*n,i=fx|0,j=fy|0;let u=fx-i,v=fy-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const G=(a,b)=>g[(b%n)*n+a%n];return(G(i,j)*(1-u)+G(i+1,j)*u)*(1-v)+(G(i,j+1)*(1-u)+G(i+1,j+1)*u)*v};
+ for(let y=0;y<S;y++)for(let x=0;x<S;x++){let a=0,w=.5;for(const[n,g]of oc){a+=smp(n,g,x/S,y/S)*w;w*=.55}a=clamp((a/1.06-.5)*1.7+.5,0,1);let s=0;for(let k=0;k<20;k++)s+=br[y*256+(x+k&255)];s=clamp((s/20-.5)*2.6+.5,0,1);const i=(y*S+x)*4;d[i]=a*255;d[i+1]=rnd()*255;d[i+2]=s*255;d[i+3]=255}
+ const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,S,S,0,gl.RGBA,gl.UNSIGNED_BYTE,d);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);aniso();return t};
+const aniso=()=>{const e=gl.getExtension('EXT_texture_filter_anisotropic');if(e)gl.texParameterf(gl.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,4)};
+const SMS=2048,smT=gl.createTexture(),smF=gl.createFramebuffer();
+gl.bindTexture(gl.TEXTURE_2D,smT);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,SMS,SMS,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
+for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+gl.bindFramebuffer(gl.FRAMEBUFFER,smF);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,smT,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+const SM=(()=>{const d=norm([-.22,-1,-.5]),q=qFromTo([0,0,-1],d),v=viewOf(sub([0,1.2,0],mul(d,5)),q),s=3.9;return mm(new Float32Array([1/s,0,0,0,0,1/s,0,0,0,0,-2/10,0,0,0,-1,1]),v)})();
+
+/* 🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦
+   SEÇÃO 6: SALA
+   paredes, móveis e o que bloqueia a queda das
+   ferramentas
+🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦 */
+/* ============ 6. SALA ============ */
+const caixas=[]; // colisores [min,max]
+const col=(x,y,z,w,h,d)=>caixas.push([[x-w/2,y-h/2,z-d/2],[x+w/2,y+h/2,z+d/2]]);
+const PEGZ=-2.43;
+/* tambor azul aberto: lugar, raio de fora, raio de dentro, altura da borda e do fundo */
+const BALDE={x:2.58,z:-1.86,fora:.3,dentro:.268,alto:.87,fundo:.03};
+function casca(b){
+ const q=(ps,n)=>b.poly(ps,n);
+ b.mat(0x8b8a83,.6,0,T.piso);q([[-3,0,-2.5],[3,0,-2.5],[3,0,2.5],[-3,0,2.5]],Y);
+ b.mat(0x9c9a90,.8,0,T.parede);q([[-3,0,-2.5],[3,0,-2.5],[3,3,-2.5],[-3,3,-2.5]],Z);q([[-3,0,2.5],[3,0,2.5],[3,3,2.5],[-3,3,2.5]],[0,0,-1]);q([[-3,0,-2.5],[-3,3,-2.5],[-3,3,2.5],[-3,0,2.5]],X);q([[3,0,-2.5],[3,3,-2.5],[3,3,2.5],[3,0,2.5]],[-1,0,0]);
+ b.mat(0x55564f,.9);q([[-3,3,-2.5],[3,3,-2.5],[3,3,2.5],[-3,3,2.5]],[0,-1,0]);
+ b.mat(0xf2b90f,.6,0,T.zebra);const fx=(x,z,w,d)=>q([[x-w/2,.002,z-d/2],[x+w/2,.002,z-d/2],[x+w/2,.002,z+d/2],[x-w/2,.002,z+d/2]],Y);fx(0,-1.3,4.2,.09);
+ b.mat(0x8d8b81,.8);b.label('titulo',[0,2.62,-2.49],X,Y,1.9);
+}
+/* folha da porta: a parte que abre */
+function folhaPorta(b){
+b.mat(0x7a807c,.42,.85,T.metal).box(0,1.09,2.47,1.02,2.18,.04,.006);b.mat(0x4b4e48,.5,.7);for(const y of[.5,1.1,1.7])b.box(0,y,2.445,.94,.06,.03);b.mat(...ESC).cyl([.4,1.0,2.45],[.4,1.0,2.38],.012).tube([[.4,1.0,2.38],[.28,1.0,2.375]],.011);
+}
+function moveis(b){
+ const cx=(...a)=>{b.box(...a);col(a[0],a[1],a[2],a[3],a[4],a[5])};
+ /* vigas, duto, luminárias */
+ b.mat(0x3b3e36,.6,.6);for(const z of[-1.6,0,1.6]){b.box(0,2.97,z,6,.05,.16);b.box(0,2.9,z,6,.1,.02);b.box(0,2.85,z,6,.02,.14)}
+ b.mat(0x8f9490,.4,.9,T.metal).cyl([2.35,2.66,-2.5],[2.35,2.66,2.5],.15,.15,24);b.mat(0x6d726e,.4,.9);for(const z of[-1.8,-.9,.2,1.1,2])b.cyl([2.35,2.66,z],[2.35,2.66,z+.03],.158,.158,24);
+ b.mat(0xb3261e,.45).cyl([-2.6,2.78,-2.5],[-2.6,2.78,2.5],.03);b.mat(0x4b4e48,.5,.7).cyl([-2.48,2.8,-2.5],[-2.48,2.8,2.5],.018);
+ for(const x of[-1.3,1.3]){b.mat(0x4d5a35,.45,.3).box(x,2.72,0,.3,.03,2).box(x-.13,2.69,0,.04,.05,2).box(x+.13,2.69,0,.04,.05,2);b.mat(0x2a2c28,.5,.8);for(const z of[-.8,.8])b.cyl([x,2.73,z],[x,2.99,z],.006);b.mat(0xfff1d8,.5,0,T.lampada,1);for(const d of[-.05,.05])b.cyl([x+d,2.685,-.92],[x+d,2.685,.92],.017,.017,12)}
+ /* bancada */
+ b.mat(0xc08a50,.55,0,T.madeira);b.box(0,.915,-2.11,3.7,.07,.76,.006);col(0,.475,-2.11,3.7,.95,.76);
+ b.mat(0x4d5a35,.45,.3);for(const x of[-1.78,-.6,.6,1.78]){for(const z of[-1.8,-2.42])b.box(x,.44,z,.07,.88,.07,.006);b.box(x,.1,-2.11,.05,.05,.6);b.box(x,.68,-2.11,.03,.36,.6)}
+ b.box(0,.3,-2.11,3.5,.03,.62).box(0,.86,-1.775,3.6,.045,.03).box(0,.69,-1.775,3.6,.03,.03).box(0,.6,-2.44,3.56,.56,.02);
+ b.mat(0x9da1a4,.35,1,T.metal).box(0,.915,-1.727,3.7,.074,.006,.001);
+ /* caixas embaixo */
+ const caixote=(x,y,z,w,h,d,k,rt,n,cor=0x4f5a33)=>{b.mat(cor,.55,.15);b.box(x,y+h/2,z,w,h,d,.008);b.box(x,y+h*.78,z,w+.012,.018,d+.012);for(const s of[-1,1])b.box(x+(rt[0]?s*w*.36:0),y+h/2,z+(rt[2]?s*d*.36:0),rt[0]?.03:w+.014,h+.008,rt[2]?.03:d+.014);
+  const f=add([x,y+h*.42,z],mul(n,(n[0]?w:d)/2+.0015));b.label(k,f,rt,Y,(rt[0]?w:d)*.55);const g=add([x,y+h*.86,z],mul(n,(n[0]?w:d)/2+.012));b.mat(...ESC);for(const s of[-.22,.22])b.box(g[0]+rt[0]*s*w,g[1]-.02,g[2]+rt[2]*s*d,rt[0]?.03:.012,.045,rt[2]?.03:.012,.003)};
+ caixote(-1.2,.316,-2.08,.7,.26,.5,'c1',X,Z);caixote(1.2,.316,-2.08,.7,.26,.5,'c2',X,Z,0x6b5a35);b.mat(0xb3261e,.45,.2).box(0,.41,-2.05,.56,.18,.3,.012).box(0,.51,-2.05,.57,.03,.31,.01);b.mat(...ESC).tube([[-.12,.525,-2.05],[-.11,.56,-2.05],[.11,.56,-2.05],[.12,.525,-2.05]],.009).box(-.18,.5,-1.895,.04,.05,.012).box(.18,.5,-1.895,.04,.05,.012);
+ /* painel perfurado, moldura e fita de luz */
+ b.mat(0x5a5f5b,.5,.5,T.perfurado).box(0,1.6,-2.46,3.6,1.16,.03,.002);
+ b.mat(0x4d5a35,.45,.3);for(const x of[-1.83,1.83])b.box(x,1.6,-2.45,.06,1.26,.09,.005);b.box(0,2.2,-2.45,3.72,.06,.09).box(0,1,-2.45,3.72,.05,.07);
+ b.box(0,2.27,-2.3,3.72,.03,.38);b.box(0,2.24,-2.12,3.72,.09,.02);b.mat(0xffe2b0,.5,0,T.lampada,.8).box(0,2.248,-2.19,3.5,.012,.05,.003);
+ /* em cima do painel: caixas */
+ caixote(-1.45,2.286,-2.31,.5,.17,.3,'c4',X,Z);caixote(1.45,2.286,-2.31,.5,.17,.3,'c3',X,Z);
+ /* morsa */
+ b.at([1.45,.95,-1.92],qAxis(Y,0),b=>{b.mat(0x2b5da8,.45,.3).lathe([0,0,0],Y,[[0,.085],[.018,.085],[.022,.055],[.05,.05]],24).box(0,.075,-.02,.09,.06,.16,.012).box(0,.12,-.045,.15,.075,.05,.008).box(0,.12,.06,.15,.075,.045,.008).box(0,.07,.08,.06,.045,.12,.008);b.mat(...AÇO).box(0,.142,-.0165,.15,.03,.008,.001).box(0,.142,.034,.15,.03,.008,.001).cyl([0,.07,.13],[0,.07,.2],.012).cyl([-.09,.07,.185],[.09,.07,.185],.006).ball([-.09,.07,.185],.011).ball([.09,.07,.185],.011)});col(1.45,1.03,-1.92,.16,.17,.24);
+ /* maleta com espuma */
+ b.at([-.62,.95,-2.02],qAxis(Y,.0),b=>{b.mat(0x23261f,.6).box(0,.012,0,.56,.024,.4,.01);for(const s of[-1,1])b.box(s*.272,.05,0,.018,.09,.4,.006).box(0,.05,s*.192,.56,.09,.018,.006);b.mat(0x3a3b38,.95,0,T.espuma).box(0,.03,0,.53,.03,.37,.002);b.mat(0x55564f,.95,0,T.espuma);b.box(0,.057,.158,.53,.034,.05,.003).box(0,.057,-.158,.53,.034,.05,.003).box(-.235,.057,0,.055,.034,.36,.003).box(.225,.057,0,.075,.034,.36,.003);
+  b.at([0,.095,-.2],qAxis(X,-.28),b=>{b.mat(0x23261f,.6).box(0,.19,-.03,.56,.4,.02,.008);for(const s of[-1,1])b.box(s*.272,.19,-.005,.018,.4,.05,.006).box(0,.19+s*.192,-.005,.56,.018,.05,.006);b.mat(0x3a3b38,.95,0,T.espuma).box(0,.19,-.012,.53,.37,.02,.004)});b.mat(...ESC).box(-.16,.09,.205,.05,.035,.01).box(.16,.09,.205,.05,.035,.01)});col(-.62,.985,-2.02,.56,.07,.4);
+ /* miudezas */
+ b.mat(0x1b1c1b,.5);b.at([1.05,.963,-2.25],qAxis(X,PI/2),b=>b.ring([0,0,0],.025,.045,.024));b.mat(0xb3261e,.4);b.at([1.05,.988,-2.25],qAxis(X,PI/2),b=>b.ring([0,0,0],.025,.045,.024));
+ [[.62,0x2b5da8],[.72,0xf2b90f],[.82,0xb3261e]].forEach(([x,c])=>{b.mat(c,.5).box(x,.985,-2.33,.09,.07,.12,.005);b.mat(0x77797a,.4,1);for(let i=0;i<9;i++)b.cyl([x-.028+(i%3)*.028,1.02,-2.365+((i/3)|0)*.035],[x-.026+(i%3)*.028,1.028+random()*.004,-2.362+((i/3)|0)*.035],.009,.009,6)});
+ b.mat(0x33361f,.9).box(.1,.9525,-1.96,.62,.004,.38,.002);
+ /* armeiro (parede esquerda) */
+ b.mat(0x4d5a35,.45,.3);for(const z of[-1.52,1.32])b.box(-2.86,1.15,z,.28,2.3,.06,.006);b.box(-2.86,2.27,-.1,.28,.06,2.9).box(-2.86,.1,-.1,.28,.2,2.9);b.box(-2.965,1.25,-.1,.02,2.1,2.8);col(-2.86,.1,-.1,.28,.2,2.9);
+ b.mat(0x9a9e98,.4,.8,T.tela);b.poly([[-2.93,.2,-1.5],[-2.93,2.25,-1.5],[-2.93,2.25,1.3],[-2.93,.2,1.3]],X);
+ b.mat(0x55564f,.95,0,T.espuma).box(-2.86,.215,-.1,.24,.03,2.78,.004);
+ b.mat(0x3a3b38,.9,0,T.espuma).box(-2.915,1.46,-.1,.03,.06,2.78,.004).box(-2.915,.95,-.1,.03,.06,2.78,.004);
+ b.mat(0xffe2b0,.5,0,T.lampada,.8).box(-2.76,2.236,-.1,.03,.01,2.7,.002);b.mat(0x4d5a35,.45,.3).box(-2.73,2.21,-.1,.02,.08,2.9);
+ /* estante (parede direita) */
+ b.mat(0x4b4e48,.5,.7);for(const z of[-1.15,.05,1.25])for(const x of[2.42,2.94])b.box(x,1.1,z,.045,2.2,.045,.003);
+ for(const y of[.2,.85,1.5,2.12]){b.mat(0x8f9490,.42,.9,T.metal);cx(2.68,y,.05,.56,.03,2.44,.003);b.mat(0x4b4e48,.5,.7).box(2.41,y-.02,.05,.02,.05,2.44)}
+ const L=[0,0,-1].map((v,i)=>i===2?1:0),nx=[-1,0,0];const cr=(z,y,h,d,k,c)=>{caixote(2.68,y+.015,z,.46,h,d,k,Z,nx,c);col(2.68,y+.015+h/2,z,.46,h,d)};
+ cr(-.75,.2,.42,.62,'c1');cr(.02,.2,.3,.66,'c3',0x6b5a35);cr(.82,.2,.46,.7,'c2');cr(-.62,.85,.3,.8,'c4',0x6b5a35);cr(.72,.85,.4,.6,'c1');cr(-.75,1.5,.34,.6,'c2');cr(.82,1.5,.26,.66,'c4');
+ [[.1,0xf2b90f],[.24,0xb3261e],[.02,0x2b5da8]].forEach(([z,c],i)=>{b.mat(c,.35,.2).cyl([2.6+i%2*.13,.866,z],[2.6+i%2*.13,1.1,z],.055,.055,24);b.mat(0xd8d6cc,.4,.6).lathe([2.6+i%2*.13,1.1,z],Y,[[0,.05],[.02,.03],[.022,.014],[.045,.014]],20)});
+ const dom=Array.from({length:11},(_,i)=>[.15*sin(i/10*PI/2),max(.0005,.13*cos(i/10*PI/2))]);for(const[z,c]of[[.1,0xe9e6d8],[-.22,0xf5c518]])b.mat(c,.35).lathe([2.62,1.525,z],Y,dom,28).lathe([2.62,1.517,z],Y,[[0,.15],[.01,.15]],28).box(2.48,1.522,z,.12,.01,.17,.004).box(2.61,1.67,z,.17,.02,.03,.008);
+ [[.75,'c1',0x4f5a33],[-.1,'c3',0x6b5a35],[-.95,'c4',0x4f5a33]].forEach(([z,k,c])=>{caixote(-2.86,.23,z,.24,.3,.7,k,[0,0,-1],X,c);col(-2.86,.38,z,.24,.3,.7)});
+ /* gaveteiros no painel */
+ for(let i=0;i<16;i++){const x=i<4?-1.7+i*.155:-.12+(i-4)*.155;b.mat([0x2b5da8,0xf2b90f,0xb3261e,0x4d5a35][i%4],.5).box(x,1.2,-2.4,.14,.006,.11,.001).box(x,1.245,-2.448,.14,.09,.005,.001).box(x,1.225,-2.346,.14,.05,.005,.001);for(const s of[-1,1])b.box(x+s*.068,1.235,-2.4,.005,.07,.11,.001);b.mat(i%3?0xb9bcc0:0xd8a640,.35,1);for(let k=0;k<9;k++)b.cyl([x-.045+(k%3)*.045,1.203,-2.435+((k/3)|0)*.035],[x-.04+(k%3)*.045,1.222+(k*7%5)*.003,-2.43+((k/3)|0)*.035],.014,.012,6)}
+ /* cilindro de gás e tambor */
+ b.mat(0xb3261e,.4,.2).lathe([-2.7,0,1.85],Y,[[0,.11],[.02,.12],[1.2,.12],[1.3,.09],[1.36,.04],[1.4,.035]],28);b.mat(0xd8a640,.3,1).cyl([-2.7,1.4,1.85],[-2.7,1.47,1.85],.02).cyl([-2.7,1.44,1.85],[-2.62,1.44,1.85],.012);b.mat(...ESC).ring([-2.7,1.49,1.85],.02,.035,.012);col(-2.7,.7,1.85,.24,1.4,.24);
+ b.mat(0x2b5da8,.45,.3).lathe([BALDE.x,0,BALDE.z],Y,[[0,.28],[.02,.29],[.27,.285],[.28,.3],[.3,.3],[.31,.285],[.56,.285],[.57,.3],[.59,.3],[.6,.285],[.84,.285],[.85,.295],[.87,.295],[.872,.27]].map((p,i,l)=>i===l.length-1?[.874,BALDE.dentro]:p),32,0).copo([BALDE.x,BALDE.fundo,BALDE.z],BALDE.dentro,BALDE.alto-BALDE.fundo+.004);
+ /* mesa do celular (à direita da prateleira) */
+ b.mat(0xc08a50,.55,0,T.madeira).box(2.62,.775,1.93,.6,.05,1,.006);col(2.62,.4,1.93,.6,.8,1);b.mat(0x4d5a35,.45,.3);for(const x of[2.37,2.87])for(const z of[1.48,2.38])b.box(x,.375,z,.05,.75,.05,.005);for(const x of[2.37,2.87])b.box(x,.72,1.93,.03,.06,.86);for(const z of[1.48,2.38])b.box(2.62,.72,z,.46,.06,.03);
+ /* porta e avisos (atrás) */
+ b.mat(0xf2b90f,.6,0,T.zebra).box(-.56,1.1,2.47,.1,2.2,.05).box(.56,1.1,2.47,.1,2.2,.05).box(0,2.24,2.47,1.22,.1,.05);
+ b.mat(0x050505,1);b.poly([[-.5,.01,2.496],[.5,.01,2.496],[.5,2.17,2.496],[-.5,2.17,2.496]],[0,0,-1]);
+ b.mat(0xe9e6d8,.6);const L_=[-1,0,0];b.label('saida',[0,2.46,2.49],L_,Y,.46);b.mat(0xe9e6d8,.6);b.label('guia',[-1.55,1.5,2.49],L_,Y,1.15);b.mat(0xe9e6d8,.6);b.label('guia2',[1.4,1.5,2.49],L_,Y,1.15);
+ /* interruptor */
+ b.mat(0xf2b90f,.45).box(2.2,1.3,-2.46,.16,.2,.07,.012);b.mat(0x1f2120,.5).cyl([2.2,1.3,-2.43],[2.2,1.3,-2.415],.046,.046,24);b.mat(0xe9e6d8,.6);b.label('luz',[2.2,1.46,-2.497],X,Y,.2);b.mat(0x4b4e48,.5,.7).cyl([2.2,1.52,-2.47],[2.2,3,-2.47],.012);
+ b.mat(0xe9e6d8,.6);b.label('perigo',[2.28,1.9,-2.497],X,Y,.44);
+}
+
+/* 🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦
+   SEÇÃO 7: OBJETOS QUE SE MEXEM
+   ferramentas e gavetas que dá para pegar
+🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦 */
+/* ============ 7. OBJETOS QUE SE MEXEM ============ */
+const obs=[];let mBone,mDash,mAlvo,mSeta,mPt,M_S,M_F,mHand,mRay,mBall,mBtn;
+const novo=(nome,f,p,q,cap,o={})=>{const ob={nome,mesh:mesh(f),hp:p,hq:q,p:[...p],q:[...q],st:'home',v:[0,0,0],w:[0,0,0],cap,mid:mix3(cap[0],cap[1],.5),half:len(sub(cap[1],cap[0]))/2,fino:cap[2],t:0,hi:0,lar:'arsenal',cen:'arsenal',...o};obs.push(ob);return ob};
+let btn;
+function criar(){
+ M_S=mesh(casca);M_F=mesh(b=>{moveis(b);
+  /* ganchos e plaquinhas do painel */
+  for(const[n,x,y]of PEGS){if(n!=='Nível'){b.mat(...AÇO).tube([[x-.014,y+.02,-2.445],[x-.014,y+.02,-2.40],[x-.014,y+.034,-2.392]],.0028,6).tube([[x+.014,y+.02,-2.445],[x+.014,y+.02,-2.40],[x+.014,y+.034,-2.392]],.0028,6)}}
+  for(const[n,x,,ly]of PEGS){b.mat(0xe9e6d8,.6);b.label(n,[x,ly,-2.4432],X,Y,.2)}
+  TOOLS_RACK.forEach((n,i)=>{b.mat(0xe9e6d8,.6);b.label(n,[-2.7185,.1,rz(i)],[0,0,-1],Y,.34);b.mat(...ESC);for(const s of[-1,1])b.box(-2.88,1.46,rz(i)+s*.034,.06,.022,.012,.003)})});
+ const h=qAxis(Y,PI/2),f=(n,b,cap,o)=>{const g=PEGS.find(a=>a[0]===n);novo(n,b,[g[1],g[4],-2.408],g[5]||h,cap,o)};
+ f('Martelo',mk.martelo,[[0,-.12,0],[0,.22,0],.016]);f('Marreta de borracha',mk.borracha,[[0,-.12,0],[0,.22,0],.03]);
+ f('Chave inglesa',mk.inglesa,[[0,-.1,0],[0,.15,0],.008]);
+ [['Chave 19',.24,.019],['Chave 17',.215,.017],['Chave 13',.18,.0145],['Chave 10',.155,.012]].forEach(([n,L,s])=>f(n,mk.combinada(L,s),[[0,-L*.45,0],[0,L*.65,0],.006]));
+ f('Alicate universal',mk.alicate(0xb3261e),[[0,-.08,0],[0,.11,0],.01]);f('Alicate de corte',mk.alicate(0x2b5da8,1),[[0,-.08,0],[0,.1,0],.01]);
+ f('Fenda 1/4',mk.fenda(0xf2b90f,.15),[[0,-.05,0],[0,.2,0],.015]);f('Fenda 3/16',mk.fenda(0xb3261e,.12),[[0,-.05,0],[0,.17,0],.015]);f('Phillips 2',mk.fenda(0x2b5da8,.14,1),[[0,-.05,0],[0,.19,0],.015]);
+ f('Nível',mk.nivel,[[0,-.26,0],[0,.26,0],.012]);f('Serrote',mk.serrote,[[0,-.07,0],[0,.46,0],.011]);
+ [mk.marreta,mk.machado,mk.pecabra,mk.picareta,mk.vergalhao,mk.grifo,mk.pa].forEach((m,i)=>novo(TOOLS_RACK[i],m,[-2.865,[1.2,1.2,1.2,1.2,1.2,1.24,1.16][i],rz(i)],Q0,[[0,-.38,0],[0,.42,0],.02]));
+ const dr=novo('Furadeira',mk.furadeira,[-.66,1.02,-2.03],qMul(qAxis(Y,-PI/2+.0),qAxis(Z,PI/2)),[[0,-.05,0],[0,.075,-.06],.03],{mira:1,uso:'furar'});dr.part=mesh(mk.mandril);dr.pp=[0,.077,-.115];dr.ang=0;
+ novo('Lanterna',mk.lanterna,[.0,.971,-1.93],qAxis(Y,PI/2+.25),[[0,0,.08],[0,0,-.09],.018],{mira:1,uso:'luz',on:0});
+ novo('Trena',mk.trena,[.28,.9885,-1.95],qAxis(Y,.5),[[0,0,.02],[0,0,-.02],.034],{mira:1});
+ const ce=novo('Celular',mk.celular,[2.52,.8055,1.9],qMul(qAxis(Y,-PI/2+.18),qAxis(X,-PI/2)),[[0,-.06,0],[0,.06,0],.005],{mira:1,uso:'tela',on:0,eixo:Z,visor:1});ce.part=mesh(mk.bateria);ce.pp=[0,0,0];ce.ang=0;
+ [-1.19,0,1.19].forEach((x,i)=>novo('Gaveta',b=>{b.mat(0x5b693f,.45,.3).box(0,0,.31,1.08,.135,.02,.004);b.mat(0x8f9490,.42,.9,T.metal).box(0,-.058,0,1.04,.008,.6,.001).box(-.52,-.01,0,.008,.1,.6,.001).box(.52,-.01,0,.008,.1,.6,.001).box(0,-.01,-.3,1.04,.1,.008,.001);
+  b.mat(...AÇO).tube([[-.13,0,.318],[-.13,0,.35],[.13,0,.35],[.13,0,.318]],.008,8);b.mat(0x3a3b38,.95,0,T.espuma).box(0,-.045,0,1.02,.018,.58,.002);
+  const cs=[0xb3261e,0x2b5da8,0xf2b90f];for(let r=0;r<3;r++)for(let k=0;k<11;k++){const R=.012+k*.0013;b.mat(r===i?0xd8a640:0xb9bcc0,.3,1,T.metal).lathe([-.44+k*.055,-.036,.2-r*.16],Y,[[0,R],[.034,R],[.035,R*.72],[.012,R*.7]],12)}
+  b.mat(cs[i],.5).box(.35,-.02,0,.24,.035,.42,.008);b.mat(0x17180f,.6);for(let k=0;k<6;k++)b.cyl([.27+k*.032,-.002,-.15],[.27+k*.032,.004,.12],.007,.006,8)},
+  [x,.775,-2.09],Q0,[[-.14,0,.35],[.14,0,.35],.02],{gaveta:1,ab:0,alvo:null}));
+ criarGalpao();
+ mBtn=mesh(b=>{b.mat(0xc02018,.3).lathe([0,0,0],Z,[[0,.034],[.018,.034],[.026,.028],[.028,.0002]],24)});btn=[2.2,1.3,-2.415];
+ mHand=mesh(b=>{b.mat(0x25271f,.7).tube([[0,0,.055],[0,.004,.02],[0,0,-.02],[0,-.006,-.045]],[.016,.021,.02,.014],14);b.mat(0xf5c518,.5).tube([[0,.0,.05],[0,.001,.042]],.0205,14);b.mat(0x3a3b38,.6).ring([0,-.02,-.055],.03,.036,.012,24)});
+ mBone=mesh(b=>b.mat(0x9aa08a,.6).cyl([0,0,0],[0,0,-1],1,1,8,0));mDash=mesh(b=>b.mat(0xf5c518,.5,0,0,.7).cyl([0,0,0],[0,0,-1],.007,.007,8));
+ mAlvo=mesh(b=>{b.mat(0xf5c518,.5,0,0,.7);b.at([0,0,0],qAxis(X,-PI/2),b=>{b.ring([0,0,.006],.2,.235,.008,40);b.ring([0,0,.006],.03,.05,.008,20);b.ext([[-.07,.27],[.07,.27],[0,.36]],.008,.006)})});
+ mSeta=mesh(b=>b.mat(0xe9e6d8,.5,0,0,.25).ext([[-.008,.011],[.008,.011],[0,.022]],.002));mPt=mesh(b=>b.mat(0xe9e6d8,.5,0,0,.25).cyl([0,0,-.001],[0,0,.001],.006,.006,16));
+ mRay=mesh(b=>b.mat(0xf5c518,.5,0,0,.6).cyl([0,0,0],[0,0,-1],.0016,.0006,6));mBall=mesh(b=>b.mat(0x9aa08a,.6).ball([0,0,0],1,10));
+}
+const rz=i=>1.1-i*.4;
+/* nome, x, y do gancho, y da placa, y da empunhadura, rotação */
+const PEGS=[['Martelo',-1.62,1.9,1.45,1.72],['Marreta de borracha',-1.36,1.9,1.45,1.72],['Chave inglesa',-1.1,1.88,1.45,1.74],['Chave 19',-.86,1.88,1.45,1.72],['Chave 17',-.64,1.88,1.45,1.735],['Chave 13',-.42,1.88,1.45,1.755],['Chave 10',-.2,1.88,1.45,1.775],
+ ['Alicate universal',.02,1.8,1.45,1.76],['Alicate de corte',.24,1.8,1.45,1.76],['Fenda 1/4',.46,1.78,1.45,1.68],['Fenda 3/16',.68,1.78,1.45,1.68],['Phillips 2',.9,1.78,1.45,1.68],['Nível',.46,2.05,1.965,2.05,qMul(qAxis(Z,PI/2),qAxis(Y,PI/2*0))],['Serrote',1.36,1.62,1.45,1.6]];
+PEGS[12][5]=qMul(qAxis(Z,PI/2),qAxis(Y,PI/2));
+
+/* 🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦
+   SEÇÃO 8: SOM
+   sons criados na hora, sem arquivo de áudio
+🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦 */
+/* ============ 8. SOM ============ */
+let ac=null,motor=null;
+const audio=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();if(!motor){const g=ac.createGain();g.gain.value=0;g.connect(ac.destination);const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=1800;f.connect(g);const o=[1,2.02,5.1].map((k,i)=>{const s=ac.createOscillator();s.type='sawtooth';s.frequency.value=90*k;const a=ac.createGain();a.gain.value=[.5,.3,.12][i];s.connect(a).connect(f);s.start();return[s,k]});motor={g,o};
+  const h=ac.createOscillator(),hg=ac.createGain();h.frequency.value=120;hg.gain.value=.006;h.connect(hg).connect(ac.destination);h.start()}}catch{}};
+const clank=(v,met=1)=>{if(!ac)return;const t=ac.currentTime;v=min(v,1);for(const f of met?[620,1430,2310,3890]:[140,230]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*(.92+random()*.16);g.gain.setValueAtTime(.07*v,t);g.gain.exponentialRampToValueAtTime(.0001,t+(met?.28:.12)*(700/f+.4));o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.6)}};
+
+/* 🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦
+   SEÇÃO 9: INTERAÇÃO
+   pegar, soltar, mirar e a física
+🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦 */
+/* ============ 9. INTERAÇÃO ============ */
+let modo=0,luzT=[1,0];const rig={p:[0,0,.7],yaw:0};let sombra=true,fur=0;
+const MODOS=[{l:[13,12,10.4],s:[4.6,3.5,2.2],a:[.2,.195,.18]},{l:[7,.35,.2],s:[1.6,.12,.06],a:[.075,.014,.012]},{l:[0,0,0],s:[0,0,0],a:[.008,.009,.012]}];
+const luz=()=>{modo=(modo+1)%3;clank(.7,0)};
+const wpt=(o,l)=>add(o.p,qRot(o.q,l));
+const pegar=(o,h)=>{if(o.dono&&o.dono!==h)o.dono.obj=null;o.dono=h;h.obj=o;o.st='held';o.t=0;if(o.gaveta){o.g0=h.p[2]-o.ab;o.alvo=null}else clank(.25);h.pulso&&h.pulso(.5,40)};
+const casa=o=>{o.st='volta';o.t=0;o.on=0;if(o.dono){o.dono.obj=null;o.dono=null}if(o.cen!==o.lar){o.cen=o.lar;o.p=[...o.hp];o.q=[...o.hq];o.st='home';sombra=true}};
+const soltar=h=>{const o=h.obj;if(!o)return;h.obj=null;o.dono=null;if(o.gaveta){o.st='home';return}
+ if(o.cen===o.lar&&len(sub(wpt(o,o.mid),add(o.hp,qRot(o.hq,o.mid))))<.22&&len(h.v)<1.2){casa(o);h.pulso&&h.pulso(.8,60);return}o.st='livre';o.v=mul(h.v,1);const l=len(o.v);if(l>7)o.v=mul(o.v,7/l);o.w=mul(h.w,.8)};
+const capD=(o,p)=>{const a=wpt(o,o.cap[0]),b=wpt(o,o.cap[1]),ab=sub(b,a),t=clamp(dot(sub(p,a),ab)/dot(ab,ab),0,1);return len(sub(p,add(a,mul(ab,t))))};
+const mira=(p,d,far=4)=>{let best=null,bs=.09;for(const o of obs){if(o.st==='held'||o.cen!==lugar)continue;for(let i=0;i<=4;i++){const c=wpt(o,mix3(o.cap[0],o.cap[1],i/4)),r=sub(c,p),t=dot(r,d);if(t<.05||t>far)continue;const e=len(sub(r,mul(d,t)))/(1+t*.35);if(e<bs){bs=e;best=o}}}
+ const r=sub(btn,p),t=dot(r,d);if(lugar==='arsenal'&&t>0&&t<far&&len(sub(r,mul(d,t)))<min(.07,bs+.03))return'btn';return best||miraFixo(p,d,far)};
+const perto=p=>{let b=null,bd=.1;for(const o of obs){if(o.st==='held'||o.cen!==lugar)continue;const d=capD(o,p)-o.fino;if(d<bd){bd=d;b=o}}return b};
+const arrumar=()=>{for(const o of obs){if(o.gaveta)o.alvo=0;else if(o.st!=='home')casa(o)}};
+
+/* tambor aberto: ferramenta curta cai dentro, comprida fica apoiada na borda. Devolve a altura do apoio */
+const cairNoBalde=(o,c,c0,dt)=>{const k=BALDE,x=c[0]-k.x,z=c[2]-k.z,d=hypot(x,z);if(d>k.fora)return 0;
+ if(c0[1]<k.alto&&hypot(c0[0]-k.x,c0[2]-k.z)>=k.fora){c[0]=c0[0];c[2]=c0[2];o.v[0]*=-.3;o.v[2]*=-.3;return 0}
+ if(o.half*2>.46)return k.alto;
+ const m=max(0,k.dentro-o.half-.01);if(c[1]<k.alto&&d>m){const s=(d-m)/d*(1-Math.exp(-dt*18));c[0]-=x*s;c[2]-=z*s;o.v[0]*=.8;o.v[2]*=.8}return k.fundo};
+function fisica(dt){
+ for(const o of obs){
+  if(o.gaveta){const a=o.ab;if(o.st==='held')o.ab=clamp(o.dono.p[2]-o.g0,0,.44);else if(o.alvo!=null){o.ab+=(o.alvo-o.ab)*min(1,dt*9);if(abs(o.ab-o.alvo)<.002){o.ab=o.alvo;o.alvo=null}}
+   o.p=[o.hp[0],o.hp[1],o.hp[2]+o.ab];if(a!==o.ab)sombra=true;continue}
+  if(o.st==='home')continue;sombra=o.st!=='dorme'||sombra;
+  if(o.st==='held'){const h=o.dono,q=qMul(h.q,o.mira?QM:QR);o.t=min(1,o.t+dt*7);const k=o.t>=1?1:1-Math.pow(1-o.t,3)*.0-(1-o.t)*.75;o.p=mix3(o.p,h.p,k);o.q=qLerp(o.q,q,k);continue}
+  if(o.st==='volta'){o.t+=dt;const k=1-Math.exp(-dt*11);o.p=mix3(o.p,o.hp,k);o.q=qLerp(o.q,o.hq,k);if(o.t>.7){o.p=[...o.hp];o.q=[...o.hq];o.st='home';clank(.3)}continue}
+  if(o.st==='livre'){
+   o.v[1]-=9.8*dt;let c=wpt(o,o.mid);const c0=c;c=add(c,mul(o.v,dt));const wl=len(o.w);if(wl>.01)o.q=qNorm(qMul(qAxis(mul(o.w,1/wl),wl*dt),o.q));
+   const ex=i=>abs(qRot(o.q,norm(sub(o.cap[1],o.cap[0])))[i])*o.half+o.fino;
+   const L=LUGARES[o.cen];for(const[i,a,b]of[[0,L.min[0],L.max[0]],[2,L.min[2],L.max[2]]]){const e=ex(i);if(c[i]<a+e){c[i]=a+e;if(o.v[i]<0){clank(-o.v[i]*.2);o.v[i]*=-.35}}if(c[i]>b-e){c[i]=b-e;if(o.v[i]>0){clank(o.v[i]*.2);o.v[i]*=-.35}}}
+   let ch=o.cen==='arsenal'?cairNoBalde(o,c,c0,dt):0;for(const[a,b]of L.caixas)if(c[0]>a[0]&&c[0]<b[0]&&c[2]>a[2]&&c[2]<b[2]){if(c0[1]>=b[1]-.03)ch=max(ch,b[1]);else if(c[1]>a[1]&&c[1]<b[1]){/* bateu de lado */for(const i of[0,2])if(c0[i]<=a[i]||c0[i]>=b[i]){c[i]=c0[i];o.v[i]*=-.3}}}
+   if(c[1]<ch+o.fino){c[1]=ch+o.fino;if(o.cen==='galpao'&&ch===BAU.topo)o.v[2]=1.6;/* escorrega para fora do baú */const vy=-o.v[1];if(vy>.5)clank(vy*.22,ch>0||vy>1);o.v[1]=vy>.6?vy*.28:0;const at=Math.exp(-dt*7);o.v[0]*=at;o.v[2]*=at;o.w=mul(o.w,Math.exp(-dt*16));
+    const x=qRot(o.q,o.eixo||X),al=qFromTo(x,[0,x[1]<0?-1:1,0]);o.q=qLerp(o.q,qMul(al,o.q),1-Math.exp(-dt*14));o.par=(o.par||0)+dt;if(o.v[1]===0&&hypot(o.v[0],o.v[2])<.03&&abs(x[1])>.998){o.st='dorme'}}
+   o.p=sub(c,qRot(o.q,o.mid))}}
+}
+const QR=qAxis(X,-PI/2),QM=qAxis(X,-PI/3); // empunhadura -> ferramenta reta / ferramenta de mira
+let girar=0;
+function usos(dt){let f=0;for(const o of obs){if(o.uso==='furar'){const h=o.dono,g=h&&o.st==='held'?h.gat||0:0;o.vel=(o.vel||0)+(g-(o.vel||0))*min(1,dt*8);o.ang-=o.vel*60*dt;f=o.vel;if(g>.1&&h.pulso)h.pulso(.25*g,30)}
+  if(o.uso==='luz'&&o.st==='held'&&o.dono.mao&&!o.autoligou){o.on=1;o.autoligou=1}if(o.uso==='luz'&&o.st!=='held')o.autoligou=0}
+ if(motor){motor.g.gain.setTargetAtTime(f>.05?.05*f+.01:0,ac.currentTime,.03);for(const[s,k]of motor.o)s.frequency.setTargetAtTime((60+170*f)*k,ac.currentTime,.05)}}
+const usar=(o)=>{if(o.uso==='luz'){o.on=o.on?0:1;clank(.2,0)}else if(o.uso==='tela'){o.on=o.on?0:1;som(o.on?520:300,.06)}};
+
+/* 🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦
+   SEÇÃO 10: DESENHO
+   põe a imagem na tela a cada quadro
+🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦 */
+/* ============ 10. DESENHO ============ */
+let plat=null,cel=false,nq=0,tN,tA;const I4=trs([0,0,0]);let extras=[];
+const corp=o=>trs(o.p,o.q);
+function passaSombra(){if(!sombra||(cel&&(nq++&1)))return;sombra=false;gl.bindFramebuffer(gl.FRAMEBUFFER,smF);gl.viewport(0,0,SMS,SMS);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(shp.P);gl.uniformMatrix4fv(shp.u.uSM,false,LUGARES[lugar].sm);gl.uniform1f(shp.u.uAlt,LUGARES[lugar].alturaSombra);gl.disable(gl.CULL_FACE);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,2);
+ const d=(m,M)=>{gl.uniformMatrix4fv(shp.u.uM,false,M);gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,(m.ini||0)*4)};d(malhasDoLugar()[0],I4);for(const[m,M]of pecasDoLugar())d(m,M);for(const o of obs)if(o.cen===lugar)d(o.mesh,corp(o));gl.disable(gl.POLYGON_OFFSET_FILL);gl.enable(gl.CULL_FACE)}
+let cl=[...MODOS[0].l],cs=[...MODOS[0].s],ca=[...MODOS[0].a];
+function prepara(dt,t){const G_=LUGARES[lugar],m=G_.luz||MODOS[modo],k=troca?1:1-Math.exp(-dt*7),p=modo===1&&!G_.luz?.65+.35*sin(t*4):1;cl=mix3(cl,mul(m.l,p),k);cs=mix3(cs,m.s,k);ca=mix3(ca,mul(m.a,modo===1&&!G_.luz?.6+.4*p:1),k);
+ passaSombra();const u=main.u;gl.useProgram(main.P);gl.uniformMatrix4fv(u.uSM,false,G_.sm);gl.uniform3fv(u.uL0,G_.min);gl.uniform3fv(u.uL1,G_.max);
+ gl.uniform3fv(u.uA,G_.luzA);gl.uniform3fv(u.uB,G_.luzB);gl.uniform3fv(u.uI,[...cl,...cl,...cs,...mul(cs,.75)]);gl.uniform3fv(u.uAmb,ca);
+ gl.uniform1f(u.uFa,fade);const L=obs.find(o=>o.uso==='luz');gl.uniform1f(u.uFI,L.on&&L.cen===lugar?16:0);gl.uniform3fv(u.uFP,wpt(L,[0,0,-.1]));gl.uniform3fv(u.uFD,qRot(L.q,[0,0,-1]));
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tN);gl.uniform1i(u.uT,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tA);gl.uniform1i(u.uX,1);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,smT);gl.uniform1i(u.uS,2);gl.activeTexture(gl.TEXTURE0)}
+function cena(VP,eye){const u=main.u;gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3fv(u.uE,eye);
+ const d=(m,M,hi=0)=>{gl.uniformMatrix4fv(u.uM,false,M);gl.uniform3fv(u.uHi,hi?[.9*hi,.55*hi,.04*hi]:[0,0,0]);gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,(m.ini||0)*4)};
+ for(const o of obs){if(o.cen!==lugar)continue;d(o.mesh,corp(o),o.hi);if(o.part&&(o.uso!=='tela'||o.on))d(o.part,mm(corp(o),trs(o.pp,qAxis(Z,o.ang))),o.hi)}
+ if(lugar==='arsenal')d(mBtn,trs(btn),aceso.btn);for(const[m,M,n,brilho]of pecasDoLugar())d(m,M,brilho||aceso[n]);for(const e of extras)d(e[0],e[1],e[2]);for(const m of malhasDoLugar())d(m,I4);chamaMods('desenho',VP,eye)}
+/* brilho amarelo do botão, da porta e do baú quando você aponta */
+let aceso={};
+
+/* 🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦
+   SEÇÃO 11: VR
+   óculos, mãos, controles e locomoção
+🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦 */
+/* ============ 11. VR ============ */
+let ses=null,ref=null;const maos=new Map();
+const rigM=()=>trs(rig.p,qAxis(Y,rig.yaw));
+/* ---- locomoção: teleporte, giro e passo ---- */
+let fade=1,viagem=null,passoA=null;
+const dentro=(x,z)=>desviar(clamp(x,...LUGARES[lugar].tele.x),clamp(z,...LUGARES[lugar].tele.z));
+const semSalto=()=>{for(const h of maos.values()){h.hist=[];if(h.obj?.gaveta)soltar(h)}};
+const teleportar=(a)=>{if(!viagem&&!troca){viagem={a,t:0,foi:0};som(520,.09)}};
+const girarRig=(da,cab)=>{const o=sub(rig.p,cab.p),n=qRot(qAxis(Y,da),[o[0],0,o[2]]);rig.p=[cab.p[0]+n[0],rig.p[1],cab.p[2]+n[2]];rig.yaw+=da;semSalto();som(330,.05)};
+const passo=(d,cab)=>{const n=dentro(cab.p[0]+cab.f[0]*d,cab.p[2]+cab.f[2]*d);passoA={d:[n[0]-cab.p[0],0,n[1]-cab.p[2]],t:0};if(maos.size)for(const h of maos.values())if(h.obj?.gaveta)soltar(h);som(240,.05)};
+const som=(f,g)=>{if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),a=ac.createGain();o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.5,t+.08);a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+.16)};
+function mover(dt,cab){
+ if(passoA){const a=min(1,passoA.t/.16);passoA.t+=dt;const b=min(1,passoA.t/.16);rig.p=add(rig.p,mul(passoA.d,b-a));if(b>=1)passoA=null}
+ if(viagem){viagem.t+=dt;if(viagem.t<.09)fade=1-viagem.t/.09;else{if(!viagem.foi){viagem.foi=1;rig.p[0]+=viagem.a[0]-cab.p[0];rig.p[2]+=viagem.a[1]-cab.p[2];semSalto();fade=0}else fade=min(1,(viagem.t-.09)/.14);if(fade>=1)viagem=null}}
+}
+/* arco parabólico da mão até o chão; devolve o destino [x,z] */
+function arco(p0,d,cab){const L0=LUGARES[lugar].min,L1=LUGARES[lugar].max;let v=mul(norm([d[0],min(d[1],.55),d[2]]),5.2),p=[...p0];const ps=[p];
+ for(let i=0;i<70;i++){v=[v[0],v[1]-9.8*.02,v[2]];p=add(p,mul(v,.02));p=[clamp(p[0],L0[0]+.05,L1[0]-.05),min(p[1],L1[1]-.4),clamp(p[2],L0[2]+.05,L1[2]-.05)];ps.push(p);if(p[1]<=.01)break}
+ const a=dentro(p[0],p[2]);for(let i=0;i<ps.length-1;i+=2){const s=sub(ps[i+1],ps[i]),L=len(s);if(L>1e-3)extras.push([mDash,trs(ps[i],qFromTo([0,0,-1],mul(s,1/L)),[1,1,L])])}
+ extras.push([mAlvo,trs([a[0],.004,a[1]],qFromTo([0,0,-1],cab.f))]);return a}
+/* ---- microgestos lidos das juntas da mão (polegar sobre a lateral do indicador) ----
+   Ajuste fino aqui, em metros e segundos: */
+const G={toca:.0035,solta:.0095,desliza:.012,toque:.009,tempo:.45,punho:1.3,abre:1.55,rolar:PI/4,aperta:1.38,solto:1.6};
+const DEDOS=['index-finger','middle-finger','ring-finger','pinky-finger'];
+function gestos(fr,s,h,dt,cab,W,WQ){
+ const J=n=>{const j=s.hand.get(n),p=j&&fr.getJointPose(j,ref);return p&&{p:W(p.transform.position),q:WQ(p.transform.orientation),r:p.radius||.008}};
+ const w=J('wrist'),t=J('thumb-tip'),A=J('index-finger-phalanx-proximal'),B=J('index-finger-phalanx-intermediate'),C=J('index-finger-phalanx-distal'),I=J('index-finger-tip'),K=J('pinky-finger-phalanx-proximal');
+ if(!w||!t||!A||!B||!C||!I||!K){h.loc=false;h.tq=null;h.fech=0;return}
+ const cv=DEDOS.map(d=>{const a=J(d+'-phalanx-proximal'),b=J(d+'-tip');return a&&b?len(sub(b.p,w.p))/len(sub(a.p,w.p)):9});
+ const lim=h.fech?G.abre:G.punho,fechou=cv[1]<lim&&cv[2]<lim&&cv[3]<lim&&cv[0]<1.75;h.pin=len(sub(t.p,I.p));
+ 
+ /* furadeira na mão: a pinça segura, fechar os outros três dedos aperta o gatilho */
+ const fecho=(cv[1]+cv[2]+cv[3])/3;const antes=h.aperto;h.aperto=!!h.obj&&fecho<(h.aperto?G.solto:G.aperta);h.gat=h.aperto?1:0;
+ /* celular na mão: fechar os dedos liga e desliga (só vale depois de abrir os dedos uma vez) */
+ if(!h.obj)h.abriu=0;else if(!h.aperto)h.abriu=1;if(h.abriu&&h.aperto&&!antes&&h.obj.uso==='tela')usar(h.obj);
+ h.fech=fechou?(h.fech||0)+dt:0;h.aberta=fechou?0:(h.aberta||0)+dt;
+ const right=s.handedness!=='left',F=norm(sub(A.p,w.p)),n=norm(sub(A.p,K.p)),La=mul(norm(cross(n,F)),right?1:-1),u=norm(add(mul(norm(sub(C.p,B.p)),.6),La)),f=mul(norm(cross(u,n)),right?1:-1);
+ const sd=(p,a,b)=>{const ab=sub(b,a),k=clamp(dot(sub(p,a),ab)/dot(ab,ab),0,1);return len(sub(p,add(a,mul(ab,k))))};
+ const d=min(sd(t.p,A.p,B.p),sd(t.p,B.p,C.p))-t.r-B.r;
+ /* direção: metade punho, metade linha ombro-mão, suavizada; congela durante o toque */
+ const lat=[-cab.f[2],0,cab.f[0]],om=add(add(cab.p,[0,-.22,0]),mul(lat,right?.16:-.16)),alvo=norm(add(F,norm(sub(A.p,om))));
+ if(!h.tq){h.dir=h.dir?norm(mix3(h.dir,alvo,1-Math.exp(-dt*12))):alvo}
+ const rol=Math.asin(clamp(qRot(w.q,X)[1],-1,1));
+ if(h.loc&&(h.obj||h.aberta>.3||abs(rol-h.rol0)>G.rolar)){h.loc=false;h.tq=null;som(200,.04)}
+ let ev=null;const pode=fechou&&h.fech>.18&&!h.obj;
+ const rel=sub(t.p,B.p),x=dot(rel,u),y=dot(rel,f);
+ if(!pode)h.tq=null;
+ else if(h.tq){const q=h.tq;q.t+=dt;q.dx+=(x-q.x-q.dx)*min(1,dt*45);q.dy+=(y-q.y-q.dy)*min(1,dt*45);const m=hypot(q.dx,q.dy);q.m=max(q.m,m);
+  if(!q.fim&&m>G.desliza){q.fim=1;ev=abs(q.dx)>abs(q.dy)?((q.dx>0)===right?'esq':'dir'):(q.dy>0?'frente':'tras')}
+  if(d>G.solta){if(!q.fim&&q.t<G.tempo&&q.m<G.toque)ev='toque';h.tq=null}}
+ else if(h.solto&&d<G.toca&&h.pin>.022)h.tq={x,y,dx:0,dy:0,m:0,t:0};
+ h.solto=pode&&d>G.solta?true:h.tq?false:h.solto&&pode;
+ if(ev){if(!h.loc){if(ev==='toque'){h.loc=true;h.rol0=rol;som(420,.06)}}
+  else{h.icone=[ev,.35];if(ev==='toque'&&h.dest)teleportar(h.dest);else if(ev==='esq')girarRig(PI/4,cab);else if(ev==='dir')girarRig(-PI/4,cab);else if(ev==='frente')passo(.5,cab);else if(ev==='tras')passo(-.5,cab)}
+  h.ultEv=ev}
+ if(h.icone&&(h.icone[1]-=dt)<=0)h.icone=null;
+ if(h.loc){h.dest=arco(A.p,h.dir,cab);const c=add(A.p,[0,.075,0]),b=norm(sub(cab.p,c)),q0=qAxis(Y,Math.atan2(b[0],b[2])),q=qMul(q0,qAxis(X,-Math.asin(clamp(b[1],-1,1))));
+  ['frente','esq','tras','dir'].forEach((k,i)=>extras.push([mSeta,trs(c,qMul(q,qAxis(Z,i*PI/2)),[1.3,1.3,1.3]),h.icone?.[0]===k?2.5:0]));extras.push([mPt,trs(c,q,[1.3,1.3,1.3]),h.tq||h.icone?.[0]==='toque'?2.5:0])}
+}
+const OSSOS=[['wrist','thumb-metacarpal','thumb-phalanx-proximal','thumb-phalanx-distal','thumb-tip'],...DEDOS.map(d=>['wrist',d+'-metacarpal',d+'-phalanx-proximal',d+'-phalanx-intermediate',d+'-phalanx-distal',d+'-tip'])];
+const entrada=s=>{let h=maos.get(s);if(!h){h={p:[0,0,0],q:Q0,v:[0,0,0],w:[0,0,0],obj:null,hist:[],ap:{},lado:s.handedness,pulso:(f,ms)=>{try{const a=s.gamepad?.hapticActuators?.[0];a?.pulse?.(f,ms)}catch{}}};maos.set(s,h)}return h};
+function maosVR(fr,dt,cab){extras=[];for(const o of obs)o.hi=0;aceso={};const RQ=qAxis(Y,rig.yaw),W=p=>add(rig.p,qRot(RQ,[p.x,p.y,p.z])),WQ=q=>qMul(RQ,[q.x,q.y,q.z,q.w]);
+ for(const[s,h]of maos)if(![...ses.inputSources].includes(s)){soltar(h);maos.delete(s)}
+ for(const s of ses.inputSources){if(!s.targetRayMode||s.targetRayMode==='screen')continue;const h=entrada(s);h.mao=!!s.hand;
+  const g=s.gripSpace&&fr.getPose(s.gripSpace,ref),r=fr.getPose(s.targetRaySpace,ref);h.ok=!!(g||r);if(!h.ok)continue;const T0=(g||r).transform,p=W(T0.position),q=WQ(T0.orientation);
+  h.hist.push([p,q,dt]);if(h.hist.length>6)h.hist.shift();const a=h.hist[0],tt=h.hist.slice(1).reduce((x,y)=>x+y[2],0)||1;h.v=mul(sub(p,a[0]),1/tt);let dq=qMul(q,qInv(a[1]));if(dq[3]<0)dq=dq.map(x=>-x);h.w=mul([dq[0],dq[1],dq[2]],2/tt);h.p=p;h.q=q;
+  if(r){h.rp=W(r.transform.position);h.rd=qRot(WQ(r.transform.orientation),[0,0,-1]);h.rq=WQ(r.transform.orientation)}
+  const gp=s.gamepad,b=i=>gp?.buttons?.[i]?.value||(gp?.buttons?.[i]?.pressed?1:0);h.gat=h.mao?0:b(0);
+  if(s.hand&&fr.getJointPose)gestos(fr,s,h,dt,cab,W,WQ);
+  h.alvo=h.obj||h.loc?null:perto(p)||(h.rp?mira(h.rp,h.rd,3.2):null);
+  if(!h.obj&&!h.loc&&lugar==='arsenal'&&len(sub(p,btn))<.1)h.alvo='btn';if(!h.obj&&!h.loc&&(!h.alvo||fixo(h.alvo)))h.alvo=pertoFixo(p)||h.alvo;h.longe=miraT;
+  const dedo=s.hand&&fr.getJointPose?.(s.hand.get('index-finger-tip'),ref),pt=dedo?W(dedo.transform.position):p,toca=lugar==='arsenal'&&len(sub(pt,btn))<(dedo?.045:.07);tocarMacaneta(h,pt);chamaMods('mao',h,pt);if(toca&&!h.tocou){luz();h.pulso(1,60)}h.tocou=toca;
+  if(fixo(h.alvo))aceso[h.alvo]=h.alvo==='btn'?1:.25;else if(h.alvo)h.alvo.hi=max(h.alvo.hi,.8);if(h.alvo&&h.alvo!==h.ult)h.pulso(.15,15);h.ult=h.alvo;
+  if(gp&&!h.mao){const e=(i,f)=>{const d=b(i)>.6;if(d&&!h.ap[i])f();h.ap[i]=d};e(4,arrumar);e(5,arrumar);
+   const x=gp.axes[2]||0,y=gp.axes[3]||0;if(s.handedness==='left'){if(hypot(x,y)>.15){const f=cab.f,rt=[-f[2],0,f[0]],d=add(mul(f,-y),mul(rt,x)),n=add(cab.p,mul(d,dt*1.8));const A=LUGARES[lugar].vr,n2=desviar(clamp(n[0],min(A.x[0],cab.p[0]),max(A.x[1],cab.p[0])),clamp(n[2],min(A.z[0],cab.p[2]),max(A.z[1],cab.p[2])));rig.p[0]+=n2[0]-cab.p[0];rig.p[2]+=n2[1]-cab.p[2]}}
+   else{if(!h.tp&&!h.gir&&y<-.7&&abs(x)<.6&&h.rp)h.tp=1;
+    if(h.tp){if(hypot(x,y)>.3)h.dest=arco(h.rp,h.rd,cab);else{h.tp=0;if(h.dest)teleportar(h.dest)}}
+    else if(!h.gir&&abs(x)>.7){h.gir=1;girarRig(-Math.sign(x)*PI/4,cab)}else if(!h.gir&&y>.8){h.gir=1;passo(-.5,cab)}else if(hypot(x,y)<.4)h.gir=0}}
+  if(s.hand&&fr.getJointPose){const br=h.loc?.35:0,P={};for(const c of OSSOS){let a=null;for(const n of c){const j=s.hand.get(n);if(!P[n]&&j){const o=fr.getJointPose(j,ref);if(o){P[n]={p:W(o.transform.position),r:(o.radius||.008)*.92};if(n==='wrist')P[n].r=.02;extras.push([mBall,trs(P[n].p,Q0,[P[n].r,P[n].r,P[n].r]),br])}}
+     const b=P[n];if(a&&b){const d=sub(b.p,a.p),L=len(d),r=min(a.r,b.r)*.96;if(L>.002)extras.push([mBone,trs(a.p,qFromTo([0,0,-1],mul(d,1/L)),[r,r,L]),br])}a=b||a}}}
+  else if(!h.obj||h.obj.gaveta)extras.push([mHand,trs(p,q)]);
+  if(!h.obj&&h.rp&&!h.loc&&!h.tp){const o=h.alvo,L=o==='btn'?len(sub(btn,h.rp)):fixo(o)?h.longe:o?max(.05,dot(sub(wpt(o,o.mid),h.rp),h.rd)):.35;if(!o||L>.15)extras.push([mRay,trs(h.rp,h.rq,[1,1,L])])}
+ }}
+const acao=h=>{if(h.obj||h.loc||h.tp||(h.mao&&h.fech>0&&h.pin>.03))return false;if(fixo(h.alvo)){usarFixo(h.alvo);return true}if(h.alvo){pegar(h.alvo,h);return true}return false};
+let entrando=false,rafT=0;const ligaTela=()=>{cancelAnimationFrame(rafT);ant=0;rafT=requestAnimationFrame(tela)};
+async function entrar(){if(ses||entrando)return;entrando=true;msg.textContent='';audio();try{
+  const s=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking','bounded-floor']});ses=s;
+  try{await gl.makeXRCompatible?.()}catch{}const ly=new XRWebGLLayer(s,gl,{antialias:true,framebufferScaleFactor:1.1});try{ly.fixedFoveation=.5}catch{}await s.updateRenderState({baseLayer:ly,depthNear:.03,depthFar:80});ref=await s.requestReferenceSpace('local-floor');rig.p=[...LUGARES[lugar].vr0];rig.yaw=LUGARES[lugar].yaw;fade=1;viagem=passoA=troca=null;
+  if(prev.obj)soltar(prev);vrT.textContent='Sair do VR';
+  s.addEventListener('squeezestart',e=>{const h=entrada(e.inputSource);h.sq=acao(h)});s.addEventListener('squeezeend',e=>{const h=entrada(e.inputSource);if(h.obj)soltar(h)});
+  s.addEventListener('selectstart',e=>{const h=entrada(e.inputSource);if(h.obj&&!h.porSel){usar(h.obj);return}h.porSel=acao(h)&&!!h.obj});
+  s.addEventListener('selectend',e=>{const h=entrada(e.inputSource);if(h.porSel){h.porSel=false;soltar(h)}});
+  s.addEventListener('end',()=>{for(const h of maos.values())soltar(h);maos.clear();extras=[];fade=1;viagem=passoA=troca=null;ses=null;vrT.textContent='VR';ligaTela()});
+  ant=0;s.requestAnimationFrame(quadroVR);
+ }catch(e){ses&&ses.end?.().catch(()=>{});ses=null;msg.textContent='O VR não abriu ('+(e.name||'erro')+'). '+BLOQ;ligaTela()}finally{entrando=false}}
+let ant=0;
+function quadroVR(t,fr){if(!ses)return;ses.requestAnimationFrame(quadroVR);const dt=ant?min(.05,(t-ant)/1000):.011;ant=t;const po=fr.getViewerPose(ref);if(!po)return;
+ const RQ=qAxis(Y,rig.yaw),hp=po.transform.position,ho=po.transform.orientation;const f=qRot(qMul(RQ,[ho.x,ho.y,ho.z,ho.w]),[0,0,-1]);const cab={p:add(rig.p,qRot(RQ,[hp.x,hp.y,hp.z])),f:norm([f[0],0,f[2]])};
+ maosVR(fr,dt,cab);mover(dt,cab);atravessar(dt,cab);chamaMods('quadro',dt);fisica(dt);usos(dt);prepara(dt,t/1000);
+ const ly=ses.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,ly.framebuffer);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const q2=qAxis(Y,rig.yaw);for(const v of po.views){const vp=ly.getViewport(v);gl.viewport(vp.x,vp.y,vp.width,vp.height);const a=v.transform.position,b=v.transform.orientation,p=add(rig.p,qRot(q2,[a.x,a.y,a.z])),q=qMul(q2,[b.x,b.y,b.z,b.w]);cena(mm(v.projectionMatrix,viewOf(p,q)),p)}}
+
+/* 🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦
+   SEÇÃO 12: PRÉVIA NA TELA
+   câmera do celular e do PC
+🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦 */
+/* ============ 12. PRÉVIA NA TELA ============ */
+const cam={p:[.25,1.62,1.75],yaw:.06,pit:-.1,alvo:null};const prev={p:[0,0,0],q:Q0,v:[0,0,0],w:[0,0,0],obj:null,gat:0},tec={};
+const camQ=()=>qMul(qAxis(Y,cam.yaw),qAxis(X,cam.pit));let fov=1.05,PV=null;
+const raio=(x,y)=>{const a=cv.clientWidth/cv.clientHeight,t=Math.tan(fov/2);return norm(qRot(camQ(),[(x/cv.clientWidth*2-1)*t*a,(1-y/cv.clientHeight*2)*t,-1]))};
+let dn=null,pausa=false;
+cv.addEventListener('pointerdown',e=>{if(plat!=='pc')return;audio();dn={x:e.clientX,y:e.clientY,m:0};try{cv.setPointerCapture(e.pointerId)}catch{}});
+cv.addEventListener('pointermove',e=>{if(plat!=='pc')return;if(dn){const dx=e.clientX-dn.x,dy=e.clientY-dn.y;dn.m+=abs(dx)+abs(dy);dn.x=e.clientX;dn.y=e.clientY;if(dn.m>6){cam.yaw+=dx*.004;cam.pit=clamp(cam.pit+dy*.004,-1.3,1.2)}}else{for(const o of obs)o.hi=0;const o=mira(cam.p,raio(e.clientX,e.clientY),6);aceso={};if(fixo(o))aceso[o]=o==='btn'?1:.25;else if(o)o.hi=.7;cv.style.cursor=o?'pointer':'grab'}});
+cv.addEventListener('pointerup',e=>{if(plat!=='pc')return;if(dn&&dn.m<=6){const d=raio(e.clientX,e.clientY),o=mira(cam.p,d,6);for(const k of obs)k.hi=0;
+  if(fixo(o))usarFixo(o);else if(o?.gaveta)o.alvo=(o.alvo??o.ab)>.2?0:.42;else if(o){if(prev.obj)casa(prev.obj);pegar(o,prev)}else if(d[1]<0){const t=-cam.p[1]/d[1],g=add(cam.p,mul(d,t));if(noChao(g))cam.alvo=pisar(g[0],g[2]);else if(prev.obj)casa(prev.obj)}else if(prev.obj)casa(prev.obj)}dn=null});
+addEventListener('keydown',e=>{if(!plat||e.ctrlKey||e.metaKey||e.altKey)return;if(!$('ajuda').hidden){if(e.code==='Escape')$('ajuda').hidden=true;return}tec[e.code]=1;if(e.repeat)return;
+ if(e.code==='KeyF'){audio();if(prev.obj?.uso){usar(prev.obj);prev.gat=1}}else if(e.code==='KeyQ')arremessar();else if(e.code==='KeyR')guardar();else if(e.code==='KeyT')arrumar();else if(e.code==='KeyM'||e.code==='Escape')abrirMenu()});
+addEventListener('keyup',e=>{tec[e.code]=0;if(e.code==='KeyF')prev.gat=0});addEventListener('blur',()=>{for(const k in tec)tec[k]=0});
+bUse.addEventListener('pointerdown',()=>{audio();if(prev.obj){usar(prev.obj);prev.gat=1}});for(const k of['pointerup','pointerleave','pointercancel'])bUse.addEventListener(k,()=>prev.gat=0);
+bUse.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat&&prev.obj){usar(prev.obj);prev.gat=1}});bUse.addEventListener('keyup',()=>prev.gat=0);
+bVR.addEventListener('click',()=>ses?ses.end():entrar());
+function desenhaTela(dt,t){
+ const f=qRot(qAxis(Y,cam.yaw),[0,0,-1]),r=[-f[2],0,f[0]],a=(tec.KeyW||tec.ArrowUp?1:0)-(tec.KeyS||tec.ArrowDown?1:0)-joy.y,b=(tec.KeyD||tec.ArrowRight?1:0)-(tec.KeyA||tec.ArrowLeft?1:0)+joy.x;
+ if(a||b){cam.alvo=null;const d=mul(norm(add(mul(f,a),mul(r,b))),dt*1.9*min(1,hypot(a,b)));const n=pisar(cam.p[0]+d[0],cam.p[2]+d[2]);cam.p[0]=n[0];cam.p[2]=n[1]}
+ if(cam.alvo){const k=1-Math.exp(-dt*4);cam.p[0]+=(cam.alvo[0]-cam.p[0])*k;cam.p[2]+=(cam.alvo[1]-cam.p[2])*k;if(hypot(cam.alvo[0]-cam.p[0],cam.alvo[1]-cam.p[2])<.01)cam.alvo=null;[cam.p[0],cam.p[2]]=desviar(cam.p[0],cam.p[2])}
+ const q=camQ(),o=prev.obj;prev.p=add(cam.p,qRot(q,o?.visor?[0,-.01,fov>1.2?-.24:-.3]:fov>1.2?(o?.mira?[-.01,-.1,-.5]:[-.02,-.1,-.8]):o?.mira?[.12,-.16,-.5]:[.14,-.24,-.75]));prev.q=o?.mira?qMul(q,qInv(QM)):qMul(qMul(q,qAxis(Y,.9)),qAxis(X,PI/2-.25));bUse.hidden=!o?.uso;
+ atravessar(dt);chamaMods('quadro',dt);fisica(dt);usos(dt);naMao(o);ritmo(t);const dpr=min(devicePixelRatio||1,1.75)*esc*(ARSENAL.opcoes?.nitidez||1),w=cv.clientWidth*dpr|0,h=cv.clientHeight*dpr|0;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+ fov=min(2.2,(w/h<.8?1.35:1.05)*(ARSENAL.opcoes?.fov||1));prepara(dt,t);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);cena(mm(persp(fov,w/h,.03,LUGARES[lugar].longe),viewOf(cam.p,q)),cam.p)}
+function tela(t){if(ses||pausa)return;rafT=requestAnimationFrame(tela);const dt=ant?min(.05,(t-ant)/1000):.016;ant=t;desenhaTela(dt,t/1000)}
+
+/* 🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦
+   SEÇÃO 13: PLATAFORMAS
+   menu, celular e PC
+🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦 */
+/* ============ 13. PLATAFORMAS: menu, celular e PC ============ */
+const $=i=>document.getElementById(i),joy={x:0,y:0,id:null},toques=new Map();let nomeAnt=null,dicaT=0;
+const JR=46,joyEl=$('joy'),joyB=joyEl.firstElementChild;
+const joySolta=()=>{joy.id=null;joy.x=joy.y=0;joyB.style.transform='';joyEl.classList.remove('on');joyEl.style.left=window.ARSENAL?.opcoes?.canhoto?'calc(100% - 88px - env(safe-area-inset-right))':'calc(88px + env(safe-area-inset-left))';joyEl.style.top='calc(100% - 96px - env(safe-area-inset-bottom))'};
+const naMao=o=>{const n=o?o.nome:'';if(n!==nomeAnt){nomeAnt=n;$('cNome').textContent=n;$('cMao').hidden=!o}};
+/* Resolução automática: abaixo de 40 quadros por segundo testa uma imagem menor e só a mantém
+   se o aparelho ficar mesmo mais rápido. Se o limite é do sistema (economia de bateria), volta à nítida. */
+let esc=1,rT=0,rN=0,tR=0;const RQ_={f:'ok',ruim:0,pula:2,aceito:99,base:0,antes:1,bom:0};
+function ritmo(t){const d=t-tR;tR=t;if(d<=0||d>1){rT=rN=0;RQ_.pula=max(RQ_.pula,1);return}
+ rT+=d;rN++;if(rT<1)return;const fps=rN/rT,q=RQ_;rT=rN=0;if(q.pula>0){q.pula--;return}
+ if(q.f==='ok'){if(fps>=min(40,q.aceito*.75)||esc<=.5){q.ruim=0;return}if(++q.ruim>1){q.ruim=0;q.base=fps;q.antes=esc;esc=esc>.6?.6:.5;q.f='testa';q.pula=1}}
+ else if(q.f==='testa'){if(fps>q.base*1.15){if(fps>52&&esc===.6&&q.antes===1){q.f='sobe';q.bom=fps;esc=.8;q.pula=1}else q.f='ok'}else{esc=q.antes;q.aceito=q.base;q.f='ok';q.pula=1}}
+ else{if(fps<q.bom*.85)esc=.6;q.f='ok'}}
+/* toque curto: pega, abre, acende ou caminha até o ponto */
+function tocar(x,y){const d=raio(x,y),o=mira(cam.p,d,6);if(fixo(o)){usarFixo(o);prev.pulso(1,30)}else if(o?.gaveta){o.alvo=(o.alvo??o.ab)>.2?0:.42;prev.pulso(1,20)}else if(o){if(prev.obj)casa(prev.obj);pegar(o,prev)}
+ else if(d[1]<0){const g=add(cam.p,mul(d,-cam.p[1]/d[1]));if(noChao(g))cam.alvo=pisar(g[0],g[2])}}
+function arremessar(){if(!prev.obj)return;const d=qRot(camQ(),[0,0,-1]);prev.v=add(mul(d,5),[0,1.2,0]);prev.w=mul(qRot(qAxis(Y,cam.yaw),X),-7);soltar(prev);prev.v=[0,0,0];prev.w=[0,0,0];prev.gat=0}
+const guardar=()=>{if(prev.obj)casa(prev.obj);prev.gat=0};
+prev.pulso=(f,ms)=>{if(cel)try{navigator.vibrate?.(ms)}catch{}};
+const zera=()=>{toques.clear();joySolta();prev.gat=0;dn=null;for(const k in tec)tec[k]=0};
+cv.addEventListener('pointerdown',e=>{if(!cel)return;audio();try{cv.setPointerCapture(e.pointerId)}catch{}
+ const esq=joy.id===null&&!ARSENAL.opcoes?.setas&&(ARSENAL.opcoes?.canhoto?e.clientX>cv.clientWidth*.55:e.clientX<cv.clientWidth*.45)&&e.clientY>cv.clientHeight*.45;if(esq)joy.id=e.pointerId;toques.set(e.pointerId,{x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,t:e.timeStamp,esq,mexeu:false})});
+cv.addEventListener('pointermove',e=>{const k=toques.get(e.pointerId);if(!cel||!k)return;
+ if(!k.mexeu&&hypot(e.clientX-k.x0,e.clientY-k.y0)>9){k.mexeu=true;if(k.esq){joyEl.style.left=k.x0+'px';joyEl.style.top=k.y0+'px';joyEl.classList.add('on')}else{k.x=e.clientX;k.y=e.clientY}}
+ if(!k.mexeu)return;
+ if(k.esq){let x=(e.clientX-k.x0)/JR,y=(e.clientY-k.y0)/JR;const l=hypot(x,y);if(l>1){x/=l;y/=l}joy.x=x;joy.y=y;joyB.style.transform=`translate(${x*JR}px,${y*JR}px)`}
+ else{cam.yaw-=(e.clientX-k.x)*.005;cam.pit=clamp(cam.pit-(e.clientY-k.y)*.005,-1.3,1.2);k.x=e.clientX;k.y=e.clientY}});
+const fimToque=(e,ok)=>{const k=toques.get(e.pointerId);if(!k)return;toques.delete(e.pointerId);if(joy.id===e.pointerId)joySolta();if(ok&&cel){audio();if(!k.mexeu&&e.timeStamp-k.t<450)tocar(e.clientX,e.clientY)}};
+cv.addEventListener('pointerup',e=>fimToque(e,true));cv.addEventListener('pointercancel',e=>{fimToque(e,false);dn=null});
+addEventListener('blur',zera);addEventListener('resize',()=>{zera();rT=rN=0});
+document.addEventListener('visibilitychange',()=>{if(ses)return;if(document.hidden){zera();ac?.suspend()}else ac?.resume()});
+for(const n of['contextmenu','gesturestart','dblclick'])document.addEventListener(n,e=>e.preventDefault());
+/* entrar em uma plataforma e voltar ao menu */
+const dica=s=>{clearTimeout(dicaT);$('dica').textContent=s;$('dica').hidden=!s;if(s)dicaT=setTimeout(()=>$('dica').hidden=true,6000)};
+function escolher(p){audio();zera();plat=p;cel=p==='cel';cam.alvo=null;for(const o of obs)o.hi=0;aceso={};cv.style.cursor=cel?'default':'grab';
+ $('menu').hidden=true;$('ajuda').hidden=true;$('hud').hidden=false;joyEl.hidden=!cel;$('aCel').hidden=!cel;$('aPc').hidden=cel;msg.textContent='';document.activeElement?.blur?.();
+ dica(cel?'Toque numa ferramenta para pegar. Use o joystick para andar.':'Clique numa ferramenta para pegar. Ande com W A S D e arraste para olhar.')}
+function abrirMenu(){zera();plat=null;cel=false;cam.alvo=null;for(const o of obs)o.hi=0;aceso={};dica('');$('hud').hidden=true;$('ajuda').hidden=true;$('menu').hidden=false}
+const raiz=document.documentElement,pedeTela=raiz.requestFullscreen||raiz.webkitRequestFullscreen,telaAtual=()=>document.fullscreenElement||document.webkitFullscreenElement;
+if(!pedeTela)$('cFull').hidden=true;
+$('cFull').onclick=()=>{try{const p=telaAtual()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):pedeTela.call(raiz);p?.catch?.(()=>{})}catch{}};
+$('oCel').onclick=()=>escolher('cel');$('oPc').onclick=()=>escolher('pc');$('cMenu').onclick=abrirMenu;$('cTudo').onclick=()=>{audio();arrumar()};
+$('cAjuda').onclick=()=>{zera();$('ajuda').hidden=false};$('aVolta').onclick=()=>$('ajuda').hidden=true;$('cJogar').onclick=arremessar;$('cGuardar').onclick=guardar;
+cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>location.reload());
+
+/* 🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦
+   SEÇÃO 14: INÍCIO
+   liga tudo quando a página abre
+🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦 */
+/* ============ 14. INÍCIO ============ */
+const BLOQ='Abra este arquivo em um endereço https seu, no navegador do Quest: dentro de outra página o VR pode ficar bloqueado.';
+const OCULOS=/OculusBrowser|Quest|Pico|Wolvic|\bXR\b/i.test(navigator.userAgent),DEDO=matchMedia('(pointer:coarse)').matches;
+/* descobre o aparelho, libera o VR se houver óculos e destaca a opção indicada */
+async function checar(){let ok=false;if(navigator.xr)try{ok=await navigator.xr.isSessionSupported('immersive-vr')}catch{}
+ if(DEDO&&!OCULOS)ok=false;bVR.disabled=!ok;
+ $('vrD').textContent=ok?'Óculos prontos. Deixe espaço livre à sua volta':!isSecureContext?'Precisa de um endereço https':self!==top&&OCULOS?'Bloqueado dentro de outra página':OCULOS?'Este navegador não liberou o VR':'Abra no navegador do Quest';
+ const ind=ok||OCULOS?'vr':DEDO?'oCel':'oPc';for(const i of['oCel','oPc','vr'])$(i).classList.toggle('rec',i===ind&&!$(i).disabled)}
+(async()=>{
+ try{await Promise.race([Promise.all([document.fonts.load('40px "Saira Stencil One"'),document.fonts.load('700 40px "Saira Condensed"'),document.fonts.load('500 40px "Saira Condensed"')]),new Promise(r=>setTimeout(r,2500))])}catch{}
+ if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r));
+ drawAtlas();chamaMods('textos');tN=noiseTex();tA=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tA);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,acv);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);aniso();
+ criar();chamaMods('criar');gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.clearColor(.01,.01,.01,1);
+ window.sala={passarPorta,abrirBau,get lugar(){return lugar},get fade(){return fade},get bau(){return bauAng},obs,cam,rig,prev,desenhaTela,entrar,joy,tec,escolher,abrirMenu,get plat(){return plat},get esc(){return esc},arrumar,luz,pegar,soltar,maos,pausar:v=>{pausa=v;if(!v)ligaTela()},get modo(){return modo},get ay(){return ay+ah}};
+ $('oCel').disabled=$('oPc').disabled=false;msg.textContent='';if(location.hash==='#celular')escolher('cel');else if(location.hash==='#pc')escolher('pc');
+ checar();navigator.xr?.addEventListener?.('devicechange',checar);ligaTela()})();
+
+/* 🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦
+   SEÇÃO 15: GALPÃO, PORTA E BAÚ
+   o segundo lugar do jogo e como chegar nele
+🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦 */
+/* ============ 15. GALPÃO, PORTA E BAÚ ============ */
+let lugar='arsenal',troca=null,portaAng=0,bauAng=0,bauAberto=false,miraT=0,mPorta,mBau,mTampa,M_GS,M_GF;
+const caixasG=[]; // áreas sólidas do galpão [min,max]
+/* baú: lugar, meia largura, meia profundidade, altura do corpo e altura com a tampa */
+const BAU={x:13.9,z:-6.1,mx:.55,mz:.31,h:.5,topo:.8};
+/* o baú fica virado para o meio do galpão */
+const lugarBau=()=>trs([BAU.x,0,BAU.z],qAxis(Y,PI));
+/* sombra do galpão: a mesma luz do Arsenal, abrindo uma área maior */
+const SMG=(()=>{const d=norm([-.22,-1,-.5]),q=qFromTo([0,0,-1],d),v=viewOf(sub([0,1.2,21],mul(d,23)),q);return mm(new Float32Array([1/21,0,0,0,0,1/29,0,0,0,0,-2/46,0,0,0,-1,1]),v)})();
+/* Os dois lugares do jogo. min e max: cantos. tela, vr e tele: até onde se anda no celular e PC, no VR e no teleporte. */
+const LUGARES={
+ arsenal:{cheio:[],alturaSombra:2.2,min:[-3,0,-2.5],max:[3,3,2.5],caixas,longe:20,sm:SM,
+  luzA:[-1.3,2.6,-.9,1.3,2.6,-.9,-1.7,2.2,-2.1,-2.7,2.2,-1.4],luzB:[-1.3,2.6,.9,1.3,2.6,.9,1.7,2.2,-2.1,-2.7,2.2,1.2],
+  tela:{x:[-2.3,2.1],z:[-1.3,2.1]},chao:{x:[-2.9,2.9],z:[-1.72,2.45]},vr:{x:[-2.4,2.2],z:[-1.5,2.2]},tele:{x:[-2.4,2.2],z:[-1.4,2.1]},vr0:[0,0,.5],yaw:0,chega:[0,1.4],olha:0},
+ galpao:{cheio:[],alturaSombra:5.2,min:[-15,0,-7],max:[15,6,49],caixas:caixasG,longe:80,sm:SMG,luz:{l:[44,41.8,38],s:[50,47.5,43],a:[.28,.274,.263]},
+  luzA:[-3.5,5.3,-6,3.5,5.3,-6,-10.5,5.3,-6,10.5,5.3,-6],luzB:[-3.5,5.3,48,3.5,5.3,48,-10.5,5.3,48,10.5,5.3,48],
+  tela:{x:[-14.2,14.2],z:[-6.2,48.2]},chao:{x:[-14.9,14.9],z:[-6.9,48.9]},vr:{x:[-14.3,14.3],z:[-6.5,48.3]},tele:{x:[-14.3,14.3],z:[-6.3,48.3]},vr0:[0,0,-5.6],yaw:PI,chega:[0,-5.6],olha:PI}};
+/* móveis e paredes do lugar em que você está */
+const malhasDoLugar=()=>lugar==='arsenal'?[M_F,M_S]:[M_GF,M_GS];
+/* ---- desenho do galpão ---- */
+function cascaGalpao(b){
+ const face=(ps,n)=>b.poly(ps,n);
+ b.mat(0x8b8a83,.6,0,T.piso);face([[-15,0,-7],[15,0,-7],[15,0,49],[-15,0,49]],Y);
+ b.mat(0x9c9a90,.8,0,T.parede);face([[-15,0,-7],[15,0,-7],[15,6,-7],[-15,6,-7]],Z);face([[-15,0,49],[15,0,49],[15,6,49],[-15,6,49]],[0,0,-1]);face([[-15,0,-7],[-15,6,-7],[-15,6,49],[-15,0,49]],X);face([[15,0,-7],[15,6,-7],[15,6,49],[15,0,49]],[-1,0,0]);
+ b.mat(0x55564f,.9);face([[-15,6,-7],[15,6,-7],[15,6,49],[-15,6,49]],[0,-1,0]);
+ /* faixa no chão em volta do baú */
+ b.mat(0xf2b90f,.6,0,T.zebra);const faixaBau=(x,z,w,d)=>face([[x-w/2,.002,z-d/2],[x+w/2,.002,z-d/2],[x+w/2,.002,z+d/2],[x-w/2,.002,z+d/2]],Y);faixaBau(13.8,-4.9,2.4,.09);faixaBau(12.64,-5.95,.09,2.1);
+ b.mat(0x8d8b81,.8);b.label('galpao',[0,4,48.99],[-1,0,0],Y,7);
+}
+function moveisGalpao(b){
+ const solido=(x,z,w,d)=>caixasG.push([[x-w/2,0,z-d/2],[x+w/2,6,z+d/2]]);
+ /* colunas de aço em H, encostadas nas paredes */
+ b.mat(0x4d5a35,.5,.35);for(const x of[-12,-8,-4,4,8,12])for(const z of[-6.84,48.84]){b.box(x,2.95,z-.11,.26,5.9,.03,.004).box(x,2.95,z+.11,.26,5.9,.03,.004).box(x,2.95,z,.03,5.9,.2,.004).box(x,.02,z,.36,.04,.32,.004);solido(x,z,.36,.32)}
+ for(let z=-3.5;z<47;z+=4.5)for(const x of[-14.84,14.84]){b.box(x-.11,2.95,z,.03,5.9,.26,.004).box(x+.11,2.95,z,.03,5.9,.26,.004).box(x,2.95,z,.2,5.9,.03,.004).box(x,.02,z,.32,.04,.36,.004);solido(x,z,.32,.36)}
+ /* vigas do teto */
+ b.mat(0x3b3e36,.6,.6);for(const x of[-14,-7,0,7,14])b.box(x,5.86,21,.26,.03,55.9).box(x,5.68,21,.03,.34,55.9).box(x,5.5,21,.26,.03,55.9);for(let z=-6;z<49;z+=4.5)b.box(0,5.94,z,29.9,.08,.07);
+ /* luminárias */
+ for(const x of[-10.5,-3.5,3.5,10.5])for(let z=-4.6;z<48;z+=4.02){b.mat(0x4d5a35,.45,.3).box(x,5.38,z,.34,.04,3.4).box(x-.15,5.34,z,.05,.07,3.4).box(x+.15,5.34,z,.05,.07,3.4);b.mat(0x2a2c28,.5,.8);for(const k of[-1.3,1.3])b.cyl([x,5.4,z+k],[x,5.99,z+k],.007,.007,5);b.mat(0xfff1d8,.5,0,T.lampada,1);for(const d of[-.06,.06])b.cyl([x+d,5.335,z-1.6],[x+d,5.335,z+1.6],.02,.02,7)}
+ /* batente da porta de volta: o mesmo do Arsenal, virado */
+ b.at([0,0,-4.5],qAxis(Y,PI),b=>{b.mat(0xf2b90f,.6,0,T.zebra).box(-.56,1.1,2.47,.1,2.2,.05).box(.56,1.1,2.47,.1,2.2,.05).box(0,2.24,2.47,1.22,.1,.05);b.mat(0x050505,1);b.poly([[-.5,.01,2.496],[.5,.01,2.496],[.5,2.17,2.496],[-.5,2.17,2.496]],[0,0,-1]);b.mat(0xe9e6d8,.6);b.label('arsenal',[0,2.48,2.49],[-1,0,0],Y,.62)});
+}
+/* ---- baú ---- */
+const FERRO=[0x34373a,.5,.9,T.metal],TABUA=[0x8a5527,.6,0,T.madeira];
+function corpoBau(b){const{mx,mz,h}=BAU,e=.035;
+ b.mat(...TABUA).box(0,.05,0,mx*2,.05,mz*2,.006);for(const z of[-1,1])for(let i=0;i<3;i++)b.box(0,.1+i*.143,z*(mz-e/2),mx*2,.139,e,.006);for(const x of[-1,1])for(let i=0;i<3;i++)b.box(x*(mx-e/2),.1+i*.143,0,e,.139,mz*2-e*2,.006);
+ b.mat(...FERRO);for(const x of[-.37,.37])for(const z of[-1,1])b.box(x,.255,z*(mz+.004),.06,.49,.012,.003);for(const x of[-1,1])for(const z of[-1,1])b.box(x*(mx-.02),.255,z*(mz-.005),.07,.495,.05,.006);for(const x of[-1,1])for(const z of[-1,1])b.box(x*(mx-.06),.015,z*(mz-.05),.1,.03,.1,.006);
+ b.box(0,.4,-mz-.008,.13,.15,.016,.004);b.mat(0xd8a640,.3,1).cyl([0,.41,-mz-.016],[0,.41,-mz-.022],.022,.022,16);b.mat(0x0a0a0a,.9).box(0,.4,-mz-.0225,.008,.03,.002,.0004);
+ for(const x of[-1,1])b.mat(...FERRO).tube([[x*(mx+.004),.3,-.09],[x*(mx+.045),.28,-.08],[x*(mx+.045),.28,.08],[x*(mx+.004),.3,.09]],.009,8);
+ b.mat(0xe9e6d8,.6);b.label('bau',[0,.4,mz-.07],[-1,0,0],norm([0,1,.25]),.86);
+}
+/* a tampa é desenhada a partir da dobradiça, que fica atrás */
+function tampaBau(b){const{mx,mz}=BAU,e=.035,meia=(R,a,c)=>arc(-mz,0,R,a,c,14);
+ b.at([0,0,0],qAxis(Y,-PI/2),b=>{const aro=(R,r)=>[...meia(R,0,PI),...meia(r,PI,0)];b.mat(...TABUA).ext(aro(mz,mz-e),mx*2);for(const x of[-1,1])b.ext(meia(mz-.002,0,PI),e,x*(mx-e/2));
+  b.mat(...FERRO);for(const x of[-.37,.37])b.ext(aro(mz+.009,mz-.002),.06,x);for(const x of[-1,1])b.ext(aro(mz+.006,mz-.002),.05,x*(mx-.023))});
+ b.mat(...FERRO).box(0,-.005,-mz*2-.012,.07,.11,.014,.004);for(const x of[-.37,.37])b.cyl([x-.05,0,.006],[x+.05,0,.006],.012,.012,10);
+}
+/* cria as malhas do galpão; chamada por criar() */
+function criarGalpao(){mPorta=mesh(folhaPorta);mBau=mesh(corpoBau);mTampa=mesh(tampaBau);M_GS=mesh(cascaGalpao);M_GF=mesh(moveisGalpao);caixasG.push([[BAU.x-BAU.mx-.03,0,BAU.z-BAU.mz-.03],[BAU.x+BAU.mx+.03,BAU.topo,BAU.z+BAU.mz+.03]])}
+/* peças que se mexem mas não dá para pegar: [malha, posição, nome] */
+const viraPorta=a=>mm(trs([-.51,0,2.47],qAxis(Y,a)),trs([.51,0,-2.47]));
+const pecasDoLugar=()=>lugar==='arsenal'?[[mPorta,viraPorta(portaAng),'porta'],...chamaMods('pecas')]:[[mPorta,mm(trs([0,0,-4.5],qAxis(Y,PI)),viraPorta(portaAng)),'porta'],[mBau,lugarBau(),'bau'],[mTampa,mm(lugarBau(),trs([0,BAU.h+.03,BAU.mz],qAxis(X,bauAng))),'bau'],...chamaMods('pecas')];
+/* ---- apontar e usar ---- */
+const fixo=o=>typeof o==='string';
+const FIXOS=()=>lugar==='arsenal'?[['porta',[-.61,0,2.36],[.61,2.29,2.5]],...chamaMods('fixos')]:[['porta',[-.61,0,-7],[.61,2.29,-6.86]],['bau',[BAU.x-BAU.mx,0,BAU.z-BAU.mz-(bauAberto?.2:0)],[BAU.x+BAU.mx,bauAberto?1.15:BAU.topo,BAU.z+BAU.mz]],...chamaMods('fixos')];
+/* a linha da mira entra na caixa? guarda a distância em miraT */
+function miraFixo(p,d,far){let nome=null,perto=far;for(const[n,a,b]of FIXOS()){let t0=0,t1=far;for(let i=0;i<3;i++){const v=abs(d[i])<1e-6?1e-6:d[i],x=(a[i]-p[i])/v,y=(b[i]-p[i])/v;t0=max(t0,min(x,y));t1=min(t1,max(x,y))}if(t0<=t1&&t0<perto){perto=t0;nome=n}}miraT=perto;return nome}
+/* a mão está encostada na porta ou no baú? */
+const pertoFixo=p=>{for(const[n,a,b,soMira]of FIXOS())if(!soMira&&p.every((v,i)=>v>a[i]-.08&&v<b[i]+.08)){miraT=0;return n}return null};
+const usarFixo=n=>{if(n==='btn')luz();else if(n==='porta')passarPorta();else if(n==='bau')abrirBau();else chamaMods('usar',n)};
+/* no VR, encostar na maçaneta também abre a porta */
+function tocarMacaneta(h,p){const m=lugar==='arsenal'?[.34,1,2.38]:[-.34,1,-6.88],t=len(sub(p,m))<.09;if(t&&!h.tocouP){h.pulso(1,60);passarPorta()}h.tocouP=t}
+function abrirBau(){bauAberto=!bauAberto;clank(.5,0);if(bauAberto&&plat)dica('Aqui ficam os itens que você criar.');chamaMods('bau',bauAberto)}
+/* ---- passar pela porta: abre, escurece, troca de lugar e clareia ---- */
+function passarPorta(){if(troca||viagem)return;troca={t:0,foi:false};cam.alvo=null;clank(.8,0);som(180,.08)}
+function atravessar(dt,cab){
+ const alvo=bauAberto?1.85:0;if(bauAng!==alvo){bauAng+=(alvo-bauAng)*min(1,dt*6);if(abs(bauAng-alvo)<.004)bauAng=alvo;sombra=true}
+ if(!troca)return;troca.t+=dt;const t=troca.t;
+ if(!troca.foi){portaAng=1.1*min(1,t/.5);sombra=true;fade=1-clamp((t-.22)/.3,0,1);if(t>=.55){troca.foi=true;mudarLugar(lugar==='arsenal'?'galpao':'arsenal',cab)}}
+ else{portaAng=0;fade=clamp((t-.6)/.35,0,1);if(t>=.95){fade=1;troca=null}}
+}
+function mudarLugar(n,cab){lugar=n;sombra=true;aceso={};const L=LUGARES[n];for(const o of obs)if(o.st==='held'&&!o.gaveta)o.cen=n;
+ cam.p=[L.chega[0],1.62,L.chega[1]];cam.yaw=L.olha;cam.pit=-.06;cam.alvo=null;
+ if(ses&&cab){rig.p[0]+=L.chega[0]-cab.p[0];rig.p[2]+=L.chega[1]-cab.p[2];passoA=null;semSalto()}
+ if(plat)dica(n==='galpao'?'Galpão. O baú fica no canto. Toque na porta para voltar.':'Arsenal de ferramentas.')}
+/* ---- onde dá para pisar ---- */
+/* cheio = áreas do chão onde não dá para pisar: meio (x,z) e metade do tamanho (mx,mz) */
+LUGARES.galpao.cheio.push({x:BAU.x,z:BAU.z,mx:BAU.mx+.35,mz:BAU.mz+.35});
+const desviar=(x,z)=>{const L=LUGARES[lugar],T_=L.tele;for(const c of L.cheio){if(abs(x-c.x)>=c.mx||abs(z-c.z)>=c.mz)continue;
+  const saidas=[[c.x-c.mx,z],[c.x+c.mx,z],[x,c.z-c.mz],[x,c.z+c.mz]].filter(s=>s[0]>=T_.x[0]&&s[0]<=T_.x[1]&&s[1]>=T_.z[0]&&s[1]<=T_.z[1]).sort((a,b)=>hypot(a[0]-x,a[1]-z)-hypot(b[0]-x,b[1]-z));if(saidas[0])[x,z]=saidas[0]}
+ for(const m of mods)if(m.desvia)[x,z]=m.desvia(x,z,lugar);return[x,z]};
+const pisar=(x,z)=>{const A=LUGARES[lugar].tela;return desviar(clamp(x,...A.x),clamp(z,...A.z))};
+const noChao=g=>{const A=LUGARES[lugar].chao;return g[0]>A.x[0]&&g[0]<A.x[1]&&g[2]>A.z[0]&&g[2]<A.z[1]};
+
+/* 🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦
+   SEÇÃO 16: TOMADA DOS MODS
+   onde os arquivos mod_nome.js se ligam no jogo
+🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦 */
+/* ============ 16. TOMADA DOS MODS ============ */
+/* Um mod é um arquivo mod_nome.js na mesma pasta. Ele se liga aqui com ARSENAL.ligarMod({...}).
+   Cada mod pode ter: textos, criar, quadro, pecas, fixos, usar, mao, bau, desvia e desenho. Se um mod der erro, ele é desligado e o jogo continua. */
+const mods=[];
+const chamaMods=(parte,...dados)=>{const tudo=[];for(const m of[...mods])if(m[parte])try{const r=m[parte](...dados);if(Array.isArray(r))tudo.push(...r)}catch(e){console.error('Mod com erro:',m.nome,e);mods.splice(mods.indexOf(m),1);dica('O mod '+m.nome+' teve um erro e foi desligado.')}return tudo};
+const ligarMod=m=>{mods.push(m)};
+/* escreve de novo uma plaquinha do atlas com o jogo aberto */
+const trocarTexto=(nome,desenha)=>{const c=ATL[nome];ax.save();ax.translate(c.x,c.y);ax.beginPath();ax.rect(0,0,c.w,c.h);ax.clip();ax.textBaseline='middle';desenha(c.w,c.h);ax.restore();
+ if(tA){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tA);gl.texSubImage2D(gl.TEXTURE_2D,0,c.x,c.y,gl.RGBA,gl.UNSIGNED_BYTE,ax.getImageData(c.x,c.y,c.w,c.h));gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0)}};
+/* as ferramentas do motor que um mod pode usar */
+window.ARSENAL={ligarMod,motor:{gl,B,T,X,Y,Z,Q0,I4,add,sub,mul,len,norm,cross,dot,clamp,qAxis,qMul,trs,mm,mp,mesh,novo,obs,casa,soltar,pegar,LUGARES,BAU,lugarBau,cell,tx,ax,ST,SC,trocarTexto,dica,som,clank,audio,zera,prev,cam,
+ get ondeEstou(){return lugar},get aparelho(){return plat},get noVR(){return!!ses},get bauAng(){return bauAng},mexeu:()=>{sombra=true}}};
+}
+</script>
+<!-- MODS: cada linha liga um mod. Para desligar, apague a linha. -->
+<link rel="stylesheet" href="painel.css?v=0101272014">
+<script src="mod_impressora3d.js?v=0101272118"></script>
+<script src="mod_painel.js?v=0101272014"></script>
+<script src="mod_cofre.js?v=0101271827"></script>
+<script src="mod_voz.js?v=0101271827"></script>
+<script src="mod_opcoes.js?v=0101271827"></script>
+<script src="mod_03_agente.js?v=0101271827"></script>
+<script src="mod_papel.js?v=0101271827"></script>
+<script src="mod_projetos.js?v=0101271827"></script>
+<script src="mod_drive.js?v=0101271456"></script>
+<script src="mod_ajudante.js?v=0101272118"></script>
+<script src="mod_doc_planer.js?v=0101272130"></script>
+<script src="mod_arena_goblins.js?v=0101272130"></script>
+</body>
+</html>
