@@ -16,7 +16,7 @@ com pistolas a laser.
 > VR: uma pistola em cada mão. Aponte e aperte
   o gatilho, ou faça a pinça.
 > Na telinha você escolhe quantos goblins
-  saem, quantos atiram, se tem chefe e a vida
+  arqueiros, chefões e robôs entram, e a vida
   de cada um.
 > De longe, o chefe joga pedras.
 > Robôs aliados: toque num deles para mandar
@@ -221,13 +221,16 @@ const { PI, sin, cos, min, max, abs, hypot, random } = Math, gid = i => document
 /* vida: valor de fábrica, mínimo e máximo de cada campo da telinha.
    Nos goblins, a vida é o número de tiros para derrubar */
 const VIDAS = { vida: [100, 10, 9999], soldado: [2, 1, 500], chefao: [16, 1, 5000], aliado: [60, 10, 9999] };
+/* quem entra na partida: valor de fábrica, mínimo e máximo */
+const QUEM = { goblins: [15, 0, 500], arqueiros: [5, 0, 500], chefes: [1, 0, 20], aliados: [2, 0, 10] };
+const CAMPOS = { ...QUEM, ...VIDAS };
 const CURA = .25;            // parte da vida que volta a cada onda vencida
 const TEMPO = 9;             // segundos para imprimir a arena
 const TIRO = { forca: 1, pausa: .18, rapidez: 70 };   // força, segundos entre tiros e metros por segundo
 /* a pedra do chefe: dano, raio do estrago, de que distância ele joga (m) e segundos entre pedras */
 const PEDRA = { dano: 22, raio: 1.3, perto: 7, longe: 36, espera: 4.5 };
 /* robôs aliados: quantos no máximo, segundos entre tiros, pontaria (0 a 1), até onde atiram (m) e velocidade andando e correndo */
-const ALIADO = { max: 6, pausa: 1.5, pontaria: .45, longe: 18, anda: 2.5, corre: 4 };
+const ALIADO = { pausa: 1.5, pontaria: .45, longe: 18, anda: 2.5, corre: 4 };
 const ORDENS = { defender: ['🛡️ Defender posição', 'defendendo a posição'], seguir: ['🚶 Me seguir e defender', 'seguindo você'], atacar: ['⚔️ Atacar', 'atacando'] };
 const PENTE = 10, RECARGA = 1;   // energia cheia, em tiros, e segundos para voltar 1 tiro
 const RAJADA = { tiros: 3, entre: .09 };   // tiros da sequência e segundos entre eles
@@ -235,7 +238,6 @@ const FLECHA = { rapidez: 9, dano: 8, longe: 12 };   // metros por segundo, dano
 /* as 3 ondas: parte do total, quantos juntos, velocidade (m/s) e dano da clava */
 const ONDAS = [{ parte: .25, juntos: 3, anda: 1.6, dano: 8 }, { parte: .35, juntos: 5, anda: 1.9, dano: 10 }, { parte: .4, juntos: 7, anda: 2.1, dano: 12 }];
 const CHEFE = { anda: 1.35, dano: 22, tam: 1.6 }, JUNTOS = 8;   // mais de 8 ao mesmo tempo pesa no Quest
-const TOTAL = { min: 5, max: 60, passo: 5 }, ATIRAM = [[0, 'Nenhum'], [.25, 'Poucos'], [.5, 'Metade'], [1, 'Todos']];
 /* a arena: meia largura, começo e fim. Portões: lugar e para onde olham */
 const XA = 14.2, ZA = -5.1, ZB = 48, MEIO = (ZA + ZB) / 2, FUNDURA = ZB - ZA, CHAO = .09, COMECO = [0, -3.9];
 const PORTOES = [[-9, ZB, PI], [0, ZB, PI], [9, ZB, PI], [-XA, 12, PI / 2], [XA, 12, -PI / 2], [-XA, 30, PI / 2], [XA, 30, -PI / 2]];
@@ -246,13 +248,22 @@ const COBERTURA = [[-5, 3, 'caixas'], [5, 3, 'caixas'], [0, 9, 'caixas'], [-10, 
 
 /* ============ 2. ESTADO ============ */
 /* fase: nada, indo (até o galpão), imprimindo, pronta, contando, luta */
-let fase = 'nada', t = 0, vida = VIDAS.vida[0], pontos = 0, onda = 0, faltam = 0, chefeVem = false, espera = 0, goblins = [], tiros = [], lista = [], armas = [], resultado = '', recarga = 0, olho = [0, 1.6, 0], frente = [0, 0, 1], sombraT = 0, dor = 0, abrirEm = 0, textoAntes = '';
-/* escolhas da telinha: total de goblins, chefe e quantos atiram */
-const cfg = { total: 20, chefe: true, atiram: .25, vida: VIDAS.vida[0], soldado: VIDAS.soldado[0], chefao: VIDAS.chefao[0], aliado: VIDAS.aliado[0], aliados: 2, rajada: false };
+let fase = 'nada', t = 0, vida = VIDAS.vida[0], pontos = 0, onda = 0, faltam = 0, chefesVem = 0, espera = 0, goblins = [], tiros = [], lista = [], armas = [], resultado = '', recarga = 0, olho = [0, 1.6, 0], frente = [0, 0, 1], sombraT = 0, dor = 0, abrirEm = 0, textoAntes = '';
+/* escolhas da telinha: cada campo de número e o modo de tiro */
+const cfg = { rajada: false }; for (const k in CAMPOS) cfg[k] = CAMPOS[k][0];
 let aliados = [], escolhido = -1, paraTodos = false, popup, cxOrdens; let recordes = {}, flechas = [], pedras = [], faltamAtirar = 0;
-try { const c = JSON.parse(localStorage.getItem('arsenal_goblins_escolha')) || {}; if (c.total >= TOTAL.min && c.total <= TOTAL.max && c.total % TOTAL.passo === 0) cfg.total = c.total; if (typeof c.chefe === 'boolean') cfg.chefe = c.chefe; if (ATIRAM.some(a => a[0] === c.atiram)) cfg.atiram = c.atiram; if (typeof c.rajada === 'boolean') cfg.rajada = c.rajada; if (Number.isInteger(c.aliados) && c.aliados >= 0 && c.aliados <= ALIADO.max) cfg.aliados = c.aliados; for (const k in VIDAS) if (Number.isInteger(c[k]) && c[k] >= VIDAS[k][1] && c[k] <= VIDAS[k][2]) cfg[k] = c[k]; recordes = JSON.parse(localStorage.getItem('arsenal_goblins_recordes')) || {}; } catch { }
-const qual = () => cfg.total + (cfg.chefe ? 'c' : '') + 'a' + cfg.atiram + (['vida', 'soldado', 'chefao'].some(k => cfg[k] !== VIDAS[k][0]) ? 'v' + cfg.vida + '_' + cfg.soldado + '_' + cfg.chefao : '') + (cfg.aliados ? 'r' + cfg.aliados + (cfg.aliado !== VIDAS.aliado[0] ? '_' + cfg.aliado : '') : ''), recordeAgora = () => +recordes[qual()] || 0, guardar = () => { try { localStorage.setItem('arsenal_goblins_escolha', JSON.stringify(cfg)); localStorage.setItem('arsenal_goblins_recordes', JSON.stringify(recordes)); } catch { } };
-const quantos = i => { const a = Math.round(cfg.total * ONDAS[0].parte), b = Math.round(cfg.total * ONDAS[1].parte); return [a, b, cfg.total - a - b][i]; }, restam = () => faltam + (chefeVem ? 1 : 0) + goblins.filter(g => !g.morto).length;
+try {
+  const c = JSON.parse(localStorage.getItem('arsenal_goblins_escolha')) || {}; recordes = JSON.parse(localStorage.getItem('arsenal_goblins_recordes')) || {};
+  /* escolhas e recordes das versões antigas, que guardavam total e proporção */
+  if (c.total) { c.arqueiros = Math.round(c.total * (c.atiram || 0)); c.goblins = c.total - c.arqueiros; c.chefes = c.chefe === false ? 0 : 1; }
+  for (const k in recordes) { const m = /^(\d+)(c?)a([\d.]+)(.*)$/.exec(k); if (m) { const a = Math.round(m[1] * m[3]); recordes['g' + (m[1] - a) + 'a' + a + 'c' + (m[2] ? 1 : 0) + m[4]] = recordes[k]; delete recordes[k]; } }
+  for (const k in CAMPOS) if (Number.isInteger(c[k]) && c[k] >= CAMPOS[k][1] && c[k] <= CAMPOS[k][2]) cfg[k] = c[k]; if (typeof c.rajada === 'boolean') cfg.rajada = c.rajada;
+} catch { }
+const qual = () => 'g' + cfg.goblins + 'a' + cfg.arqueiros + 'c' + cfg.chefes + (['vida', 'soldado', 'chefao'].some(k => cfg[k] !== VIDAS[k][0]) ? 'v' + cfg.vida + '_' + cfg.soldado + '_' + cfg.chefao : '') + (cfg.aliados ? 'r' + cfg.aliados + (cfg.aliado !== VIDAS.aliado[0] ? '_' + cfg.aliado : '') : ''), recordeAgora = () => +recordes[qual()] || 0, guardar = () => { try { localStorage.setItem('arsenal_goblins_escolha', JSON.stringify(cfg)); localStorage.setItem('arsenal_goblins_recordes', JSON.stringify(recordes)); } catch { } };
+/* divide um número entre as 3 ondas */
+const divide = (n, i) => { const a = Math.round(n * ONDAS[0].parte), b = Math.round(n * (ONDAS[0].parte + ONDAS[1].parte)) - a; return [a, b, n - a - b][i]; }, quantos = i => divide(cfg.goblins, i) + divide(cfg.arqueiros, i), total = () => cfg.goblins + cfg.arqueiros;
+/* a próxima onda que tem alguém, ou -1 */
+const ondaCom = i => { for (; i < ONDAS.length; i++) if (quantos(i) || i === ONDAS.length - 1 && cfg.chefes) return i; return -1; }, restam = () => faltam + chefesVem + goblins.filter(g => !g.morto).length;
 let mArena, mCorpo, mPerna, mBraco, mClava, mPistola, mRaio, mBico, mBarra, mFundo, mPedra, mSombra, mRobo, mOrdem, mBala, mFlecha, mArco, mCapuz, mPonte, cx, hud, hVida, hTexto, bAtirar, mira, borda;
 Object.defineProperty(A, 'emLuta', { get: () => fase === 'luta' || fase === 'contando' });
 const lutando = () => fase === 'luta' || fase === 'contando', noJogo = () => M.noVR || !!M.aparelho;
@@ -322,6 +333,7 @@ function desenharPistola(b) {
 /* ============ 4. IMPRIMIR E DESCARTAR ============ */
 /* 🟨 começa a imprimir a arena */
 function imprimir() {
+  if (ondaCom(0) < 0) return S.recado('Coloque pelo menos 1 inimigo: goblin, arqueiro ou chefão.');
   if (!noJogo()) return S.recado('Entre no jogo primeiro: feche a telinha e escolha Celular, PC ou VR.');
   const I = A.impressora; if (I && I.estado().fase !== 'parada') return S.recado('Espere a impressora terminar.'); if (fase !== 'nada') return;
   fase = 'indo'; t = 0; resultado = ''; A.jogoMontado = 'Arena dos goblins'; S.fechar(); if (M.ondeEstou !== 'galpao') window.sala.passarPorta();
@@ -337,11 +349,11 @@ function porNoLugar() {
 }
 /* 🟨 começa a luta, com vida cheia */
 function comecar() {
-  if (fase !== 'pronta') return; if (!noJogo()) return S.recado('Entre no jogo primeiro: feche a telinha e escolha Celular, PC ou VR.'); if (M.ondeEstou !== 'galpao') return S.recado('A arena está no galpão. Vá até lá para jogar.');
+  if (fase !== 'pronta') return; if (ondaCom(0) < 0) return S.recado('Coloque pelo menos 1 inimigo: goblin, arqueiro ou chefão.'); if (!noJogo()) return S.recado('Entre no jogo primeiro: feche a telinha e escolha Celular, PC ou VR.'); if (M.ondeEstou !== 'galpao') return S.recado('A arena está no galpão. Vá até lá para jogar.');
   if (M.prev.obj) M.casa(M.prev.obj); for (const h of window.sala.maos.values()) if (h.obj) M.soltar(h);
-  S.fechar(); vida = cfg.vida; pontos = 0; onda = 0; goblins = []; flechas = []; pedras = []; tiros = []; resultado = ''; recarga = 0; fila = 0; abrirEm = 0; pente = nova(); for (const h of window.sala.maos.values()) { h.gobPente = nova(); h.gobFila = 0; } prepararOnda(); porNoLugar(); chamarAliados(); M.dica(M.noVR ? 'Aponte e aperte o gatilho, ou faça a pinça, para atirar.' : 'Mire com o meio da tela e toque em Atirar.');
+  S.fechar(); vida = cfg.vida; pontos = 0; onda = ondaCom(0); goblins = []; flechas = []; pedras = []; tiros = []; resultado = ''; recarga = 0; fila = 0; abrirEm = 0; pente = nova(); for (const h of window.sala.maos.values()) { h.gobPente = nova(); h.gobFila = 0; } prepararOnda(); porNoLugar(); chamarAliados(); M.dica(M.noVR ? 'Aponte e aperte o gatilho, ou faça a pinça, para atirar.' : 'Mire com o meio da tela e toque em Atirar.');
 }
-function prepararOnda() { for (const a of aliados) { a.vida = min(cfg.aliado, a.caido ? Math.ceil(cfg.aliado / 2) : a.vida + Math.ceil(cfg.aliado * CURA)); a.caido = 0; } fase = 'contando'; t = 3.5; faltam = quantos(onda); faltamAtirar = Math.round(faltam * cfg.atiram); chefeVem = cfg.chefe && onda === ONDAS.length - 1; espera = 0; M.som(440, .07); }
+function prepararOnda() { for (const a of aliados) { a.vida = min(cfg.aliado, a.caido ? Math.ceil(cfg.aliado / 2) : a.vida + Math.ceil(cfg.aliado * CURA)); a.caido = 0; } fase = 'contando'; t = 3.5; faltam = quantos(onda); faltamAtirar = divide(cfg.arqueiros, onda); chefesVem = onda === ONDAS.length - 1 ? cfg.chefes : 0; espera = 0; M.som(440, .07); }
 /* 🟨 termina a luta */
 function acabar(venceu) {
   fase = 'pronta'; aliados = []; fecharOrdens(); fila = 0; armas = []; goblins = goblins.filter(g => g.morto); tiros = []; flechas = []; pedras = []; const novo = pontos > recordeAgora(); if (novo) { recordes[qual()] = pontos; guardar(); }
@@ -446,7 +458,7 @@ function ferirGoblin(g, d) {
 function placar() {
   const txt = fase === 'contando' ? 'Onda ' + (onda + 1) + ' em ' + Math.ceil(t) : 'Onda ' + (onda + 1) + ' de ' + ONDAS.length + ' · faltam ' + restam() + ' · ' + pontos + ' pts' + (aliados.length ? ' · 🤖' + aliados.filter(a => !a.caido).length : ''), chave = lutando() ? vida + txt : 'parado' + qual() + recordeAgora(); if (chave === textoAntes) return; textoAntes = chave;
   hVida.style.width = vida / cfg.vida * 100 + '%'; hVida.style.background = vida > cfg.vida * .35 ? '#4f9a4a' : '#c2452f'; hTexto.textContent = '❤ ' + vida + '   ' + txt;
-  { const c = folha.getContext('2d'), w = folha.width, h = folha.height, escreve = (x, y, f, cor, larg) => { c.font = f; c.fillStyle = cor; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(x, w / 2, y, larg); }; c.fillStyle = '#1b1d14'; c.fillRect(0, 0, w, h); if (!lutando()) { escreve('ARENA DOS GOBLINS', h * .36, '58px ' + M.ST, '#f0c869', w - 40); escreve(cfg.total + ' goblins · recorde: ' + recordeAgora(), h * .74, '700 40px ' + M.SC, '#f2f0e6', w - 40); } else { escreve(txt, h * .32, '700 50px ' + M.SC, '#f2f0e6', w - 40); c.fillStyle = '#3a3d30'; c.fillRect(30, h * .6, w - 60, 40); c.fillStyle = vida > cfg.vida * .35 ? '#4f9a4a' : '#c2452f'; c.fillRect(30, h * .6, (w - 60) * vida / cfg.vida, 40); escreve('VIDA ' + vida, h * .6 + 22, '700 34px ' + M.SC, '#fff', w - 80); } folhaNova = true; }
+  { const c = folha.getContext('2d'), w = folha.width, h = folha.height, escreve = (x, y, f, cor, larg) => { c.font = f; c.fillStyle = cor; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(x, w / 2, y, larg); }; c.fillStyle = '#1b1d14'; c.fillRect(0, 0, w, h); if (!lutando()) { escreve('ARENA DOS GOBLINS', h * .36, '58px ' + M.ST, '#f0c869', w - 40); escreve((total() + cfg.chefes) + ' inimigos · recorde: ' + recordeAgora(), h * .74, '700 40px ' + M.SC, '#f2f0e6', w - 40); } else { escreve(txt, h * .32, '700 50px ' + M.SC, '#f2f0e6', w - 40); c.fillStyle = '#3a3d30'; c.fillRect(30, h * .6, w - 60, 40); c.fillStyle = vida > cfg.vida * .35 ? '#4f9a4a' : '#c2452f'; c.fillRect(30, h * .6, (w - 60) * vida / cfg.vida, 40); escreve('VIDA ' + vida, h * .6 + 22, '700 34px ' + M.SC, '#fff', w - 80); } folhaNova = true; }
 }
 /* 🟩 desenha a página na telinha, conforme o momento */
 function pagina() {
@@ -454,19 +466,17 @@ function pagina() {
   l.push(p(resultado || { nada: 'A impressora monta a arena no galpão. Você luta com pistolas a laser.', indo: 'Indo para o galpão…', imprimindo: 'Imprimindo a arena…', pronta: 'A arena está pronta.', contando: 'Luta em pausa. Feche a telinha para continuar.', luta: 'Luta em pausa. Feche a telinha para continuar.' }[fase]));
   if (fase === 'nada' || fase === 'pronta') {
     const muda = f => () => { f(); guardar(); resultado = ''; pagina(); placar(); }, linha = l2 => { const d = el('div', { className: 'fila' }, l2); d.style.alignItems = 'center'; l.push(d); }, sim = (b, s, nome) => { b.setAttribute('aria-pressed', s); if (nome) b.setAttribute('aria-label', nome); if (s) b.classList.add('sim'); return b; };
-    const n = el('b', { textContent: cfg.total + ' goblins' }); n.style.cssText = 'flex:2 1 110px;text-align:center;font-size:20px'; const me = botao('−', muda(() => { cfg.total = max(TOTAL.min, cfg.total - TOTAL.passo); })), ma = botao('+', muda(() => { cfg.total = min(TOTAL.max, cfg.total + TOTAL.passo); })); me.disabled = cfg.total <= TOTAL.min; ma.disabled = cfg.total >= TOTAL.max; me.setAttribute('aria-label', 'Menos goblins'); ma.setAttribute('aria-label', 'Mais goblins');
-    l.push(p('Quantos goblins', 'rot')); linha([me, n, ma]); l.push(p('Quantos atiram flechas', 'rot')); linha(ATIRAM.map(([k, nome]) => sim(botao(nome, muda(() => { cfg.atiram = k; })), cfg.atiram === k))); const nr = el('b', { textContent: cfg.aliados === 1 ? '1 robô' : cfg.aliados ? cfg.aliados + ' robôs' : 'Nenhum' }), mr = botao('−', muda(() => { cfg.aliados = max(0, cfg.aliados - 1); })), pr = botao('+', muda(() => { cfg.aliados = min(ALIADO.max, cfg.aliados + 1); })); nr.style.cssText = n.style.cssText; mr.disabled = !cfg.aliados; pr.disabled = cfg.aliados >= ALIADO.max; mr.setAttribute('aria-label', 'Menos robôs aliados'); pr.setAttribute('aria-label', 'Mais robôs aliados'); l.push(p('Robôs aliados', 'rot')); linha([mr, nr, pr]);
-    l.push(p('Vida', 'rot'), p('Nos goblins, a vida é quantos tiros eles aguentam. Toque no número para mudar.'));
-    for (const [k, nome] of [['vida', 'Vida do usuário'], ['soldado', 'Vida dos soldados'], ['chefao', 'Vida do chefão'], ['aliado', 'Vida dos aliados']]) {
-      const [, menor, maior] = VIDAS[k], i = el('input', { type: 'text', inputMode: 'numeric', autocomplete: 'off', maxLength: 4, value: cfg[k], id: 'gob-' + k }), r = el('label', { textContent: nome, htmlFor: i.id }), grava = () => { const n = parseInt(i.value.replace(/\D/g, ''), 10); if (!Number.isFinite(n)) return; cfg[k] = clamp(n, menor, maior); guardar(); if (fase === 'pronta') placar(); };
+    const campos = (titulo, texto, lista) => { l.push(p(titulo, 'rot'), p(texto)); for (const [k, nome] of lista) campo(k, nome); }, campo = (k, nome) => {
+      const [, menor, maior] = CAMPOS[k], i = el('input', { type: 'text', inputMode: 'numeric', autocomplete: 'off', maxLength: 4, value: cfg[k], id: 'gob-' + k }), r = el('label', { textContent: nome, htmlFor: i.id }), grava = () => { const n = parseInt(i.value.replace(/\D/g, ''), 10); if (!Number.isFinite(n)) return; cfg[k] = clamp(n, menor, maior); guardar(); if (fase === 'pronta') placar(); };
       i.style.cssText = 'flex:0 0 110px;width:110px;text-align:center;font-weight:700;font-size:20px'; r.style.flex = '1'; i.addEventListener('input', grava); i.addEventListener('change', () => { grava(); i.value = cfg[k]; }); linha([r, i]); l[l.length - 1].style.flexWrap = 'nowrap';
-    }
-    um('Voltar às vidas de fábrica', muda(() => { for (const k in VIDAS) cfg[k] = VIDAS[k][0]; }));
-    l.push(p('Chefe na última onda', 'rot')); linha([sim(botao('Com chefe', muda(() => { cfg.chefe = true; })), cfg.chefe), sim(botao('Sem chefe', muda(() => { cfg.chefe = false; })), !cfg.chefe)]);
+    };
+    campos('Quem entra na partida', 'Toque no número para mudar. Zero deixa de fora.', [['goblins', 'Goblins de clava'], ['arqueiros', 'Arqueiros'], ['chefes', 'Chefões'], ['aliados', 'Robôs aliados']]);
+    campos('Vida', 'Nos inimigos, a vida é quantos tiros eles aguentam.', [['vida', 'Vida do usuário'], ['soldado', 'Vida dos soldados'], ['chefao', 'Vida do chefão'], ['aliado', 'Vida dos aliados']]);
+    um('↺ Voltar aos números de fábrica', muda(() => { for (const k in CAMPOS) cfg[k] = CAMPOS[k][0]; }));
   }
   if (fase === 'nada') um('🖨️ Imprimir e jogar', imprimir, 'ok'); if (fase === 'imprimindo') um('⏩ Pular a impressão', () => { t = TEMPO; S.fechar(); }, 'ok'); if (fase === 'pronta') um(resultado ? '🔁 Jogar de novo' : '▶ Jogar', comecar, 'ok');
   if (lutando() && aliados.length) { l.push(p('Ordem para todos os robôs', 'rot')); for (const k in ORDENS) um(ORDENS[k][0], () => { paraTodos = true; mandar(k); S.fechar(); }); l.push(p('Luta', 'rot')); } if (lutando()) um('🔫 Modo de tiro: ' + (cfg.rajada ? '3 tiros' : '1 tiro'), () => { trocarModo(); pagina(); }); if (lutando()) { um('▶ Continuar', () => S.fechar(), 'ok'); um('⏹ Parar a luta', () => { resultado = 'Você parou a luta. Pontos: ' + pontos + '.'; fase = 'pronta'; goblins = []; flechas = []; pedras = []; tiros = []; armas = []; fila = 0; pagina(); }); } if (fase === 'pronta') um('🗑️ Descartar a arena', descartar);
-  l.push(p('Recorde com estas escolhas: ' + recordeAgora() + ' pontos'), p('Como jogar', 'rot'), p('São 3 ondas, com até ' + JUNTOS + ' goblins ao mesmo tempo. O goblin de clava vale 10 pontos, o arqueiro, 15, e o chefe, 50. Quem passa de onda recupera ' + CURA * 100 + '% da vida.'), p('Os arqueiros usam capuz vermelho. Desvie da flecha ou fique atrás das caixas: por cima delas você ainda consegue atirar.'), p('De longe, o chefe joga uma pedra grande. O círculo no chão mostra onde ela vai cair: saia dali.'), p('Celular: o meio da tela é a mira. Toque em Atirar. PC: tecla F atira e G troca o modo.'), p('VR: uma pistola em cada mão. Aponte e aperte o gatilho, ou faça a pinça. Em cima da pistola, o risco verde mostra a sua vida, e o azul, a energia.'), p('A pistola guarda energia para ' + PENTE + ' tiros, e volta 1 tiro por segundo, sozinha. No VR, cada pistola tem a própria energia.'), p('Modo de tiro: 1 tiro ou sequência de 3 a cada toque. No celular, é o botão ao lado de Atirar. No VR, é o botão A ou X do controle, ou a telinha.'), p('Robôs aliados: toque num robô (no VR, aponte e aperte o gatilho) para mandar defender a posição, seguir você ou atacar. Defender vale para o lugar em que o robô está. O anel na cabeça mostra a ordem: amarelo defende, azul segue, vermelho ataca. Robô caído volta na próxima onda.'), p('Quando o goblin levanta a clava, dê um passo para trás ou pule. Pular na hora certa também escapa da flecha.')); cx.replaceChildren(...l);
+  l.push(p('Recorde com estas escolhas: ' + recordeAgora() + ' pontos'), p('Como jogar', 'rot'), p('São 3 ondas, com até ' + JUNTOS + ' inimigos ao mesmo tempo. Os chefões vêm na última. O goblin de clava vale 10 pontos, o arqueiro, 15, e o chefe, 50. Quem passa de onda recupera ' + CURA * 100 + '% da vida.'), p('Os arqueiros usam capuz vermelho. Desvie da flecha ou fique atrás das caixas: por cima delas você ainda consegue atirar.'), p('De longe, o chefe joga uma pedra grande. O círculo no chão mostra onde ela vai cair: saia dali.'), p('Celular: o meio da tela é a mira. Toque em Atirar. PC: tecla F atira e G troca o modo.'), p('VR: uma pistola em cada mão. Aponte e aperte o gatilho, ou faça a pinça. Em cima da pistola, o risco verde mostra a sua vida, e o azul, a energia.'), p('A pistola guarda energia para ' + PENTE + ' tiros, e volta 1 tiro por segundo, sozinha. No VR, cada pistola tem a própria energia.'), p('Modo de tiro: 1 tiro ou sequência de 3 a cada toque. No celular, é o botão ao lado de Atirar. No VR, é o botão A ou X do controle, ou a telinha.'), p('Robôs aliados: toque num robô (no VR, aponte e aperte o gatilho) para mandar defender a posição, seguir você ou atacar. Defender vale para o lugar em que o robô está. O anel na cabeça mostra a ordem: amarelo defende, azul segue, vermelho ataca. Robô caído volta na próxima onda.'), p('Quando o goblin levanta a clava, dê um passo para trás ou pule. Pular na hora certa também escapa da flecha.')); cx.replaceChildren(...l);
 }
 
 /* ============ 7. LIGAR NO JOGO ============ */
@@ -532,9 +542,9 @@ function quadro(dt) {
   if (!pausa && aqui) {
     if (fase === 'contando') { t -= dt; if (t <= 0) { fase = 'luta'; M.som(520, .08); } }
     if (fase === 'luta') {
-      const o = ONDAS[onda], vivos = goblins.filter(g => !g.morto); espera -= dt; if (espera <= 0 && vivos.length < min(JUNTOS, o.juntos + (cfg.total / 20 | 0) - 1)) { if (faltam > 0) { faltam--; nascer(false); espera = .9; } else if (chefeVem) { chefeVem = false; nascer(true); } }
+      const o = ONDAS[onda], vivos = goblins.filter(g => !g.morto); espera -= dt; if (espera <= 0 && vivos.length < min(JUNTOS, o.juntos + (total() / 20 | 0) - 1)) { if (faltam > 0) { faltam--; nascer(false); espera = .9; } else if (chefesVem) { chefesVem--; nascer(true); espera = 1.5; } }
       const cs = corpos(); for (const g of vivos) { if (fase !== 'luta') break; andar(g, dt, alvoDe(g, cs)); } if (fase === 'luta') for (const a of aliados) moverAliado(a, dt); if (fase === 'luta') moverFlechas(dt, cs); if (fase === 'luta') moverPedras(dt, cs);
-      if (fase === 'luta' && !faltam && !chefeVem && !goblins.some(g => !g.morto)) { if (onda + 1 < ONDAS.length) { flechas = []; pedras = []; onda++; vida = min(cfg.vida, vida + Math.ceil(cfg.vida * CURA)); prepararOnda(); } else acabar(true); }
+      if (fase === 'luta' && !faltam && !chefesVem && !goblins.some(g => !g.morto)) { const prox = ondaCom(onda + 1); if (prox > 0) { flechas = []; pedras = []; onda = prox; vida = min(cfg.vida, vida + Math.ceil(cfg.vida * CURA)); prepararOnda(); } else acabar(true); }
     }
     for (const g of goblins) if (g.morto) g.morto += dt; goblins = goblins.filter(g => g.morto < 1.6); for (const s of tiros) s.t += dt; tiros = tiros.filter(s => s.t * TIRO.rapidez < s.l + .6);
     if (tela) { recarregar(pente, dt); const q = qDe(), m = trs(M.cam.p, q), d = norm(sub(mp(m, [0, 0, -1]), M.cam.p)), arma = mm(m, trs([.13, -.17, -.52 + recarga * .06])); armas = [[arma, pente]]; const bt = 'Atirar ' + pente.n; if (bAtirar.textContent !== bt) bAtirar.textContent = bt; if (!pente.n) fila = 0; if (fila && !recarga && lutando()) { fila--; recarga = fila ? RAJADA.entre : TIRO.pausa; gastar(pente); atirar(mp(arma, [0, .058, -.24]), M.cam.p, d, .035); } }
