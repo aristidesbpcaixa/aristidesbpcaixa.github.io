@@ -590,5 +590,6 @@ let ultimo = 0;
 function usar(n) { if (n !== 'ars_robo' || performance.now() - ultimo < 350) return; ultimo = performance.now(); if (S.aberta) S.fechar(); else S.abrir('chat'); }
 A.ajudante = { IAS, NAO_TEXTO, perguntar, pedir, cabeca, troca: true, get conexoes() { return conexoes; }, get ativa() { return ativa; }, get falar() { return falar; }, set falar(v) { falar = !!v; S.guardar('falar', falar); if (!falar) window.speechSynthesis?.cancel(); }, get arquivos() { return arquivos; }, guardarArquivos: l => { arquivos = l; mostrarArquivos(); return S.guardar('arquivos', l); }, escrever: t => { campoEl.value = t; campoEl.focus(); S.mudou(); }, limparConversa: () => { if (pensando) return; conversa = []; salvarConversa(); desenharChat(); },
   enviar, fazer, separar, montarReceita, paraIA, dizer, acoes: Object.keys(ACOES), conectar: (c, a = 0) => { conexoes = c; ativa = a; mostrarConexoes(); desenharChat(); }, estado: () => ({ conversa, conexoes: conexoes.length, pensando: !!pensando, receitas: receitas.length, arquivos, robo }) };
-A.ligarMod({ nome: 'Ajudante', criar, quadro: moverRobo, pecas, fixos, usar });
+/* durante uma luta o robô some, para não tapar a mira */
+A.ligarMod({ nome: 'Ajudante', criar, quadro: moverRobo, pecas: () => A.emLuta ? [] : pecas(), fixos: () => A.emLuta ? [] : fixos(), usar });
 })();
