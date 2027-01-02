@@ -667,6 +667,7 @@ const ocupada = () => maq.fase !== 'parada';
 /* começa a impressão do modelo escolhido */
 async function imprimir() {
   if (ocupada()) return aviso('A máquina já está trabalhando');
+  if (window.ARSENAL.jogoMontado) return aviso('Descarte o jogo montado antes de imprimir');
   if (!escolhido) return aviso('Escolha um arquivo primeiro');
   const m = escolhido, pintura = cor < 0 ? null : CORES[cor][1];
   maq.fase = 'preparando'; aviso('Cortando em camadas...'); await espera(60);
@@ -1001,5 +1002,5 @@ function exemplo() {
 /* ============ 12. LIGAR NO JOGO ============ */
 window.ARSENAL.ligarMod({ nome: 'Impressora 3D', textos, criar, quadro, pecas, fixos, usar, mao, desvia });
 /* para testes no console do navegador */
-window.ARSENAL.impressora = { itens, lerArquivo, imprimir, pular, escolher, abrirPainel, fecharPainel, estado: () => ({ ...maq, escolhido, tamanho, cor, obra, peca, pes, aviso: avisoTela }), ajustar: (t, c) => { tamanho = t; cor = c; mostrarTela(); } };
+window.ARSENAL.impressora = { itens, limparMesa, lerArquivo, imprimir, pular, escolher, abrirPainel, fecharPainel, estado: () => ({ ...maq, escolhido, tamanho, cor, obra, peca, pes, aviso: avisoTela }), ajustar: (t, c) => { tamanho = t; cor = c; mostrarTela(); } };
 })();

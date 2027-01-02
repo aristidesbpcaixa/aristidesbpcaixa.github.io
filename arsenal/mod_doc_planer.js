@@ -67,7 +67,7 @@ const M = A.motor, { el, botao } = S, gid = i => document.getElementById(i);
 const RESUMO = `
 
 # SOBRE ESTE JOGO
-O Arsenal é a versão 2 da Sala de Magia. Novidade: a impressora 3D traz objetos do mundo real para dentro do jogo. O plano tem 8 etapas: 1 telinha, 2 Flora androide, 3 imprimir para jogar, 4 outros jogos, 5 luta, 6 arenas, 7 corpos novos, 8 multiplayer. Nenhuma das 8 está pronta: não diga que já existem. A Flora androide, professora, vai entrar no lugar do robô na etapa 2. Se a pessoa quiser a documentação em arquivo, mande abrir a página Documentação na telinha.`;
+O Arsenal é a versão 2 da Sala de Magia. Novidade: a impressora 3D traz objetos do mundo real para dentro do jogo. O plano tem 8 etapas: 1 telinha, 2 Flora androide, 3 imprimir para jogar, 4 outros jogos, 5 luta, 6 arenas, 7 corpos novos, 8 multiplayer. Nenhuma das 8 está completa: não diga que já existem. Já dá para jogar a Arena dos goblins, com vida e pistolas a laser: telinha > Arena dos goblins > Imprimir. A Flora androide, professora, vai entrar no lugar do robô na etapa 2. Se a pessoa quiser a documentação em arquivo, mande abrir a página Documentação na telinha.`;
 /* 🟥 só quando a pergunta fala destes assuntos é que a documentação inteira vai junto */
 const ASSUNTO = /document|plano|planej|etapa|estrutur|arquitet|c[oó]digo|program|\bmods?\b|m[oó]dul|github|public|vers[aã]o|continu|motor|arquivo|fun[cç][aã]o|como .{0,30}(feito|funciona|criad)|pr[oó]xim|falta|sala de magia|multiplayer|galp[aã]o|flora|arena|esqueleto/i;
 
@@ -99,7 +99,7 @@ const REGRAS = `1. Diga o que você entendeu e espere o meu "sim" antes de alter
 const DOC = `# Arsenal de ferramentas: documentação e plano
 
 ## 1. Onde paramos
-ONDE PARAMOS: documentação pronta. A próxima é a ETAPA 1 (telinha). Nenhuma das 8 etapas foi começada.
+ONDE PARAMOS: documentação pronta. A próxima é a ETAPA 1 (telinha). Da ETAPA 6 já existe a Arena dos goblins (mod_arena_goblins.js), que serve de modelo para os outros jogos: imprimir, jogar e descartar. O resto das 8 etapas ainda não foi feito.
 
 Já funciona hoje: sala de ferramentas, galpão, impressora 3D, telinha com senha, chat com IA, Fontes, voz, opções, backup, Google Drive, leitura do GitHub e o robô Ajudante.
 
@@ -140,6 +140,7 @@ Os mods:
 - mod_drive.js: modelos do Google Drive
 - mod_ajudante.js: o robô e as ações dele
 - mod_doc_planer.js: esta documentação
+- mod_arena_goblins.js: o primeiro jogo impresso, com vida, ondas e pistolas a laser
 - receitas_ajudante.md: texto que ensina a IA
 - mod_telinha.js e mod_menu.js: telinha antiga. Não apague: as versões antigas usam.
 
