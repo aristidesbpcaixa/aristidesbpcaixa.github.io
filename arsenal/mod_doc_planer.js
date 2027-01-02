@@ -140,8 +140,9 @@ Os mods:
 - mod_drive.js: modelos do Google Drive
 - mod_ajudante.js: o robô e as ações dele
 - mod_doc_planer.js: esta documentação
+- mod_movimento.js: pular e correr
 - mod_arena_goblins.js: o primeiro jogo impresso, com vida, ondas, pistolas a laser e escolha dos goblins
-- O galpão tem 30 x 56 m: a impressora e o controle ficam perto da porta (z de -7 a 6) e o resto (z de 8 a 48) é livre para montar jogos
+- O galpão tem 30 x 56 m: o painel e o rolo ficam colados na parede da porta, a máquina anda em trilhos nas paredes e o piso todo é campo de impressão. Peças menores saem no quadrado do centro (x 0, z 21). Um jogo pode ocupar de z -5 a 48
 - receitas_ajudante.md: texto que ensina a IA
 - mod_telinha.js e mod_menu.js: telinha antiga. Não apague: as versões antigas usam.
 

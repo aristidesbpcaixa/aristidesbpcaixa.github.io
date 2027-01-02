@@ -248,8 +248,8 @@ async function carregarBau
 
 🟩 34. desenharFixo
 function desenharFixo
-   [Serve para]: desenhar a mesa, as colunas e
-   o painel.
+   [Serve para]: desenhar o quadrado do centro,
+   o rolo e o painel, colados na parede.
 
 🟩 35. desenharQuadro
 function desenharQuadro
@@ -379,8 +379,12 @@ const { PI, sin, cos, abs, min, max, floor, ceil, round, hypot, sqrt } = Math;
 /* ============ 1. AJUSTES ============ */
 /* tempo da impressão, em segundos */
 const TEMPO = 20;
-/* mesa: meio (x, z), largura, profundidade e altura máxima da peça, em metros */
-const MESA = { x: 0, z: 1, larg: 12.6, prof: 8.4, alto: 4.3, chapa: .05 };
+/* o tamanho do galpão manda em tudo: a máquina anda em trilhos presos nas paredes */
+const PAREDE = LUGARES.galpao.max[0], FRENTE = LUGARES.galpao.min[2], FUNDO = LUGARES.galpao.max[2], TRILHO = PAREDE - .5, COMPRIDO = FUNDO - FRENTE;
+/* mesa: o quadrado do centro, para peças menores. Meio (x, z), largura, profundidade e altura máxima, em metros */
+const MESA = { x: 0, z: (FRENTE + FUNDO) / 2, larg: 12, prof: 12, alto: 4.3, chapa: .02 };
+/* campo: o piso quase todo, para o tamanho Gigante */
+const CAMPO = { larg: PAREDE * 2 - 3, prof: COMPRIDO - 6 }, PARADA_Z = FRENTE + .9;
 /* m = tamanho do lado maior, em metros. Gigante = o maior que couber */
 const TAMANHOS = [{ nome: 'Na mão', m: .2 }, { nome: '1 metro', m: 1 }, { nome: '3 metros', m: 3 }, { nome: 'Gigante', m: 99 }];
 const CORES = [['Laranja', 0xf07a1a], ['Verde', 0x3f9a45], ['Azul', 0x2b6fd0], ['Vermelho', 0xc22a22], ['Branco', 0xe9e6dc], ['Cinza', 0x6d7276]];
@@ -398,7 +402,8 @@ let maq = { fase: 'parada', t: 0, x: 0, y: 0, z: 0, p: 0 };
 let obra = null, peca = null, pes = null, livreAnt = [0, 0], avisoTela = '', ultimoUso = 0, giro = 0, ultimoLugar = '';
 let mFixo, mQuadro, mPonte, mCarro, mJato, mCarretel, mBandeja, corCarretel = null;
 const ALTURA_PARADA = 4.98, BICO = .6;
-const CONSOLE = mm(trs([-.6, 0, -3.72], qAxis(Y, PI)), trs([0, 1.06, .04], qAxis(X, -.75)));
+const LUGAR_PAINEL = [-2.4, FRENTE + .24], LUGAR_ROLO = [-PAREDE * .66, FRENTE + .5];   /* colados na parede da porta */
+const CONSOLE = mm(trs([LUGAR_PAINEL[0], 0, LUGAR_PAINEL[1]]), trs([0, 1.06, .04], qAxis(X, -.75)));
 const BOTOES = [['imp_arquivo', -.33], ['imp_tamanho', -.11], ['imp_imprimir', .11], ['imp_pular', .33]];
 const mBotao = {};
 
@@ -658,9 +663,8 @@ function fatiar({ v, i }, alto) {
 /* ============ 6. IMPRIMIR ============ */
 /* escala e lugar da peça na mesa */
 function encaixeNaMesa(m, tam) {
-  const [a, b, c] = m.med, grande = TAMANHOS[tam].m, e = min(grande, MESA.larg / a, MESA.alto / b, MESA.prof / c);
-  const frente = MESA.z - MESA.prof / 2, z = grande < 99 ? min(MESA.z, frente + .6 + c * e / 2) : MESA.z;
-  return { e, x: grande < .5 ? .5 : MESA.x, z, alto: b * e };
+  const [a, b, c] = m.med, grande = TAMANHOS[tam].m, area = grande < 99 ? MESA : CAMPO, e = min(grande, area.larg / a, MESA.alto / b, area.prof / c);
+  return { e, x: MESA.x, z: MESA.z, alto: b * e };
 }
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const ocupada = () => maq.fase !== 'parada';
@@ -673,8 +677,8 @@ async function imprimir() {
   maq.fase = 'preparando'; aviso('Cortando em camadas...'); await espera(60);
   try {
     limparMesa();
-    /* peça comprida fica de lado, para caber maior */
-    if (tamanho > 0 && m.med[2] > m.med[0] * 1.05) { m.tri = m.tri.slice(); girarModelo(m.tri, 'y'); encaixar(m); m.leve = {}; }
+    /* peça comprida acompanha o galpão, para caber maior */
+    if (tamanho > 0 && m.med[0] > m.med[2] * 1.05) { m.tri = m.tri.slice(); girarModelo(m.tri, 'y'); encaixar(m); m.leve = {}; }
     const L = encaixeNaMesa(m, tamanho), base = m.cor || pintura != null ? pintura : CORES[0][1];
     const f = fatiar(costurar(versao(m, LIMITE.imprimindo), L.e, base), L.alto);
     obra = { m, L, f, tam: tamanho, pintura: base, malha: malha(f), k: 0 }; f.v = f.i = null;
@@ -696,13 +700,13 @@ function terminar() {
   if (tam === 0 && item) { const o = item.ob; o.cen = 'galpao'; o.st = 'dorme'; o.p = [L.x, MESA.chapa + m.med[1] * L.e / 2, L.z]; o.q = [...Q0]; }
   else { peca = { malha: malha(costurar(versao(m, LIMITE.peca), L.e, pintura)), lugar: trs([L.x, MESA.chapa, L.z]) }; if (tam > 0) marcarPes(m, L); }
   obra = null; maq.fase = 'sobe'; maq.t = 0; maq.y0 = maq.y; M.mexeu(); M.som(520, .09); setTimeout(() => M.som(780, .09), 160);
-  const pronto = tam === 0 ? 'Pronto! Pegue a peça na mesa.' : 'Pronto! Uma miniatura foi para o baú.';
+  const pronto = tam === 0 ? 'Pronto! Pegue a peça no quadrado do centro.' : 'Pronto! Uma miniatura foi para o baú.';
   aviso(item ? 'Pronto!' : 'Pronto! Baú cheio'); if (M.aparelho) M.dica(item ? pronto : 'Pronto! O baú está cheio: apague um item para guardar este.');
   desenharLista();
 }
 /* marca onde a peça encosta perto do chão, para você não atravessar */
 function marcarPes(m, L) {
-  const C = .25, nx = ceil(MESA.larg / C) + 4, nz = ceil(MESA.prof / C) + 4, x0 = MESA.x - nx * C / 2, z0 = MESA.z - nz * C / 2;
+  const C = .25, nx = ceil(CAMPO.larg / C) + 4, nz = ceil(CAMPO.prof / C) + 4, x0 = MESA.x - nx * C / 2, z0 = MESA.z - nz * C / 2;
   const cheio = new Uint8Array(nx * nz), colunas = new Map(), { tri } = versao(m, LIMITE.imprimindo);
   for (let t = 0; t < tri.length; t += 9) {
     const p = [0, 3, 6].map(k => [tri[t + k] * L.e + L.x, tri[t + k + 1] * L.e + MESA.chapa, tri[t + k + 2] * L.e + L.z]);
@@ -739,7 +743,7 @@ function quadro(dt) {
   if (maq.fase === 'parada' || maq.fase === 'preparando') return;
   maq.t += dt; if (M.ondeEstou === 'galpao') M.mexeu();
   const macio = t => t * t * (3 - 2 * t);
-  if (maq.fase === 'sobe') { const t = min(1, maq.t / 2); maq.y = maq.y0 + (ALTURA_PARADA - maq.y0) * macio(t); maq.x += (0 - maq.x) * min(1, dt * 2); maq.z += (MESA.z + MESA.prof / 2 - maq.z) * min(1, dt * 2); if (t >= 1) { maq.fase = 'parada'; mostrarTela(); } return; }
+  if (maq.fase === 'sobe') { const t = min(1, maq.t / 2); maq.y = maq.y0 + (ALTURA_PARADA - maq.y0) * macio(t); maq.x += (0 - maq.x) * min(1, dt * 2); maq.z += (PARADA_Z - maq.z) * min(1, dt * 2); if (t >= 1) { maq.fase = 'parada'; mostrarTela(); } return; }
   const { f, L } = obra, piso = MESA.chapa + BICO;
   if (maq.fase === 'desce') { const t = min(1, maq.t / 1.8); maq.y = maq.y0 + (piso - maq.y0) * macio(t); maq.z += (L.z - maq.z) * min(1, dt * 3); maq.x += (L.x - maq.x) * min(1, dt * 3); if (t >= 1) { maq.fase = 'imprime'; maq.t = 0; } return; }
   const p = min(1, maq.t / TEMPO), k = min(CAMADAS - 1, floor(p * CAMADAS)), fx = f.faixas[k]; obra.k = k;
@@ -788,30 +792,27 @@ const ACO = [0x9a9da1, .35, 1, T.metal], PRETO = [0x1d1f20, .55, .4], AMARELO = 
 /* partes paradas: mesa, colunas, suporte dos rolos e painel */
 function desenharFixo(b) {
   const { x, z, larg, prof, chapa } = MESA, L = larg + .5, P = prof + .5;
-  b.mat(0x24272a, .3, .5).box(x, chapa / 2, z, L, chapa, P, .01);
-  b.mat(0x6b7075, .6, .3); for (let i = -6; i <= 6; i++) b.box(x + i, chapa + .0005, z, .012, .002, P - .3, .0005); for (let i = -4; i <= 4; i++) b.box(x, chapa + .0005, z + i, L - .3, .002, .012, .0005);
-  b.mat(0xf2b90f, .6, 0, T.zebra); for (const s of [-1, 1]) { b.box(x + s * (L / 2 + .06), .02, z, .12, .04, P + .24, .004).box(x, .02, z + s * (P / 2 + .06), L, .04, .12, .004); }
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const cx = x + sx * 6.95, cz = z + sz * 4.65;
-    b.mat(...AMARELO).box(cx, 2.68, cz, .26, 5.3, .26, .02); b.mat(...PRETO).box(cx, .08, cz, .46, .16, .46, .02);
-    b.mat(...ACO).cyl([cx - sx * .2, .1, cz], [cx - sx * .2, 5.25, cz], .035, .035, 12);
-  }
-  /* rolos gigantes de filamento, na parede */
-  for (const sz of [-1, 1]) b.mat(...PRETO).box(-9.2, .55, 1 + sz * .42, .5, 1.1, .08, .01); b.mat(...ACO).cyl([-9.2, 1.1, .5], [-9.2, 1.1, 1.5], .05, .05, 12);
+  /* quadrado do centro */
+  b.mat(0x24272a, .3, .5).box(x, chapa / 2, z, L, chapa, P, .005);
+  b.mat(0x6b7075, .6, .3); for (let i = -6; i <= 6; i++) b.box(x + i, chapa + .0005, z, .012, .002, P - .3, .0005).box(x, chapa + .0005, z + i, L - .3, .002, .012, .0005);
+  b.mat(0xf2b90f, .6, 0, T.zebra); for (const s of [-1, 1]) b.box(x + s * (L / 2 + .06), .012, z, .12, .024, P + .24, .003).box(x, .012, z + s * (P / 2 + .06), L, .024, .12, .003);
+  /* hastes finas nas paredes, onde os trilhos sobem e descem */
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) b.mat(...ACO).cyl([s * (TRILHO + .13), .1, FRENTE + 1.6 + k * (COMPRIDO - 3.2) / 3], [s * (TRILHO + .13), 5.25, FRENTE + 1.6 + k * (COMPRIDO - 3.2) / 3], .035, .035, 10);
+  /* rolo gigante de filamento, na parede da porta */
+  const [rx, rz] = LUGAR_ROLO; for (const k of [-.44, .44]) b.mat(...PRETO).box(rx, .55, rz + k, .5, 1.1, .08, .01); b.mat(...ACO).cyl([rx, 1.1, FRENTE], [rx, 1.1, rz + .5], .05, .05, 12);
   /* painel de controle */
-  b.at([-.6, 0, -3.72], qAxis(Y, PI), b => { b.mat(...PRETO).box(0, .02, 0, .7, .04, .42, .01); b.mat(0x4d5a35, .45, .3).box(0, .5, -.03, .5, .96, .24, .02); b.mat(...AMARELO).box(0, .5, .092, .3, .04, .01, .003); });
+  b.at([LUGAR_PAINEL[0], 0, LUGAR_PAINEL[1]], Q0, b => { b.mat(...PRETO).box(0, .02, 0, .7, .04, .42, .01); b.mat(0x4d5a35, .45, .3).box(0, .5, -.03, .5, .96, .24, .02); b.mat(...AMARELO).box(0, .5, .092, .3, .04, .01, .003); });
   const p = (f) => { const o = b.M; b.M = CONSOLE; f(); b.M = o; };
   p(() => { b.mat(...PRETO).box(0, 0, 0, 1.02, .36, .06, .015); b.mat(0xe9e6d8, .6); b.label('imp_tela', [0, .08, .0315], X, Y, .94); });
 }
 /* quadro que sobe e desce */
 function desenharQuadro(b) {
-  b.mat(...PRETO); for (const s of [-1, 1]) b.box(s * 6.95, 0, MESA.z, .2, .2, 9.5, .015); b.mat(...ACO); for (const s of [-1, 1]) b.box(s * 6.95, .115, MESA.z, .07, .03, 9.3, .004);
-  b.mat(...PRETO); for (const s of [-1, 1]) b.box(0, 0, MESA.z + s * 4.65, 13.9, .16, .16, .015);
+  const meio = (FRENTE + FUNDO) / 2; b.mat(...PRETO); for (const s of [-1, 1]) b.box(s * TRILHO, 0, meio, .16, .2, COMPRIDO - .6, .015); b.mat(...ACO); for (const s of [-1, 1]) b.box(s * TRILHO, .115, meio, .06, .03, COMPRIDO - .8, .004);
 }
 /* ponte que anda para frente e para trás */
 function desenharPonte(b) {
-  b.mat(...AMARELO).box(0, .24, 0, 14, .2, .26, .02); b.mat(...PRETO); for (const s of [-1, 1]) b.box(s * 6.95, .17, 0, .34, .2, .5, .02);
-  b.mat(...ACO).box(0, .24, -.145, 13.5, .05, .03, .004); b.mat(0xe9e6d8, .6); b.label('imp_nome', [3.6, .24, -.134], [-1, 0, 0], Y, 1.15).label('imp_nome', [-3.6, .24, -.134], [-1, 0, 0], Y, 1.15);
+  b.mat(...AMARELO).box(0, .24, 0, TRILHO * 2 + .1, .2, .26, .02); b.mat(...PRETO); for (const s of [-1, 1]) b.box(s * TRILHO, .17, 0, .3, .2, .5, .02);
+  b.mat(...ACO).box(0, .24, -.145, TRILHO * 2 - .4, .05, .03, .004); b.mat(0xe9e6d8, .6); b.label('imp_nome', [3.6, .24, -.134], [-1, 0, 0], Y, 1.15).label('imp_nome', [-3.6, .24, -.134], [-1, 0, 0], Y, 1.15);
 }
 /* carro com o bico: a ponta fica a BICO metros para baixo */
 function desenharCarro(b) {
@@ -830,16 +831,15 @@ function criar() {
   mJato = M.mesh(b => b.mat(0xff7a2a, .5, 0, 0, 1).cyl([0, 0, 0], [0, -.05, 0], .02, .03, 10));
   for (const [n, x] of BOTOES) mBotao[n] = M.mesh(b => { b.mat(n === 'imp_imprimir' ? 0x0d7a43 : 0x3a3d40, .5).box(x, -.1, .035, .2, .096, .03, .006); b.mat(0xe9e6d8, .6); b.label(n, [x, -.1, .0515], X, Y, .184); });
   mBandeja = M.mesh(b => b.mat(0x6b4020, .6, 0, T.madeira).box(0, BANDEJA - .015, 0, 1.02, .025, .54, .004));
-  trocarCarretel(CORES[0][1]); maq.y = ALTURA_PARADA; maq.z = MESA.z + MESA.prof / 2;
+  trocarCarretel(CORES[0][1]); maq.y = ALTURA_PARADA; maq.z = PARADA_Z;
   const g = LUGARES.galpao, parede = (x, z, l, p, h) => { g.caixas.push([[x - l / 2, 0, z - p / 2], [x + l / 2, h, z + p / 2]]); g.cheio.push({ x, z, mx: l / 2 + .28, mz: p / 2 + .28 }); };
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) parede(sx * 6.95, MESA.z + sz * 4.65, .46, .46, 5.3);
-  parede(-.6, -3.72, 1, .4, 1.1); parede(-9.2, 1, 1.5, 1.1, 2);
+  parede(LUGAR_PAINEL[0], LUGAR_PAINEL[1], 1, .4, 1.1); parede(LUGAR_ROLO[0], LUGAR_ROLO[1], 1.9, 1, 2);
   criarPainel(); carregarBau(); escolhido = exemplo(); mostrarTela();
 }
 /* lista do que o motor deve desenhar agora: [malha, lugar, nome, brilho] */
 function pecas() {
   if (M.ondeEstou !== 'galpao') return [];
-  const l = [[mFixo, M.I4], [mQuadro, trs([0, maq.y, 0])], [mPonte, trs([0, maq.y, maq.z])], [mCarro, trs([maq.x, maq.y, maq.z])], [mCarretel, trs([-9.2, 1.1, 1], qAxis(Z, giro))]];
+  const l = [[mFixo, M.I4], [mQuadro, trs([0, maq.y, 0])], [mPonte, trs([0, maq.y, maq.z])], [mCarro, trs([maq.x, maq.y, maq.z])], [mCarretel, trs([LUGAR_ROLO[0], 1.1, LUGAR_ROLO[1]], qAxis(Z, giro))]];
   for (const [n] of BOTOES) l.push([mBotao[n], CONSOLE, n]);
   if (M.bauAng > 0) l.push([mBandeja, M.lugarBau()]);
   if (peca) l.push([peca.malha, peca.lugar]);
@@ -867,7 +867,7 @@ const aviso = t => { avisoTela = t; mostrarTela(); if (pEstado) pEstado.textCont
 /* o que dá para apontar: no VR, cada botão; na tela, o painel inteiro */
 function fixos() {
   if (M.ondeEstou !== 'galpao') return [];
-  if (!M.noVR) return [['imp_imprimir', [-1.12, .75, -3.95], [-.08, 1.35, -3.5]]];
+  if (!M.noVR) return [['imp_imprimir', [LUGAR_PAINEL[0] - .52, .75, FRENTE], [LUGAR_PAINEL[0] + .52, 1.35, LUGAR_PAINEL[1] + .3]]];
   return BOTOES.map(([n, x]) => { const c = mp(CONSOLE, [x, -.1, .04]); return [n, sub(c, [.1, .05, .05]), add(c, [.1, .05, .05]), true]; });
 }
 /* apontar e apertar, ou encostar a mão no botão */
